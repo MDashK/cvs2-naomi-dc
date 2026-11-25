@@ -1,0 +1,311 @@
+/* The finish of a round won by a hit worth over 50000 points (Sys->finish_type 1; round_end_se makes
+   it): a red glow that swells, a burst of nineteen shards, and the models that fly in turning. */
+#include "player.h"
+#include "finish.h"
+
+/* a shard's own data, kept over a work's fields from 0a0 */
+typedef struct {
+	float	fade ;		/* 000: col.a's step down */
+} FINISH_EF1_LOCAL ;
+
+#define FINISH_EF1_WK( ew )	( ( FINISH_EF1_LOCAL * )&( ew )->pl_adrs )
+
+static void finish_ef1_0( PLAYER_WORK *ew ) ;
+static void finish_ef1_1( PLAYER_WORK *ew ) ;
+static void finish_ef1_2( PLAYER_WORK *ew ) ;
+static void finish_ef1_3( PLAYER_WORK *ew ) ;
+
+/* the way each shard flies out, and where it ends in z */
+static VEC3 finish_ef1_dir[] = {
+	{ 0.0f, 0.0f, 2.0f }, { 0.5f, 1.0f, 5.0f }, { 1.0f, -0.5f, 5.0f }, { -0.5f, -1.0f, 5.0f },
+	{ -1.0f, 0.5f, 5.0f }, { 0.0f, 1.0f, 4.5f }, { 1.0f, -1.0f, 4.5f }, { -1.0f, -0.5f, 4.5f },
+	{ -1.0f, 0.5f, 4.5f }, { 1.0f, 1.0f, 4.0f }, { 1.0f, -1.0f, 4.0f }, { -1.0f, -1.0f, 4.0f },
+	{ -1.0f, 1.0f, 4.0f }, { 1.0f, 1.0f, 3.0f }, { 1.0f, -1.0f, 3.0f }, { -1.0f, -1.0f, 3.0f },
+	{ -1.0f, 1.0f, 3.0f }, { 0.0f, 0.0f, 2.3f }, { 0.0f, 0.0f, 2.2f },
+} ;
+
+/****************************************************************/
+/*			A work of the finish, by its kind					*/
+/****************************************************************/
+static void finish_ef1_move( PLAYER_WORK *ew )
+{
+	static void ( *finish_ef1_jmp[] )( PLAYER_WORK *ew ) = {
+		finish_ef1_0, finish_ef1_1, finish_ef1_2, finish_ef1_3,
+	} ;
+
+	/* an effect's bytes: type its routine (finish_ef1_jmp), sub_no its number in the set */
+	finish_ef1_jmp[ew->type]( ew ) ;
+}
+
+/* the glow: it swells and reddens, then holds */
+static void finish_ef1_0( PLAYER_WORK *ew )
+{
+	switch( ew->routine_0 ){
+	case 0:
+		ew->routine_0 ++ ;
+		ew->disp_flag = 1 ;
+		ew->obj_flag |= OBJ_FADE ;
+		ew->col.r = ew->col.g = ew->col.b = 0.0f ;
+		ew->timer0 = 100 ;
+		ew->timer1 = 160 ;
+		ew->spd.z = ( ew->acc.z - ew->scale.z ) / ew->timer0 ;
+		ew->acc.x = 0.15f / ew->timer0 ;
+		break ;
+	case 1:
+		ew->timer0 -- ;
+		ew->timer1 -- ;
+		if( ew->timer0 <= 0 ){
+			ew->routine_0 ++ ;
+			ew->disp_flag = 0 ;
+			sys_se_req( 107, 8 ) ;
+		} else {
+			ew->scale.z = ew->scale.z + ew->spd.z ;
+			ew->col.r = ew->col.r + ew->acc.x ;
+		}
+		break ;
+	case 2:
+		ew->timer1 -- ;
+		if( ew->timer1 <= 0 ){
+			ew->routine_0 ++ ;
+			ew->disp_flag = 0 ;
+		}
+		break ;
+	case 3:
+		work_free( ew ) ;
+		break ;
+	}
+}
+
+/* the flash: after a wait it swells, then whitens and fades */
+static void finish_ef1_1( PLAYER_WORK *ew )
+{
+	switch( ew->routine_0 ){
+	case 0:
+		ew->timer0 -- ;
+		if( ew->timer0 <= 0 ){
+			ew->routine_0 ++ ;
+			ew->disp_flag = 1 ;
+			ew->timer0 = 60 ;
+			ew->spd.z = ( ew->acc.z - ew->scale.z ) / ew->timer0 ;
+		}
+		break ;
+	case 1:
+		ew->timer0 -- ;
+		if( ew->timer0 <= 0 ){
+			ew->routine_0 ++ ;
+			ew->obj_flag |= OBJ_FADE ;
+			ew->col.r = 1.0f ;
+			ew->col.g = 1.0f ;
+			ew->col.b = 1.0f ;
+			ew->timer1 = 30 ;
+			ew->spd.z = 1.0f / ew->timer1 ;
+		} else {
+			ew->scale.z = ew->scale.z + ew->spd.z ;
+		}
+		break ;
+	case 2:
+		ew->timer1 -- ;
+		if( ew->timer1 <= 0 ){
+			ew->routine_0 ++ ;
+			ew->disp_flag = 0 ;
+		} else {
+			ew->col.r = ew->col.r - ew->spd.z ;
+			ew->col.g = ew->col.b = ew->col.r ;
+		}
+		break ;
+	case 3:
+		work_free( ew ) ;
+		break ;
+	}
+}
+
+/* a model that flies in, turning and shrinking */
+static void finish_ef1_2( PLAYER_WORK *ew )
+{
+	switch( ew->routine_0 ){
+	case 0:
+		ew->routine_0 ++ ;
+		ew->disp_flag = 1 ;
+		ew->timer0 = 160 ;
+		ew->spd.x = ( ew->acc.x - ew->rot.x ) / ew->timer0 ;
+		ew->spd.z = ( ew->acc.z - ew->pos.z ) / ew->timer0 ;
+		ew->spd.y = ( ew->acc.y - ew->scale.x ) / ew->timer0 ;
+		break ;
+	case 1:
+		ew->timer0 -- ;
+		if( ew->timer0 <= 0 ){
+			ew->routine_0 ++ ;
+			ew->disp_flag = 0 ;
+		} else {
+			ew->rot.x = ew->rot.x + ew->spd.x ;
+			ew->pos.z = ew->pos.z + ew->spd.z ;
+			ew->scale.x = ew->scale.x + ew->spd.y ;
+		}
+		break ;
+	case 2:
+		work_free( ew ) ;
+		break ;
+	}
+}
+
+/* a shard: it reddens with the glow, then flies out speeding up and fades */
+static void finish_ef1_3( PLAYER_WORK *ew )
+{
+	FINISH_EF1_LOCAL *lw = FINISH_EF1_WK( ew ) ;
+	Sint16 sum ;
+
+	switch( ew->routine_0 ){
+	case 0:
+		ew->routine_0 ++ ;
+		ew->timer0 = 100 ;
+		ew->timer1 = 160 ;
+		ew->obj_flag |= OBJ_FADE ;
+		ew->col.r = ew->col.g = ew->col.b = 0.0f ;
+		ew->acc.x = 0.15f / ew->timer0 ;
+		break ;
+	case 1:
+		ew->timer0 -- ;
+		ew->timer1 -- ;
+		if( ew->timer0 <= 0 ){
+			ew->routine_0 ++ ;
+			ew->disp_flag = 1 ;
+			ew->obj_flag |= OBJ_TRNSL ;
+			ew->col.r = 0.15f ;
+			ew->col.a = 1.0f ;
+			ew->timer0 = 90 - ew->timer1 ;
+			sum = ew->timer0 + ew->timer0 * ( ew->timer0 - 1 ) / 2 ;
+			ew->spd.x = ew->acc.x = ( ew->acc.x - ew->pos.x ) / sum ;
+			ew->spd.y = ew->acc.y = ( ew->acc.y - ew->pos.y ) / sum ;
+			ew->spd.z = ew->acc.z = ( ew->acc.z - ew->scale.z ) / sum ;
+			lw->fade = 1.0f / ew->timer0 ;
+		} else {
+			ew->col.r = ew->col.r + ew->acc.x ;
+		}
+		break ;
+	case 2:
+		ew->timer0 -- ;
+		if( ew->timer0 <= 0 ){
+			ew->routine_0 ++ ;
+			ew->disp_flag = 0 ;
+		} else {
+			ew->pos.x = ew->pos.x + ew->spd.x ;
+			ew->spd.x = ew->spd.x + ew->acc.x ;
+			ew->pos.y = ew->pos.y + ew->spd.y ;
+			ew->spd.y = ew->spd.y + ew->acc.y ;
+			ew->scale.z = ew->scale.z + ew->spd.z ;
+			ew->spd.z = ew->spd.z + ew->acc.z ;
+			ew->col.a = ew->col.a - lw->fade ;
+		}
+		break ;
+	case 3:
+		work_free( ew ) ;
+		break ;
+	}
+}
+
+/****************************************************************/
+/*			The finish's works									*/
+/****************************************************************/
+void finish_ef1_set( void )
+{
+	PLAYER_WORK *ew ;
+	Sint8 i ;
+
+	if( !Sys->country ) se_req( 134, 8 ) ;
+	else se_req( 133, 8 ) ;
+
+	/* the glow */
+	if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	ew->work_func = finish_ef1_move ;
+	ew->disp_flag = 0 ;
+	ew->timer0 = 0 ;
+	ew->timer1 = 0 ;
+	ew->type = 0 ;
+	ew->sub_no = 0 ;
+	ew->dir = 0 ;
+	ew->obj_flag = OBJ_POS | OBJ_SCALE ;
+	ew->scale.x = 1.0f ;
+	ew->scale.y = 1.0f ;
+	ew->pos.x = 0.0f ;
+	ew->pos.y = 0.0f ;
+	ew->pos.z = -170.0f ;
+	ew->scale.z = 0.0f ;
+	ew->acc.z = 0.8f ;
+	ew->rate_x = 26 ;
+	ew->obj_no = ew->rate_x ;
+	ew->obj = common_head->obj[( Sint16 )ew->rate_x] ;
+
+	/* the shards */
+	for( i = 0 ; i < 19 ; i ++ ){
+		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		ew->work_func = finish_ef1_move ;
+		ew->disp_flag = 0 ;
+		ew->timer0 = 0 ;
+		ew->timer1 = 0 ;
+		ew->dir = 0 ;
+		ew->obj_flag = OBJ_POS | OBJ_SCALE ;
+		ew->scale.x = 1.0f ;
+		ew->scale.y = 1.0f ;
+		ew->scale.z = 1.0f ;
+		ew->pos.x = 0.0f ;
+		ew->pos.y = 0.0f ;
+		ew->pos.z = -170.0f ;
+		ew->sub_no = i ;
+		ew->type = 3 ;
+		ew->acc = finish_ef1_dir[i] ;
+		ew->rate_x = i + 30 ;
+		ew->obj_no = ew->rate_x ;
+		ew->obj = common_head->obj[( Sint16 )ew->rate_x] ;
+	}
+
+	/* the flash and the two models that fly in */
+	for( i = 0 ; i < 3 ; i ++ ){
+		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		ew->work_func = finish_ef1_move ;
+		ew->disp_flag = 0 ;
+		ew->timer0 = 0 ;
+		ew->timer1 = 0 ;
+		ew->sub_no = i ;
+		ew->dir = 0 ;
+		ew->obj_flag = OBJ_POS | OBJ_SCALE ;
+		ew->scale.x = 1.0f ;
+		ew->scale.y = 1.0f ;
+		ew->pos.x = 0.0f ;
+		ew->pos.y = 0.0f ;
+		switch( i ){
+		case 0:
+			ew->pos.z = -170.0f ;
+			ew->scale.z = 0.0f ;
+			ew->acc.z = 0.8f ;
+			ew->timer0 = 40 ;
+			ew->rate_x = 27 ;
+			ew->type = 1 ;
+			break ;
+		case 1:
+			ew->pos.z = -1000.0f ;
+			ew->obj_flag |= OBJ_ROT_X ;
+			ew->rot.x = 0.0f ;
+			ew->scale.z = 1.0f ;
+			ew->type = 2 ;
+			ew->acc.x = -60.0f ;
+			ew->acc.y = 0.7f ;
+			ew->acc.z = -770.0f ;
+			ew->rate_x = 29 ;
+			ew->type = 2 ;
+			break ;
+		case 2:
+			ew->pos.z = -1000.0f ;
+			ew->obj_flag |= OBJ_ROT_X ;
+			ew->scale.z = 1.0f ;
+			ew->rot.x = 60.0f ;
+			ew->acc.x = -30.0f ;
+			ew->acc.y = 0.7f ;
+			ew->acc.z = -770.0f ;
+			ew->rate_x = 28 ;
+			ew->type = 2 ;
+			break ;
+		}
+		ew->obj_no = ew->rate_x ;
+		ew->obj = common_head->obj[( Sint16 )ew->rate_x] ;
+	}
+}

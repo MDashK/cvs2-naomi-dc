@@ -1,0 +1,1 @@
+net_main	*	void net_tex_load() ;	void net_tex_load( Uint8 no ) ;	1

@@ -1,0 +1,26 @@
+obj_disp	spr_disp	a = w->col.a * 255.0f ;	a = sh_u32( w->col.a * 255.0f ) ;	1
+obj_disp	spr_disp	r = w->col.r * 255.0f ;	r = sh_u32( w->col.r * 255.0f ) ;	1
+obj_disp	spr_disp	g = w->col.g * 255.0f ;	g = sh_u32( w->col.g * 255.0f ) ;	1
+obj_disp	spr_disp	b = w->col.b * 255.0f ;	b = sh_u32( w->col.b * 255.0f ) ;	1
+pl_color	pl_col_pulse	d = ( a - b ) / 40.0f * t ;	d = sh_u32( ( a - b ) / 40.0f * t ) ;	1
+pl_color	pl_col_fade	c = t * 1.9375f ;	c = sh_u32( t * 1.9375f ) ;	1
+pl_color	col_light	c[i] = ( 31 - b[i] ) / max * f ;	c[i] = sh_u32( ( 31 - b[i] ) / max * f ) ;	1
+pl_color	col_half	p = ( 31 - b[i] ) / max * f ;	p = sh_u32( ( 31 - b[i] ) / max * f ) ;	1
+pl_color	col_screen	c[i] = ( 31 - b[i] ) / max * a[i] ;	c[i] = sh_u32( ( 31 - b[i] ) / max * a[i] ) ;	1
+pl_color	col_contrast	c[i] = f + ( a[i] - f ) / max * b[i] ;	c[i] = sh_u32( f + ( a[i] - f ) / max * b[i] ) ;	1
+sound	s3l_fade_move	if( s3l_max[S3L_SONG] < ( Uint8 )vol ){	if( s3l_max[S3L_SONG] < ( Uint8 )sh_u32( vol ) ){	1
+sound	s3l_fade_move	if( ( Uint8 )vol != s3l_now[S3L_SONG] ) s3lSetVolume( 0, ( Uint8 )vol & 127 ) ;	if( ( Uint8 )sh_u32( vol ) != s3l_now[S3L_SONG] ) s3lSetVolume( 0, ( Uint8 )sh_u32( vol ) & 127 ) ;	1
+sound	s3l_fade_move	s3l_now[S3L_SONG] = vol ;	s3l_now[S3L_SONG] = sh_u32( vol ) ;	1
+sound	se_fade_move	if( pack_w[pack].vol_max < ( Uint8 )vol ){	if( pack_w[pack].vol_max < ( Uint8 )sh_u32( vol ) ){	1
+sound	se_fade_move	if( ( Uint8 )vol != pack_w[pack].vol_now ) nlsndControlChange( pack, 16, SND_MIDICH_VOLUME, ( Uint8 )vol & 127 ) ;	if( ( Uint8 )sh_u32( vol ) != pack_w[pack].vol_now ) nlsndControlChange( pack, 16, SND_MIDICH_VOLUME, ( Uint8 )sh_u32( vol ) & 127 ) ;	1
+sound	se_fade_move	pack_w[pack].vol_now = vol ;	pack_w[pack].vol_now = sh_u32( vol ) ;	1
+staff	staff_na_fade	staff_na_vol = vol ;	staff_na_vol = sh_u32( vol ) ;	1
+stg4	stg4_ef_1	stg_se_vol_req( ew, 8, vol ) ;	stg_se_vol_req( ew, 8, sh_u32( vol ) ) ;	1
+stg5	stg5_ef_1	stg_se_vol_req( ew, 8, vol ) ;	stg_se_vol_req( ew, 8, sh_u32( vol ) ) ;	1
+stg6	stg6_ef_3	stg_se_vol_req( ew, 8, vol ) ;	stg_se_vol_req( ew, 8, sh_u32( vol ) ) ;	1
+win_disp	scr_box_disp	col |= ( Uint8 )( w->col.r * 255.0f ) << 16 ;	col |= ( Uint8 )sh_u32( w->col.r * 255.0f ) << 16 ;	1
+win_disp	scr_box_disp	col |= ( Uint8 )( w->col.g * 255.0f ) << 8 ;	col |= ( Uint8 )sh_u32( w->col.g * 255.0f ) << 8 ;	1
+win_disp	scr_box_disp	col |= ( Uint8 )( w->col.b * 255.0f ) ;	col |= ( Uint8 )sh_u32( w->col.b * 255.0f ) ;	1
+win_disp	scr_box_disp_r	col |= ( Uint8 )( w->col.r * 255.0f ) << 16 ;	col |= ( Uint8 )sh_u32( w->col.r * 255.0f ) << 16 ;	1
+win_disp	scr_box_disp_r	col |= ( Uint8 )( w->col.g * 255.0f ) << 8 ;	col |= ( Uint8 )sh_u32( w->col.g * 255.0f ) << 8 ;	1
+win_disp	scr_box_disp_r	col |= ( Uint8 )( w->col.b * 255.0f ) ;	col |= ( Uint8 )sh_u32( w->col.b * 255.0f ) ;	1

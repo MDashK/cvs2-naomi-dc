@@ -1,0 +1,62 @@
+/* ctr_front.h  The 3DS front end's messages (main_3ds.c), bottom screen (ctr_art.c) and image reads (ctr_rom.c)
+ */
+
+#ifndef CTR_FRONT_H
+#define CTR_FRONT_H
+
+#include <stdint.h>
+
+void ctr_tell(const char* title, const char* text);    /* shown on the bottom screen until START */
+void ctr_stop(const char* text);                        /* said as ctr_tell, then the program ends (main thread) */
+void ctr_hung(const char* text, int cpu_too);           /* the same with the GPU stuck (or another thread too) */
+extern volatile int ctr_ending;                         /* the program is ending: no stop reported after */
+extern const char* ctr_alloc_error;                     /* another thread's failed allocation, or NULL */
+int ctr_ask(const char* text);                          /* 0 arcade, 1 Dreamcast, -1 quit (START) */
+uint32_t* ctr_art_pillars(int target_w, int bar);       /* the bars beside the game: CvS2's diamonds, or NULL */
+int ctr_ask_bottom(int current);                        /* the version chooser alone: 0, 1, or -1 for neither */
+int ctr_ask_disc(int current);                          /* the arcade's disc: 0 GDL-0007A, 1 GDL-0008, -1 neither */
+/* drawing on the bottom screen (320 by 240, RGB565), colours 0xRRGGBB, in CvS2's look (front_art.h): its font read
+   from the player's files (the console's 8x8 font until then), size the letters' height in pixels */
+uint16_t* ctr_art_bottom(void);
+void ctr_art_flush(void);
+void ctr_art_font(void);                                /* the font read, if it can be yet */
+void ctr_art_fill(uint16_t* fb, int x, int y, int w, int h, uint32_t c);
+void ctr_art_ground(uint16_t* fb);                      /* the whole screen: CvS2's ground and bands */
+void ctr_art_button(uint16_t* fb, int x, int y, int w, int h, const char* s, uint32_t diamond, int down);
+void ctr_art_text(uint16_t* fb, int x, int y, const char* s, uint32_t c, int size);
+void ctr_art_label(uint16_t* fb, int x, int y, int w, int h, const char* s, uint32_t c, int size);  /* centred */
+void ctr_art_cell(uint16_t* fb, int x, int y, char c, uint32_t colour, int size);  /* the test program's letters */
+void ctr_art_logo(uint16_t* fb, int x, int y, int h);   /* x < 0: centred */
+extern volatile int ctr_bottom_lost;                    /* the bottom screen to draw again (after the HOME Menu) */
+
+/* the options on the bottom screen while the game runs (ctr_options.c) */
+enum { OPT_NONE, OPT_SWITCH, OPT_RESTART };
+void ctr_options_show(void);                            /* after a start or a switch */
+int ctr_options_input(void);                            /* each frame, after hidScanInput: OPT_ */
+uint32_t ctr_options_keys(uint32_t held);               /* the 3DS's buttons as the player's (JVS_), and service */
+int ctr_options_test(void);                             /* the arcade's test button, held on the bottom screen */
+void ctr_options_print(void);                           /* each frame: the test program's text, shown there */
+
+#define CTR_HOME "sdmc:/3ds/cvs2"
+#ifdef OLD_3DS_TEST
+#define CTR_LOG "cvs2_o3ds.log"
+#define CTR_PROF "prof_o3ds"
+#else
+#define CTR_LOG "cvs2.log"
+#define CTR_PROF "prof"
+#endif
+#define CTR_ROM_BUFFERS (16u << 16)                     /* the read-ahead's memory */
+void ctr_rom_start(void);
+void ctr_rom_poll(void);                                /* between frames */
+void ctr_unpack_screen(const char* text);               /* a long unpack's text on the bottom screen, or NULL to clear it */
+void ctr_unpack_progress(uint32_t done, uint32_t total);   /* its bar */
+extern const char* ctr_rom_error;                       /* or NULL */
+extern int ctr_memcpy_fast;                             /* CVS2_MEMCPY_FAST=1: memcpy by ldm and stm (ctr_memcpy.c) */
+void* ctr_memcpy(void* to, const void* from, size_t n);
+void* __real_memcpy(void* to, const void* from, size_t n);
+#include <stdio.h>
+void ctr_log_start(FILE* f);                            /* host_log's lines written to f by a thread (ctr_log.c) */
+void ctr_log_flush(void);                               /* all written, and the rest as they come */
+void ctr_log_settle(void);                              /* the writer below the game, once it has started */
+
+#endif

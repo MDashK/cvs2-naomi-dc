@@ -1,0 +1,299 @@
+/* The network's rankings: the choice of a ranking, then its page with the player's own place and
+   record and five ranked players at a time, and the cursors on both. */
+#include "dc.h"
+#include "net_wk.h"
+#include "font.h"
+
+extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void net_blink_init( PLAYER_WORK *w ) ;
+extern void net_blink( PLAYER_WORK *w ) ;
+extern void net_flash( PLAYER_WORK *w ) ;
+extern Sint8 net_sel_move( Uint8 *p, Uint8 a, int b ) ;	/* a choice moved by the keys */
+extern void net_bg_set( void ) ;
+extern Sint16 net_trg_ck( int key ) ;
+extern void net_se_req( int a, int b ) ;
+extern void net_mdm_mark_set( void ) ;
+extern Sint32 net_start_exit_ck( void ) ;
+extern void net_text_put( Float x, Float y, Float z, char *str ) ;
+extern void net_set_item_req( Uint8 no ) ;
+extern void net_set_page_req( Uint16 page ) ;
+extern void font_zoom_set( Float x, Float y ) ;
+extern int sprintf( char *s, const char *format, ... ) ;
+extern unsigned long strlen( const char *s ) ;
+extern char *strcpy( char *s1, const char *s2 ) ;
+extern void *memset( void *s, int c, unsigned long n ) ;
+
+extern Uint8 net_rank_cnt ;	/* the rankings */
+extern Uint8 net_rank_no ;	/* the one asked for */
+extern char net_rank_name[10][64] ;	/* their names */
+extern char net_rank_page[5][768] ;	/* a page's ranked players */
+extern Uint16 net_rank_players ;	/* the players ranked */
+extern Uint32 net_rank_my_place, net_rank_ranked ;	/* the player's place, and the players */
+extern Uint16 net_rec_win, net_rec_lose, net_rec_draw, net_rec_void, net_rec_games, net_rec_pts ;
+
+Float net_rank_my_lines[13] = {	/* the lines of the player's own record */
+	181.0f, 368.0f, 55.0f, 368.0f, 55.0f, 368.0f, 55.0f, 368.0f, 300.0f, 388.0f, 162.0f, 104.0f, 19.2f,
+} ;
+Float net_rank_text_pos[10] = { 40.0f, 100.0f, 40.0f, 136.0f, 24.0f, 200.0f, 40.0f, 250.0f, 40.0f, 300.0f } ;
+Float net_rank_cursor_pos[5] = { 1.8f, 0.5f, 220.0f, 95.0f, 19.3f } ;	/* the list's cursor: its scale, x, first y and step */
+
+void net_rank_disp( PLAYER_WORK *w ) ;
+void net_rank_cursor( PLAYER_WORK *w ) ;
+
+/* the rankings: -2 when the player goes back, -1 until then */
+Sint32 net_rank_main( NET_FILE *file )
+{
+	PLAYER_WORK *w ;
+	int n ;
+
+	switch( file->routine_0 ){
+	case 0 :
+		switch( file->routine_1 ){
+		case 0 :
+			net_bg_set() ;
+			w = net_wk_set( 1, 0x97, net_rank_disp ) ;
+			w->ef_w = ( PLAYER_WORK * )file ;
+			net_wk_set( 1, 0xb6, net_wk_nop ) ;
+			w = net_wk_set( 1, 56, net_rank_cursor ) ;
+			w->type = 0 ;
+			w->ef_w = ( PLAYER_WORK * )file ;
+			w = net_wk_set( 1, 27, net_rank_cursor ) ;
+			w->type = 1 ;
+			w->ef_w = ( PLAYER_WORK * )file ;
+			net_mdm_mark_set() ;
+			memset( net_rank_page, 0, sizeof( net_rank_page ) ) ;
+			if( net_rank_cnt > 1 ){
+				file->routine_0 = 1 ;
+				file->routine_1 = 0 ;
+				file->disp_page = 0 ;
+				break ;
+			}
+			file->routine_1 ++ ;
+			file->disp_page = 1 ;
+			net_set_item_req( 0 ) ;
+			break ;
+		case 1 :
+			file->routine_0 = 2 ;
+			file->routine_1 = 0 ;
+			net_set_page_req( 1 ) ;
+			break ;
+		}
+		break ;
+	case 1 :
+		switch( file->routine_1 ){
+		case 0 :
+			if( net_start_exit_ck() ) break ;
+			net_sel_move( &file->sel_no, net_rank_cnt - 1, SEL_UD_STOP ) ;
+			if( net_trg_ck( 0x1010 ) ){
+				net_se_req( 0, NET_SE_DECIDE ) ;
+				file->routine_1 ++ ;
+				file->mes_no = 1 ;
+				net_set_item_req( file->sel_no ) ;
+			}
+			else if( net_trg_ck( KEY_MK ) ){
+				net_se_req( 0, NET_SE_CANCEL ) ;
+				return -2 ;
+			}
+			break ;
+		case 1 :
+			file->routine_0 ++ ;
+			file->routine_1 = 0 ;
+			file->mes_no = 0 ;
+			file->list_no = 0 ;
+			file->ans_no = 0 ;
+			file->disp_page = 1 ;
+			net_set_page_req( 1 ) ;
+			break ;
+		}
+		break ;
+	case 2 :
+		switch( file->routine_1 ){
+		case 0 :
+			if( !net_start_exit_ck() ){
+				net_sel_move( &file->ans_no, 3, SEL_LR_STOP ) ;
+				if( net_trg_ck( 0x1010 ) ){
+					file->routine_1 ++ ;
+					file->mes_no = 1 ;
+					file->timer = 16 ;
+					net_se_req( 0, NET_SE_DECIDE ) ;
+					n = ( net_rank_players - 1 ) / 5 ;
+					switch( file->ans_no ){
+					case 0 :
+						if( file->list_no == 0 ) break ;
+						file->list_no = 0 ;
+						net_set_page_req( file->list_no * 5 + 1 ) ;
+						break ;
+					case 1 :
+						if( file->list_no == 0 ) break ;
+						file->list_no -- ;
+						net_set_page_req( file->list_no * 5 + 1 ) ;
+						break ;
+					case 2 :
+						if( file->list_no >= n ) break ;
+						file->list_no ++ ;
+						net_set_page_req( file->list_no * 5 + 1 ) ;
+						break ;
+					case 3 :
+						if( file->list_no >= n ) break ;
+						file->list_no = n ;
+						net_set_page_req( file->list_no * 5 + 1 ) ;
+						break ;
+					}
+				}
+				else if( net_trg_ck( KEY_MK ) ){
+					net_se_req( 0, NET_SE_CANCEL ) ;
+					if( net_rank_cnt <= 1 ) return -2 ;
+					file->routine_0 = 1 ;
+					file->routine_1 = 0 ;
+					file->disp_page = 0 ;
+				}
+			}
+			break ;
+		case 1 :
+			file->timer -- ;
+			if( file->timer >= 0 ) break ;
+			file->mes_no = 0 ;
+			file->routine_1 = 0 ;
+			break ;
+		}
+		break ;
+	case 3 :
+		break ;
+	}
+	return -1 ;
+}
+
+/* the rankings' names, or a ranking's page: its five players and the player's own record */
+void net_rank_disp( PLAYER_WORK *w )
+{
+	static const Float pos_tbl[24] = {	/* the ranked players' lines, then the page's title */
+		140.0f, 100.0f, 0.0f, 148.0f, 0.0f, 193.0f, 0.0f, 238.0f, 0.0f, 283.0f, 0.0f, 370.0f,
+		140.0f, 65.0f, 40.0f, 100.0f, 40.0f, 150.0f, 40.0f, 200.0f, 40.0f, 250.0f, 40.0f, 300.0f,
+	} ;
+	NET_FILE *file = ( NET_FILE * )w->ef_w ;
+	Uint8 num[32] ;
+	Uint8 str[32] ;
+	Uint8 len ;
+	int i ;
+
+	switch( file->disp_page ){
+	case 0 :
+		font_col_set( FONT_CYAN ) ;
+		font_zoom_set( 1.0f, 1.0f ) ;
+		font_print( net_rank_text_pos[0], net_rank_text_pos[1], 858.0f, "ƒ‰ƒ“ƒLƒ“ƒO‘I‘ð" ) ;
+		font_col_set( FONT_WHITE ) ;
+		font_zoom_set( 0.8f, 0.8f ) ;
+		for( i = 0 ; i < net_rank_cnt ; i ++ ){
+			font_print( 40.0f, 136.0f + ( Float )i * 19.2f, 858.0f, net_rank_name[i] ) ;
+		}
+		break ;
+	case 1 :
+		font_col_set( FONT_WHITE ) ;
+		font_zoom_set( 1.0f, 1.0f ) ;
+		len = strlen( net_rank_name[net_rank_no] ) ;
+		font_print( 320.0f - ( Float )( len * 12 / 2 ), pos_tbl[13], 858.0f, net_rank_name[net_rank_no] ) ;
+		net_text_put( pos_tbl[0], pos_tbl[1], 858.0f, net_rank_page[0] ) ;
+		net_text_put( pos_tbl[0], pos_tbl[3], 858.0f, net_rank_page[1] ) ;
+		net_text_put( pos_tbl[0], pos_tbl[5], 858.0f, net_rank_page[2] ) ;
+		net_text_put( pos_tbl[0], pos_tbl[7], 858.0f, net_rank_page[3] ) ;
+		net_text_put( pos_tbl[0], pos_tbl[9], 858.0f, net_rank_page[4] ) ;
+		font_col_set( FONT_WHITE ) ;
+		font_zoom_set( 0.8f, 0.8f ) ;	/* columns below in characters of 19.2 dots, 24 at 0.8 */
+		sprintf( ( char * )str, "%10u", net_rank_my_place ) ;
+		font_print( net_rank_my_lines[0] + 0.0f, net_rank_my_lines[1], 858.0f, ( char * )str ) ;
+		font_col_set( FONT_WHITE ) ;
+		font_print( net_rank_my_lines[0] + 19.2f * 5.0f, net_rank_my_lines[3], 858.0f, "ˆÊ^" ) ;
+		sprintf( ( char * )str, "%10u", net_rank_ranked ) ;
+		font_print( net_rank_my_lines[0] + 19.2f * 7.0f, net_rank_my_lines[5], 858.0f, ( char * )str ) ;
+		font_print( net_rank_my_lines[0] + 19.2f * 12.0f, net_rank_my_lines[7], 858.0f, "l’†" ) ;
+		if( net_rank_no == 0 ){
+			if( net_rec_win + net_rec_lose + net_rec_draw < 100000U ){
+				sprintf( ( char * )num, "%5d", ( Uint32 )( net_rec_win + net_rec_lose + net_rec_draw ) ) ;
+			}
+			else strcpy( num, "99999" ) ;
+			font_col_set( FONT_WHITE ) ;
+			font_print( net_rank_my_lines[10] + 0.0f, net_rank_my_lines[9], 858.0f, ( char * )num ) ;
+			font_col_set( FONT_YELLOW ) ;
+			font_print( net_rank_my_lines[10] + 19.2f * 2.5f, net_rank_my_lines[9], 858.0f, "í" ) ;
+			font_col_set( FONT_WHITE ) ;
+			sprintf( ( char * )num, "%5d", net_rec_win ) ;
+			font_print( net_rank_my_lines[10] + 19.2f * 3.5f, net_rank_my_lines[9], 858.0f, ( char * )num ) ;
+			font_col_set( FONT_YELLOW ) ;
+			font_print( net_rank_my_lines[10] + 19.2f * 6.0f, net_rank_my_lines[9], 858.0f, "Ÿ" ) ;
+			if( net_rec_lose + net_rec_draw < 100000U ){
+				sprintf( ( char * )num, "%5d", ( Uint32 )( net_rec_lose + net_rec_draw ) ) ;
+			}
+			else strcpy( num, "99999" ) ;
+			font_col_set( FONT_WHITE ) ;
+			font_print( net_rank_my_lines[10] + 19.2f * 7.0f, net_rank_my_lines[9], 858.0f, ( char * )num ) ;
+			font_col_set( FONT_YELLOW ) ;
+			font_print( net_rank_my_lines[10] + 19.2f * 9.5f, net_rank_my_lines[9], 858.0f, "”s" ) ;
+			font_col_set( FONT_WHITE ) ;
+			sprintf( ( char * )num, "%5d", net_rec_void ) ;
+			font_print( net_rank_my_lines[10] + 19.2f * 10.5f, net_rank_my_lines[9], 858.0f, ( char * )num ) ;
+			font_col_set( FONT_YELLOW ) ;
+			font_print( net_rank_my_lines[10] + 19.2f * 13.0f, net_rank_my_lines[9], 858.0f, "–³Œø" ) ;
+		}
+		else {
+			font_col_set( FONT_WHITE ) ;
+			sprintf( ( char * )num, "%5d", net_rec_pts ) ;
+			font_print( net_rank_my_lines[11] + 19.2f * 3.5f, net_rank_my_lines[9], 858.0f, ( char * )num ) ;
+			font_col_set( FONT_YELLOW ) ;
+			font_print( net_rank_my_lines[11] + 19.2f * 6.0f, net_rank_my_lines[9], 858.0f, "‚o‚”‚“" ) ;
+			font_col_set( FONT_WHITE ) ;
+			sprintf( ( char * )num, "%5d", net_rec_games ) ;
+			font_print( net_rank_my_lines[11] + 19.2f * 9.0f, net_rank_my_lines[9], 858.0f, ( char * )num ) ;
+			font_col_set( FONT_YELLOW ) ;
+			font_print( net_rank_my_lines[11] + 19.2f * 11.5f, net_rank_my_lines[9], 858.0f, "ŽQ‰Á" ) ;
+			font_col_set( FONT_WHITE ) ;
+			sprintf( ( char * )num, "%5d", net_rec_void ) ;
+			font_print( net_rank_my_lines[11] + 19.2f * 13.5f, net_rank_my_lines[9], 858.0f, ( char * )num ) ;
+			font_col_set( FONT_YELLOW ) ;
+			font_print( net_rank_my_lines[11] + 19.2f * 16.0f, net_rank_my_lines[9], 858.0f, "–³Œø" ) ;
+		}
+		break ;
+	}
+}
+
+/* the cursor on the rankings (type 0) and on the page's keys (1) */
+void net_rank_cursor( PLAYER_WORK *w )
+{
+	static const Float pos_tbl[6] = { -240.0f, -80.0f, 80.0f, 240.0f, -200.0f, 1.0f } ;	/* each key's x, their y and scale */
+	NET_FILE *file = ( NET_FILE * )w->ef_w ;
+
+	if( w->type == 0 ){
+		if( file->disp_page == 0 ){
+			w->disp_flag = 1 ;
+			w->scale.x = net_rank_cursor_pos[0] ;
+			w->scale.y = net_rank_cursor_pos[1] ;
+			w->pos.x = net_rank_cursor_pos[2] ;
+			w->pos.y = net_rank_cursor_pos[3] - ( Float )file->sel_no * net_rank_cursor_pos[4] ;
+		}
+		else w->disp_flag = 0 ;
+	}
+	else if( file->disp_page == 1 ){
+		w->disp_flag = 1 ;
+		w->scale.x = 1.0f ;
+		w->pos.x = pos_tbl[file->ans_no] ;
+		w->pos.y = pos_tbl[4] ;
+		w->scale.y = pos_tbl[5] ;
+	}
+	else w->disp_flag = 0 ;
+	switch( w->routine_1 ){
+	case 0 :
+		w->routine_1 ++ ;
+		w->obj_flag |= OBJ_SCALE ;
+		net_blink_init( w ) ;
+	case 1 :
+		if( file->mes_no ){
+			w->routine_1 ++ ;
+			net_blink_init( w ) ;
+		}
+		else net_blink( w ) ;
+		break ;
+	case 2 :
+		if( !file->mes_no ) w->routine_1 = 0 ;
+		else net_flash( w ) ;
+		break ;
+	}
+}

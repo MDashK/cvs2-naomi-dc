@@ -1,0 +1,13 @@
+/build/
+/build-*/
+/rom/*
+!/rom/README
+# a port's install folder, a folder to play from, their saves and shots, and logs
+/install/
+/run/
+eeprom.bin
+backup.bin
+vmu_save_*
+*.bmp
+*.log
+__pycache__/

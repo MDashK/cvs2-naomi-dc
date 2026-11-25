@@ -1,0 +1,1346 @@
+/* The network menus' common routines: their works made and placed, their blinks and flashes, the
+   choices and cursors moved by the pads and the keyboard, the keyboard read, and their sounds. */
+#include "dc.h"
+#include "net_wk.h"
+#include "shinobi.h"
+#include "scr.h"
+
+extern Sint8 net_my_side ;	/* in a network game, the side that is this console's */
+extern void sel_back_set2( void ) ;
+extern void s3l_fade_out_set( Uint16 time ) ;
+extern void s3l_fade_in_set( Uint16 time ) ;
+
+static Sint16 net_sel_rep, net_sel_rep2, net_sel_rep_side ;	/* the frames before each choice's key repeats */
+static Uint16 net_sel_rep_kbd[2] ;
+static Sint16 net_sel_rep_tab ;
+static Sint16 net_grid_rep[3] ;
+static Sint16 net_sel_rep_shut ;
+extern Uint8 net_mes_state, net_kbd_open ;
+extern Uint8 net_bg_flag ;	/* the background is up */
+
+Sint16 net_mode_name_no[20] = {	/* the modes' names' models */
+	88, 87, 86, 85, 84, 83, 82, 81, 80, 79,
+	78, 77, 76, 75, 74, 73, 72, 71, 70, 69,
+} ;
+/* the menus' works' places, by their models' numbers, in each set */
+VEC3 net_pos0[54] = {
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 0.0f, 4.8f },
+	{ 0.0f, 0.0f, 2.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, -1.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.15f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.5f, 0.05f },
+	{ -14.5f, -176.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, -1.5f, 0.1f },
+	{ 68.77f, -0.5f, 0.1f },
+	{ -87.0f, 1.25f, 0.1f },
+	{ 68.77f, -0.5f, 0.1f },
+	{ -109.5f, 1.25f, 0.1f },
+	{ 150.0f, -94.75f, 0.8f },
+	{ 0.0f, 0.0f, 2.6f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 4.8f },
+	{ 0.0f, 30.0f, 105.2f },
+} ;
+VEC3 net_pos1[233] = {
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 0.0f, 4.8f },
+	{ 0.0f, 0.0f, 2.5f },
+	{ 0.0f, 0.0f, -7.5f },
+	{ 0.0f, 0.0f, -1.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.15f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 2.6f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 5.1f },
+	{ 0.0f, 0.0f, 4.8f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ -223.0f, -207.0f, 0.25f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 4.8f },
+	{ 0.0f, 0.0f, 105.2f },
+	{ 0.0f, 0.0f, 1.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.15f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.3f },
+	{ 0.0f, 0.0f, 0.15f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.86f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.5f },
+	{ 0.0f, 0.0f, 0.51f },
+	{ 0.0f, 0.0f, 0.52f },
+	{ 0.0f, 0.0f, 0.53f },
+	{ 0.0f, 0.0f, 0.54f },
+	{ 0.0f, 0.0f, 0.55f },
+	{ 0.0f, 0.0f, 0.56f },
+	{ 0.0f, 0.0f, 0.57f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.5f },
+	{ 0.0f, 0.0f, 0.51f },
+	{ 0.0f, 0.0f, 0.52f },
+	{ 0.0f, 0.0f, 0.53f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.5f },
+	{ 0.0f, 0.0f, 0.51f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.41f },
+	{ 0.0f, 0.0f, 0.42f },
+	{ 0.0f, 0.0f, 0.43f },
+	{ 0.0f, 0.0f, 0.44f },
+	{ 0.0f, 0.0f, 0.45f },
+	{ 0.0f, 0.0f, 0.46f },
+	{ 0.0f, 0.0f, 0.47f },
+	{ 0.0f, 0.0f, 0.3f },
+	{ 0.0f, 0.0f, 0.7f },
+	{ 0.0f, 0.0f, 0.71f },
+	{ 0.0f, 0.0f, 0.72f },
+	{ 0.0f, 0.0f, 0.73f },
+	{ 0.0f, 0.0f, 0.74f },
+	{ 0.0f, 0.0f, 0.75f },
+	{ 0.0f, 0.0f, 0.76f },
+	{ 0.0f, 0.0f, 0.77f },
+	{ 0.0f, 0.0f, 0.78f },
+	{ 0.0f, 0.0f, 0.79f },
+	{ 0.0f, 0.0f, 0.8f },
+	{ 0.0f, 0.0f, 0.81f },
+	{ 0.0f, 0.0f, 0.82f },
+	{ 0.0f, 0.0f, 0.83f },
+	{ 0.0f, 0.0f, 0.84f },
+	{ 0.0f, 0.0f, 0.85f },
+	{ 0.0f, 0.0f, 0.6f },
+	{ 0.0f, 0.0f, 0.6f },
+	{ 0.0f, 0.0f, -0.1f },
+	{ 0.0f, 0.0f, 0.35f },
+	{ 0.0f, 0.0f, 0.35f },
+	{ 0.0f, 0.0f, 0.55f },
+	{ 0.0f, 0.0f, 0.55f },
+	{ 0.0f, 0.0f, 0.35f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 3.2f },
+	{ 0.0f, 0.0f, 0.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 2.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 3.0f },
+	{ 0.0f, 0.0f, 3.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+} ;
+VEC3 net_pos2[89] = {
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 1.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 2.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, -1.0f },
+	{ 0.0f, 0.0f, -0.05f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 1.8f },
+	{ 0.0f, 0.0f, 1.8f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 1.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 2.6f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.15f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+	{ 0.0f, 0.0f, 0.4f },
+} ;
+VEC3 net_pos3[54] = {
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 0.0f, 105.0f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 0.0f, 4.8f },
+	{ 0.0f, 0.0f, 2.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, -160.0f, -15.0f },
+	{ -170.0f, 80.0f, -14.0f },
+	{ -170.0f, 80.0f, -12.0f },
+	{ -170.0f, 80.0f, -13.0f },
+	{ -170.0f, 80.0f, -11.0f },
+	{ 0.0f, 0.0f, -15.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.15f },
+	{ 0.0f, 30.0f, 105.2f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.5f },
+	{ 0.0f, 0.0f, 0.5f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.2f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 2.6f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 5.0f },
+	{ 0.0f, 0.0f, 4.8f },
+	{ 0.0f, 30.0f, 105.2f },
+} ;
+VEC3 net_pos5[28] = {
+	{ 0.0f, 0.0f, -0.1f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.05f },
+} ;
+VEC3 net_pos6[44] = {
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, -0.1f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, -0.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, -0.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 2.5f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, -1.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.05f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 2.6f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.1f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.0f },
+	{ 0.0f, 0.0f, 0.25f },
+} ;
+
+Sint16 net_trg_ck( int key ) ;
+Sint16 net_on_ck( int key ) ;
+Sint16 net_side_trg_ck( Uint8 side, int key ) ;
+Sint16 net_side_on_ck( Uint8 side, int key ) ;
+void net_se_req( int side, int no ) ;
+
+/* the routine of a work that only sits there */
+void net_wk_nop( PLAYER_WORK *w )
+{
+}
+
+/* a work's place, by its model's number in a menu's set */
+void net_wk_pos_set( PLAYER_WORK *w, Sint8 kind, Sint16 no )
+{
+	switch( kind ){
+	case 0 :
+		w->pos = net_pos0[no] ;
+		break ;
+	case 1 :
+		w->pos = net_pos1[no] ;
+		break ;
+	case 2 :
+		w->pos = net_pos2[no] ;
+		break ;
+	case 3 :
+		w->pos = net_pos3[no] ;
+		break ;
+	case 4 :
+		w->pos = net_pos1[no] ;
+		break ;
+	case 5 :
+		w->pos = net_pos5[no] ;
+		break ;
+	case 6 :
+		w->pos = net_pos6[no] ;
+		break ;
+	}
+}
+
+/* a menu's work made: its model no of the scene, put where the set kind places it, run by func */
+PLAYER_WORK *net_wk_set( Sint8 kind, Sint16 no, void ( *func )( PLAYER_WORK *w ) )
+{
+	PLAYER_WORK *w ;
+
+	if( !( w = work_get( 0, 3, 1 ) ) ) return 0 ;
+	w->disp_flag = 1 ;
+	w->work_func = func ;
+	w->obj_flag = 1 ;
+	w->col.r = 1.0f ;
+	w->col.g = 1.0f ;
+	w->col.b = 1.0f ;
+	w->obj_no = no ;
+	w->obj = scene_head->obj[no] ;
+	net_wk_pos_set( w, kind, no ) ;
+	return w ;
+}
+
+/* the same with a model of the second scene, left where it is */
+PLAYER_WORK *net_wk_set2( Sint16 no, void ( *func )( PLAYER_WORK *w ) )
+{
+	PLAYER_WORK *w ;
+
+	if( !( w = work_get( 0, 3, 0 ) ) ) return 0 ;
+	w->disp_flag = 1 ;
+	w->work_func = func ;
+	w->obj_flag = 1 ;
+	w->col.r = 1.0f ;
+	w->col.g = 1.0f ;
+	w->col.b = 1.0f ;
+	w->obj_no = no ;
+	w->obj = join_head->obj[no] ;
+	return w ;
+}
+
+/* the model drawn */
+void net_wk_obj_set( PLAYER_WORK *w, Sint16 no )
+{
+	w->obj_no = no ;
+	w->obj = scene_head->obj[no] ;
+}
+
+/* and of the second scene */
+void net_wk_obj_set2( PLAYER_WORK *w, Sint16 no )
+{
+	w->obj_no = no ;
+	w->obj = join_head->obj[no] ;
+}
+
+void net_wk_free( PLAYER_WORK *w )
+{
+	work_free( w ) ;
+}
+
+/* the mode's name put up */
+void net_mode_name_set( Sint8 no, Float x, Float y )
+{
+	PLAYER_WORK *w ;
+
+	if( no >= 20 ) no = 19 ;
+	w = net_wk_set( 1, net_mode_name_no[no], net_wk_nop ) ;
+	w->pos.x = x ;
+	w->pos.y = y ;
+}
+
+/* the game's winner: a side, or -1 none */
+Sint32 net_winner_get( void )
+{
+	return Sys->winner ;
+}
+
+/* the blink or flash started again */
+void net_blink_init( PLAYER_WORK *w )
+{
+	NET_OBJ *ow = NET_OBJ_WK( w ) ;
+
+	ow->step = 0 ;
+	ow->timer = 0 ;
+}
+
+/* a work's slow blink, its colour from half to whole and back */
+void net_blink( PLAYER_WORK *w )
+{
+	NET_OBJ *ow = NET_OBJ_WK( w ) ;
+
+	switch( ow->step ){
+	case 0 :
+		ow->step ++ ;
+		ow->timer = 0 ;
+		w->obj_flag |= OBJ_FADE ;
+		w->col.r = w->col.g = w->col.b = 0.5f ;
+	}
+	ow->timer ++ ;
+	w->col.r = w->col.g = w->col.b = 0.5f * nlSin( ( Sint32 )( ( Float )( ow->timer * 0x800 ) * 360.0f / 65536.0f * 65536.0f / 360.0f + 0.5f ) & 0xffff ) + 0.5f ;
+}
+
+/* a work's flash once chosen: 1 once it has flashed */
+Sint32 net_flash( PLAYER_WORK *w )
+{
+	NET_OBJ *ow = NET_OBJ_WK( w ) ;
+
+	switch( ow->step ){
+	case 0 :
+		ow->step ++ ;
+		ow->timer = 16 ;
+		w->obj_flag |= OBJ_FADE ;
+		break ;
+	case 1 :
+		ow->timer -- ;
+		if( ow->timer & 1 ) w->col.r = w->col.g = w->col.b = 0.5f ;
+		else w->col.r = w->col.g = w->col.b = 1.0f ;
+		if( ow->timer ) break ;
+		ow->step ++ ;
+		return 1 ;
+	case 2 :
+		ow->timer -- ;
+		if( ow->timer & 1 ) w->col.r = w->col.g = w->col.b = 0.5f ;
+		else w->col.r = w->col.g = w->col.b = 1.0f ;
+		return 1 ;
+	}
+	return 0 ;
+}
+
+/* a choice from 0 to max moved by the pad, up and down (mode 0 and 2) or left and right (1 and 3),
+   round from one end to the other (0 and 1) or stopped there (2 and 3): 1 when it moved */
+Sint32 net_sel_move( Uint8 *p, Uint8 max, Uint8 mode )
+{
+	int key[2] ;
+
+	if( ( mode == SEL_UD_STOP ) | ( mode == SEL_UD ) ){
+		key[0] = KEY_UP ;
+		key[1] = KEY_DOWN ;
+	}
+	else {
+		key[0] = KEY_LEFT ;
+		key[1] = KEY_RIGHT ;
+	}
+	if( net_trg_ck( key[0] ) ){
+		net_sel_rep = 20 ;
+		goto dec ;
+	}
+	if( net_trg_ck( key[1] ) ){
+		net_sel_rep = 20 ;
+		goto inc ;
+	}
+	else if( net_sel_rep ){
+		net_sel_rep -- ;
+		return 0 ;
+	}
+	if( net_on_ck( key[0] ) ){
+		net_sel_rep = 10 ;
+		goto dec ;
+	}
+	if( !net_on_ck( key[1] ) ) return 0 ;
+	net_sel_rep = 10 ;
+inc :
+	if( mode < SEL_UD_STOP ){
+		if( *p == max ) *p = 0 ;
+		else ( *p ) ++ ;
+	}
+	else {
+		if( *p != max ) ( *p ) ++ ;
+		else return 0 ;
+	}
+	goto moved ;
+dec :
+	if( mode < SEL_UD_STOP ){
+		if( !*p ) *p = max ;
+		else ( *p ) -- ;
+	}
+	else {
+		if( !*p ) return 0 ;
+		else ( *p ) -- ;
+	}
+moved :
+	if( mode & SEL_LR ) net_se_req( 0, NET_SE_CURSOR ) ;
+	else net_se_req( 0, NET_SE_CURSOR ) ;
+	return 1 ;
+}
+
+/* the same, without the sound */
+Sint32 net_sel_move2( Uint8 *p, Uint8 max, Uint8 mode )
+{
+	int key[2] ;
+
+	if( ( mode == SEL_UD_STOP ) | ( mode == SEL_UD ) ){
+		key[0] = KEY_UP ;
+		key[1] = KEY_DOWN ;
+	}
+	else {
+		key[0] = KEY_LEFT ;
+		key[1] = KEY_RIGHT ;
+	}
+	if( net_trg_ck( key[0] ) ){
+		net_sel_rep2 = 20 ;
+		goto dec ;
+	}
+	if( net_trg_ck( key[1] ) ){
+		net_sel_rep2 = 20 ;
+		goto inc ;
+	}
+	else if( net_sel_rep2 ){
+		net_sel_rep2 -- ;
+		return 0 ;
+	}
+	if( net_on_ck( key[0] ) ){
+		net_sel_rep2 = 10 ;
+		goto dec ;
+	}
+	if( !net_on_ck( key[1] ) ) return 0 ;
+	net_sel_rep2 = 10 ;
+inc :
+	if( mode < SEL_UD_STOP ){
+		if( *p == max ) *p = 0 ;
+		else ( *p ) ++ ;
+	}
+	else {
+		if( *p == max ) return 0 ;
+		else ( *p ) ++ ;
+	}
+	return 1 ;
+dec :
+	if( mode < SEL_UD_STOP ){
+		if( !*p ) *p = max ;
+		else ( *p ) -- ;
+	}
+	else {
+		if( !*p ) return 0 ;
+		else ( *p ) -- ;
+	}
+	return 1 ;
+}
+
+/* the same, by a side's pad */
+Sint32 net_sel_move_side( Uint8 side, Uint8 *p, Uint8 max, Uint8 mode )
+{
+	int key[2] ;
+
+	if( ( mode == SEL_UD_STOP ) | ( mode == SEL_UD ) ){
+		key[0] = KEY_UP ;
+		key[1] = KEY_DOWN ;
+	}
+	else {
+		key[0] = KEY_LEFT ;
+		key[1] = KEY_RIGHT ;
+	}
+	if( net_side_trg_ck( side, key[0] ) ){
+		net_sel_rep_side = 20 ;
+		goto dec ;
+	}
+	if( net_side_trg_ck( side, key[1] ) ){
+		net_sel_rep_side = 20 ;
+		goto inc ;
+	}
+	else if( net_sel_rep_side ){
+		net_sel_rep_side -- ;
+		return 0 ;
+	}
+	if( net_side_on_ck( side, key[0] ) ){
+		net_sel_rep_side = 10 ;
+		goto dec ;
+	}
+	if( !net_side_on_ck( side, key[1] ) ) return 0 ;
+	net_sel_rep_side = 10 ;
+inc :
+	if( mode < SEL_UD_STOP ){
+		if( *p == max ) *p = 0 ;
+		else ( *p ) ++ ;
+	}
+	else {
+		if( *p != max ) ( *p ) ++ ;
+		else return 0 ;
+	}
+	goto moved ;
+dec :
+	if( mode < SEL_UD_STOP ){
+		if( !*p ) *p = max ;
+		else ( *p ) -- ;
+	}
+	else {
+		if( !*p ) return 0 ;
+		else ( *p ) -- ;
+	}
+moved :
+	if( mode & SEL_LR ) net_se_req( side, NET_SE_CURSOR ) ;
+	else net_se_req( side, NET_SE_CURSOR ) ;
+	return 1 ;
+}
+
+/* the same, by the pad or the keyboard's arrows */
+Sint32 net_sel_move_kbd( Uint8 *p, Uint8 max, Uint8 mode )
+{
+	int key[4] ;
+	Uint16 *t ;
+
+	if( ( mode == SEL_UD_STOP ) | ( mode == SEL_UD ) ){
+		key[0] = KEY_UP ;
+		key[1] = KEY_DOWN ;
+		key[2] = PDD_KEYUS_UP ;
+		key[3] = PDD_KEYUS_DOWN ;
+		t = &net_sel_rep_kbd[0] ;
+	}
+	else {
+		key[0] = KEY_LEFT ;
+		key[1] = KEY_RIGHT ;
+		key[2] = PDD_KEYUS_LEFT ;
+		key[3] = PDD_KEYUS_RIGHT ;
+		t = &net_sel_rep_kbd[1] ;
+	}
+	if( net_trg_ck( key[0] ) || net_kbd.key == key[2] ){
+		*t = 20 ;
+		goto dec ;
+	}
+	if( net_trg_ck( key[1] ) || net_kbd.key == key[3] ){
+		*t = 20 ;
+		goto inc ;
+	}
+	else if( *t ){
+		*t = *t - 1 ;
+		return 0 ;
+	}
+	if( net_on_ck( key[0] ) || net_kbd.now == key[2] ){
+		*t = 10 ;
+		goto dec ;
+	}
+	if( !( net_on_ck( key[1] ) || net_kbd.now == key[3] ) ) return 0 ;
+	*t = 10 ;
+inc :
+	if( mode < SEL_UD_STOP ){
+		if( *p == max ) *p = 0 ;
+		else ( *p ) ++ ;
+	}
+	else {
+		if( *p != max ) ( *p ) ++ ;
+		else return 0 ;
+	}
+	goto moved ;
+dec :
+	if( mode < SEL_UD_STOP ){
+		if( !*p ) *p = max ;
+		else ( *p ) -- ;
+	}
+	else {
+		if( !*p ) return 0 ;
+		else ( *p ) -- ;
+	}
+moved :
+	if( mode & SEL_LR ) net_se_req( 0, NET_SE_CURSOR ) ;
+	else net_se_req( 0, NET_SE_CURSOR ) ;
+	return 1 ;
+}
+
+/* a choice from 0 to max moved up and down, round, by the pad, the arrows or the tab key */
+Sint32 net_sel_move_tab( Sint8 *p, Sint8 max )
+{
+	if( net_trg_ck( KEY_UP ) || net_kbd.key == PDD_KEYUS_UP || net_kbd.key == PDD_KEYUS_TAB && net_kbd.shift & KB_SHIFT ){
+		net_sel_rep_tab = 20 ;
+		goto dec ;
+	}
+	if( net_trg_ck( KEY_DOWN ) || net_kbd.key == PDD_KEYUS_DOWN || net_kbd.key == PDD_KEYUS_TAB ){
+		net_sel_rep_tab = 20 ;
+		goto inc ;
+	}
+	if( net_sel_rep_tab ){
+		net_sel_rep_tab -- ;
+		return 0 ;
+	}
+	if( net_on_ck( KEY_UP ) || net_kbd.now == PDD_KEYUS_UP || net_kbd.now == PDD_KEYUS_TAB && net_kbd.shift & KB_SHIFT ){
+		net_sel_rep_tab = 10 ;
+		goto dec ;
+	}
+	if( net_on_ck( KEY_DOWN ) || net_kbd.now == PDD_KEYUS_DOWN || net_kbd.now == PDD_KEYUS_TAB ){
+		net_sel_rep_tab = 10 ;
+		goto inc ;
+	}
+	return 0 ;
+inc :
+	if( *p == max ) *p = 0 ;
+	else ( *p ) ++ ;
+	goto moved ;
+dec :
+	if( !*p ) *p = max ;
+	else ( *p ) -- ;
+moved :
+	net_se_req( 0, NET_SE_CURSOR ) ;
+	return 1 ;
+}
+
+/* a cursor on a grid two wide, moved by the pad, the arrows or the tab key, past the places shut:
+   1 when it moved */
+Sint32 net_grid_move( Uint8 *x, Uint8 *y, Uint8 cols, Uint8 rows, Sint8 *shut )
+{
+	int key ;
+	Uint8 no ;
+	Uint8 old ;
+	Uint8 last ;
+	int i ;
+	int n ;
+
+	key = net_kbd.key ;
+	if( ( n = cols * rows - 1 ), key == PDD_KEYUS_TAB && net_kbd.shift & KB_SHIFT ){	/* n is set before the test */
+		net_grid_rep[0] = 20 ;
+		i = 0 ;
+		no = *y * 2 + *x ;
+		old = no ;
+		last = cols * rows - 1 ;
+		goto back ;
+	}
+	if( key == PDD_KEYUS_TAB ){
+		if( 0 ) shut ++ ;	/* left out of the build */
+		net_grid_rep[0] = 20 ;
+		no = *y * 2 + *x ;
+		i = 0 ;
+		old = no ;
+		goto next ;
+	}
+	if( net_grid_rep[0] ) net_grid_rep[0] -- ;
+	else {
+		if( ( key = net_kbd.now ) == PDD_KEYUS_TAB && net_kbd.shift & KB_SHIFT ){
+			net_grid_rep[0] = 10 ;
+			i = 0 ;
+			no = *y * 2 + *x ;
+			old = no ;
+			last = cols * rows - 1 ;
+			goto back ;
+		}
+		if( key == PDD_KEYUS_TAB ){
+			if( 0 ) ;	/* left out of the build */
+			net_grid_rep[0] = 10 ;
+			no = *y * 2 + *x ;
+			i = 0 ;
+			old = no ;
+			goto next ;
+		}
+	}
+	if( net_trg_ck( KEY_UP ) || net_kbd.key == PDD_KEYUS_UP ){
+		net_grid_rep[1] = 20 ;
+		goto up ;
+	}
+	if( net_trg_ck( KEY_DOWN ) || net_kbd.key == PDD_KEYUS_DOWN ){
+		net_grid_rep[1] = 20 ;
+		goto down ;
+	}
+	if( net_grid_rep[1] ) net_grid_rep[1] -- ;
+	else if( net_on_ck( KEY_UP ) || net_kbd.now == PDD_KEYUS_UP ){
+		net_grid_rep[1] = 10 ;
+		goto up ;
+	}
+	else if( net_on_ck( KEY_DOWN ) || net_kbd.now == PDD_KEYUS_DOWN ){
+		net_grid_rep[1] = 10 ;
+		goto down ;
+	}
+	if( net_trg_ck( KEY_LEFT ) || net_kbd.key == PDD_KEYUS_LEFT ){
+		net_grid_rep[2] = 20 ;
+		goto left ;
+	}
+	if( net_trg_ck( KEY_RIGHT ) || net_kbd.key == PDD_KEYUS_RIGHT ){
+		net_grid_rep[2] = 20 ;
+		goto right ;
+	}
+	if( net_grid_rep[2] ){
+		if( 0 ) i = 20 ;	/* left out of the build */
+		net_grid_rep[2] -- ;
+		if( 0 ) goto back ;	/* left out of the build */
+		return 0 ;
+	}
+	if( net_on_ck( KEY_LEFT ) || net_kbd.now == PDD_KEYUS_LEFT ){
+		net_grid_rep[2] = 10 ;
+		goto left ;
+	}
+	if( !( net_on_ck( KEY_RIGHT ) || net_kbd.now == PDD_KEYUS_RIGHT ) ) return 0 ;
+	net_grid_rep[2] = 10 ;
+	goto right ;
+next :
+	for( ;; ){
+		if( no >= n ) no = 0 ;
+		else no ++ ;
+		if( !shut[no] ) goto found ;
+		if( ++ i > n ) goto found ;
+	}
+	if( no == 0 ) ;	/* never reached: the loop leaves by its gotos */
+	goto found ;
+back :
+	for( ;; ){
+		if( !no ) no = last ;
+		else no -- ;
+		if( !shut[no] ) break ;
+		if( ++ i > n ) break ;
+	}
+found :
+	if( old == no ) goto none ;
+	if( 0 ) ;	/* left out of the build */
+	*x = no & 1 ;
+	no >>= 1 ;
+	if( 0 ) goto moved ;	/* left out of the build */
+	*y = no ;
+	goto moved ;
+down :
+	if( *y == rows - 1 ) *y = 0 ;
+	else {
+		( *y ) ++ ;
+		no = *y * 2 + *x ;
+		if( shut[no] ) *x = 0 ;
+		if( 0 ) { ; } else { ; }	/* left out of the build */
+	}
+	goto moved ;
+none :
+	return 0 ;
+up :
+	if( !*y ) *y = rows - 1 ;
+	else {
+		( *y ) -- ;
+		goto check ;
+	}
+	goto moved ;
+right :
+	if( 0 ) shut ++ ;	/* left out of the build */
+	if( *x == cols - 1 ) *x = 0 ;
+	else {
+		( *x ) ++ ;
+check :
+		no = *y * 2 + *x ;
+		if( shut[no] ) *x = 0 ;
+	}
+	goto moved ;
+left :
+	if( 0 ) ;	/* left out of the build */
+	if( !*x ) *x = cols - 1 ;
+	else ( *x ) -- ;
+moved :
+	net_se_req( 0, NET_SE_CURSOR ) ;
+	return 1 ;
+}
+
+/* a choice from 0 to max moved by the pad as net_sel_move's, past those shut */
+Sint32 net_sel_move_shut( Uint8 *p, Uint8 max, Uint8 mode, Sint8 *shut )
+{
+	int key[2] ;
+	Uint8 no ;
+	int i ;
+
+	if( ( mode == SEL_UD_STOP ) | ( mode == SEL_UD ) ){
+		key[0] = KEY_UP ;
+		key[1] = KEY_DOWN ;
+	}
+	else {
+		key[0] = KEY_LEFT ;
+		key[1] = KEY_RIGHT ;
+	}
+	if( net_trg_ck( key[0] ) ){
+		net_sel_rep_shut = 20 ;
+		goto dec ;
+	}
+	if( net_trg_ck( key[1] ) ){
+		net_sel_rep_shut = 20 ;
+		goto inc ;
+	}
+	if( net_sel_rep_shut ){
+		net_sel_rep_shut -- ;
+		return 0 ;
+	}
+	if( net_on_ck( key[0] ) ){
+		net_sel_rep_shut = 10 ;
+		goto dec ;
+	}
+	if( net_on_ck( key[1] ) ){
+		net_sel_rep_shut = 10 ;
+		goto inc ;
+	}
+	return 0 ;
+inc :
+	if( 0 ) goto dec ;	/* left out of the build */
+	i = 0 ;
+	no = *p ;
+	if( mode < SEL_UD_STOP ){
+		for( ;; ){
+			if( no == max ) no = 0 ;
+			else no ++ ;
+			if( !shut[no] ) break ;
+			if( ++ i > max ) break ;
+		}
+	}
+	else {
+		for( ;; ){
+			if( no == max ) no = max ;
+			else no ++ ;
+			if( !shut[no] ) break ;
+			if( ++ i > max ) break ;
+		}
+	}
+	if( *p == no ) return 0 ;
+	goto found ;
+dec :
+	i = 0 ;
+	no = *p ;
+	if( mode < SEL_UD_STOP ){
+		for( ;; ){
+			if( !no ) no = max ;
+			else no -- ;
+			if( !shut[no] ) break ;
+			if( ++ i > max ) break ;
+		}
+	}
+	else {
+		for( ;; ){
+			if( !no ) return 0 ;
+			no -- ;
+			if( !shut[no] ) break ;
+			if( ++ i > max ) break ;
+		}
+	}
+	if( *p == no ) return 0 ;
+found :
+	*p = no ;
+	if( mode & SEL_LR ) net_se_req( 0, NET_SE_CURSOR ) ;
+	else net_se_req( 0, NET_SE_CURSOR ) ;
+	return 1 ;
+}
+
+/* the menus' background put up, once */
+void net_bg_set( void )
+{
+	PLAYER_WORK *w ;
+
+	if( !net_bg_flag ){
+		net_bg_flag = 1 ;
+		sel_back_set2() ;
+		w = net_wk_set( 1, 10, net_wk_nop ) ;
+		w->pos.z = -1.0f ;
+	}
+}
+
+void net_sub_dummy_0( void )
+{
+}
+
+/* the choice made: a decide button or the enter key */
+Sint32 net_decide_ck( void )
+{
+	if( net_pad[0].trg & 0x1010 || net_kbd.key == PDD_KEYUS_RETURN ) return 1 ;
+	return 0 ;
+}
+
+/* the cancel button or the escape key */
+Sint32 net_cancel_ck( void )
+{
+	if( net_pad[0].trg & KEY_MK || net_kbd.key == PDD_KEYUS_ESC ) return 1 ;
+	return 0 ;
+}
+
+/* the buttons key pressed this frame */
+Sint16 net_trg_ck( int key )
+{
+	if( net_pad[0].trg & key ) return 1 ;
+	return 0 ;
+}
+
+/* and held */
+Sint16 net_on_ck( int key )
+{
+	if( net_pad[0].on & key ) return 1 ;
+	return 0 ;
+}
+
+/* only those held */
+Sint16 net_on_only_ck( int key )
+{
+	if( net_pad[0].on == key ) return 1 ;
+	return 0 ;
+}
+
+/* a side's pressed */
+Sint16 net_side_trg_ck( Uint8 side, int key )
+{
+	if( net_pad[side].trg & key ) return 1 ;
+	return 0 ;
+}
+
+/* and held */
+Sint16 net_side_on_ck( Uint8 side, int key )
+{
+	if( net_pad[side].on & key ) return 1 ;
+	return 0 ;
+}
+
+/* the keyboard read */
+void net_kbd_read( void )
+{
+	const PDS_KEYBOARDINFO *kbd ;
+
+	net_kbd.old = net_kbd.now ;
+	net_kbd.shift_old = net_kbd.shift ;
+	net_kbd.shift = 0 ;
+	net_kbd.now = 0 ;
+	net_kbd.key = 0 ;
+	kbd = pdKbdGetData( PDD_PORT_D0 ) ;
+	if( kbd ){
+		net_kbd.shift = kbd->ctrl ;
+		net_kbd.now = kbd->key[0] ;
+		if( net_kbd.now != 0 && net_kbd.now != net_kbd.old ){
+			net_kbd.key = net_kbd.now ;
+		}
+		net_kbd.shift_new = net_kbd.shift & ~net_kbd.shift_old ;
+	}
+}
+
+void net_sub_dummy_1( void )
+{
+}
+
+void net_sub_dummy_2( void )
+{
+}
+
+void net_sub_dummy_3( void )
+{
+}
+
+void net_sub_dummy_4( void )
+{
+}
+
+/* this side */
+Sint8 net_side_get( void )
+{
+	return net_my_side ;
+}
+
+/* the menus' works taken away */
+void net_wk_kill( void )
+{
+	net_mes_state = 0 ;
+	net_kbd_open = 0 ;
+	net_bg_flag = 0 ;
+	work_list_kill( 3 ) ;
+	work_list_kill( 5 ) ;
+	back_color_set( 0 ) ;
+}
+
+void net_bgm_fade_out( Uint16 time )
+{
+	s3l_fade_out_set( time ) ;
+}
+
+void net_bgm_fade_out2( Uint16 time )
+{
+	s3l_fade_out_set( time ) ;
+}
+
+void net_bgm_fade_in( Uint16 time )
+{
+	s3l_fade_in_set( time ) ;
+}
+
+/* a menu's sound */
+void net_se_req( int side, int no )
+{
+	se_req( no, 8 ) ;
+}
+
+void net_sub_dummy_5( void )
+{
+}
+
+void net_sub_dummy_6( void )
+{
+}

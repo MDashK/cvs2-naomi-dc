@@ -1,0 +1,103 @@
+# Capcom vs. SNK 2 on the MiSTer
+
+The arcade game and the Dreamcast version, run on the DE10-Nano's ARM and drawn by the Pinedra GPU core. Pinedra
+GPU must be installed first (release 20261123 or later); it is not part of this package, and no other core is
+needed.
+
+- Pinedra GPU: [download and install it](https://www.patreon.com/pinedragpu/posts/pinedra-gpu-for-175129847) as its
+  author describes on [Patreon](https://www.patreon.com/pinedragpu).
+
+## Installing
+
+Copy `cvs2-mister-VERSION.tar.gz` and `cvs2_setup.sh` into `/media/fat/Scripts`, then run `cvs2_setup` from the
+MiSTer's Scripts menu. It says which Pinedra it found, puts the game's files in place, adds a `[CVS2 Pinedra]`
+section to MiSTer.ini (after keeping a dated copy of it, `MiSTer.ini.cvs2-DATE`) and says which game data it
+found. Run it again to update; `cvs2_setup.sh --uninstall` removes it all except the game's data and saves.
+The menu entries load Pinedra's core, `pinedra/config/Pinedra Collection.rbf`; with a Pinedra from before release
+20261122, which called it Pinedra Config, they load that one, and after updating Pinedra, run `cvs2_setup` again.
+
+Besides that section and the copy, it writes only these:
+
+    /media/fat/MiSTer_CVS2                  the MiSTer main that starts the game on Pinedra's core
+    /media/fat/_Other/CVS2 Arcade (Pinedra).mgl      the menu entries
+    /media/fat/_Other/CVS2 Arcade USA (Pinedra).mgl
+    /media/fat/_Other/CVS2 Dreamcast (Pinedra).mgl
+    /media/fat/Scripts/cvs2_setup.sh
+    /media/fat/games/cvs2/                  the game (cvs2-pinedra, bin/), this README, licenses/, logs/
+
+## The game's data
+
+No game data comes with it:
+
+- the arcade: MAME's `cvs2mf` set (GDL-0007A, Japan), its `cvs2` set (GDL-0008, the US disc) or both, the GD-ROM
+  `gdl-0007a.chd` or `gdl-0008.chd` with its PIC's zip `cvs2gd.zip` (or `cvs2.zip`), the same for both, in
+  `games/cvs2/roms/cvs2`; or the game's image already decrypted, `SNKGD_SL.BIN`. The first start of each disc
+  decrypts its CHD into `SNKGD_SL.BIN` (the US disc's `SNKGD_SL_0008.BIN`) beside it (159 MB, about two minutes,
+  with a bar on the OSD), so the game reads a plain file from then on;
+- the Dreamcast: your own Japanese disc in `games/cvs2/disc`: a `.chd`, a `.gdi` with its tracks, a `.cue` with
+  its `.bin`s, an `.iso` of track 3, or its files (`1ST_READ.BIN` and the rest). An image is read as it is.
+
+They can be on a USB drive or a network share instead, in `games/cvs2/roms/cvs2` and `games/cvs2/disc` there, and
+each is looked for on the USB drives, then the network shares, then the SD card, as MiSTer's cores look for their
+games. The image is made beside the CHD, or on the SD card in `games/cvs2/roms/cvs2` when the CHD's drive is
+read-only or full; once it is there, the CHD and the zip are no longer needed. The game itself and its saves stay
+on the SD card. `CVS2_ROM=` and `CVS2_DC_DISC=` in `games/cvs2/env.txt` name another folder.
+
+In the menu, under _Other, "CVS2 Arcade (Pinedra)" starts the arcade game, "CVS2 Arcade USA (Pinedra)" the US
+disc's (`gdl-0008.chd`, whatever `cvs2.cfg` says) and "CVS2 Dreamcast (Pinedra)" the Dreamcast version. With both
+arcade discs there, "CVS2 Arcade" plays GDL-0007A unless `version = 0008` in `games/cvs2/cvs2.cfg`. Each disc
+keeps its own saves. If what one needs is missing, it says so on the screen and goes back to the menu
+(`games/cvs2/logs/last-run.log` has the details).
+
+## Controls
+
+Set the buttons once in the OSD (System, Define joystick buttons), as for any core. A six-button pad or stick
+plays as the cabinet: Y X L over B A R.
+
+| Button      |                                     |
+|-------------|-------------------------------------|
+| D-pad       | move                                |
+| Y, X, L     | light, medium, heavy punch          |
+| B, A, R     | light, medium, heavy kick           |
+| L2          | heavy punch                         |
+| R2          | heavy kick                          |
+| Start       | start                               |
+| Select      | coin                                |
+| L3          | Test: the arcade's own test program |
+| R3          | service                             |
+
+The first pad is player 1's, the second player 2's. The OSD asks for the buttons by Pinedra's names, A B X Y L R
+Select Start L2 R2 L3 R3: L3 is Test and R3 is Service. A pad already set up for another Pinedra entry has the same
+names, and its map in `config/inputs` (`NAME_input_*.map`) can be copied as `CVS2 Pinedra_input_*.map`.
+The arcade's test program (the game's settings, its book-keeping and the board's tests) is played with player 1's
+controls, as on the cabinet; its EXIT goes back to the game. The Dreamcast version has its own options.
+
+## The OSD
+
+F12 (or the pad's OSD button) opens it. Its options are Pinedra's own, as for its games: the analog output
+(31 kHz 480p or 15 kHz), interlaced or progressive at 15 kHz, 60 or 50 Hz (the game is made for 60), and which
+output the frame rate follows. For a 15 kHz CRT, Pinedra Collection's "Enable 240p mode" (its Settings page) draws the
+game in 240 lines, shown without interlace. A line in `games/cvs2/env.txt` sets it for this game alone:
+`PND_240P=1` on, `PND_240P=0` off. The game's own settings are in its options or the arcade's test program, and
+kept in `games/cvs2`. `sound_limit = off` in `games/cvs2/cvs2.cfg` lets the sound clip where loud voices meet
+the music, as the arcade board's own mix does; it is on by default, which keeps the sound within range.
+
+A TV with only S-Video or composite: `vga_mode=svideo` or `vga_mode=cvbs` in MiSTer.ini (with `vga_scaler=0`), and
+15 kHz in the OSD. Pinedra's core makes the colour.
+
+## The ARM's clock
+
+While the game runs, the Pinedra driver holds the DE10-Nano's ARM at 1000 MHz and puts back the clock it found when
+the game ends. At 1000 MHz the arcade's attract, select and fights keep 60 frames a second (a fight 59.9, its stage's
+load about 55 ms); at the MiSTer's own 800 MHz a fight runs at about 57. A board that doesn't take 1000 MHz (the
+game hangs or the MiSTer stops answering): `PND_CPU_MHZ=800` in `games/cvs2/env.txt`.
+
+## Quitting
+
+Hold Start and Select for two seconds: the game ends and the MiSTer's menu comes back. Or choose Core in the
+OSD's System page and load another.
+
+## Licences
+
+The game's port is under the licence in `licenses/LICENSE.txt`. MiSTer_CVS2 is built from Main_MiSTer and is under
+the GNU AGPL 3.0; its source is in `licenses/MiSTer_CVS2`. Pinedra GPU is © its author and is not included.

@@ -1,0 +1,447 @@
+/* The frame's drawing: the fight's models, sprites by priority, names and 2D lists, and the other
+   scenes' work lists, each with its camera. */
+#include "system.h"
+#include "nl.h"
+#include "work.h"
+#include "scr.h"
+#include "pl_work.h"
+
+extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
+extern char *strncpy( char *s1, const char *s2, unsigned long n ) ;
+extern unsigned long strlen( const char *s ) ;
+extern void box_disp( Uint32 col ) ;	/* the screen covered in a colour */
+
+#ifdef TARGET_DC
+extern Sint8 pl_name_code[][8] ;	/* each character's name, coded */
+#else
+extern char pl_name_jpn[][8] ;	/* each character's name: in Japan, and elsewhere */
+extern char pl_name_etc[][8] ;
+#endif
+
+/* a fighter's name written out, for name_disp */
+typedef struct {
+	char	str[32] ;
+} PL_NAME ;
+
+static void disp_mode_set( void ) ;
+static void game_obj_disp( void ) ;
+static void game_front_disp( void ) ;
+static void game_back_disp( void ) ;
+static void list_disp( Uint8 list ) ;
+#ifdef TARGET_DC
+static void list_disp2( Uint8 list ) ;
+#endif
+static void prio_disp( void ) ;
+static void name_disp( void ) ;
+
+
+/****************************************************************/
+/*			The fight's frame drawn								*/
+/****************************************************************/
+void game_disp( void )
+{
+	obj_amb_set( 1.0f ) ;
+	game_obj_disp() ;
+	game_back_disp() ;
+	obj_dummy( 0 ) ;
+	name_disp() ;
+	net_msg_disp() ;
+	prio_disp() ;
+	obj_dummy( 1 ) ;
+	game_front_disp() ;
+	char_cache_move( &char_data[0] ) ;
+	char_cache_move( &char_data[1] ) ;
+}
+
+/*==============================================================*/
+/*			The models' light and blending						*/
+/*==============================================================*/
+static void disp_mode_set( void )
+{
+	obj_amb_set( 1.0f ) ;
+	obj_dummy( 1 ) ;
+	obj_trnsl_mode( 4, 5 ) ;
+}
+
+/****************************************************************/
+/*			A scene's lists drawn: list 8 in 2D					*/
+/****************************************************************/
+void scene_disp_f( void )
+{
+	disp_mode_set() ;
+	scr_2d_matrix_set2() ;
+	list_disp( 8 ) ;
+}
+
+/****************************************************************/
+/*			List 5 in 2D										*/
+/****************************************************************/
+void scene_disp_e( void )
+{
+	disp_mode_set() ;
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+}
+
+/****************************************************************/
+/*			List 5 in 2D, 3 and 4 with cameras 0 and 1, and 6	*/
+/*			in 2D												*/
+/****************************************************************/
+void scene_disp_c( void )
+{
+	disp_mode_set() ;
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+	cam_matrix_set3( 0 ) ;
+	list_disp( 3 ) ;
+	cam_matrix_set3( 1 ) ;
+	list_disp( 4 ) ;
+	scr_2d_matrix_set2() ;
+	list_disp( 6 ) ;
+}
+
+/****************************************************************/
+/*			List 5 in 2D, 7 with camera 0, and 6 in 2D (on the	*/
+/*			Dreamcast 7 first, then 5 and 6 in 2D)				*/
+/****************************************************************/
+void scene_disp_d( void )
+{
+	disp_mode_set() ;
+#ifdef TARGET_DC
+	cam_matrix_set( 0 ) ;
+	list_disp( 7 ) ;
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+#else
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+	cam_matrix_set( 0 ) ;
+	list_disp( 7 ) ;
+#endif
+	scr_2d_matrix_set2() ;
+	list_disp( 6 ) ;
+}
+
+/****************************************************************/
+/*			Lists 4 and 5 with camera 0, and 3 with camera 1	*/
+/****************************************************************/
+void scene_disp_g( void )
+{
+	disp_mode_set() ;
+	cam_matrix_set3( 0 ) ;
+	list_disp( 4 ) ;
+	cam_matrix_set3( 0 ) ;
+	list_disp( 5 ) ;
+	cam_matrix_set3( 1 ) ;
+	list_disp( 3 ) ;
+}
+
+/****************************************************************/
+/*			Lists 0 to 4 with cameras 0 to 3, and 5 in 2D		*/
+/****************************************************************/
+void scene_disp( void )
+{
+	disp_mode_set() ;
+	cam_matrix_set3( 0 ) ;
+	list_disp( 0 ) ;
+	cam_matrix_set3( 1 ) ;
+	list_disp( 1 ) ;
+	cam_matrix_set3( 2 ) ;
+	list_disp( 3 ) ;
+	cam_matrix_set3( 3 ) ;
+	list_disp( 4 ) ;
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+}
+
+/****************************************************************/
+/*			Lists 0 and 1 with cameras 0 and 1, and 5 in 2D		*/
+/****************************************************************/
+void scene_disp_a( void )
+{
+	disp_mode_set() ;
+	cam_matrix_set3( 0 ) ;
+	list_disp( 0 ) ;
+	cam_matrix_set3( 1 ) ;
+	list_disp( 1 ) ;
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+}
+
+/****************************************************************/
+/*			Lists 3 and 4 with cameras 0 and 1, and 5 in 2D		*/
+/****************************************************************/
+void scene_disp_b( void )
+{
+	disp_mode_set() ;
+	cam_matrix_set3( 0 ) ;
+	list_disp( 3 ) ;
+	cam_matrix_set3( 1 ) ;
+	list_disp( 4 ) ;
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+}
+
+#ifdef TARGET_DC
+/****************************************************************/
+/*			scene_disp_a with list 1 drawn by list_disp2		*/
+/****************************************************************/
+void scene_disp_j( void )
+{
+	disp_mode_set() ;
+	cam_matrix_set3( 0 ) ;
+	list_disp( 0 ) ;
+	cam_matrix_set3( 1 ) ;
+	list_disp2( 1 ) ;
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+}
+
+/****************************************************************/
+/*			Lists 0 to 3 with cameras 0 to 2, list 1 by			*/
+/*			list_disp2, and 5 in 2D								*/
+/****************************************************************/
+void scene_disp_k( void )
+{
+	disp_mode_set() ;
+	cam_matrix_set3( 0 ) ;
+	list_disp( 0 ) ;
+	cam_matrix_set3( 1 ) ;
+	list_disp2( 1 ) ;
+	cam_matrix_set3( 2 ) ;
+	list_disp( 3 ) ;
+	scr_2d_matrix_set2() ;
+	list_disp( 5 ) ;
+}
+
+#endif
+/****************************************************************/
+/*			Lists 5 and 3 with the fixed cameras 1 and 0		*/
+/****************************************************************/
+void scene_disp_h( void )
+{
+	disp_mode_set() ;
+	scr_fix_matrix_set( 1 ) ;
+	list_disp( 5 ) ;
+	scr_fix_matrix_set( 0 ) ;
+	list_disp( 3 ) ;
+}
+
+/*==============================================================*/
+/*			The fight's models, list 7, and the flash as a		*/
+/*			fighter's super combo starts						*/
+/*==============================================================*/
+static void game_obj_disp( void )
+{
+	int flash ;
+
+	if( Sys->finish_timer ) return ;
+	flash = 0 ;
+	if( Sys->finish_type == 0 ){
+		if( pl_work[0].sa_stop_flag ){
+			if( pl_work[0].snk_groove ) return ;
+			flash = 1 ;
+		}
+		if( pl_work[1].sa_stop_flag ){
+			if( pl_work[1].snk_groove ) return ;
+			flash = 1 ;
+		}
+	}
+	cam_matrix_set( 0 ) ;
+	list_disp( 7 ) ;
+	if( flash ){
+		if( !Sys->join_flag ) flash_disp() ;
+	}
+}
+
+/*==============================================================*/
+/*			The fight's 2D lists, 6 in front and 5 behind		*/
+/*==============================================================*/
+static void game_front_disp( void )
+{
+	if( Sys->no_disp_flag ) return ;
+	if( Sys->finish_type == 4 && Sys->finish_timer ) return ;
+	scr_2d_matrix_set() ;
+	list_disp( 6 ) ;
+}
+
+/*==============================================================*/
+static void game_back_disp( void )
+{
+	if( Sys->no_disp_flag ) return ;
+	if( Sys->finish_type == 4 && Sys->finish_timer ) return ;
+	scr_2d_matrix_set() ;
+	list_disp( 5 ) ;
+}
+
+/*==============================================================*/
+/*			A list's works drawn: a sprite table, a box or a	*/
+/*			model												*/
+/*==============================================================*/
+static void list_disp( Uint8 list )
+{
+	PLAYER_WORK *w ;
+
+	w = work_top[list] ;
+	if( !w ) return ;
+	do {
+		if( w->disp_flag ){
+			if( w->obj_flag & OBJ_SPR_TBL ) spr_tbl_disp( w ) ;
+			else if( w->obj_flag & OBJ_BOX ) scr_box_disp( w ) ;
+			else if( w->obj_flag & OBJ_BOX_R ) scr_box_disp_r( w ) ;
+			else if( w->obj ) obj_disp( w, list ) ;
+		}
+		w = w->behind_w ;
+	} while( w ) ;
+}
+
+#ifdef TARGET_DC
+/*==============================================================*/
+/*			The same, for the list scene_disp_j and				*/
+/*			scene_disp_k draw this way							*/
+/*==============================================================*/
+static void list_disp2( Uint8 list )
+{
+	PLAYER_WORK *w ;
+
+	w = work_top[list] ;
+	if( !w ) return ;
+	do {
+		if( w->disp_flag ){
+			if( w->obj_flag & OBJ_SPR_TBL ) spr_tbl_disp( w ) ;
+			else if( w->obj_flag & OBJ_BOX ) scr_box_disp( w ) ;
+			else if( w->obj_flag & OBJ_BOX_R ) scr_box_disp_r( w ) ;
+			else if( w->obj ) obj_disp( w, list ) ;
+		}
+		w = w->behind_w ;
+	} while( w ) ;
+}
+#endif
+
+/*==============================================================*/
+/*			The sprites drawn by priority, the furthest first	*/
+/*==============================================================*/
+static void prio_disp( void )
+{
+	int i, j ;
+	PLAYER_WORK *w ;
+
+	Sys->spr_cnt = 0 ;
+	prio_z[0] = 33.9375f ;
+	prio_z[1] = 41.9375f ;
+	prio_z[2] = 49.9375f ;
+	prio_z[3] = 57.9375f ;
+	prio_z[4] = 65.9375f ;
+	prio_z[5] = 73.9375f ;
+	prio_z[6] = 81.9375f ;
+	prio_z[7] = 89.9375f ;
+	cam_matrix_set2( 0 ) ;
+	for( i = PRIO_MAX - 1 ; i >= 0 ; i -- ){
+		for( j = 0 ; j < disp_prio_cnt[i] ; j ++ ){
+			w = disp_prio_w[i][j] ;
+			switch( w->work_kind ){
+			case W_PL :
+				pl_disp( w ) ;
+				break ;
+			case 3 :
+			case 4 :
+				spr_obj_disp( w ) ;
+				break ;
+			default :
+				ef_disp( w ) ;
+				break ;
+			}
+		}
+	}
+}
+
+/*==============================================================*/
+/*			The two fighters' names, at the top of the screen	*/
+/*==============================================================*/
+static void name_disp( void )
+{
+	MES_WORK mes ;
+	PL_NAME name ;
+#ifdef TARGET_DC
+	char *str ;
+#endif
+	int len ;
+	PLAYER_WORK *pl ;
+#ifdef TARGET_DC
+	Sint8 *code ;
+#endif
+
+	if( Sys->no_disp_flag ) return ;
+	if( Sys->join_flag ) return ;
+	if( Sys->finish_type == 4 && Sys->finish_timer ) return ;
+	obj_trnsl_mode( 4, 5 ) ;
+	scr_2d_matrix_set() ;
+#ifdef TARGET_DC
+	pl = &pl_work[0] ;
+	if( pl->pl_color > 7 ) code = Sys->col_name[pl->pl_index] ;
+	else code = pl_name_code[pl->pl_type] ;
+	name_decode( code, name.str ) ;
+	str = name.str ;
+	len = strlen( str ) ;
+	mes.x = 32 ;
+	mes.y = Sys->disp_line + 60 ;
+	mes.type = 16 ;
+	memcpy( mes.str, str, len ) ;
+	mes.str[len] = 0 ;
+	mes_font_disp( &mes, 100.0f ) ;
+	pl = &pl_work[1] ;
+	if( pl->pl_color > 7 ) code = Sys->col_name[pl->pl_index] ;
+	else code = pl_name_code[pl->pl_type] ;
+	len = name_decode( code, name.str ) ;
+	mes.x = ( 8 - len ) * 14 + 496 ;
+	str = name.str ;
+	len = strlen( str ) ;
+	memcpy( mes.str, str, len ) ;
+	mes.str[len] = 0 ;
+	mes_font_disp( &mes, 100.0f ) ;
+#else
+	pl = &pl_work[0] ;
+	if( Sys->country == 0 ) strncpy( name.str, pl_name_jpn[pl->pl_type], 8 ) ;
+	else strncpy( name.str, pl_name_etc[pl->pl_type], 8 ) ;
+	name.str[8] = 0 ;
+	len = strlen( name.str ) ;
+	mes.x = 32 ;
+	mes.y = Sys->disp_line + 60 ;
+	mes.type = 16 ;
+	memcpy( mes.str, name.str, len ) ;
+	mes.str[len] = 0 ;
+	mes_font_disp( &mes, 100.0f ) ;
+	pl = &pl_work[1] ;
+	if( Sys->country == 0 ) strncpy( name.str, pl_name_jpn[pl->pl_type], 8 ) ;
+	else strncpy( name.str, pl_name_etc[pl->pl_type], 8 ) ;
+	name.str[8] = 0 ;
+	len = strlen( name.str ) ;
+	mes.x = ( 8 - len ) * 14 + 496 ;
+#ifdef TARGET_US
+	len = strlen( name.str ) ;
+#endif
+	memcpy( mes.str, name.str, len ) ;
+	mes.str[len] = 0 ;
+	mes_font_disp( &mes, 100.0f ) ;
+#endif
+}
+
+/****************************************************************/
+/*			The screen covered in a colour, in 2D				*/
+/****************************************************************/
+void scene_disp_box( void )
+{
+	disp_mode_set() ;
+	scr_2d_matrix_set2() ;
+	box_disp( fade_work.col ) ;
+}
+
+/****************************************************************/
+/*			List 9 in 2D										*/
+/****************************************************************/
+void scene_disp_i( void )
+{
+	disp_mode_set() ;
+	scr_2d_matrix_set2() ;
+	list_disp( 9 ) ;
+}

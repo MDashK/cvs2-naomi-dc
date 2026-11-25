@@ -1,0 +1,376 @@
+/* Stage 6's models: kind 3's, which runs along its lines with its two parts and its sound, and the
+   ones that swing or turn along their keys, some with a part of their own. */
+#include "system.h"
+#include "work.h"
+#include "player.h"
+#include "scr.h"
+
+static void stg6_ef_0( PLAYER_WORK *ew ) ;
+static void stg6_ef_1( PLAYER_WORK *ew ) ;
+static void stg6_ef_2( PLAYER_WORK *ew ) ;
+static void stg6_ef_3( PLAYER_WORK *ew ) ;
+static void stg6_ef_4( PLAYER_WORK *ew ) ;
+static void stg6_ef_5( PLAYER_WORK *ew ) ;
+static void stg6_ef_6( PLAYER_WORK *ew ) ;
+static void stg6_ef_7( PLAYER_WORK *ew ) ;
+static void stg6_ef_8( PLAYER_WORK *ew ) ;
+static void stg6_ef_9( PLAYER_WORK *ew ) ;
+
+/****************************************************************/
+/*			A stage 6 model's frame, by its kind				*/
+/****************************************************************/
+void stg6_ef_main( PLAYER_WORK *ew )
+{
+	static void ( *stg6_ef_tbl[10] )( PLAYER_WORK *ew ) = {
+		stg6_ef_0, stg6_ef_1, stg6_ef_2, stg6_ef_3, stg6_ef_4,
+		stg6_ef_5, stg6_ef_6, stg6_ef_7, stg6_ef_8, stg6_ef_9,
+	} ;
+
+	ew->disp_flag = 1 ;
+	/* a stage effect's bytes: type its routine (stg6_ef_tbl), sub_no its first model; dir and sub_type its routine's own */
+	stg6_ef_tbl[ew->type]( ew ) ;
+}
+
+/* kind 1's turn on y, over 2688 frames */
+static Float stg6_ry1[64] = {
+	-45.0f, -45.0f, -45.0f, -45.0f, -30.0f, -32.0f, -29.0f, -30.0f,
+	-60.0f, -61.0f, -60.0f, -60.0f, -60.0f, -60.0f, -60.0f, -60.0f,
+	-49.8f, -50.5f, -50.2f, -50.0f, -50.0f, -50.0f, -50.0f, -50.0f,
+	-45.0f, -45.0f, -30.0f, -30.0f, -45.0f, -45.0f, -30.0f, -30.0f,
+	-30.0f, -45.0f, -45.0f, -45.0f, -30.0f, -20.0f, -40.0f, -50.0f,
+	-45.0f, -45.0f, -45.0f, -45.0f, -45.0f, -20.0f, -22.0f, -20.0f,
+	-20.0f, -20.0f, -20.0f, -20.0f, -20.0f, -10.0f, -10.0f, -10.0f,
+	-10.0f, -45.0f, -46.0f, -44.0f, -45.0f, -45.0f, -45.0f, -45.0f,
+} ;
+
+/* the parts stg6_part_set sets: each one's model and kind */
+static Sint8 stg6_part[8] = {
+	2, 6, 9, 7, 10, 8, 8, 9,
+} ;
+
+/* kind 3's lines: its turns on x, y and z, in 1440/65536ths of a degree, its place, and its size,
+   in 16ths */
+static TBL_POINT stg6_rx3[13] = {
+	{ 0, 4 }, { 0, 200 }, { -641, 320 }, { -306, 400 }, { -306, 480 }, { -389, 520 },
+	{ -320, 600 }, { -320, 680 }, { -248, 760 }, { 248, 920 }, { -317, 1000 }, { -337, 1200 },
+	{ -337, 1600 },
+} ;
+static TBL_POINT stg6_ry3[13] = {
+	{ -5642, 4 }, { -5455, 200 }, { -5495, 320 }, { -5465, 400 }, { -5465, 480 }, { -6314, 520 },
+	{ -6304, 600 }, { -6304, 680 }, { -7512, 760 }, { -9837, 920 }, { -10511, 1000 }, { -10636, 1200 },
+	{ -10636, 1600 },
+} ;
+static TBL_POINT stg6_rz3[13] = {
+	{ 0, 4 }, { 0, 200 }, { 742, 320 }, { 354, 400 }, { 354, 480 }, { 503, 520 },
+	{ 399, 600 }, { 399, 680 }, { 250, 760 }, { -111, 920 }, { -212, 1000 }, { -238, 1200 },
+	{ -238, 1600 },
+} ;
+static TBL_POINT stg6_x3[14] = {
+	{ 48, 4 }, { -165, 200 }, { -357, 280 }, { -412, 320 }, { -407, 360 }, { -440, 520 },
+	{ -445, 600 }, { -461, 682 }, { -762, 760 }, { -730, 800 }, { -939, 920 }, { -1401, 1000 },
+	{ -1846, 1200 }, { -2477, 1600 },
+} ;
+static TBL_POINT stg6_y3[14] = {
+	{ 176, 4 }, { 1288, 198 }, { 1288, 276 }, { 1078, 324 }, { 1364, 420 }, { 773, 532 },
+	{ 858, 600 }, { 705, 680 }, { 799, 760 }, { 601, 800 }, { 1311, 920 }, { 1016, 1000 },
+	{ 1489, 1196 }, { 1422, 1602 },
+} ;
+static TBL_POINT stg6_z3[14] = {
+	{ -4031, 4 }, { -3168, 200 }, { -2634, 280 }, { -2656, 320 }, { -2657, 360 }, { -2238, 520 },
+	{ -2215, 600 }, { -2219, 680 }, { -2153, 756 }, { -2195, 800 }, { -2479, 920 }, { -3096, 1000 },
+	{ -3721, 1200 }, { -4512, 1600 },
+} ;
+static TBL_POINT stg6_s3[6] = {
+	{ 6, 2 }, { 8, 288 }, { 16, 480 }, { 12, 976 }, { 7, 1212 }, { 5, 1600 },
+} ;
+static TBL_POINT *stg6_line[7] = {
+	stg6_rx3, stg6_ry3, stg6_rz3, stg6_x3, stg6_y3, stg6_z3, stg6_s3,
+} ;
+static Sint8 stg6_line_n[7] = { 13, 13, 13, 14, 14, 14, 6, } ;
+
+/* kind 5's place */
+static VEC3 stg6_v = { -45.0872f, -2.0139f, -0.8941f } ;
+
+/* the keys of kinds 6 to 9: kind 7's over 256 frames, the others' over 2688; key_curve reads the
+   first 64 of kind 6's and kind 9's */
+static Float stg6_rx6[67] = {
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f,
+	24.0f, 18.0f, 21.0f, 20.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 19.0f, 20.0f, 19.5f, 20.0f, 20.5f, 20.0f, 20.0f,
+	5.0f, 20.0f, 15.0f, 15.5f, 15.0f, 15.5f, 20.0f, 20.0f,
+	20.0f, 0.0f, 20.0f, 10.0f, 12.0f, 10.0f, 10.0f, 10.0f,
+	10.0f, 10.0f, 10.0f, 0.0f, 2.0f, 0.0f, 0.0f, 5.0f,
+	5.0f, 5.0f, 5.0f, 20.0f, 20.5f, 20.0f, 20.5f, 0.0f,
+	4.0f, 2.0f, 0.0f,
+} ;
+static Float stg6_ry7[16] = {
+	0.0f, 0.0f, 0.0f, 0.0f, -5.0f, -5.0f, -5.0f, -5.0f,
+	-5.0f, -5.0f, -5.0f, -5.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+} ;
+static Float stg6_ry8[64] = {
+	0.0f, 0.0f, 0.0f, 0.0f, -5.0f, -5.0f, -5.0f, -5.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, -5.0f, -10.0f, -5.0f, -20.0f,
+	30.0f, 30.0f, 30.0f, 30.0f, 30.0f, 30.0f, 30.0f, 0.0f,
+	0.0f, -5.0f, 0.0f, -10.0f, 10.0f, 5.0f, -5.0f, -5.0f,
+	10.0f, 0.0f, 0.0f, 0.0f, 5.0f, 5.0f, -5.0f, 5.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 5.0f, 5.0f, 5.0f, 5.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, -5.0f, -5.0f, -5.0f, -5.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 5.0f, 5.0f, 5.0f, 5.0f,
+} ;
+static Float stg6_rx8[64] = {
+	0.0f, 0.0f, 0.0f, 0.0f, 4.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 4.0f, -2.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 5.0f, -8.0f, 10.0f, -4.0f, 1.0f, -8.0f,
+	0.0f, 4.0f, -4.0f, 8.0f, -8.0f, 0.0f, 2.0f, 0.0f,
+	0.0f, 0.0f, -8.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 8.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, -4.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+} ;
+static Float stg6_rx9[65] = {
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 20.0f,
+	24.0f, 18.0f, 21.0f, 20.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 5.0f, 5.0f, -5.0f, -5.0f, 5.0f, 5.0f, 0.0f,
+	-10.0f, -5.0f, 0.0f, 0.0f, 0.0f, 5.0f, 10.0f, 5.0f,
+	0.0f, 10.0f, 12.0f, 10.0f, 10.0f, 10.0f, 10.0f, 10.0f,
+	10.0f, 0.0f, 2.0f, 0.0f, 0.0f, 5.0f, 5.0f, 5.0f,
+	5.0f, 20.0f, 20.5f, 20.0f, 20.5f, 0.0f, 4.0f, 2.0f,
+	0.0f,
+} ;
+static Float stg6_rz9[64] = {
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, -4.0f, 0.0f, 20.0f, 20.0f, 30.0f, 20.0f, 0.0f,
+	0.0f, 20.0f, 0.0f, -8.0f, 10.0f, 0.0f, 4.0f, 0.0f,
+	0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+	0.0f, 0.0f, 0.0f, 0.0f, 0.0f, -5.0f, 0.0f, 0.0f,
+	1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+} ;
+
+/*==============================================================*/
+/*			Kind 0: still										*/
+/*==============================================================*/
+static void stg6_ef_0( PLAYER_WORK *ew )
+{
+}
+
+/*==============================================================*/
+/*			Part no of stg6_part, on ew's matrix				*/
+/*==============================================================*/
+static void stg6_part_set( PLAYER_WORK *ew, int no )
+{
+	PLAYER_WORK *nw ;
+	Sint8 *p ;
+
+	if( ( nw = work_get( ew, 7, 2 ) ) == 0 ) return ;
+	nw->work_func = stg_ef_main ;
+	p = stg6_part ;
+	nw->sub_no = p[no * 2] ;
+	nw->obj_no = nw->sub_no ;
+	nw->obj = stage_head->obj[nw->sub_no] ;
+	nw->type = *( p += no * 2 + 1 ) ;
+	nw->timer0 = 0 ;
+	nw->obj_flag = OBJ_BASE_MTX ;
+	nw->base_mtx = &ew->obj_mtx ;
+	nw->master_w = ew ;
+}
+
+/*==============================================================*/
+/*			Kind 1: turned on y along its keys, with three		*/
+/*			parts												*/
+/*==============================================================*/
+static void stg6_ef_1( PLAYER_WORK *ew )
+{
+	if( ew->routine_0 == 0 ){
+		ew->routine_0 ++ ;
+		ew->obj_flag = OBJ_POS | OBJ_ROT_Y ;
+		stg6_part_set( ew, 0 ) ;
+		stg6_part_set( ew, 1 ) ;
+		stg6_part_set( ew, 2 ) ;
+	}
+	if( ++ ew->timer0 >= 2688 ) ew->timer0 = 0 ;
+	ew->rot.y = key_curve( stg6_ry1, 2688, ew->timer0, 64 ) ;
+}
+
+/*==============================================================*/
+/*			Kind 2: every 300 frames, blinks to its next model	*/
+/*			for 32												*/
+/*==============================================================*/
+static void stg6_ef_2( PLAYER_WORK *ew )
+{
+	if( ew->timer1 ){
+		ew->timer1 -- ;
+		ew->obj_no = ew->sub_no + ( ew->timer1 / 8 & 1 ) ;
+		ew->obj = stage_head->obj[ew->sub_no + ( ew->timer1 / 8 & 1 )] ;
+	} else {
+		if( ++ ew->timer0 >= 300 ){
+			ew->timer0 = 0 ;
+			ew->timer1 = 32 ;
+		}
+		ew->obj_no = ew->sub_no ;
+		ew->obj = stage_head->obj[ew->sub_no] ;
+	}
+}
+
+/*==============================================================*/
+/*			Kind 3's part no, kind 4 or 5, on ew's matrix		*/
+/*==============================================================*/
+static void stg6_ef3_set( PLAYER_WORK *ew, int no )
+{
+	PLAYER_WORK *nw ;
+
+	if( ( nw = work_get( ew, 7, 2 ) ) == 0 ) return ;
+	nw->work_func = stg_ef_main ;
+	nw->sub_no = no + 6 ;
+	nw->obj_no = nw->sub_no ;
+	nw->obj = stage_head->obj[nw->sub_no] ;
+	nw->type = no + 4 ;
+	nw->obj_flag = OBJ_ROT_Y | OBJ_SCALE | OBJ_BASE_MTX ;
+	if( no ){
+		nw->obj_flag = OBJ_POS | OBJ_ROT_X | OBJ_ROT_Y | OBJ_SCALE | OBJ_BASE_MTX ;
+		nw->rot.y = -90.0f ;
+		nw->pos = nw->spd = stg6_v ;
+	}
+	nw->base_mtx = &ew->obj_mtx ;
+	nw->master_w = ew ;
+}
+
+/*==============================================================*/
+/*			Kind 3: along its lines, with its two parts, its	*/
+/*			sound louder the nearer it is						*/
+/*==============================================================*/
+static void stg6_ef_3( PLAYER_WORK *ew )
+{
+	TBL_POINT **line ;
+	Sint8 *n ;
+	Float vol ;
+	Uint16 pan ;
+
+	if( ew->routine_0 == 0 ){
+		ew->routine_0 ++ ;
+		ew->obj_flag = OBJ_POS | OBJ_ROT_X | OBJ_ROT_Y | OBJ_ROT_Z | OBJ_SCALE ;
+		stg6_ef3_set( ew, 0 ) ;
+		stg6_ef3_set( ew, 1 ) ;
+		ew->rate_x = -1 ;
+	}
+	if( ew->rate_x != Sys->round_no ){
+		ew->rate_x = Sys->round_no ;
+		stg_obj_se_req( ew, 8 ) ;
+		stg_se_vol_req( ew, 8, 0 ) ;
+	}
+	line = stg6_line ;
+	n = stg6_line_n ;
+	if( ++ ew->timer0 >= 1600 ) ew->timer0 = 0 ;
+	ew->rot.x = stg_line_get( line[0], ew->timer0, n[0] ) * 1440.0f / 65536.0f ;
+	ew->rot.y = stg_line_get( line[1], ew->timer0, n[1] ) * 1440.0f / 65536.0f ;
+	ew->rot.z = stg_line_get( line[2], ew->timer0, n[2] ) * 1440.0f / 65536.0f ;
+	ew->pos.x = stg_line_get( line[3], ew->timer0, n[3] ) / 16.0f ;
+	ew->pos.y = stg_line_get( line[4], ew->timer0, n[4] ) / 16.0f ;
+	ew->pos.z = stg_line_get( line[5], ew->timer0, n[5] ) / 16.0f ;
+	ew->scale.x = ew->scale.y = ew->scale.z = stg_line_get( line[6], ew->timer0, n[6] ) / 16.0f ;
+	if( ( ew->timer0 & 7 ) == 0 ){
+		vol = ew->pos.z + 130.0f ;
+		vol = -vol ;
+		vol = 128.0f - vol ;
+		if( vol < 0.0f ) vol = 0.0f ;
+		stg_se_vol_req( ew, 8, vol ) ;
+		pan = obj_pan_get( ew ) ;
+		stg_se_pan_req( ew, 8, pan ) ;
+	}
+}
+
+/*==============================================================*/
+/*			Kind 4: sized with its parent, turning on y			*/
+/*==============================================================*/
+static void stg6_ef_4( PLAYER_WORK *ew )
+{
+	PLAYER_WORK *w = ew->master_w ;
+
+	ew->scale = w->scale ;
+	ew->pos.x = ew->spd.x * w->scale.x ;
+	ew->pos.y = ew->spd.y * w->scale.y ;
+	ew->pos.z = ew->spd.z * w->scale.z ;
+	if( ++ ew->timer0 >= 360 ) ew->timer0 -= 360 ;
+	ew->rot.y = ew->timer0 * 50.0f ;
+}
+
+/*==============================================================*/
+/*			Kind 5: the same, turning on x						*/
+/*==============================================================*/
+static void stg6_ef_5( PLAYER_WORK *ew )
+{
+	PLAYER_WORK *w = ew->master_w ;
+
+	ew->scale = w->scale ;
+	ew->pos.x = ew->spd.x * w->scale.x ;
+	ew->pos.y = ew->spd.y * w->scale.y ;
+	ew->pos.z = ew->spd.z * w->scale.z ;
+	if( ++ ew->timer0 >= 360 ) ew->timer0 -= 360 ;
+	ew->rot.x = ew->timer0 * 50.0f ;
+}
+
+/*==============================================================*/
+/*			Kind 6: turned on x along its keys, with a part		*/
+/*==============================================================*/
+static void stg6_ef_6( PLAYER_WORK *ew )
+{
+	if( ew->routine_0 == 0 ){
+		ew->routine_0 ++ ;
+		ew->obj_flag |= OBJ_ROT_X ;
+		stg6_part_set( ew, 3 ) ;
+	}
+	if( ++ ew->timer0 >= 2688 ) ew->timer0 = 0 ;
+	ew->rot.x = key_curve( stg6_rx6, 2688, ew->timer0, 64 ) ;
+}
+
+/*==============================================================*/
+/*			Kind 7: turned on y along its keys					*/
+/*==============================================================*/
+static void stg6_ef_7( PLAYER_WORK *ew )
+{
+	if( ew->routine_0 == 0 ){
+		ew->routine_0 ++ ;
+		ew->obj_flag |= OBJ_POS | OBJ_ROT_X | OBJ_ROT_Y ;
+		ew->pos.x = 21.0f ;
+		ew->pos.y = 2.0f ;
+		ew->pos.z = 0.0f ;
+		ew->rot.x = 90.0f ;
+	}
+	if( ++ ew->timer0 >= 256 ) ew->timer0 = 0 ;
+	ew->rot.y = key_curve( stg6_ry7, 256, ew->timer0, 16 ) ;
+}
+
+/*==============================================================*/
+/*			Kind 8: turned on y and x along its keys			*/
+/*==============================================================*/
+static void stg6_ef_8( PLAYER_WORK *ew )
+{
+	if( ew->routine_0 == 0 ){
+		ew->routine_0 ++ ;
+		ew->obj_flag |= OBJ_ROT_X | OBJ_ROT_Y ;
+	}
+	if( ++ ew->timer0 >= 2688 ) ew->timer0 = 0 ;
+	ew->rot.y = key_curve( stg6_ry8, 2688, ew->timer0, 64 ) ;
+	ew->rot.x = key_curve( stg6_rx8, 2688, ew->timer0, 64 ) ;
+}
+
+/*==============================================================*/
+/*			Kind 9: turned on x and z along its keys			*/
+/*==============================================================*/
+static void stg6_ef_9( PLAYER_WORK *ew )
+{
+	if( ew->routine_0 == 0 ){
+		ew->routine_0 ++ ;
+		ew->obj_flag |= OBJ_POS | OBJ_ROT_X | OBJ_ROT_Z ;
+		ew->pos.x = -27.0f ;
+		ew->pos.y = 0.86f ;
+		ew->pos.z = 28.4f ;
+		ew->dir = 0 ;
+	}
+	if( ++ ew->timer0 >= 2688 ) ew->timer0 = 0 ;
+	ew->rot.x = key_curve( stg6_rx9, 2688, ew->timer0, 64 ) ;
+	ew->rot.z = key_curve( stg6_rz9, 2688, ew->timer0, 64 ) ;
+}

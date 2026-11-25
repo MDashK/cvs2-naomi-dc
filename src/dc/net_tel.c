@@ -1,0 +1,341 @@
+/* The modem's settings: the dial type, whether an outside line is dialled first and its number,
+   chosen on a list, and kept on the memory card. */
+#include "dc.h"
+#include "net_wk.h"
+#include "font.h"
+
+extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
+extern void *memset( void *s, int c, unsigned long n ) ;
+extern char *strcpy( char *s1, const char *s2 ) ;
+extern unsigned long strlen( const char *s ) ;
+
+extern void net_wk_obj_set( PLAYER_WORK *w, Sint16 no ) ;
+extern void net_blink( PLAYER_WORK *w ) ;
+extern void net_flash( PLAYER_WORK *w ) ;
+extern Sint8 net_sel_move( Uint8 *p, Uint8 a, int b ) ;	/* a choice moved by the keys */
+extern void net_bg_set( void ) ;
+extern Sint16 net_trg_ck( int key ) ;
+extern void net_kbd_read( void ) ;
+extern void net_wk_kill( void ) ;
+extern void net_se_req( int a, int b ) ;
+extern void kb_open( int x, int y, char *str, int max, int kind ) ;
+extern Sint32 kb_main( void ) ;
+extern void net_sw_read( void ) ;
+extern void pdKbdInit( void ) ;
+extern void card_init2( void ) ;
+extern int card_net_auto( Sint8 slot, Sint8 port ) ;
+extern void font_zoom_set( Float x, Float y ) ;
+
+static char net_outside_buf[5] ;	/* the outside line's number, typed */
+extern Sint8 net_outside_flag ;	/* an outside line is dialled first */
+extern char net_outside_no[] ;	/* its number */
+extern Sint8 net_dial_type ;	/* the dial type: 0 tone, 1 pulse */
+extern Uint8 net_kbd_open ;	/* the keyboard is open */
+extern Uint8 net_mdm_loaded ;	/* the modem's settings were read from the memory card */
+extern Uint8 net_sys_port, net_sys_slot ;	/* the port and the place of the system file */
+
+void net_wk_stand( PLAYER_WORK *w ) ;
+void net_tel_value( PLAYER_WORK *w ) ;
+void net_tel_cursor( PLAYER_WORK *w ) ;
+
+/* the modem's settings: 0 when set, -2 when left, -1 until then */
+Sint16 net_tel_edit( NET_FILE *file )
+{
+	static char *help_str[3][2] = {
+		{ "使用されている電話の種類を設定します。", "　" },
+		{ "外線発信番号を設定します。", "必要な数字か記号を入力してください。" },
+		{ "この設定で登録します。", "　" },
+	} ;
+	static char **help[3] = { help_str[0], help_str[1], help_str[2] } ;
+	static Float num_pos[2] = { 380.0f, 177.0f } ;
+	char buf[80] ;
+	PLAYER_WORK *w ;
+	char **str ;
+	int ret ;
+
+	switch( file->routine_0 ){
+	case 0 :
+		file->routine_0 ++ ;
+		net_wk_kill() ;
+		pdKbdInit() ;
+		memset( net_outside_buf, 0, 5 ) ;
+		memcpy( net_outside_buf, net_outside_no, 5 ) ;
+		file->ans_no = net_dial_type ;
+		file->outside_ans = ( net_outside_flag + 1 ) & 1 ;
+		file->timer = 20 ;
+		fade_set( -1, 20, 0 ) ;
+		net_bg_set() ;
+		net_wk_set( 3, 22, net_wk_stand ) ;
+		w = net_wk_set( 5, 23, net_wk_stand ) ;
+		w->pos.z = 0.1f ;
+		w = net_wk_set( 3, 26, net_tel_cursor ) ;
+		w->ef_w = ( PLAYER_WORK * )file ;
+		w->type = 0 ;
+		w = net_wk_set( 3, 28, net_tel_cursor ) ;
+		w->ef_w = ( PLAYER_WORK * )file ;
+		w->type = 1 ;
+		w->pos.z = 0.5f ;
+		w = net_wk_set( 3, file->ans_no + 30, net_tel_value ) ;
+		w->ef_w = ( PLAYER_WORK * )file ;
+		w->type = 0 ;
+		w->timer0 = file->ans_no ;
+		w->pos.z = 0.2f ;
+		w = net_wk_set( 3, file->outside_ans + 32, net_tel_value ) ;
+		w->ef_w = ( PLAYER_WORK * )file ;
+		w->type = 1 ;
+		w->timer0 = file->outside_ans ;
+		w->pos.z = 0.2f ;
+		break ;
+	case 1 :
+		net_sw_read() ;
+		net_kbd_read() ;
+		switch( file->routine_1 ){
+		case 0 :
+			if( -- file->timer ) break ;
+			file->routine_1 ++ ;
+			file->routine_2 = file->routine_3 = 0 ;
+		case 1 :	/* the list */
+			switch( file->routine_2 ){
+			case 0 :
+				net_sel_move( &file->list_no, 2, SEL_UD_STOP ) ;
+				if( net_trg_ck( 0x1010 ) ){
+					net_se_req( 0, NET_SE_DECIDE ) ;
+					file->routine_2 ++ ;
+					file->timer = 16 ;
+					file->mes_no = 1 ;
+				}
+				else if( net_trg_ck( KEY_MK ) ){
+					net_se_req( 0, NET_SE_CANCEL ) ;
+					file->routine_0 = 3 ;
+					file->routine_1 = 0 ;
+					file->routine_2 = 0 ;
+				}
+				break ;
+			case 1 :
+				file->timer -- ;
+				if( file->timer < 0 ){
+					file->routine_2 ++ ;
+					file->mes_no = 0 ;
+				}
+				break ;
+			case 2 :
+				switch( file->list_no ){
+				case 0 :
+					file->disp_page = 1 ;
+					file->sel_no = file->ans_no ;
+					file->routine_1 = 2 ;
+					file->routine_2 = 0 ;
+					break ;
+				case 1 :
+					file->disp_page = 1 ;
+					file->sel_no = file->outside_ans ;
+					file->routine_1 = 2 ;
+					file->routine_2 = 0 ;
+					break ;
+				case 2 :
+					file->routine_0 = 2 ;
+					file->routine_1 = 0 ;
+					file->routine_2 = 0 ;
+					break ;
+				}
+				break ;
+			}
+			break ;
+		case 2 :	/* a setting's choice */
+			switch( file->routine_2 ){
+			case 0 :
+				net_sel_move( &file->sel_no, 1, SEL_LR_STOP ) ;
+				if( net_trg_ck( 0x1010 ) ){
+					net_se_req( 0, NET_SE_DECIDE ) ;
+					file->routine_2 ++ ;
+					file->timer = 16 ;
+					file->disp_kind = 1 ;
+				}
+				else if( net_trg_ck( KEY_MK ) ){
+					net_se_req( 0, NET_SE_CANCEL ) ;
+					file->disp_page = 0 ;
+					file->routine_0 = 1 ;
+					file->routine_1 = 1 ;
+					file->routine_2 = 0 ;
+				}
+				break ;
+			case 1 :
+				file->timer -- ;
+				if( file->timer < 0 ){
+					file->routine_2 ++ ;
+					file->disp_kind = 0 ;
+				}
+				break ;
+			case 2 :
+				if( !file->list_no ) file->ans_no = file->sel_no ;
+				else file->outside_ans = file->sel_no ;
+				if( file->list_no == 1 && !file->sel_no ){
+					file->routine_2 ++ ;
+					kb_open( 0, 0, net_outside_buf, 4, 7 ) ;
+					kb_main() ;
+				}
+				else {
+					file->disp_page = 0 ;
+					file->routine_0 = 1 ;
+					file->routine_1 = 1 ;
+					file->routine_2 = 0 ;
+				}
+				break ;
+			case 3 :	/* the outside line's number typed */
+				ret = kb_main() ;
+				if( ret == 1 ){
+					file->disp_page = 0 ;
+					file->routine_1 = 1 ;
+					file->routine_2 = 1 ;
+					file->routine_2 = 0 ;
+				}
+				else if( ret == -1 ){
+					file->disp_page = 0 ;
+					file->routine_1 = 1 ;
+					file->routine_2 = 1 ;
+					file->routine_2 = 0 ;
+				}
+				break ;
+			}
+			break ;
+		}
+		break ;
+	case 2 :	/* kept */
+		switch( file->routine_1 ){
+		case 0 :
+			if( !net_mdm_loaded ){
+				file->routine_1 = 2 ;
+				memcpy( net_outside_no, net_outside_buf, 5 ) ;
+				net_dial_type = file->ans_no ;
+				net_outside_flag = ( file->outside_ans + 1 ) & 1 ;
+			}
+			else {
+				file->routine_1 ++ ;
+				card_init2() ;
+				memcpy( card_outside_no, net_outside_buf, 5 ) ;
+				card_dial_type = file->ans_no ;
+				card_outside_flag = ( file->outside_ans + 1 ) & 1 ;
+			}
+			break ;
+		case 1 :
+			if( !( ret = card_net_auto( net_sys_port, net_sys_slot ) ) ) break ;
+			file->routine_1 ++ ;
+			if( ret < 0 ) break ;
+			memcpy( net_outside_no, net_outside_buf, 5 ) ;
+			net_dial_type = file->ans_no ;
+			net_outside_flag = ( file->outside_ans + 1 ) & 1 ;
+			break ;
+		case 2 :
+			file->routine_1 ++ ;
+			file->timer = 20 ;
+			fade_set( -1, 20, 1 ) ;
+			break ;
+		case 3 :
+			if( -- file->timer ) break ;
+			file->routine_1 ++ ;
+			net_wk_kill() ;
+		case 4 :
+			return 0 ;
+		}
+		break ;
+	case 3 :	/* left */
+		switch( file->routine_1 ){
+		case 0 :
+			file->routine_1 = 1 ;
+			file->timer = 20 ;
+			fade_set( -1, 20, 1 ) ;
+			break ;
+		case 1 :
+			if( -- file->timer ) break ;
+			file->routine_1 = 2 ;
+			net_wk_kill() ;
+		case 2 :
+			return -2 ;
+		}
+		break ;
+	}
+	font_col_set( FONT_GREY ) ;
+	font_zoom_set( 1.0f, 1.0f ) ;
+	font_print( num_pos[0], num_pos[1], 858.0f, net_outside_buf ) ;
+	if( !net_kbd_open ){
+		font_col_set( FONT_WHITE ) ;
+		font_zoom_set( 0.8f, 0.8f ) ;
+		str = help[file->list_no] ;
+		strcpy( buf, str[0] ) ;
+		font_print( ( Float )( 320 - ( Sint32 )strlen( buf ) / 2 * 10 ), 402.0f, 858.0f, buf ) ;
+		strcpy( buf, str[1] ) ;
+		font_print( ( Float )( 320 - ( Sint32 )strlen( buf ) / 2 * 10 ), 430.0f, 858.0f, buf ) ;
+	}
+	return -1 ;
+}
+
+/* a model that only stands */
+void net_wk_stand( PLAYER_WORK *w )
+{
+}
+
+/* a setting's value: the dial type's (type 0) or the outside line's (1) */
+void net_tel_value( PLAYER_WORK *w )
+{
+	NET_FILE *file = ( NET_FILE * )w->ef_w ;
+
+	switch( w->routine_0 ){
+	case 0 :
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+	case 1 :
+		if( !w->type ){
+			if( w->timer0 != file->ans_no ){
+				w->timer0 = file->ans_no ;
+				net_wk_obj_set( w, file->ans_no + 30 ) ;
+			}
+		}
+		else if( w->timer0 != file->outside_ans ){
+			w->timer0 = file->outside_ans ;
+			net_wk_obj_set( w, file->outside_ans + 32 ) ;
+		}
+		break ;
+	case 2 :
+		break ;
+	}
+}
+
+/* the cursors: the list's (type 0) and a setting's choice (1) */
+void net_tel_cursor( PLAYER_WORK *w )
+{
+	static const Float list_pos[6] = { -195.0f, 110.0f, -195.0f, 51.0f, 145.0f, -129.0f } ;	/* x and y by setting */
+	static const Float choice_pos[6] = { -40.0f, 60.0f, -52.0f, 16.0f, 113.0f, 53.0f } ;	/* x by setting and choice, then y by setting */
+	NET_FILE *file = ( NET_FILE * )w->ef_w ;
+
+	switch( w->routine_0 ){
+	case 0 :
+		w->routine_0 ++ ;
+		if( !w->type ) w->disp_flag = 1 ;
+		else {
+			w->disp_flag = 0 ;
+			w->timer0 = file->disp_page ;
+		}
+	case 1 :
+		if( !w->type ){
+			w->pos.x = list_pos[file->list_no * 2] ;
+			w->pos.y = list_pos[file->list_no * 2 + 1] ;
+		}
+		else {
+			if( file->disp_page ) w->disp_flag = 1 ;
+			else w->disp_flag = 0 ;
+			if( w->timer0 != file->disp_page ){
+				w->timer0 = file->disp_page ;
+				net_wk_obj_set( w, file->list_no + 28 ) ;
+			}
+			w->pos.x = choice_pos[file->list_no * 2 + file->sel_no] ;
+			w->pos.y = choice_pos[file->list_no + 4] ;
+		}
+		if( ( file->mes_no && !w->type ) || ( file->disp_kind && w->type ) ) w->routine_0 ++ ;
+		else net_blink( w ) ;
+		break ;
+	case 2 :
+		if( ( !file->mes_no && !w->type ) || ( !file->disp_kind && w->type ) ) w->routine_0 = 1 ;
+		else net_flash( w ) ;
+		break ;
+	}
+}

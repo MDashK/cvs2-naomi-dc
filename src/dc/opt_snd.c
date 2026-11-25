@@ -1,0 +1,638 @@
+/* The options' sound page: the output, the music and the sounds on or off, and the music test with
+   each song's name; its works, run by opt_snd_obj_main. */
+#include "dc.h"
+#include "scr.h"
+#include "player.h"
+#include "key.h"
+#include "font.h"
+
+extern char *strcpy( char *s1, const char *s2 ) ;
+extern unsigned long strlen( const char *s ) ;
+extern void s3l_fade_out_set( Uint16 time ) ;
+extern void option_sound_set( void ) ;	/* the sound output set from option_w.stereo */
+
+void opt_snd( void ) ;
+static void opt_snd_no_add( Sint8 add ) ;
+static void opt_snd_no_move( Sint8 add ) ;
+static void opt_snd_obj_main( PLAYER_WORK *w ) ;
+static void opt_snd_obj_0( PLAYER_WORK *w ) ;
+static void opt_snd_obj_1( PLAYER_WORK *w ) ;
+static void opt_snd_obj_2( PLAYER_WORK *w ) ;
+static void opt_snd_obj_3( PLAYER_WORK *w ) ;
+static void opt_snd_obj_4_col( PLAYER_WORK *w ) ;
+static void opt_snd_obj_4( PLAYER_WORK *w ) ;
+static void opt_snd_obj_5( PLAYER_WORK *w ) ;
+static void opt_snd_obj_6( PLAYER_WORK *w ) ;
+static void opt_snd_obj_set( void ) ;
+static void opt_snd_name_set( void ) ;
+
+/* the music test's songs: each one's name, in two lines or three */
+static char *bgm_str[72] = {
+	"OPENING", "\x81@",
+	"GROOVE SELECT", "\x81@",
+	"PLAYER SELECT", "ver.1",
+	"PLAYER SELECT", "ver.2",
+	"RATIO SELECT", " ",
+	"VS.", "\x81@",
+	"Location is Aomori", "NEBUTA",
+	"Location is Shanghai", "Wicked Fight",
+	"Location is Nairobi", "Find your way",
+	"Location is Kinderdijk", "Fight with the wind",
+	"Location is London", "This is true love makin'",
+	"Location is Barentsburg", "Happiness",
+	"Location is New York", "Stimulation",
+	"Location is Osaka1", "Wipe out",
+	"Location is Osaka2", "True spirit",
+	"Theme of S_GOUKI", "Theme of GOUKI remix",
+	"Theme of G_RUGAL", "The lord GOD",
+	"Theme of Training Stage", "Real eyes",
+	"WIN ", "ver.1",
+	"WIN ", "ver.2",
+	"WIN ", "ver.3",
+	"WIN ", "ver.final",
+	"WIN noise", " ",
+	"HERE COMES", "A NEW CHALLENGER", "for HUMAN",
+	"HERE COMES", "A NEW CHALLENGER", "for CPU",
+	"CONTINUE", " ",
+	"NAME ENTRY", " ",
+	"GAME OVER", " ",
+	"RANKING", " ",
+	"MODE SELECT", " ",
+	"DEMO", "ver.1",
+	"DEMO", "ver.2",
+	"ENDING", "ver.1",
+	"ENDING", "ver.2",
+	"STAFF ROLL", " ",
+} ;
+static char **bgm_name[35] = {
+	&bgm_str[0], &bgm_str[2], &bgm_str[4], &bgm_str[6], &bgm_str[8], &bgm_str[10], &bgm_str[12],
+	&bgm_str[14], &bgm_str[16], &bgm_str[18], &bgm_str[20], &bgm_str[22], &bgm_str[24], &bgm_str[26],
+	&bgm_str[28], &bgm_str[30], &bgm_str[32], &bgm_str[34], &bgm_str[36], &bgm_str[38], &bgm_str[40],
+	&bgm_str[42], &bgm_str[44], &bgm_str[46], &bgm_str[49], &bgm_str[52], &bgm_str[54], &bgm_str[56],
+	&bgm_str[58], &bgm_str[60], &bgm_str[62], &bgm_str[64], &bgm_str[66], &bgm_str[68], &bgm_str[70],
+} ;
+/* each song's number */
+static Uint8 bgm_no[35] = {
+	12, 13, 14, 15, 16, 17, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 18, 19, 20, 21, 28, 26, 27, 22, 23, 24,
+	25, 29, 31, 32, 34, 35, 36,
+} ;
+/* the songs left out until opened */
+static Uint8 bgm_ng[6] = { 8, 31, 32, 9, 10, 35 } ;
+static Uint8 bgm_ng2[4] = { 8, 9, 10, 35 } ;
+
+static Sint8 opt_snd_w[3] ;	/* the output, the music and the sounds as the page opened, each 0 on */
+static Sint8 opt_snd_play ;	/* set while the music test's song plays */
+
+void opt_snd( void )
+{
+	Uint16 sw ;
+
+	switch( Sys->routine_3 ){
+	case 0:
+		Sys->routine_3 ++ ;
+		opt_scene_init() ;
+		scene_file_set( SCENE_OPT_SND ) ;
+		scene_file_set( SCENE_COMMON ) ;
+		break ;
+	case 1:
+		if( load_ck() ) return ;
+		Sys->routine_3 ++ ;
+		Sys->timer0 = 20 ;
+		Sys->timer3 = 0 ;
+		Sys->timer1 = 0 ;
+		opt_disp_set() ;
+		opt_snd_obj_set() ;
+		opt_snd_w[0] = option_w.stereo ^ 1 ;
+		opt_snd_w[1] = option_w.bgm_flag ^ 1 ;
+		opt_snd_w[2] = option_w.se_flag ^ 1 ;
+		fade_set( -1, Sys->timer0, 0 ) ;
+		break ;
+	case 2:
+		Sys->timer0 -- ;
+		if( Sys->timer0 > 0 ) break ;
+		Sys->routine_3 ++ ;
+		break ;
+	case 3:
+		if( menu_decide() ){
+			if( Sys->timer2 == 5 ){
+				if( !opt_snd_w[2] ) sys_se_req2( 0x92, 8 ) ;
+				Sys->routine_3 = 7 ;
+				break ;
+			}
+			switch( Sys->timer2 ){
+			case 3:
+				if( option_w.bgm_flag ){
+					if( !opt_snd_w[2] ) sys_se_req2( 0x92, 8 ) ;
+					Sys->routine_3 = 4 ;
+					opt_snd_name_set() ;
+					Sys->timer0 = 30 ;
+					s3l_fade_out_set( 30 ) ;
+				} else if( !opt_snd_w[2] ) sys_se_req2( 0x94, 8 ) ;
+				break ;
+			case 4:
+				if( !opt_snd_w[2] ) sys_se_req2( 0x92, 8 ) ;
+				option_w.bgm_flag = option_w.se_flag = 1 ;
+				break ;
+			}
+		}
+		if( !Sys->timer0 ){
+			if( menu_cancel() ){
+				Sys->timer0 = 8 ;
+				if( Sys->timer2 != 5 ){
+					if( !opt_snd_w[2] ) sys_se_req2( 0x93, 8 ) ;
+					Sys->timer2 = 5 ;
+					break ;
+				}
+			}
+			sw = menu_sw() ;
+			if( sw & ( KEY_UP | KEY_DOWN ) ){
+				Sys->timer0 = 8 ;
+				if( !opt_snd_w[2] ) sys_se_req2( 0x90, 8 ) ;
+				if( sw & KEY_UP ) Sys->timer2 -- ;
+				if( sw & KEY_DOWN ) Sys->timer2 ++ ;
+				Sys->timer2 = ( Sys->timer2 + 6 ) % 6 ;
+			} else if( sw & ( KEY_LEFT | KEY_RIGHT ) ){
+				switch( Sys->timer2 ){
+				case 0:
+					if( !opt_snd_w[2] ) sys_se_req2( 0x91, 8 ) ;
+					if( sw & KEY_LEFT ) opt_snd_w[0] -- ;
+					if( sw & KEY_RIGHT ) opt_snd_w[0] ++ ;
+					opt_snd_w[0] &= 1 ;
+					break ;
+				case 1:
+					if( !opt_snd_w[2] ) sys_se_req2( 0x91, 8 ) ;
+					if( sw & KEY_LEFT ) option_w.bgm_flag -- ;
+					if( sw & KEY_RIGHT ) option_w.bgm_flag ++ ;
+					option_w.bgm_flag &= 1 ;
+					break ;
+				case 2:
+					if( !opt_snd_w[2] ) sys_se_req2( 0x91, 8 ) ;
+					if( sw & KEY_LEFT ) option_w.se_flag -- ;
+					if( sw & KEY_RIGHT ) option_w.se_flag ++ ;
+					option_w.se_flag &= 1 ;
+					break ;
+				}
+			}
+		} else Sys->timer0 -- ;
+		break ;
+	case 4:
+		Sys->timer0 -- ;
+		if( Sys->timer0 > 0 ) break ;
+		Sys->routine_3 = 5 ;
+		opt_snd_play = 0 ;
+		Sys->timer0 = 30 ;
+	case 5:
+		if( Sys->timer0 > 0 ){
+			Sys->timer0 -- ;
+			break ;
+		}
+		if( menu_cancel() ){
+			if( !opt_snd_w[2] ) sys_se_req2( 0x93, 8 ) ;
+			Sys->routine_3 = 6 ;
+			Sys->timer0 = 30 ;
+			if( !opt_snd_w[1] ){
+				bgm_load( BGM_MENU ) ;
+				s3l_fade_in_set( 30 ) ;
+			} else stream_stop() ;
+			break ;
+		}
+		if( menu_decide() ){
+			if( !opt_snd_play ){
+				opt_snd_play = 1 ;
+				song_req( bgm_no[Sys->timer1] ) ;
+				return ;
+			}
+		} else {
+			sw = menu_sw() ;
+			if( !( sw & ( KEY_LEFT | KEY_RIGHT ) ) ) break ;
+			if( !opt_snd_w[2] ) sys_se_req2( 0x90, 8 ) ;
+			if( sw & KEY_LEFT ) opt_snd_no_move( -1 ) ;
+			if( sw & KEY_RIGHT ) opt_snd_no_move( 1 ) ;
+			if( opt_snd_play == 0 ) break ;
+		}
+		opt_snd_play = 0 ;
+		stream_stop() ;
+		Sys->timer0 = 30 ;
+		break ;
+	case 6:
+		Sys->timer0 -- ;
+		if( Sys->timer0 <= 0 ) Sys->routine_3 = 3 ;
+		break ;
+	case 7:
+		Sys->routine_3 ++ ;
+		Sys->timer0 = 21 ;
+		if( option_w.bgm_flag != ( opt_snd_w[1] ^ 1 ) ){
+			if( option_w.bgm_flag ) bgm_load( BGM_MENU ) ;
+			else stream_stop() ;
+		}
+		if( option_w.stereo != ( opt_snd_w[0] ^ 1 ) ){
+			option_w.stereo = opt_snd_w[0] ^ 1 ;
+			option_sound_set() ;
+		}
+		fade_set( -1, 20, 1 ) ;
+		break ;
+	case 8:
+		Sys->timer0 -- ;
+		if( Sys->timer0 > 0 ) break ;
+		opt_return() ;
+		break ;
+	}
+}
+
+/* the music test's song stepped by add */
+static void opt_snd_no_add( Sint8 add )
+{
+	Sys->timer1 += add ;
+	Sys->timer1 = ( Sys->timer1 + 35 ) % 35 ;
+}
+
+/* the same, past the songs not yet opened */
+static void opt_snd_no_move( Sint8 add )
+{
+	Sint8 sec, i, n ;
+
+	switch( sec = option_w.code_open , option_w.stage_open ){	/* sec read in the switch's test */
+	case 0:
+	default:
+		while( 1 ){
+			n = 0 ;
+			opt_snd_no_add( add ) ;
+			for( i = 0 ; i < 6 ; i ++ ) if( bgm_ng[i] != bgm_no[Sys->timer1] ) n ++ ;
+			if( n == 6 ) break ;
+		}
+		break ;
+	case 1:
+		if( sec ){
+			while( 1 ){
+				n = 0 ;
+				opt_snd_no_add( add ) ;
+				for( i = 1 ; i < 3 ; i ++ ) if( bgm_ng[i] != bgm_no[Sys->timer1] ) n ++ ;
+				if( n == 2 ) break ;
+			}
+		} else {
+			while( 1 ){
+				n = 0 ;
+				opt_snd_no_add( add ) ;
+				for( i = 1 ; i < 6 ; i ++ ) if( bgm_ng[i] != bgm_no[Sys->timer1] ) n ++ ;
+				if( n == 5 ) break ;
+			}
+		}
+		break ;
+	case 2:
+		if( sec ){
+			while( 1 ){
+				n = 0 ;
+				opt_snd_no_add( add ) ;
+				for( i = 0 ; i < 1 ; i ++ ) if( bgm_ng2[i] != bgm_no[Sys->timer1] ) n ++ ;
+				if( n == 1 ) break ;
+			}
+		} else {
+			while( 1 ){
+				n = 0 ;
+				opt_snd_no_add( add ) ;
+				for( i = 0 ; i < 4 ; i ++ ) if( bgm_ng2[i] != bgm_no[Sys->timer1] ) n ++ ;
+				if( n == 4 ) break ;
+			}
+		}
+		break ;
+	case 3:
+		if( sec ) opt_snd_no_add( add ) ;
+		else {
+			while( 1 ){
+				n = 0 ;
+				opt_snd_no_add( add ) ;
+				for( i = 3 ; i < 6 ; i ++ ) if( bgm_ng[i] != bgm_no[Sys->timer1] ) n ++ ;
+				if( n == 3 ) break ;
+			}
+		}
+		break ;
+	}
+}
+
+static void opt_snd_obj_main( PLAYER_WORK *w )
+{
+	static void ( *opt_snd_obj_jmp[] )( PLAYER_WORK *w ) = {
+		opt_snd_obj_0, opt_snd_obj_1, opt_snd_obj_2, opt_snd_obj_3, opt_snd_obj_4, opt_snd_obj_5,
+		opt_snd_obj_6,
+	} ;
+
+	opt_snd_obj_jmp[MENU_WK( w )->type]( w ) ;
+}
+
+/* the panel */
+static void opt_snd_obj_0( PLAYER_WORK *w )
+{
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+	case 1:
+		opt_obj_end_ck( w ) ;
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* the cursor: it moves to its row after six frames */
+static void opt_snd_obj_1( PLAYER_WORK *w )
+{
+	static Float pos_y[6] = { 0.0f, -160.0f, -320.0f, -480.0f, -640.0f, -800.0f } ;
+
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		MENU_WK( w )->no = Sys->timer2 ;
+		w->pos.y = pos_y[Sys->timer2] ;
+	case 1:
+		if( opt_obj_end_ck( w ) ) break ;
+		if( MENU_WK( w )->no == Sys->timer2 ) break ;
+		w->routine_0 ++ ;
+		w->timer0 = 6 ;
+		MENU_WK( w )->no = Sys->timer2 ;
+		break ;
+	case 2:
+		if( opt_obj_end_ck( w ) ) break ;
+		w->timer0 -- ;
+		if( w->timer0 > 0 ) break ;
+		w->routine_0 = 1 ;
+		w->pos.y = pos_y[Sys->timer2] ;
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* the cursor's mark: it turns in to its row, then spins there */
+static void opt_snd_obj_2( PLAYER_WORK *w )
+{
+	static Float pos_y[6] = { 365.0f, 214.0f, 62.0f, -88.0f, -238.0f, -388.0f } ;
+
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		w->obj_flag |= OBJ_ROT_X | OBJ_ROT_Y ;
+		w->rot.x = 360.0f ;
+		w->rot.y = 360.0f ;
+		w->timer0 = 10 ;
+		w->acc.x = w->rot.x / w->timer0 ;
+		w->acc.y = w->rot.y / w->timer0 ;
+		w->pos.x = -10.0f ;
+		w->pos.y = 30.0f ;
+		w->pos.z = 550.0f ;
+		w->spd.x = -730.0f ;
+		w->spd.y = 365.0f ;
+		w->spd.z = -880.0f ;
+		w->spd.x = ( w->spd.x - w->pos.x ) / w->timer0 ;
+		w->spd.y = ( w->spd.y - w->pos.y ) / w->timer0 ;
+		w->spd.z = ( w->spd.z - w->pos.z ) / w->timer0 ;
+	case 1:
+		if( opt_obj_end_ck( w ) ) break ;
+		w->timer0 -- ;
+		if( w->timer0 <= 0 ){
+			w->routine_0 ++ ;
+			w->rot.x = w->rot.y = 0.0f ;
+			w->timer1 = 0 ;
+			w->pos.x = -730.0f ;
+			w->pos.z = -880.0f ;
+		} else {
+			w->rot.x = w->rot.x - w->acc.x ;
+			w->rot.y = w->rot.y - w->acc.y ;
+			w->pos.x = w->pos.x + w->spd.x ;
+			w->pos.y = w->pos.y + w->spd.y ;
+			w->pos.z = w->pos.z + w->spd.z ;
+		}
+		break ;
+	case 2:
+		if( opt_obj_end_ck( w ) ) break ;
+		w->timer1 += 4 ;
+		if( w->timer1 > 360 ) w->timer1 = 0 ;
+		w->rot.x = w->timer1 * 2 ;
+		w->rot.y = w->timer1 ;
+		w->pos.y = pos_y[Sys->timer2] ;
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* a setting's name, lit while the cursor is on it */
+static void opt_snd_obj_3( PLAYER_WORK *w )
+{
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		MENU_WK( w )->no = Sys->timer2 ;
+		if( MENU_WK( w )->item == Sys->timer2 ) w->col = menu_col_tbl[7] ;
+		else w->col = menu_col_tbl[5] ;
+	case 1:
+		if( opt_obj_end_ck( w ) ) break ;
+		if( MENU_WK( w )->no == Sys->timer2 ) break ;
+		w->routine_0 ++ ;
+		w->timer0 = 6 ;
+		MENU_WK( w )->no = Sys->timer2 ;
+		break ;
+	case 2:
+		if( opt_obj_end_ck( w ) ) break ;
+		w->timer0 -- ;
+		if( w->timer0 > 0 ) break ;
+		w->routine_0 = 1 ;
+		if( MENU_WK( w )->item == Sys->timer2 ) w->col = menu_col_tbl[7] ;
+		else w->col = menu_col_tbl[5] ;
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* a setting's choice: lit when it is the setting's, and pulsing under the cursor */
+static void opt_snd_obj_4_col( PLAYER_WORK *w )
+{
+	Sint8 val ;
+
+	switch( MENU_WK( w )->item ){
+	case 0:
+		val = opt_snd_w[0] ;
+		break ;
+	case 1:
+		val = option_w.bgm_flag ^ 1 ;
+		break ;
+	case 2:
+		val = option_w.se_flag ^ 1 ;
+		break ;
+	}
+	if( MENU_WK( w )->item == Sys->timer2 ){
+		if( MENU_WK( w )->no == val ) obj_col_blink( w ) ;
+		else w->col = menu_col_tbl[7] ;
+	} else if( MENU_WK( w )->no == val ) w->col = menu_col_tbl[8] ;
+	else w->col = menu_col_tbl[5] ;
+}
+
+/* a setting's choice */
+static void opt_snd_obj_4( PLAYER_WORK *w )
+{
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		if( MENU_WK( w )->item == 2 ) w->pos.y = -160.0f ;
+		MENU_WK( w )->sub = Sys->timer2 ;
+		w->routine_1 = 0 ;
+	case 1:
+		if( opt_obj_end_ck( w ) ) break ;
+		if( MENU_WK( w )->sub != ( Uint8 )Sys->timer2 ){
+			w->routine_0 ++ ;
+			w->timer0 = 6 ;
+			MENU_WK( w )->sub = Sys->timer2 ;
+			break ;
+		}
+		opt_snd_obj_4_col( w ) ;
+		break ;
+	case 2:
+		if( opt_obj_end_ck( w ) ) break ;
+		w->timer0 -- ;
+		if( w->timer0 > 0 ) break ;
+		w->routine_0 = 1 ;
+		w->routine_1 = 0 ;
+		opt_snd_obj_4_col( w ) ;
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+static void opt_snd_obj_5( PLAYER_WORK *w )
+{
+}
+
+/* the music test's song's name, while it is open */
+static void opt_snd_obj_6( PLAYER_WORK *w )
+{
+	char str[80] ;
+	char **name ;
+
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+	case 1:
+		if( Sys->routine_3 != 5 && Sys->routine_3 != 4 ){
+			w->routine_0 = 99 ;
+			w->disp_flag = 0 ;
+			break ;
+		}
+		font_col_set( FONT_WHITE ) ;
+		name = bgm_name[Sys->timer1] ;
+		strcpy( str, name[0] ) ;
+		font_print( 0x1ce - ( int )strlen( str ) / 2 * 10, 310.0f, 11.91f, str ) ;
+		strcpy( str, name[1] ) ;
+		font_print( 0x1ce - ( int )strlen( str ) / 2 * 10, 338.0f, 11.91f, str ) ;
+		if( Sys->timer1 == 23 || Sys->timer1 == 24 ){
+			strcpy( str, name[2] ) ;
+			font_print( 0x1ce - ( int )strlen( str ) / 2 * 10, 366.0f, 11.91f, str ) ;
+		}
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+static void opt_snd_obj_set( void )
+{
+	/* the model, the kind and the colour */
+	static struct {
+		Sint32	model;
+		Sint8	kind;
+		Sint8	col;
+	} snd_tbl[2] = { { 0, 1, 1 }, { 1, 2, 2 } } ;
+	/* the choices: the model, the choice and the setting */
+	static struct {
+		Sint32	model;
+		Sint8	val;
+		Sint8	no;
+	} snd_val_tbl[6] = { { 11, 0, 0 }, { 12, 1, 0 }, { 13, 0, 1 }, { 14, 1, 1 }, { 13, 0, 2 }, { 14, 1, 2 } } ;
+	PLAYER_WORK *w ;
+	int i ;
+	int j ;
+
+	for( i = 0 ; i < sizeof( snd_tbl ) / sizeof( snd_tbl[0] ) ; i ++ ){
+		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		w->work_func = opt_snd_obj_main ;
+		w->obj_flag = OBJ_POS ;
+		w->disp_flag = 0 ;
+		w->rate_x = snd_tbl[i].model ;
+		w->obj_no = w->rate_x ;
+		w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+		MENU_WK( w )->type = snd_tbl[i].kind ;
+		w->pos = menu_vec_tbl[0] ;
+		w->rot = menu_vec_tbl[1] ;
+		w->col = menu_col_tbl[snd_tbl[i].col] ;
+		if( w->col.r != 1.0f || w->col.g != 1.0f || w->col.b != 1.0f ) w->obj_flag |= OBJ_FADE ;
+		if( w->col.a != 1.0f ) w->obj_flag |= OBJ_TRNSL ;
+		w->timer0 = 0 ;
+		w->timer1 = 0 ;
+		MENU_WK( w )->item = 0 ;
+	}
+	for( j = 0 ; j < 6 ; j ++ ){
+		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		w->work_func = opt_snd_obj_main ;
+		w->obj_flag = OBJ_POS | OBJ_FADE ;
+		w->disp_flag = 0 ;
+		w->rate_x = j + 5 ;
+		MENU_WK( w )->item = j ;
+		w->obj_no = w->rate_x ;
+		w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+		MENU_WK( w )->type = 3 ;
+		w->pos = menu_vec_tbl[0] ;
+		w->rot = menu_vec_tbl[1] ;
+		if( MENU_WK( w )->item == 0 ) w->col = menu_col_tbl[7] ;
+		else w->col = menu_col_tbl[5] ;
+		w->timer0 = 0 ;
+		w->timer1 = 0 ;
+	}
+	for( i = 0 ; i < sizeof( snd_val_tbl ) / sizeof( snd_val_tbl[0] ) ; i ++ ){
+		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		w->work_func = opt_snd_obj_main ;
+		w->obj_flag = OBJ_POS | OBJ_FADE ;
+		w->disp_flag = 0 ;
+		w->rate_x = snd_val_tbl[i].model ;
+		w->obj_no = w->rate_x ;
+		w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+		MENU_WK( w )->no = snd_val_tbl[i].val ;
+		MENU_WK( w )->item = snd_val_tbl[i].no ;
+		MENU_WK( w )->type = 4 ;
+		w->pos = menu_vec_tbl[0] ;
+		w->rot = menu_vec_tbl[1] ;
+		if( MENU_WK( w )->item == 0 ) w->col = menu_col_tbl[7] ;
+		else w->col = menu_col_tbl[5] ;
+		w->timer0 = 0 ;
+		w->timer1 = 0 ;
+	}
+	opt_panel_set( 30 ) ;
+}
+
+/* the work that shows the music test's song */
+static void opt_snd_name_set( void )
+{
+	PLAYER_WORK *w ;
+
+	if( ( w = work_get( 0, 3, 1 ) ) == 0 ) return ;
+	w->work_func = opt_snd_obj_main ;
+	w->obj_flag = OBJ_POS ;
+	w->disp_flag = 0 ;
+	w->rate_x = 31 ;
+	w->obj_no = w->rate_x ;
+	w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+	MENU_WK( w )->type = 6 ;
+	w->pos = menu_vec_tbl[0] ;
+	w->rot = menu_vec_tbl[1] ;
+}

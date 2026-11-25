@@ -1,0 +1,1840 @@
+/* The home game's replay mode: the replays on the memory card listed, one chosen and loaded to be
+   played, or the last match's replay saved. */
+#include "dc.h"
+#include "scr.h"
+#include "player.h"
+
+extern void game_start( int side ) ;	/* the home attract's: a side starts a game */
+extern void soft_reset( int trans ) ;
+extern char *strcpy( char *s1, const char *s2 ) ;
+extern unsigned long strlen( const char *s ) ;
+extern int vms_rd_save( int port, int no ) ;
+extern int vms_rd_load( int port, int no ) ;
+extern int vms_rd_head_load( int port, int no ) ;
+extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
+extern int vms_check_unit( void ) ;	/* the cards in the ports */
+extern void home_menu_return( void ) ;
+
+extern Sint8 unk_8C265854 ;
+extern Uint8 rp_from_end ;
+
+/* each replay file's head on the card, as the list shows it */
+
+/* a list work's own data, over its fields from 0a0 */
+typedef struct RP_LOCAL {
+	Sint8	kind ;		/* 000: the row's kind: 0 none, 1 a replay, 2 the place to save to */
+	Sint8	no ;		/* 001: the file it shows */
+	Sint8	old ;		/* 002: and the one it showed before */
+} RP_LOCAL ;
+
+#define RP_WK( w )	( ( RP_LOCAL * )&( w )->pl_adrs )
+
+/* a list's model's own data, kept from type */
+typedef struct RP_OBJ {
+	Sint8	kind ;		/* 000: its routine, in rp_obj_main's table */
+	Uint8	row ;		/* 001: the row it is on */
+	Sint8	unk_02 ;
+	Sint8	part ;		/* 003: its place in its table of models */
+} RP_OBJ ;
+
+#define RP_OBJ_WK( w )	( ( RP_OBJ * )&( w )->type )
+
+/* a team's fighter's mark's own data, kept from size_top */
+typedef struct RP_MARK {
+	Uint8	place ;		/* 000: its place, in mark_pos */
+} RP_MARK ;
+
+#define RP_MARK_WK( w )	( ( RP_MARK * )&( w )->size_top )
+
+/* a list work's start: its model, its routine, its place and its row */
+typedef struct RP_OBJ_DATA {
+	Uint8	model ;
+	Sint8	kind ;
+	Sint8	pos ;
+	Sint8	no ;
+} RP_OBJ_DATA ;
+
+void replay_menu( void ) ;
+static void rp_scene_init( void ) ;
+static void rp_load_wait( void ) ;
+static void rp_load_wait2( void ) ;
+static void rp_main( void ) ;
+static void rp_none( void ) ;
+static void rp_exit( void ) ;
+static int rp_load( void ) ;
+static void rp_head_load( void ) ;
+static void rp_file_count( Sint8 save ) ;
+static int rp_card_ck( void ) ;
+static void rp_cursor_init( void ) ;
+static int rp_cursor_move( void ) ;
+static int rp_yes_no( Sint8 msg ) ;
+static int rp_yes_no_sel( void ) ;
+static void rp_yes_no_disp( void ) ;
+Sint8 replay_save_main( void ) ;
+Sint8 replay_save( void ) ;
+static int rp_save( void ) ;
+static void rp_obj_main( PLAYER_WORK *w ) ;
+static int rp_obj_end_ck( PLAYER_WORK *w ) ;
+static void rp_obj_0( PLAYER_WORK *w ) ;
+static void rp_obj_1( PLAYER_WORK *w ) ;
+static void rp_obj_2( PLAYER_WORK *w ) ;
+static void rp_obj_3( PLAYER_WORK *w ) ;
+static void rp_digit_col( PLAYER_WORK *w ) ;
+static void rp_digit_blink( PLAYER_WORK *w ) ;
+static void rp_digit_lit( PLAYER_WORK *w ) ;
+static void rp_digit_dim( PLAYER_WORK *w ) ;
+static void rp_digit_flash( PLAYER_WORK *w ) ;
+static void rp_obj_4( PLAYER_WORK *w ) ;
+static void rp_obj_5( PLAYER_WORK *w ) ;
+static void rp_obj_6( PLAYER_WORK *w ) ;
+static void rp_obj_7( PLAYER_WORK *w ) ;
+static void rp_obj_8( PLAYER_WORK *w ) ;
+static void rp_obj_chr( PLAYER_WORK *w, Uint8 chr ) ;
+static void rp_obj_none( PLAYER_WORK *w, Uint8 n ) ;
+static void rp_list_set( Sint8 no ) ;
+static void rp_select_set( Sint8 no ) ;
+static void rp_cursor_set( void ) ;
+static void rp_msg_disp( void ) ;
+
+static Sint8 rp_msg ;	/* the message shown */
+static Sint8 rp_list_on ;	/* the list is shown */
+static Sint8 rp_exit_no ;	/* where the mode goes: 0 to 2 the mode menu, 3 a reset, 4 and 5 its start again */
+static Sint8 rp_end ;	/* set as the mode ends */
+static Sint8 rp_used ;	/* the replays on the card */
+static Sint8 rp_top ;	/* the first file shown */
+static Sint8 rp_cur ;	/* the file at the cursor */
+static Sint8 rp_pos ;	/* the cursor's row, 0 to 2 */
+static Sint8 rp_num ;	/* the files in the list */
+static Sint8 rp_new ;	/* the list ends with a place to save to */
+static Sint8 rp_yes ;	/* the yes or no chosen */
+static Sint8 rp_head_cnt ;	/* the files' heads read */
+static Sint8 rp_err_cnt ;	/* and those the card failed on */
+static Sint8 rp_timer ;
+
+/* the messages under the list, two lines each */
+static char *rp_mes[25] = {
+	"　", "　", "　",
+	"セーブするファイルを選んでください。", "　",
+	"ロードするファイルを選んでください。", "　",
+	"ロードしました", "　",
+	"試合の再戦を行います。", "　",
+	"現在のゲームプレイをセーブします。", "　",
+	"タイトル画面に戻ります。", "　",
+	"セーブ中です・・・電源を切ったり", "メモリーカードを抜いたりしないでください",
+	"ロード中です・・・電源を切ったり", "メモリーカードを抜いたりしないでください",
+	"ファイルがありません", "　",
+	"コピー中です・・・電源を切ったり", "メモリーカードを抜いたりしないでください",
+	"コピーするファイルを選んでください。", "　",
+} ;
+static char **msg_tbl[19] = {
+	&rp_mes[0], &rp_mes[3], &rp_mes[5], &rp_mes[7], &rp_mes[9], &rp_mes[11], &rp_mes[13],
+	&card_mes[4], &rp_mes[15], &card_mes[18], &card_mes[22], &card_mes[24],
+	&card_mes[26], &card_mes[28], &rp_mes[17], &rp_mes[19], &card_mes[74],
+	&rp_mes[21], &rp_mes[23],
+} ;
+
+/* the questions asked */
+static char *ask_mes[4] = {
+	"セーブしますか？",
+	"すでにファイルが存在します。上書きしますか？",
+	"ロードしますか？",
+	"コピーしますか？",
+} ;
+static char **ask_tbl[4] = { &ask_mes[0], &ask_mes[1], &ask_mes[2], &ask_mes[0] } ;
+
+/* the places of a team's marks in a row */
+static VEC3 mark_pos[4] = {
+	{ 0.0f, 0.0f, -90.0f }, { 8.314f, -8.314f, -90.0f }, { 16.628f, 0.0f, -90.0f }, { 12.679f, -3.949f, -90.0f },
+} ;
+
+/* the mode's task */
+void replay_menu( void )
+{
+	static void ( *step_tbl[5] )( void ) = { rp_load_wait, rp_load_wait2, rp_main, rp_none, rp_exit } ;
+
+	step_tbl[Sys->routine_0]() ;
+	work_list_move( 5 ) ;
+	work_list_move( 3 ) ;
+	rp_msg_disp() ;
+	SysTransSet( scene_disp_c ) ;
+}
+
+static void rp_scene_init( void )
+{
+	rp_list_on = 0 ;
+	Palette_Init() ;
+	Texture_Init() ;
+	work_init() ;
+	load_init() ;
+	cam_init( 3 ) ;
+	back_color_set( 0 ) ;
+	fog_set( 0 ) ;
+	light_set( 0 ) ;
+	font_mode_set( 0 ) ;
+	scene_file_set( SCENE_REPLAY_MENU ) ;
+	scene_file_set( SCENE_COMMON ) ;
+	scene_load( SCENE_FADE ) ;
+}
+
+static void rp_load_wait( void )
+{
+	if( load_ck() ) return ;
+	Sys->routine_0 = 2 ;
+	Sys->routine_1 = 0 ;
+	unk_8C265854 = 0 ;
+	rp_scene_init() ;
+}
+
+static void rp_load_wait2( void )
+{
+	if( load_ck() ) return ;
+	Sys->routine_0 = 2 ;
+	rp_scene_init() ;
+	rp_main() ;
+}
+
+static void rp_main( void )
+{
+	switch( Sys->routine_1 ){
+	case 0:
+		Sys->routine_1 ++ ;
+		card_init() ;
+		unk_8C265854 = 0 ;
+		rp_timer = 0 ;
+		rp_msg = 0 ;
+		break ;
+	case 1:
+		if( card_main( CARD_REPLAY | CARD_LOAD ) ){
+			if( card_w.result < 0 ){
+				rp_exit_no = 1 ;
+				Sys->routine_0 = 4 ;
+				Sys->timer0 = 1 ;
+				Sys->routine_1 = 0 ;
+				rp_msg = 0 ;
+			}else{
+				Sys->routine_1 ++ ;
+			}
+		}
+		break ;
+	case 2:
+		if( load_ck() ) return ;
+		Sys->routine_1 ++ ;
+		rp_scene_init() ;
+	case 3:
+		Sys->routine_1 ++ ;
+		rp_end = 0 ;
+		rp_head_cnt = 0 ;
+		rp_err_cnt = 0 ;
+		rp_list_on = 0 ;
+	case 4:
+		rp_head_load() ;
+		if( rp_err_cnt >= 10 ){
+			rp_exit_no = 1 ;
+			Sys->routine_0 = 4 ;
+			Sys->timer0 = 40 ;
+			Sys->routine_1 = 0 ;
+			rp_msg = 0 ;
+		}else if( rp_head_cnt >= 10 ){
+			Sys->routine_1 ++ ;
+			rp_timer = 0 ;
+			rp_file_count( 0 ) ;
+			sel_back_set() ;
+			rp_list_set( 0 ) ;
+			rp_msg = 0 ;
+			Sys->timer0 = 10 ;
+			fade_set( -1, 10, 0 ) ;
+		}
+		break ;
+	case 5:
+		Sys->timer0 -- ;
+		if( Sys->timer0 > 0 ) break ;
+		Sys->routine_1 ++ ;
+		Sys->timer1 = 0 ;
+		rp_cursor_init() ;
+		rp_cursor_set() ;
+		break ;
+	case 6:
+		Sys->routine_1 ++ ;
+		rp_list_on = 1 ;
+	case 7:
+		rp_msg = 2 ;
+		if( rp_card_ck() ){
+			rp_exit_no = 1 ;
+			Sys->routine_0 = 4 ;
+			Sys->timer0 = 40 ;
+			Sys->routine_1 = 0 ;
+			rp_msg = 0 ;
+		}else if( menu_cancel_se() ){
+			Sys->routine_1 = 12 ;
+		}else if( rp_cursor_move() ){
+			Sys->routine_1 = 8 ;
+			Sys->timer2 = 0 ;
+			rp_select_set( 0 ) ;
+			rp_timer = 20 ;
+		}
+		break ;
+	case 8:
+		if( rp_card_ck() ){
+			rp_exit_no = 0 ;
+			Sys->routine_0 = 4 ;
+			Sys->timer0 = 40 ;
+			Sys->routine_1 = 0 ;
+			rp_msg = 0 ;
+			break ;
+		}
+		switch( rp_yes_no( 2 ) ){
+		case 0:
+			break ;
+		case 1:
+			Sys->routine_1 = 9 ;
+			Sys->timer2 = 0 ;
+			break ;
+		case -1:
+			Sys->routine_1 = 7 ;
+			Sys->timer1 = 0 ;
+			break ;
+		}
+		break ;
+	case 9:
+		switch( rp_load() ){
+		case 0:
+			break ;
+		case 1:
+			Sys->routine_1 = 11 ;
+			rp_msg = 3 ;
+			fade_set( 0, 40, 6 ) ;
+			break ;
+		case -1:
+			Sys->routine_1 = 10 ;
+			break ;
+		}
+		break ;
+	case 10:
+		if( rp_card_ck() ){
+			rp_exit_no = 1 ;
+			Sys->routine_0 = 4 ;
+			Sys->timer0 = 40 ;
+			Sys->routine_1 = 0 ;
+			rp_msg = 0 ;
+			break ;
+		}
+		if( menu_decide_se() || menu_cancel_se() ){
+			Sys->routine_1 = 7 ;
+			Sys->timer1 = 0 ;
+			rp_msg = 0 ;
+		}
+		break ;
+	case 11:
+		rp_msg = 3 ;
+		if( fade_cnt() ) break ;
+		Sys->routine_0 = 4 ;
+		Sys->no_challenge_flag = 1 ;
+		Sys->event_flag = 1 ;
+		Sys->cont_enable = 0 ;
+		game_start( 3 ) ;
+		break ;
+	case 12:
+		if( rp_card_ck() ){
+			rp_exit_no = 1 ;
+			Sys->routine_0 = 4 ;
+			Sys->timer0 = 40 ;
+			Sys->routine_1 = 0 ;
+			rp_msg = 0 ;
+			break ;
+		}else{
+			rp_exit_no = 5 ;
+			Sys->routine_0 = 4 ;
+			Sys->timer0 = 40 ;
+			Sys->routine_1 = 0 ;
+			rp_msg = 0 ;
+		}
+		break ;
+	}
+	if( rp_timer ) rp_timer -- ;
+}
+
+static void rp_none( void )
+{
+}
+
+/* the mode's end, after its fade */
+static void rp_exit( void )
+{
+	if( Sys->timer0 == 31 ){
+		fade_set( -1, 30, 1 ) ;
+		rp_list_on = 0 ;
+	}
+	if( -- Sys->timer0 != 0 ) return ;
+	rp_end = 1 ;
+	rp_msg = 0 ;
+	switch( rp_exit_no ){
+	case 4:
+	case 5:
+		Sys->routine_0 = 2 ;
+		Sys->routine_1 = 0 ;
+		break ;
+	case 3:
+		soft_reset( 1 ) ;
+		break ;
+	case 6:
+		break ;
+	case 0:
+	case 2:
+	case 1:
+		if( rp_from_end ){
+			Sys->task_no = 2 ;
+			Sys->task_step = 1 ;
+			Sys->scene_no = 2 ;
+			Sys->routine_0 = 8 ;
+			Sys->routine_1 = 0 ;
+			play_over_set() ;
+			rp_from_end = 0 ;
+			Sys->play_mode = PLAY_GAME ;
+		}else{
+			home_menu_return() ;
+		}
+		break ;
+	}
+}
+
+/* the replay at the cursor loaded: 1 done, -1 failed, 0 still running */
+static int rp_load( void )
+{
+	int rc, ret, unit ;
+	Sint16 n ;
+
+	unit = card_unit_tbl[card_w.slot * 4 + card_w.port] ;
+	ret = 0 ;
+	rp_msg = 14 ;
+	if( ( rc = vms_rd_load( unit, rp_cur ) ) != -1 ){
+		if( rc == 0 ){
+			ret = 1 ;
+		}else{
+			if( rp_card_ck() ){
+				rp_exit_no = 1 ;
+				Sys->routine_0 = 4 ;
+				Sys->timer0 = 40 ;
+				Sys->routine_1 = 0 ;
+				rp_msg = 0 ;
+				return -1 ;
+			}
+			ret = -1 ;
+			if( rc == BU_ERR_NOT_FOUND ){
+				rp_msg = 15 ;
+			}else{
+				rp_msg = 10 ;
+				if( option_w.auto_save ){
+					if( Sys->vms_drive & 1 ) n = card_w.port + 4 ;
+					else n = card_w.port ;
+					if( Sys->vms_drive == card_unit_tbl[n] ){
+						option_w.auto_save = 0 ;
+						rp_msg = 11 ;
+					}
+				}
+			}
+		}
+	}
+	return ret ;
+}
+
+/* the next file's head read */
+static void rp_head_load( void )
+{
+	int rc, unit ;
+
+	unit = card_unit_tbl[card_w.slot * 4 + card_w.port] ;
+	if( ( rc = vms_rd_head_load( unit, rp_head_cnt ) ) == -1 ) return ;
+	rp_head_cnt ++ ;
+	if( rc == BU_ERR_NOT_FOUND ) rp_err_cnt ++ ;
+}
+
+/* the files counted, and with save set a place to save to */
+static void rp_file_count( Sint8 save )
+{
+	Sint16 i ;
+
+	rp_used = 0 ;
+	rp_top = 0 ;
+	rp_pos = 0 ;
+	rp_cur = 0 ;
+	for( i = 0 ; i < 10 ; i ++ ){
+		if( rp_file[i].state == 1 ) rp_used ++ ;
+	}
+	rp_num = 10 ;
+	for( i = 9 ; i >= 0 ; i -- ){
+		if( rp_file[i].state == 1 ) break ;
+		else rp_num -- ;
+	}
+	if( save ){
+		if( card_w.result == 2 ) rp_new = 0 ;
+		else if( rp_used >= 10 ) rp_new = 0 ;
+		else rp_new = 1 ;
+		if( rp_new ){
+			for( i = 0 ; i < 10 ; i ++ ){
+				if( rp_file[i].state == 0 ){
+					rp_file[i].state = 2 ;
+					break ;
+				}
+			}
+			if( i < rp_used ) rp_new = 0 ;
+		}
+		rp_num += rp_new ;
+	}else{
+		rp_new = 0 ;
+	}
+}
+
+/* 1 if the card chosen is gone */
+static int rp_card_ck( void )
+{
+	int n, u ;
+
+	n = card_w.slot * 4 + card_w.port ;
+	u = vms_check_unit() ;
+	if( u & ( 1 << card_unit_tbl[n] ) ) return 0 ;
+	return 1 ;
+}
+
+/* the cursor on the first replay */
+static void rp_cursor_init( void )
+{
+	Sint8 i ;
+
+	for( i = 0 ; i < 10 ; i ++ ){
+		if( rp_file[i].state ) break ;
+	}
+	rp_pos = i % 3 ;
+	rp_cur = i ;
+	rp_top = rp_cur - rp_pos ;
+}
+
+/* the cursor moved over the replays: 1 once one is chosen */
+static int rp_cursor_move( void )
+{
+	Uint16 sw ;
+	Sint8 i, k, top, cur, pos ;
+
+	if( !Sys->timer1 ){
+		sw = menu_sw() ;
+		if( sw & ( KEY_UP | KEY_DOWN ) ){
+			Sys->timer1 = 8 ;
+			cur = rp_cur ;
+			top = rp_top ;
+			pos = rp_pos ;
+			if( sw & KEY_UP ){
+				for( i = 0 ; i < rp_num ; i ++ ){
+					rp_pos -- ;
+					rp_cur -- ;
+					if( rp_num > 3 ){
+						rp_cur = ( rp_cur + rp_num ) % rp_num ;
+					}else if( rp_cur < 0 ){
+						for( k = 0 ; k < 3 ; k ++ ){
+							if( rp_file[k].state ) break ;
+						}
+						rp_cur = k ;
+						rp_pos = k ;
+					}
+					if( rp_file[rp_cur].state ) break ;
+				}
+			}
+			if( rp_pos < 0 ){
+				rp_pos = 0 ;
+				rp_top = ( rp_cur + rp_num ) % rp_num ;
+			}
+			if( !( sw & KEY_DOWN ) ) goto down_end ;
+			do {
+				rp_pos ++ ;
+				rp_cur ++ ;
+				k = rp_num ;
+				if( rp_num > 3 ){
+					rp_cur = ( rp_cur + k ) % k ;
+				}else if( rp_cur >= k ){
+					rp_cur = -- k ;
+					rp_pos = k ;
+				}
+			} while( !rp_file[rp_cur].state ) ;
+		down_end :
+			if( rp_pos >= 3 ){
+				rp_pos = 2 ;
+				rp_top = ( rp_cur + rp_num - 2 ) % rp_num ;
+			}
+			if( cur != rp_cur ){
+				menu_se_cursor( 0 ) ;
+			}else{
+				rp_cur = cur ;
+				rp_top = top ;
+				rp_pos = pos ;
+			}
+		}else if( menu_decide_se() ){
+			return 1 ;
+		}
+	}else{
+		Sys->timer1 -- ;
+	}
+	return 0 ;
+}
+
+/* a question with its yes and no: 1 yes, -1 no, 0 not yet */
+static int rp_yes_no( Sint8 msg )
+{
+	char **mes ;
+	int ret ;
+	char buf[80] ;
+
+	switch( Sys->timer2 ){
+	case 0:
+		Sys->timer2 ++ ;
+		rp_yes = 1 ;
+		Sys->timer1 = 0 ;
+		rp_msg = 0 ;
+	case 1:
+		ret = rp_yes_no_sel() ;
+		break ;
+	}
+	rp_yes_no_disp() ;
+	mes = ask_tbl[msg] ;
+	strcpy( buf, *mes ) ;
+	font_col_print( 320 - ( int )strlen( buf ) / 2 * 10, 366.0f, FONT_WHITE, buf ) ;
+	return ret ;
+}
+
+/* yes or no chosen: 1 yes, -1 no or cancelled, 0 not yet */
+static int rp_yes_no_sel( void )
+{
+	int ret ;
+	Uint16 sw ;
+
+	ret = 0 ;
+	if( !Sys->timer1 ){
+		sw = menu_sw() ;
+		if( sw & ( KEY_LEFT | KEY_RIGHT ) ){
+			menu_se_chg( 0 ) ;
+			Sys->timer1 = 8 ;
+			if( sw & KEY_LEFT ) rp_yes -- ;
+			if( sw & KEY_RIGHT ) rp_yes ++ ;
+			rp_yes &= 1 ;
+		}else if( menu_decide_se() ){
+			if( !rp_yes ) ret = 1 ;
+			else ret = -1 ;
+		}else if( menu_cancel_se() ){
+			ret = -1 ;
+		}
+	}else{
+		Sys->timer1 -- ;
+	}
+	return ret ;
+}
+
+static void rp_yes_no_disp( void )
+{
+	yes_no_disp( rp_yes, 394 ) ;
+}
+
+/* the last match's replay saved to the card chosen: where it went once done, 0 until then */
+Sint8 replay_save_main( void )
+{
+	Sint8 ret ;
+	int no ;
+
+	ret = 0 ;
+	switch( Sys->routine_2 ){
+	case 0:
+		Sys->routine_2 ++ ;
+		rp_timer = 0 ;
+		rp_list_on = 0 ;
+		rp_msg = 0 ;
+		card_init() ;
+	case 1:
+		if( card_main( CARD_REPLAY | CARD_SAVE ) ){
+			if( card_w.result < 0 ){
+				Sys->routine_2 = 14 ;
+				Sys->timer0 = 1 ;
+				rp_exit_no = 2 ;
+			}else{
+				Sys->routine_2 ++ ;
+			}
+		}
+		break ;
+	case 2:
+		if( load_ck() ) return 0 ;
+		rp_scene_init() ;
+		Sys->routine_2 ++ ;
+		rp_end = 0 ;
+		rp_list_on = 0 ;
+		rp_head_cnt = 0 ;
+		rp_err_cnt = 0 ;
+	case 3:
+		rp_head_load() ;
+		if( rp_head_cnt >= 10 ){
+			Sys->routine_2 ++ ;
+			rp_file_count( 1 ) ;
+			sel_back_set() ;
+			rp_list_set( 1 ) ;
+			rp_msg = 0 ;
+			Sys->timer0 = 30 ;
+			fade_set( -1, 30, 0 ) ;
+		}
+		break ;
+	case 4:
+		Sys->timer0 -- ;
+		if( Sys->timer0 > 0 ) break ;
+		Sys->routine_2 ++ ;
+		Sys->timer1 = 0 ;
+		rp_cursor_init() ;
+		rp_cursor_set() ;
+	case 5:
+		Sys->routine_2 ++ ;
+		rp_list_on = 1 ;
+	case 6:
+		rp_msg = 1 ;
+		if( rp_card_ck() ){
+			Sys->routine_2 = 13 ;
+			rp_exit_no = -1 ;
+			rp_msg = 0 ;
+			break ;
+		}
+		if( menu_cancel_se() ){
+			Sys->routine_2 = 12 ;
+			break ;
+		}
+		if( rp_cursor_move() ){
+			Sys->routine_2 = 7 ;
+			Sys->timer2 = 0 ;
+			if( rp_file[rp_cur].state != 2 ) rp_select_set( 1 ) ;
+			rp_timer = 20 ;
+		}
+		break ;
+	case 7:
+		if( rp_card_ck() ){
+			Sys->routine_2 = 13 ;
+			rp_exit_no = -1 ;
+			rp_msg = 0 ;
+			break ;
+		}
+		if( ( card_w.mode & CARD_STEP ) == CARD_SAVE2 ) no = rp_yes_no( 3 ) ;
+		else no = rp_yes_no( 0 ) ;
+		switch( no ){
+		case 0:
+			break ;
+		case 1:
+			if( card_w.result != 2 ){
+				if( rp_file[rp_cur].state == 2 ){
+					Sys->routine_2 = 9 ;
+					break ;
+				}
+			}
+			Sys->routine_2 = 8 ;
+			Sys->timer2 = 0 ;
+			break ;
+		case -1:
+			Sys->routine_2 = 6 ;
+			Sys->timer1 = 0 ;
+			break ;
+		}
+		break ;
+	case 8:
+		if( rp_card_ck() ){
+			Sys->routine_2 = 13 ;
+			rp_exit_no = -1 ;
+			rp_msg = 0 ;
+			break ;
+		}
+		switch( rp_yes_no( 1 ) ){
+		case 0:
+			break ;
+		case 1:
+			Sys->routine_2 = 9 ;
+			break ;
+		case -1:
+			Sys->routine_2 = 6 ;
+			Sys->timer1 = 0 ;
+			break ;
+		}
+		break ;
+	case 9:
+		switch( rp_save() ){
+		case 0:
+			break ;
+		case 1:
+			Sys->routine_2 = 11 ;
+			rp_msg = 9 ;
+			break ;
+		case -1:
+			Sys->routine_2 = 10 ;
+			break ;
+		}
+		break ;
+	case 10:
+		if( rp_card_ck() ){
+			Sys->routine_2 = 13 ;
+			rp_exit_no = -1 ;
+			break ;
+		}
+		if( menu_decide_se() || menu_cancel_se() ){
+			Sys->routine_2 = 6 ;
+			Sys->timer1 = 0 ;
+			rp_msg = 0 ;
+		}
+		break ;
+	case 11:
+		Sys->routine_2 = 13 ;
+		rp_exit_no = 1 ;
+		break ;
+	case 12:
+		if( rp_card_ck() ){
+			Sys->routine_2 = 13 ;
+			rp_exit_no = -1 ;
+			rp_msg = 0 ;
+			break ;
+		}
+		Sys->routine_2 = 13 ;
+		rp_exit_no = -1 ;
+		rp_msg = 0 ;
+		break ;
+	case 13:
+		Sys->routine_2 = 14 ;
+		Sys->timer0 = 31 ;
+		fade_set( -1, 30, 1 ) ;
+		break ;
+	case 14:
+		Sys->timer0 -- ;
+		if( Sys->timer0 < 0 ){
+			Sys->routine_2 = 0 ;
+			Sys->timer0 = 0 ;
+			Sys->timer1 = 0 ;
+			Sys->timer2 = 0 ;
+			Sys->timer3 = 0 ;
+			Sys->timer4 = 0 ;
+			Sys->timer5 = 0 ;
+			Sys->timer6 = 0 ;
+			ret = rp_exit_no ;
+			rp_end = 0 ;
+			rp_list_on = 0 ;
+			rp_msg = 0 ;
+		}
+		break ;
+	}
+	if( rp_timer ) rp_timer -- ;
+	work_list_move( 5 ) ;
+	work_list_move( 3 ) ;
+	rp_msg_disp() ;
+	SysTransSet( scene_disp_c ) ;
+	return ret ;
+}
+
+/* the replay's save as a task of its own: the card chosen first */
+Sint8 replay_save( void )
+{
+	Sint8 ret ;
+
+	ret = 0 ;
+	switch( Sys->routine_2 ){
+	case 0:
+		Sys->routine_2 ++ ;
+		rp_timer = 0 ;
+		card_init() ;
+	case 1:
+		if( card_main( CARD_REPLAY | CARD_SAVE2 ) ){
+			if( card_w.result < 0 ){
+				Sys->routine_2 = 14 ;
+				rp_exit_no = 2 ;
+			}else{
+				Sys->routine_2 ++ ;
+			}
+		}
+		work_list_move( 5 ) ;
+		work_list_move( 3 ) ;
+		SysTransSet( scene_disp_c ) ;
+		break ;
+	default:
+		ret = replay_save_main() ;
+		break ;
+	}
+	return ret ;
+}
+
+/* the replay saved to the place at the cursor: 1 done, -1 failed, 0 still running */
+static int rp_save( void )
+{
+	int rc, ret, unit ;
+	Sint8 n ;
+
+	unit = card_unit_tbl[card_w.slot * 4 + card_w.port] ;
+	rp_msg = 8 ;
+	ret = 0 ;
+	if( ( rc = vms_rd_save( unit, rp_cur ) ) != -1 ){
+		if( rc == 0 ){
+			ret = 1 ;
+			rp_file[rp_cur] = replay_file.head ;
+		}else{
+			ret = -1 ;
+			rp_msg = 12 ;
+			if( option_w.auto_save ){
+				if( Sys->vms_drive & 1 ) n = card_w.port + 4 ;
+				else n = card_w.port ;
+				if( Sys->vms_drive == card_unit_tbl[n] ){
+					option_w.auto_save = 0 ;
+					rp_msg = 13 ;
+				}
+			}
+		}
+	}
+	return ret ;
+}
+
+/* the list's works */
+static void rp_obj_main( PLAYER_WORK *w )
+{
+	static void ( *obj_tbl[9] )( PLAYER_WORK *w ) = {
+		rp_obj_0, rp_obj_1, rp_obj_2, rp_obj_3, rp_obj_4, rp_obj_5, rp_obj_6, rp_obj_7, rp_obj_8,
+	} ;
+
+	obj_tbl[RP_OBJ_WK( w )->kind]( w ) ;
+}
+
+/* 1 once the mode has ended: the work is hidden and freed */
+static int rp_obj_end_ck( PLAYER_WORK *w )
+{
+	if( rp_end ){
+		w->routine_0 = 99 ;
+		w->disp_flag = 0 ;
+		return 1 ;
+	}
+	return 0 ;
+}
+
+/* the list's frame */
+static void rp_obj_0( PLAYER_WORK *w )
+{
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		break ;
+	case 1:
+		if( rp_obj_end_ck( w ) ) break ;
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* the cursor, lit while a replay is chosen */
+static void rp_obj_1( PLAYER_WORK *w )
+{
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->obj_flag |= OBJ_FADE ;
+		w->disp_flag = 1 ;
+		w->pos.x = 0.38f ;
+	case 1:
+		if( rp_obj_end_ck( w ) ) break ;
+		w->pos.y = -( rp_pos * 21 ) ;
+		if( rp_timer ){
+			w->col.r = 1.0f ;
+			w->col.g = 1.0f ;
+			w->col.b = 1.0f ;
+		}else{
+			w->col.r = 1.0f ;
+			w->col.g = 0.784f ;
+			w->col.b = 0.0f ;
+		}
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* a row of the list: the file it shows, and its kind */
+static void rp_obj_2( PLAYER_WORK *w )
+{
+	static Sint8 kind_tbl[4] = { 0, 1, 2, 0 } ;
+	RP_LOCAL *d ;
+
+	d = RP_WK( w ) ;
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		break ;
+	case 1:
+		if( rp_obj_end_ck( w ) ) break ;
+		d->old = d->no ;
+		if( rp_num > 3 ) d->no = ( rp_top + RP_OBJ_WK( w )->row ) % rp_num ;
+		else d->no = rp_top + RP_OBJ_WK( w )->row ;
+		d->kind = kind_tbl[rp_file[d->no].state] ;
+		break ;
+	case 99:
+		break ;
+	}
+}
+
+/* a part of a row: its number, the date's digits, the match's kind, the teams' marks and grooves */
+static void rp_obj_3( PLAYER_WORK *w )
+{
+	Uint8 n8 ;
+	Uint16 n16 ;
+	PLAYER_WORK *pw ;
+	RP_LOCAL *d ;
+
+	pw = w->master_w ;
+	d = RP_WK( pw ) ;
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		switch( RP_OBJ_WK( w )->part ){
+		case 0:
+		case 1:
+			w->obj_flag |= OBJ_SCALE ;
+			w->scale.x = 1.5f ;
+			w->scale.y = 1.5f ;
+			w->scale.z = 1.0f ;
+			break ;
+		case 19:
+			w->obj_flag |= OBJ_TRNSL | OBJ_FADE ;
+			rp_digit_lit( w ) ;
+			break ;
+		}
+		w->timer0 = 0 ;
+		w->timer1 = 0 ;
+		break ;
+	case 1:
+		if( rp_obj_end_ck( w ) ) break ;
+		if( RP_OBJ_WK( w )->part == 24 || RP_OBJ_WK( w )->part == 25 ) rp_digit_blink( w ) ;
+		else rp_digit_col( w ) ;
+		switch( d->kind ){
+		case 0:
+			w->disp_flag = 0 ;
+			break ;
+		case 1:
+			w->disp_flag = 1 ;
+			switch( RP_OBJ_WK( w )->part ){
+			case 0:
+				n8 = ( d->no + 1 ) / 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 1:
+				n8 = ( d->no + 1 ) % 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 2:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				break ;
+			case 3:
+				w->disp_flag = 0 ;
+				break ;
+			case 4:
+				n16 = rp_file[d->no].year ;
+				n16 = n16 / 1000 ;
+				w->obj_no = w->rate_x + n16 ;
+				w->obj = scene_head->obj[n16 + w->rate_x] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 5:
+				n16 = rp_file[d->no].year ;
+				n16 = ( n16 = n16 / 100 ) % 10 ;	/* the hundreds */
+				w->obj_no = w->rate_x + n16 ;
+				w->obj = scene_head->obj[n16 + w->rate_x] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 6:
+				n16 = rp_file[d->no].year ;
+				n16 = ( n16 = n16 / 10 ) % 10 ;	/* the tens */
+				w->obj_no = w->rate_x + n16 ;
+				w->obj = scene_head->obj[n16 + w->rate_x] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 7:
+				n16 = rp_file[d->no].year ;
+				n16 = n16 % 10 ;
+				w->obj_no = w->rate_x + n16 ;
+				w->obj = scene_head->obj[n16 + w->rate_x] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 8:
+				n8 = rp_file[d->no].month ;
+				n8 = n8 / 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 9:
+				n8 = rp_file[d->no].month ;
+				n8 = n8 % 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 10:
+				n8 = rp_file[d->no].day ;
+				n8 = n8 / 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 11:
+				n8 = rp_file[d->no].day ;
+				n8 = n8 % 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 12:
+				n8 = rp_file[d->no].hour ;
+				n8 = n8 / 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 13:
+				n8 = rp_file[d->no].hour ;
+				n8 = n8 % 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 14:
+				n8 = rp_file[d->no].minute ;
+				n8 = n8 / 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 15:
+				n8 = rp_file[d->no].minute ;
+				n8 = n8 % 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 16:
+			case 20:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 17:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				break ;
+			case 18:
+				n8 = 2 - ( rp_file[d->no].flag & 15 ) ;
+				w->obj_no = n8 + 4 ;
+				w->obj = scene_head->obj[n8 + 4] ;
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				rp_digit_flash( w ) ;
+				break ;
+			case 19:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				n8 = 2 - ( rp_file[d->no].flag & 15 ) ;
+				w->obj_no = n8 + 59 ;
+				w->obj = scene_head->obj[n8 + 59] ;
+				break ;
+			case 21:
+			case 22:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				if( ( rp_file[d->no].flag & 15 ) == 1 ){
+					w->pos.x = ( RP_OBJ_WK( w )->part - 21 ) * 38.01f ;
+					w->obj_no = 12 ;
+					w->obj = scene_head->obj[12] ;
+				}else{
+					w->pos.x = ( RP_OBJ_WK( w )->part - 21 ) * 38 ;
+					w->obj_no = 11 ;
+					w->obj = scene_head->obj[11] ;
+				}
+				break ;
+			case 23:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				switch( rp_file[d->no].flag & 0xf0 ){
+				case 0x00:
+					w->obj_no = 69 ;
+					w->obj = scene_head->obj[69] ;
+					break ;
+				case 0x10:
+					w->obj_no = 68 ;
+					w->obj = scene_head->obj[68] ;
+					break ;
+				case 0x20:
+					w->obj_no = 67 ;
+					w->obj = scene_head->obj[67] ;
+					break ;
+				}
+				break ;
+			case 24:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				if( rp_file[d->no].winner < 0 ){
+					w->disp_flag = 0 ;
+					break ;
+				}
+				w->obj_flag |= OBJ_TRNSL ;
+				if( ( rp_file[d->no].flag & 15 ) == 1 ){
+					if( !rp_file[d->no].winner ){
+						w->pos.z = -89.995f ;
+						if( RP_OBJ_WK( w )->row != rp_pos ){
+							w->disp_flag = 0 ;
+						}else{
+							w->obj_no = 14 ;
+							w->obj = scene_head->obj[14] ;
+						}
+					}else{
+						w->pos.z = -89.99f ;
+						w->obj_no = 71 ;
+						w->obj = scene_head->obj[71] ;
+						if( RP_OBJ_WK( w )->row == rp_pos ){
+							if( rp_timer ) w->col.a = 0.0f ;
+							else w->col.a = 1.0f ;
+						}
+					}
+				}else{
+					if( !rp_file[d->no].winner ){
+						w->pos.z = -89.995f ;
+						if( RP_OBJ_WK( w )->row != rp_pos ){
+							w->disp_flag = 0 ;
+						}else{
+							w->obj_no = 13 ;
+							w->obj = scene_head->obj[13] ;
+						}
+					}else{
+						w->pos.z = -89.99f ;
+						w->obj_no = 70 ;
+						w->obj = scene_head->obj[70] ;
+						if( rp_timer && RP_OBJ_WK( w )->row == rp_pos ) w->col.a = 0.0f ;
+						else w->col.a = 1.0f ;
+					}
+				}
+				break ;
+			case 25:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				if( rp_file[d->no].winner < 0 ){
+					w->disp_flag = 0 ;
+					break ;
+				}
+				w->obj_flag |= OBJ_TRNSL ;
+				if( ( rp_file[d->no].flag & 15 ) == 1 ){
+					w->pos.x = 38.01f ;
+					if( rp_file[d->no].winner ){
+						w->pos.z = -89.995f ;
+						if( RP_OBJ_WK( w )->row != rp_pos ){
+							w->disp_flag = 0 ;
+						}else{
+							w->obj_no = 14 ;
+							w->obj = scene_head->obj[14] ;
+						}
+					}else{
+						w->pos.z = -89.99f ;
+						w->obj_no = 71 ;
+						w->obj = scene_head->obj[71] ;
+						if( rp_timer && RP_OBJ_WK( w )->row == rp_pos ) w->col.a = 0.0f ;
+						else w->col.a = 1.0f ;
+					}
+				}else{
+					w->pos.x = 38.0f ;
+					if( rp_file[d->no].winner ){
+						w->pos.z = -89.995f ;
+						if( RP_OBJ_WK( w )->row != rp_pos ){
+							w->disp_flag = 0 ;
+						}else{
+							w->obj_no = 13 ;
+							w->obj = scene_head->obj[13] ;
+						}
+					}else{
+						w->pos.z = -89.99f ;
+						if( RP_OBJ_WK( w )->part == 25 ){
+							w->obj_no = 70 ;
+							w->obj = scene_head->obj[70] ;
+						}
+						if( rp_timer && RP_OBJ_WK( w )->row == rp_pos ) w->col.a = 0.0f ;
+						else w->col.a = 1.0f ;
+					}
+				}
+				break ;
+			case 26:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				if( rp_file[d->no].winner < 0 ){
+					w->disp_flag = 0 ;
+					break ;
+				}
+				if( ( rp_file[d->no].flag & 15 ) == 1 ){
+					if( !rp_file[d->no].winner ){
+						if( RP_OBJ_WK( w )->row == rp_pos ){
+							w->disp_flag = 0 ;
+						}else{
+							w->obj_flag &= ~OBJ_TRNSL ;
+						}
+					}else{
+						w->obj_flag |= OBJ_TRNSL ;
+						if( RP_OBJ_WK( w )->row == rp_pos ){
+							if( rp_timer ) w->col.a = 0.0f ;
+							else w->col.a = 1.0f ;
+						}
+					}
+				}else{
+					if( !rp_file[d->no].winner ){
+						if( RP_OBJ_WK( w )->row == rp_pos ){
+							w->disp_flag = 0 ;
+						}else{
+							w->obj_flag &= ~OBJ_TRNSL ;
+						}
+					}else{
+						w->obj_flag |= OBJ_TRNSL ;
+						if( rp_timer && RP_OBJ_WK( w )->row == rp_pos ) w->col.a = 0.0f ;
+						else w->col.a = 1.0f ;
+					}
+				}
+				break ;
+			case 27:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				if( rp_file[d->no].winner < 0 ){
+					w->disp_flag = 0 ;
+					break ;
+				}
+				if( ( rp_file[d->no].flag & 15 ) == 1 ){
+					w->pos.x = 38.01f ;
+					if( rp_file[d->no].winner ){
+						if( RP_OBJ_WK( w )->row == rp_pos ){
+							w->disp_flag = 0 ;
+						}else{
+							w->obj_flag &= ~OBJ_TRNSL ;
+						}
+					}else{
+						w->obj_flag |= OBJ_TRNSL ;
+						if( rp_timer && RP_OBJ_WK( w )->row == rp_pos ) w->col.a = 0.0f ;
+						else w->col.a = 1.0f ;
+					}
+				}else{
+					w->pos.x = 38.0f ;
+					if( rp_file[d->no].winner ){
+						if( RP_OBJ_WK( w )->row == rp_pos ){
+							w->disp_flag = 0 ;
+						}else{
+							w->obj_flag &= ~OBJ_TRNSL ;
+						}
+					}else{
+						w->obj_flag |= OBJ_TRNSL ;
+						if( rp_timer && RP_OBJ_WK( w )->row == rp_pos ) w->col.a = 0.0f ;
+						else w->col.a = 1.0f ;
+					}
+				}
+				break ;
+			case 28:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				n8 = rp_file[d->no].groove & 15 ;
+				if( n8 > 6 ) n8 = 6 ;
+				w->obj_no = n8 + 73 ;
+				w->obj = scene_head->obj[n8 + 73] ;
+				break ;
+			case 29:
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				n8 = ( rp_file[d->no].groove & 0xf0 ) / 16 ;
+				if( n8 > 6 ) n8 = 6 ;
+				if( ( rp_file[d->no].flag & 15 ) == 1 ) w->pos.x = 38.01f ;
+				else w->pos.x = 38.0f ;
+				w->obj_no = n8 + 73 ;
+				w->obj = scene_head->obj[n8 + 73] ;
+				break ;
+			}
+			break ;
+		case 2:
+			switch( RP_OBJ_WK( w )->part ){
+			case 0:
+				w->disp_flag = 1 ;
+				n8 = ( d->no + 1 ) / 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				break ;
+			case 1:
+				w->disp_flag = 1 ;
+				n8 = ( d->no + 1 ) % 10 ;
+				w->obj_no = n8 + w->rate_x ;
+				w->obj = scene_head->obj[w->rate_x + n8] ;
+				break ;
+			case 3:
+			case 20:
+				w->disp_flag = 1 ;
+				w->pos.y = -( RP_OBJ_WK( w )->row * 21.0f ) ;
+				break ;
+			default:
+				w->disp_flag = 0 ;
+				break ;
+			}
+			break ;
+		}
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* a part's colour: lit where the row at the cursor holds a replay */
+static void rp_digit_col( PLAYER_WORK *w )
+{
+	Sint8 n ;
+
+	n = ( RP_OBJ_WK( w )->row + rp_top ) % rp_num ;
+	if( rp_file[n].state ){
+		if( RP_OBJ_WK( w )->row == rp_pos ){
+			w->col.r = 1.0f ;
+			w->col.g = 1.0f ;
+			w->col.b = 1.0f ;
+		}else{
+			w->col.r = 0.6f ;
+			w->col.g = 0.6f ;
+			w->col.b = 0.6f ;
+		}
+	}else{
+		w->col.r = 0.6f ;
+		w->col.g = 0.6f ;
+		w->col.b = 0.6f ;
+	}
+}
+
+/* the marks at the cursor's row, blinking */
+static void rp_digit_blink( PLAYER_WORK *w )
+{
+	Sint8 n ;
+
+	n = ( RP_OBJ_WK( w )->row + rp_top ) % rp_num ;
+	if( rp_file[n].state ){
+		if( RP_OBJ_WK( w )->row == rp_pos ){
+			if( w->timer1 ) rp_digit_lit( w ) ;
+			w->timer0 ++ ;
+			if( w->timer0 > 30 ){
+				w->timer0 = 0 ;
+			}else{
+				w->col.a = nlSin( ( int )( w->timer0 * 393216.0f / 360.0f + 0.5f ) & 0xffff ) ;
+			}
+		}else{
+			rp_digit_dim( w ) ;
+		}
+	}else{
+		rp_digit_dim( w ) ;
+	}
+}
+
+static void rp_digit_lit( PLAYER_WORK *w )
+{
+	w->timer0 = 0 ;
+	w->timer1 = 0 ;
+	w->col.a = 1.0f ;
+	w->col.r = 1.0f ;
+	w->col.g = 1.0f ;
+	w->col.b = 1.0f ;
+}
+
+static void rp_digit_dim( PLAYER_WORK *w )
+{
+	w->timer0 = 0 ;
+	w->timer1 = 1 ;
+	w->col.a = 1.0f ;
+	w->col.r = 0.6f ;
+	w->col.g = 0.6f ;
+	w->col.b = 0.6f ;
+}
+
+/* the cursor's row in half light while a replay is chosen */
+static void rp_digit_flash( PLAYER_WORK *w )
+{
+	if( rp_timer && RP_OBJ_WK( w )->row == rp_pos ){
+		w->col.r = 0.5f ;
+		w->col.g = 0.5f ;
+		w->col.b = 0.5f ;
+	}
+}
+
+static void rp_obj_4( PLAYER_WORK *w )
+{
+}
+
+/* the arrows at the list's top and bottom, shown while there are more files than rows */
+static void rp_obj_5( PLAYER_WORK *w )
+{
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->spd = w->pos ;
+	case 1:
+		if( rp_obj_end_ck( w ) ) break ;
+		switch( RP_OBJ_WK( w )->row ){
+		case 0:
+		case 2:
+			break ;
+		case 1:
+			if( rp_num > 3 && rp_pos == 0 ) w->routine_3 = 0 ;
+			else w->routine_3 = 1 ;
+			obj_slide_y( w, 0 ) ;
+			break ;
+		case 3:
+			if( rp_num > 3 && rp_pos == 2 ) w->routine_3 = 0 ;
+			else w->routine_3 = 1 ;
+			obj_slide_y( w, 1 ) ;
+			break ;
+		}
+		if( rp_num > 3 ) w->disp_flag = 1 ;
+		else w->disp_flag = 0 ;
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* a mark of a team's fighter in a row */
+static void rp_obj_6( PLAYER_WORK *w )
+{
+	PLAYER_WORK *pw ;
+	RP_LOCAL *d ;
+	Uint8 chr ;
+	Uint8 n ;
+	int side ;
+
+	pw = w->master_w ;
+	d = RP_WK( pw ) ;
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		w->pos = mark_pos[RP_MARK_WK( w )->place] ;
+		break ;
+	case 1:
+		if( rp_obj_end_ck( w ) ) break ;
+		rp_digit_col( w ) ;
+		switch( d->kind ){
+		case 0:
+		case 2:
+			w->disp_flag = 0 ;
+			break ;
+		case 1:
+			n = rp_file[d->no].member[0] ;	/* read, and not used */
+			side = w->char_side ;
+			chr = rp_file[d->no].chr[side][w->timer2] ;
+			w->pos = mark_pos[RP_MARK_WK( w )->place] ;
+			switch( rp_file[d->no].flag & 15 ){
+			case 0:
+				switch( rp_file[d->no].member[w->char_side] ){
+				case 1:
+					switch( w->timer2 ){
+					case 0:
+						rp_obj_none( w, 0 ) ;
+						break ;
+					case 1:
+						chr = rp_file[d->no].chr[w->char_side][0] ;
+						rp_obj_chr( w, chr ) ;
+						break ;
+					case 2:
+						rp_obj_none( w, 1 ) ;
+						break ;
+					}
+					break ;
+				case 2:
+					switch( w->timer2 ){
+					case 0:
+						rp_obj_none( w, 0 ) ;
+						break ;
+					case 1:
+						chr = rp_file[d->no].chr[w->char_side][0] ;
+						rp_obj_chr( w, chr ) ;
+						break ;
+					case 2:
+						chr = rp_file[d->no].chr[w->char_side][1] ;
+						rp_obj_chr( w, chr ) ;
+						break ;
+					}
+					break ;
+				case 3:
+					rp_obj_chr( w, chr ) ;
+					break ;
+				}
+				break ;
+			case 1:
+				if( w->timer2 != 1 ){
+					w->disp_flag = 0 ;
+				}else{
+					w->pos = mark_pos[3] ;
+					chr = rp_file[d->no].chr[w->char_side][0] ;
+					rp_obj_chr( w, chr ) ;
+				}
+				break ;
+			case 2:
+				rp_obj_chr( w, chr ) ;
+				break ;
+			}
+			break ;
+		}
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+static void rp_obj_7( PLAYER_WORK *w )
+{
+}
+
+/* the chosen row's bar, gone once its time is up */
+static void rp_obj_8( PLAYER_WORK *w )
+{
+	switch( w->routine_0 ){
+	case 0:
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+	case 1:
+		if( rp_obj_end_ck( w ) ) break ;
+		if( rp_timer ) break ;
+		w->routine_0 = 99 ;
+		w->disp_flag = 0 ;
+		break ;
+	case 99:
+		work_free( w ) ;
+		break ;
+	}
+}
+
+/* a fighter's face, a part of the faces' texture */
+static void rp_obj_chr( PLAYER_WORK *w, Uint8 chr )
+{
+	Sint8 hi, lo ;
+
+	w->disp_flag = 1 ;
+	w->rate_x = RP_OBJ_WK( w )->row * 6 + w->char_side * 3 + 40 ;
+	hi = chr >> 4 ;
+	lo = chr % 16 ;
+	w->obj_flag |= OBJ_UV_SCROLL ;
+	w->scroll_u = lo % 4 * 64.0f / 256.0f ;
+	w->scroll_v = lo / 4 * 64.0f / 256.0f ;
+	w->obj_no = hi + w->rate_x ;
+	w->obj = scene_head->obj[hi + w->rate_x] ;
+	w->pl_type = chr ;
+}
+
+/* the mark of a place no fighter took */
+static void rp_obj_none( PLAYER_WORK *w, Uint8 n )
+{
+	static Float pos_x[4] = { 0.0f, 16.628f, 38.0f, 54.628f } ;	/* each side's two */
+
+	w->disp_flag = 1 ;
+	w->obj_no = 58 ;
+	w->obj = scene_head->obj[58] ;
+	w->obj_flag &= ~OBJ_UV_SCROLL ;
+	w->pos.x = pos_x[w->char_side * 2 + n] ;
+	w->pos.y = -( RP_OBJ_WK( w )->row * 21 ) ;
+}
+
+/* the places of the list's parts */
+static VEC3 obj_pos[70] = {
+	{ 0.0f, 0.0f, 0.0f }, { 0.0f, -4.0f, -14.0f }, { 0.0f, -21.0f, 0.0f }, { 0.0f, -42.0f, 0.0f },
+	{ 11.5f, -5.0f, -92.0f }, { 17.5f, -5.0f, -92.0f },
+	{ 4.0f, 0.0f, -92.0f }, { 8.0f, 0.0f, -92.02f }, { 12.0f, 0.0f, -92.03f }, { 18.0f, 0.0f, -92.0f },
+	{ 22.0f, 0.0f, -92.01f }, { 28.0f, 0.0f, -92.0f }, { 32.0f, 0.0f, -92.01f }, { 38.0f, 0.0f, -92.0f },
+	{ 42.0f, 0.0f, -92.01f }, { 48.0f, 0.0f, -92.0f }, { 52.0f, 0.0f, -92.01f },
+	{ 11.5f, -26.1f, -92.0f }, { 17.5f, -26.1f, -92.0f },
+	{ -0.8f, -21.0f, -92.0f }, { 4.0f, -21.0f, -92.01f }, { 8.0f, -21.0f, -92.02f }, { 12.0f, -21.0f, -92.03f },
+	{ 18.0f, -21.0f, -92.0f }, { 22.0f, -21.0f, -92.01f }, { 28.0f, -21.0f, -92.0f }, { 32.0f, -21.0f, -92.01f },
+	{ 38.0f, -21.0f, -92.0f }, { 42.0f, -21.0f, -92.01f }, { 48.0f, -21.0f, -92.0f }, { 52.0f, -21.0f, -92.01f },
+	{ 11.5f, -47.1f, -92.0f }, { 17.5f, -47.1f, -92.0f },
+	{ -0.8f, -42.0f, -92.0f }, { 4.0f, -42.0f, -92.01f }, { 8.0f, -42.0f, -92.02f }, { 12.0f, -42.0f, -92.03f },
+	{ 18.0f, -42.0f, -92.0f }, { 22.0f, -42.0f, -92.01f }, { 28.0f, -42.0f, -92.0f }, { 32.0f, -42.0f, -92.01f },
+	{ 38.0f, -42.0f, -92.0f }, { 42.0f, -42.0f, -92.01f }, { 48.0f, -42.0f, -92.0f }, { 52.0f, -42.0f, -92.01f },
+	{ -0.9f, 0.0f, -11.01f }, { -0.45f, 0.0f, -11.0f }, { 4.376f, 4.376f, 0.0f }, { 4.376f, 4.376f, 0.0f },
+	{ 0.0f, 0.0f, -112.5f }, { 0.0f, 0.0f, -94.0f }, { 0.0f, 0.0f, -10.99f }, { 0.0f, 0.0f, -11.01f },
+	{ 0.0f, 0.0f, -111.99f }, { 0.0f, 0.0f, -112.0f }, { 0.0f, 0.0f, -98.0f }, { 0.0f, 0.0f, -89.0f },
+	{ 0.0f, 0.0f, -92.0f }, { 0.0f, 0.0f, -92.01f }, { 0.0f, 0.0f, -92.5f }, { 0.0f, 0.0f, -90.01f },
+	{ 38.0f, 0.0f, -90.01f }, { 0.0f, 0.0f, -91.9f }, { 0.0f, 0.0f, -89.99f }, { 38.0f, 0.0f, -89.99f },
+	{ 0.0f, 0.0f, -89.985f }, { 38.0f, 0.0f, -89.985f }, { 0.0f, 0.0f, -90.025f }, { 38.01f, 0.0f, -90.025f },
+	{ -0.8f, 0.0f, -92.0f },
+} ;
+
+/* the list's works: its frame, then each row's parts and its teams' marks */
+static void rp_list_set( Sint8 no )
+{
+	static RP_OBJ_DATA head_tbl[10] = {
+		{ 0, 0, 49, 0 }, { 1, 0, 1, 0 }, { 2, 0, 50, 0 }, { 62, 0, 54, 0 }, { 63, 0, 53, 0 },
+		{ 64, 0, 53, 0 }, { 16, 5, 55, 0 }, { 16, 5, 55, 1 }, { 17, 5, 55, 2 }, { 17, 5, 55, 3 },
+	} ;
+	static RP_OBJ_DATA row_tbl[3][30] = {
+		{
+			{ 20, 3, 4, 0 }, { 20, 3, 5, 0 }, { 9, 3, 56, 0 }, { 10, 3, 57, 0 }, { 20, 3, 69, 0 },
+			{ 20, 3, 6, 0 }, { 20, 3, 7, 0 }, { 20, 3, 8, 0 }, { 20, 3, 9, 0 }, { 20, 3, 10, 0 },
+			{ 20, 3, 11, 0 }, { 20, 3, 12, 0 }, { 20, 3, 13, 0 }, { 20, 3, 14, 0 }, { 20, 3, 15, 0 },
+			{ 20, 3, 16, 0 }, { 7, 3, 58, 0 }, { 8, 3, 57, 0 }, { 4, 3, 57, 0 }, { 59, 3, 59, 0 },
+			{ 3, 3, 57, 0 }, { 13, 3, 60, 0 }, { 13, 3, 61, 0 }, { 67, 3, 62, 0 }, { 70, 3, 63, 0 },
+			{ 70, 3, 64, 0 }, { 72, 3, 65, 0 }, { 72, 3, 66, 0 }, { 73, 3, 67, 0 }, { 73, 3, 68, 0 },
+		},
+		{
+			{ 20, 3, 17, 1 }, { 20, 3, 18, 1 }, { 9, 3, 56, 1 }, { 10, 3, 57, 1 }, { 20, 3, 19, 1 },
+			{ 20, 3, 20, 1 }, { 20, 3, 21, 1 }, { 20, 3, 22, 1 }, { 20, 3, 23, 1 }, { 20, 3, 24, 1 },
+			{ 20, 3, 25, 1 }, { 20, 3, 26, 1 }, { 20, 3, 27, 1 }, { 20, 3, 28, 1 }, { 20, 3, 29, 1 },
+			{ 20, 3, 30, 1 }, { 7, 3, 58, 1 }, { 8, 3, 57, 1 }, { 4, 3, 57, 1 }, { 59, 3, 59, 1 },
+			{ 3, 3, 57, 1 }, { 13, 3, 60, 1 }, { 13, 3, 61, 1 }, { 67, 3, 62, 1 }, { 70, 3, 63, 1 },
+			{ 70, 3, 64, 1 }, { 72, 3, 65, 1 }, { 72, 3, 66, 1 }, { 73, 3, 67, 1 }, { 73, 3, 68, 1 },
+		},
+		{
+			{ 20, 3, 31, 2 }, { 20, 3, 32, 2 }, { 9, 3, 56, 2 }, { 10, 3, 57, 2 }, { 20, 3, 33, 2 },
+			{ 20, 3, 34, 2 }, { 20, 3, 35, 2 }, { 20, 3, 36, 2 }, { 20, 3, 37, 2 }, { 20, 3, 38, 2 },
+			{ 20, 3, 39, 2 }, { 20, 3, 40, 2 }, { 20, 3, 41, 2 }, { 20, 3, 42, 2 }, { 20, 3, 43, 2 },
+			{ 20, 3, 44, 2 }, { 7, 3, 58, 2 }, { 8, 3, 57, 2 }, { 4, 3, 57, 2 }, { 59, 3, 59, 2 },
+			{ 3, 3, 57, 2 }, { 13, 3, 60, 2 }, { 13, 3, 61, 2 }, { 67, 3, 62, 2 }, { 70, 3, 63, 2 },
+			{ 70, 3, 64, 2 }, { 72, 3, 65, 2 }, { 72, 3, 66, 2 }, { 73, 3, 67, 2 }, { 73, 3, 68, 2 },
+		},
+	} ;
+	static RP_OBJ_DATA mark_tbl[3][6] = {
+		{ { 40, 6, 0, 0 }, { 40, 6, 1, 0 }, { 40, 6, 2, 0 }, { 43, 6, 0, 0 }, { 43, 6, 1, 0 }, { 43, 6, 2, 0 } },
+		{ { 46, 6, 0, 1 }, { 46, 6, 1, 1 }, { 46, 6, 2, 1 }, { 49, 6, 0, 1 }, { 49, 6, 1, 1 }, { 49, 6, 2, 1 } },
+		{ { 52, 6, 0, 2 }, { 52, 6, 1, 2 }, { 52, 6, 2, 2 }, { 55, 6, 0, 2 }, { 55, 6, 1, 2 }, { 55, 6, 2, 2 } },
+	} ;
+	PLAYER_WORK *w, *pw ;
+	RP_LOCAL *d ;
+	RP_OBJ_DATA *p ;
+	int i, j ;
+
+	p = head_tbl ;
+	for( i = 0 ; i < sizeof( head_tbl ) / sizeof( head_tbl[0] ) ; i ++, p ++ ){
+		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		w->disp_flag = 1 ;
+		w->work_func = rp_obj_main ;
+		RP_OBJ_WK( w )->part = i ;
+		RP_OBJ_WK( w )->unk_02 = no ;
+		RP_OBJ_WK( w )->kind = p->kind ;
+		w->rate_x = p->model ;
+		w->obj_no = w->rate_x ;
+		w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+		w->pos = obj_pos[p->pos] ;
+		w->scale.x = 1.0f ;
+		w->scale.y = 1.0f ;
+		w->scale.z = 1.0f ;
+		RP_OBJ_WK( w )->row = p->no ;
+		w->obj_flag = OBJ_POS ;
+		w->col.a = 1.0f ;
+		w->col.r = 1.0f ;
+		w->col.g = 1.0f ;
+		w->col.b = 1.0f ;
+	}
+	for( i = 0 ; i < 3 ; i ++ ){
+		p = row_tbl[i] ;
+		if( ( pw = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		pw->disp_flag = 0 ;
+		pw->work_func = rp_obj_main ;
+		RP_OBJ_WK( pw )->part = i ;
+		RP_OBJ_WK( pw )->unk_02 = no ;
+		RP_OBJ_WK( pw )->kind = 2 ;
+		RP_OBJ_WK( pw )->row = i ;
+		d = RP_WK( pw ) ;
+		d->no = -1 ;
+		d->old = -1 ;
+		for( j = 0 ; j < 30 ; j ++, p ++ ){
+			if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+			w->disp_flag = 1 ;
+			w->work_func = rp_obj_main ;
+			w->master_w = pw ;
+			RP_OBJ_WK( w )->part = j ;
+			RP_OBJ_WK( w )->unk_02 = no ;
+			RP_OBJ_WK( w )->kind = p->kind ;
+			w->rate_x = p->model ;
+			w->obj_no = w->rate_x ;
+			w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+			w->pos = obj_pos[p->pos] ;
+			RP_OBJ_WK( w )->row = p->no ;
+			w->obj_flag = OBJ_POS | OBJ_FADE ;
+			w->col.a = 1.0f ;
+			w->col.r = 1.0f ;
+			w->col.g = 1.0f ;
+			w->col.b = 1.0f ;
+		}
+		p = mark_tbl[i] ;
+		for( j = 0 ; j < 6 ; j ++, p ++ ){
+			if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+			w->disp_flag = 1 ;
+			w->work_func = rp_obj_main ;
+			w->master_w = pw ;
+			RP_OBJ_WK( w )->part = j ;
+			RP_OBJ_WK( w )->unk_02 = no ;
+			RP_OBJ_WK( w )->kind = p->kind ;
+			w->rate_x = p->model ;
+			w->obj_no = w->rate_x ;
+			w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+			RP_MARK_WK( w )->place = p->pos ;
+			w->pos = mark_pos[p->pos] ;
+			RP_OBJ_WK( w )->row = p->no ;
+			w->obj_flag = OBJ_POS | OBJ_FADE ;
+			w->col.a = 1.0f ;
+			w->col.r = 1.0f ;
+			w->col.g = 1.0f ;
+			w->col.b = 1.0f ;
+			w->char_side = j / 3 ;
+			w->timer2 = j % 3 ;
+		}
+	}
+}
+
+/* the chosen row's bar */
+static void rp_select_set( Sint8 no )
+{
+	PLAYER_WORK *w ;
+	int i ;
+
+	for( i = 0 ; i < 2 ; i ++ ){
+		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		w->disp_flag = 1 ;
+		w->work_func = rp_obj_main ;
+		RP_OBJ_WK( w )->part = i ;
+		RP_OBJ_WK( w )->unk_02 = no ;
+		RP_OBJ_WK( w )->kind = 8 ;
+		if( ( rp_file[rp_cur].flag & 15 ) == 1 ){
+			w->rate_x = 14 ;
+			w->pos.x = i * 38.01f ;
+		}else{
+			w->rate_x = 13 ;
+			w->pos.x = i * 38 ;
+		}
+		w->pos.y = -( rp_pos * 21 ) ;
+		w->pos.z = -89.995f ;
+		w->obj_no = w->rate_x ;
+		w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+		w->obj_flag = OBJ_POS ;
+	}
+}
+
+/* the cursor */
+static void rp_cursor_set( void )
+{
+	PLAYER_WORK *w ;
+
+	if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+	w->disp_flag = 1 ;
+	w->work_func = rp_obj_main ;
+	RP_OBJ_WK( w )->part = 0 ;
+	RP_OBJ_WK( w )->unk_02 = 0 ;
+	RP_OBJ_WK( w )->kind = 1 ;
+	w->rate_x = 15 ;
+	w->obj_no = w->rate_x ;
+	w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
+	w->pos = obj_pos[0] ;
+	w->pos.z = -93.0f ;
+	RP_OBJ_WK( w )->row = 0 ;
+	w->obj_flag = OBJ_POS ;
+	w->col.a = 1.0f ;
+	w->col.r = 1.0f ;
+	w->col.g = 1.0f ;
+	w->col.b = 1.0f ;
+}
+
+/* the message under the list, two lines */
+static void rp_msg_disp( void )
+{
+	char buf[80] ;
+	char **mes ;
+
+	if( !rp_list_on ) return ;
+	mes = msg_tbl[rp_msg] ;
+	strcpy( buf, mes[0] ) ;
+	font_col_print( 320 - ( int )strlen( buf ) / 2 * 10, 366.0f, FONT_WHITE, buf ) ;
+	strcpy( buf, mes[1] ) ;
+	font_col_print( 320 - ( int )strlen( buf ) / 2 * 10, 394.0f, FONT_WHITE, buf ) ;
+}

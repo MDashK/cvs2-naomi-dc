@@ -1,0 +1,1 @@
+hit_spark	piece_main	( int )( nlTan( DEG_ANG( ew->disp_ang ) ) * ( ew->rate_x - ew->xyz.x.w.h < 0 ? -ew->rate_x + ew->xyz.x.w.h : ew->rate_x - ew->xyz.x.w.h ) )	sh_int( nlTan( DEG_ANG( ew->disp_ang ) ) * ( ew->rate_x - ew->xyz.x.w.h < 0 ? -ew->rate_x + ew->xyz.x.w.h : ew->rate_x - ew->xyz.x.w.h ) )	1

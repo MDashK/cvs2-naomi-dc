@@ -1,0 +1,330 @@
+/* The flash of a super combo or of the max mode: rings, rays and sparks that swell and fade by
+   tables of points around the fighter, by its groove and its attack's strength, while the screen
+   is held. */
+#include "player.h"
+#include "scr.h"
+
+static void sa_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no ) ;
+static void sa_ef_main( PLAYER_WORK *ew ) ;
+static void sa_ef0_move( PLAYER_WORK *ew ) ;
+static void sa_ef1_move( PLAYER_WORK *ew ) ;
+static void sa_ef2_move( PLAYER_WORK *ew ) ;
+static void sa_ef3_move( PLAYER_WORK *ew ) ;
+static void sa_ef4_move( PLAYER_WORK *ew ) ;
+static void sa_ef7_move( PLAYER_WORK *ew ) ;
+static void sa_ef8_move( PLAYER_WORK *ew ) ;
+
+/* each kind's width and height, and its brightness, by frame, in sixteenths */
+static TBL_POINT sa0_s[2] = { { 24, 0 }, { 48, 15 } } ;
+static TBL_POINT sa0_col[2] = { { 16, 0 }, { 0, 15 } } ;
+static TBL_POINT sa1_s[3] = { { 48, 0 }, { 24, 30 }, { 24, 60 } } ;
+static TBL_POINT sa1_col[2] = { { 16, 0 }, { 16, 60 } } ;
+static TBL_POINT sa2_s[2] = { { 24, 0 }, { 144, 20 } } ;
+static TBL_POINT sa2_col[2] = { { 16, 15 }, { 0, 20 } } ;
+static TBL_POINT sa3_sx[3] = { { 24, 0 }, { 96, 15 }, { 96, 30 } } ;
+static TBL_POINT sa3_sy[3] = { { 57, 0 }, { 57, 15 }, { 0, 30 } } ;
+static TBL_POINT sa4_s[2] = { { 124, 0 }, { 14, 30 } } ;
+static TBL_POINT sa4_col[3] = { { 0, 0 }, { 16, 7 }, { 16, 30 } } ;
+static TBL_POINT sa9_s[3] = { { 163, 0 }, { 86, 20 }, { 12, 30 } } ;
+static TBL_POINT sa9_col[4] = { { 0, 0 }, { 16, 7 }, { 16, 20 }, { 0, 30 } } ;
+static TBL_POINT sa5_s[2] = { { 96, 0 }, { 0, 16 } } ;
+static TBL_POINT sa6_s[2] = { { 0, 0 }, { 48, 14 } } ;
+static TBL_POINT sa7_s[2] = { { 24, 0 }, { 240, 16 } } ;
+static TBL_POINT sa5_col[2] = { { 16, 0 }, { 16, 16 } } ;
+static TBL_POINT sa6_col[3] = { { 16, 0 }, { 16, 12 }, { 0, 14 } } ;
+static TBL_POINT sa7_col[3] = { { 16, 0 }, { 16, 12 }, { 0, 16 } } ;
+static TBL_POINT sa8_s[2] = { { 96, 0 }, { 12, 15 } } ;
+static TBL_POINT sa8_col[3] = { { 0, 0 }, { 16, 4 }, { 16, 15 } } ;
+static TBL_POINT *sa_sx_tbl[10] = { sa0_s, sa1_s, sa2_s, sa3_sx, sa4_s, sa5_s, sa6_s, sa7_s, sa8_s, sa9_s } ;
+static TBL_POINT *sa_sy_tbl[10] = { sa0_s, sa1_s, sa2_s, sa3_sy, sa4_s, sa5_s, sa6_s, sa7_s, sa8_s, sa9_s } ;
+static TBL_POINT *sa_col_tbl[10] = { sa0_col, sa1_col, sa2_col, sa1_col, sa4_col, sa5_col, sa6_col, sa7_col, sa8_col, sa9_col } ;
+static Sint8 sa_s_cnt[10] = { 2, 3, 2, 3, 2, 2, 2, 2, 2, 3 } ;
+static Sint8 sa_col_cnt[10] = { 2, 2, 2, 2, 3, 2, 3, 3, 3, 4 } ;
+static Sint8 sa_end[10] = { 15, 60, 10, 30, 30, 16, 14, 16, 15, 30 } ;	/* each kind's last frame */
+static Uint8 sa_no[10] = { 134, 147, 148, 140, 139, 132, 147, 134, 202, 139 } ;	/* and its picture */
+
+
+/****************************************************************/
+/*			A super combo's flash, with the effect of its		*/
+/*			groove												*/
+/****************************************************************/
+void pl_sa_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+{
+	pl_sa_flash_set( w, x, y ) ;
+	pl_groove_ef_set( w, 0 ) ;
+}
+
+/****************************************************************/
+/*			A super combo's flash at x and y from the fighter:	*/
+/*			rings and sparks, and rays by its strength, or for	*/
+/*			the S, N and K grooves others							*/
+/****************************************************************/
+void pl_sa_flash_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+{
+	int i, n ;
+
+	w->att_hit_ok = 0 ;
+	w->shot_hit_ok = 0 ;
+	if( w->groove_type == -1 ) return ;
+	if( w->groove_type < 3 ){
+		for( i = 0 ; i < 4 ; i ++ ) sa_ef_set( w, x, y, 0, i ) ;
+		sa_ef_set( w, x, y, 1, 0 ) ;
+		sa_ef_set( w, x, y, 2, 0 ) ;
+		n = 0 ;
+		if( w->atck_level == 1 ) n = 3 ;
+		else if( w->atck_level == 2 ) n = 6 ;
+		for( i = 0 ; i < n ; i ++ ) sa_ef_set( w, x, y, 3, i ) ;
+	} else {
+		for( i = 0 ; i < 4 ; i ++ ) sa_ef_set( w, x, y, 0, i ) ;
+		sa_ef_set( w, x, y, 1, 0 ) ;
+		if( w->atck_level ){
+			for( i = 0 ; i < 4 ; i ++ ){
+				sa_ef_set( w, x, y, 9, i ) ;
+				sa_ef_set( w, x, y, 8, i ) ;
+			}
+		} else {
+			sa_ef_set( w, x, y, 4, 0 ) ;
+			sa_ef_set( w, x, y, 8, 0 ) ;
+		}
+	}
+	pl_groove_se_set( w ) ;
+}
+
+/****************************************************************/
+/*			The max mode's flash, with its sounds				*/
+/****************************************************************/
+void pl_max_flash_set( PLAYER_WORK *w, int x, int y )
+{
+	sa_ef_set( w, x, y, 5, 0 ) ;
+	sa_ef_set( w, x, y, 6, 0 ) ;
+	sa_ef_set( w, x, y, 7, 0 ) ;
+	pl_sound64_set( w ) ;
+	pl_sys_se98_set( w ) ;
+}
+
+/*==============================================================*/
+/*			A piece of the flash, of its kind, at x and y from	*/
+/*			the fighter											*/
+/*==============================================================*/
+static void sa_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
+{
+	PLAYER_WORK *ew ;
+
+	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = sa_ef_main ;
+	ew->disp_flag = 0 ;
+	ew->master_w = w ;
+	ew->pl_type = w->pl_type ;
+	ew->char_side = w->pl_index ;
+	ew->obj_flag = 0 ;
+	ew->type = kind ;
+	ew->sub_type = no ;
+	ew->prio = 0 ;
+	ew->xyz = w->xyz ;
+	if( !w->rl_flag ) ew->xyz.x.w.h += x ;
+	else ew->xyz.x.w.h -= x ;
+	ew->xyz.y.w.h += y ;
+	ew->scale.x = 1.0f ;
+	ew->scale.y = 1.0f ;
+	ew->scale.z = 1.0f ;
+	ew->rl_flag = w->rl_flag ;
+	ew->disp_ang = 0 ;
+	ew->obj_flag |= OBJ_FADE ;
+	ew->col.r = ew->col.g = ew->col.b = 1.0f ;
+	ew->trnsl_src = 4 ;
+	ew->trnsl_dst = 1 ;
+	ew->obj_flag |= OBJ_TRNSL_MODE ;
+}
+
+/*==============================================================*/
+/*			Its size and brightness by frame, then its kind's	*/
+/*			move; freed once neither fighter holds the screen	*/
+/*==============================================================*/
+static void sa_ef_main( PLAYER_WORK *ew )
+{
+	static void ( *sa_ef_jmp[10] )( PLAYER_WORK *ew ) = {
+		sa_ef0_move, sa_ef1_move, sa_ef2_move, sa_ef3_move, sa_ef4_move,
+		sa_ef2_move, sa_ef2_move, sa_ef7_move, sa_ef8_move, sa_ef4_move,
+	} ;
+
+	if( !pl_work[0].sa_stop_flag && !pl_work[1].sa_stop_flag ){
+		work_free( ew ) ;
+		return ;
+	}
+	switch( ew->routine_0 ){
+	case 0 :
+		ew->disp_flag = 1 ;
+		ew->routine_0 ++ ;
+		ew->timer0 = 0 ;
+		ew->routine_3 = sa_no[ew->type] ;
+		ew->obj_no = ( Uint8 )ew->routine_3 ;
+		ew->obj = effect_head->obj[( Uint8 )ew->routine_3] ;
+	case 1 :
+		ew->scale.x = tbl_line_get( sa_sx_tbl[ew->type], ew->timer0, sa_s_cnt[ew->type] ) / 16.0f ;
+		ew->scale.y = tbl_line_get( sa_sy_tbl[ew->type], ew->timer0, sa_s_cnt[ew->type] ) / 16.0f ;
+		ew->col.r = tbl_line_get( sa_col_tbl[ew->type], ew->timer0, sa_col_cnt[ew->type] ) / 16.0f ;
+		ew->col.g = ew->col.b = ew->col.r ;
+		ew->timer0 ++ ;
+		sa_ef_jmp[ew->type]( ew ) ;
+		break ;
+	case 2 :
+		work_free( ew ) ;
+		return ;
+	}
+}
+
+/*==============================================================*/
+/*			The rings: each shown after its wait, till its		*/
+/*			kind's last frame									*/
+/*==============================================================*/
+static void sa_ef0_move( PLAYER_WORK *ew )
+{
+	static Sint8 wait_tbl[4] = { 0, 6, 12, 18 } ;
+
+	switch( ew->routine_1 ){
+	case 0 :
+		ew->timer1 = wait_tbl[ew->sub_type] ;
+		ew->disp_flag = 0 ;
+		ew->routine_1 ++ ;
+	case 1 :
+		ew->timer0 = 0 ;
+		if( -- ew->timer1 >= 0 ) break ;
+		ew->routine_1 ++ ;
+		ew->disp_flag = 1 ;
+	case 2 :
+		if( ew->timer0 > sa_end[ew->type] ) ew->routine_0 = 2 ;
+		break ;
+	}
+}
+
+/*==============================================================*/
+/*			The spark: it turns, over and over					*/
+/*==============================================================*/
+static void sa_ef1_move( PLAYER_WORK *ew )
+{
+	if( ew->timer0 >= sa_end[ew->type] ) ew->timer0 = 0 ;
+	ew->disp_ang += 0x400 ;
+}
+
+/*==============================================================*/
+/*			Shown till its kind's last frame					*/
+/*==============================================================*/
+static void sa_ef2_move( PLAYER_WORK *ew )
+{
+	if( ew->timer0 > sa_end[ew->type] ) ew->routine_0 = 2 ;
+}
+
+/*==============================================================*/
+/*			A ray: after a wait, it swings from its turn and	*/
+/*			flickers through four pictures						*/
+/*==============================================================*/
+static void sa_ef3_move( PLAYER_WORK *ew )
+{
+	static Sint32 rot_tbl[6] = { 0xc001, 0x1555, 0x6aab, 0xd556, 0x2aab, 0x8000 } ;
+	/* its swing by frame, in sixteenths of a hundred degrees, from the ray's turn */
+	static TBL_POINT swing_tbl[4] = { { 0, 0 }, { 4, 30 }, { 4, 0 }, { 0, 30 } } ;
+
+	switch( ew->routine_1 ){
+	case 0 :
+		ew->timer1 = 5 ;
+		ew->disp_flag = 0 ;
+		ew->routine_1 ++ ;
+		ew->disp_ang = rot_tbl[ew->sub_type] ;
+	case 1 :
+		ew->timer0 = 0 ;
+		if( -- ew->timer1 >= 0 ) break ;
+		ew->routine_1 ++ ;
+		ew->disp_flag = 1 ;
+		break ;
+	case 2 :
+		ew->disp_ang = rot_tbl[ew->sub_type] + ( ( Sint32 )( tbl_line_get( &swing_tbl[ew->sub_type / 3], ew->timer0 - 1, 2 ) / 16.0f * 6553600.0f / 360.0f + 0.5f ) & 0xffff ) ;
+		ew->obj_no = ( Uint8 )ew->routine_3 + ( ew->timer0 & 3 ) ;
+		ew->obj = effect_head->obj[( Uint8 )ew->routine_3 + ( ew->timer0 & 3 )] ;
+		if( ew->timer0 > sa_end[ew->type] ) ew->routine_0 = 2 ;
+		break ;
+	}
+}
+
+/*==============================================================*/
+/*			A sweep: after its wait, it turns from one side to	*/
+/*			the other, the way the fighter faces					*/
+/*==============================================================*/
+static void sa_ef4_move( PLAYER_WORK *ew )
+{
+	static Sint8 wait_tbl[8] = { 0, 8, 16, 24, 32, 30, 35, 40 } ;
+	/* its turn by frame, in sixteenths of a hundred degrees */
+	static TBL_POINT rot_l[2] = { { 57, 0 }, { 0, 40 } } ;
+	static TBL_POINT rot_r[2] = { { 0, 0 }, { 57, 40 } } ;
+	PLAYER_WORK *w = ew->master_w ;
+
+	switch( ew->routine_1 ){
+	case 0 :
+		ew->timer1 = wait_tbl[ew->sub_type] ;
+		ew->disp_flag = 0 ;
+		ew->routine_1 ++ ;
+		ew->disp_ang = 0 ;
+		ew->prio = 5 ;
+	case 1 :
+		ew->timer0 = 0 ;
+		if( -- ew->timer1 >= 0 ) break ;
+		ew->routine_1 ++ ;
+		ew->disp_flag = 1 ;
+		break ;
+	case 2 :
+		if( w->rl_flag ){
+			ew->obj_flag |= OBJ_ROT_Y ;
+			ew->rot.y = 180.0f ;
+			ew->disp_ang = ( Sint32 )( tbl_line_get( rot_r, ew->timer0 - 1, 2 ) / 16.0f * 6553600.0f / 360.0f + 0.5f ) & 0xffff ;
+		} else {
+			ew->disp_ang = ( Sint32 )( tbl_line_get( rot_l, ew->timer0 - 1, 2 ) / 16.0f * 6553600.0f / 360.0f + 0.5f ) & 0xffff ;
+		}
+		if( ew->timer0 > sa_end[ew->type] ) ew->routine_0 = 2 ;
+		break ;
+	}
+}
+
+/*==============================================================*/
+/*			The max mode's ring: shown after a wait				*/
+/*==============================================================*/
+static void sa_ef7_move( PLAYER_WORK *ew )
+{
+	switch( ew->routine_1 ){
+	case 0 :
+		ew->timer1 = 16 ;
+		ew->disp_flag = 0 ;
+		ew->routine_1 ++ ;
+	case 1 :
+		ew->timer0 = 0 ;
+		if( -- ew->timer1 >= 0 ) break ;
+		ew->routine_1 ++ ;
+		ew->disp_flag = 1 ;
+	case 2 :
+		if( ew->timer0 > sa_end[ew->type] ) ew->routine_0 = 2 ;
+		break ;
+	}
+}
+
+/*==============================================================*/
+/*			A burst: each shown after its wait					*/
+/*==============================================================*/
+static void sa_ef8_move( PLAYER_WORK *ew )
+{
+	static Sint8 wait_tbl[6] = { 0, 8, 16, 24, 32, 40 } ;
+
+	switch( ew->routine_1 ){
+	case 0 :
+		ew->timer1 = wait_tbl[ew->sub_type] ;
+		ew->disp_flag = 0 ;
+		ew->routine_1 ++ ;
+		ew->disp_ang = 0 ;
+	case 1 :
+		ew->timer0 = 0 ;
+		if( -- ew->timer1 >= 0 ) break ;
+		ew->routine_1 ++ ;
+		ew->disp_flag = 1 ;
+		break ;
+	case 2 :
+		if( ew->timer0 > sa_end[ew->type] ) ew->routine_0 = 2 ;
+		break ;
+	}
+}

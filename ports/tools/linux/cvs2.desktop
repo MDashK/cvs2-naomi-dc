@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Capcom vs. SNK 2
+Comment=The arcade game and the Dreamcast version
+Exec=cvs2
+Icon=cvs2
+Categories=Game;
+Terminal=false

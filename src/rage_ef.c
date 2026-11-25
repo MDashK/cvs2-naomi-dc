@@ -1,0 +1,152 @@
+/* The burst as the K groove's rage starts: six rays turned around the fighter that stretch out after a
+   short wait, and a flash at their middle. */
+#include "player.h"
+
+/* its own work, over the fighter's fields from 090 */
+typedef struct RAGE_WORK {
+	Sint32	x, y ;	/* 000: its place from the fighter */
+} RAGE_WORK ;
+#define RAGE_WK( w )	( ( RAGE_WORK * )&( w )->rate_x )
+
+static void rage_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no ) ;
+static void rage_ef_main( PLAYER_WORK *ew ) ;
+static void rage0_move( PLAYER_WORK *ew ) ;
+static void rage1_move( PLAYER_WORK *ew ) ;
+
+/* each kind's width, height and brightness by frame, in sixteenths: a ray's, then the flash's */
+static TBL_POINT rage_sx0[2] = { { 0, 0 }, { 89, 11 } } ;
+static TBL_POINT rage_sy0[2] = { { 89, 0 }, { 0, 11 } } ;
+static TBL_POINT rage_col0[2] = { { 16, 0 }, { 16, 11 } } ;
+static TBL_POINT rage_s1[2] = { { 22, 0 }, { 89, 8 } } ;
+static TBL_POINT rage_col1[2] = { { 16, 0 }, { 16, 8 } } ;
+
+static TBL_POINT *rage_sx_tbl[2] = { rage_sx0, rage_s1 } ;
+static TBL_POINT *rage_sy_tbl[2] = { rage_sy0, rage_s1 } ;
+static TBL_POINT *rage_col_tbl[2] = { rage_col0, rage_col1 } ;
+static Sint8 rage_s_cnt[2] = { 2, 2 } ;
+static Sint8 rage_col_cnt[2] = { 2, 2 } ;
+static Uint8 rage_no[2] = { 194, 195 } ;	/* its picture of the scene's models */
+static Uint8 rage_end[2] = { 11, 8 } ;	/* its last frame */
+static Sint16 rage_wait[2] = { 0, 5 } ;	/* the rays' wait, the first three's and the last three's */
+static Sint32 rage_rot[6] = { 0xc001, 0x1555, 0x6aab, 0xd556, 0x2aab, 0x8000 } ;	/* the rays' turns */
+
+
+/****************************************************************/
+/*			The rage's burst at x and y from the fighter			*/
+/****************************************************************/
+void pl_rage_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+{
+	rage_ef_set( w, x, y, 0, 0 ) ;
+	rage_ef_set( w, x, y, 0, 1 ) ;
+	rage_ef_set( w, x, y, 0, 2 ) ;
+	rage_ef_set( w, x, y, 0, 3 ) ;
+	rage_ef_set( w, x, y, 0, 4 ) ;
+	rage_ef_set( w, x, y, 0, 5 ) ;
+	rage_ef_set( w, x, y, 1, 0 ) ;
+}
+
+/*==============================================================*/
+/*			A ray (kind 0, the no'th) or the flash (kind 1), y	*/
+/*			down if the fighter is upside down					*/
+/*==============================================================*/
+static void rage_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
+{
+	PLAYER_WORK *ew ;
+
+	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = rage_ef_main ;
+	ew->master_w = w ;
+	ew->pl_type = w->pl_type ;
+	ew->char_side = w->pl_index ;
+	ew->obj_flag = 0 ;
+	ew->type = kind ;
+	ew->sub_type = no ;
+	ew->obj_no = rage_no[ew->type] ;
+	ew->obj = effect_head->obj[rage_no[ew->type]] ;
+	ew->prio = 0 ;
+	RAGE_WK( ew )->x = x ;
+	RAGE_WK( ew )->y = y ;
+	ew->xyz.x.w.h = w->xyz.x.w.h + x ;
+	if( w->disp_ang & 0x8000 ) ew->xyz.y.w.h = w->xyz.y.w.h - y ;
+	else ew->xyz.y.w.h = w->xyz.y.w.h + y ;
+	ew->scale.x = 1.0f ;
+	ew->scale.y = 1.0f ;
+	ew->scale.z = 1.0f ;
+	ew->rl_flag = w->rl_flag ;
+	ew->disp_ang = 0 ;
+	ew->obj_flag |= OBJ_FADE ;
+	ew->col.r = ew->col.g = ew->col.b = 1.0f ;
+	ew->trnsl_src = 4 ;
+	ew->trnsl_dst = 1 ;
+	ew->obj_flag |= OBJ_TRNSL_MODE ;
+}
+
+/*==============================================================*/
+/*			By kind												*/
+/*==============================================================*/
+static void rage_ef_main( PLAYER_WORK *ew )
+{
+	if( ew->type == 0 ) rage0_move( ew ) ;
+	else rage1_move( ew ) ;
+}
+
+/*==============================================================*/
+/*			A ray: turned, it waits, stretches and is freed		*/
+/*==============================================================*/
+static void rage0_move( PLAYER_WORK *ew )
+{
+	switch( ew->routine_0 ){
+	case 0 :
+		ew->routine_0 ++ ;
+		ew->disp_flag = 0 ;
+		ew->timer1 = rage_wait[ew->sub_type / 3] ;
+		ew->disp_ang = rage_rot[ew->sub_type] ;
+	case 1 :
+		ew->timer0 = 0 ;
+		if( -- ew->timer1 >= 0 ) break ;
+		ew->timer1 = 0 ;
+		ew->disp_flag = 1 ;
+		ew->routine_0 ++ ;
+	case 2 :
+		ew->scale.x = tbl_line_get( rage_sx_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
+		ew->scale.y = tbl_line_get( rage_sy_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
+		ew->col.r = ew->col.g = ew->col.b = tbl_line_get( rage_col_tbl[ew->type], ew->timer0, rage_col_cnt[ew->type] ) / 16.0f ;
+		ew->timer0 ++ ;
+		if( ew->timer0 > rage_end[ew->type] ) ew->routine_0 = 3 ;
+		break ;
+	case 3 :
+		work_free( ew ) ;
+		break ;
+	}
+}
+
+/*==============================================================*/
+/*			The flash: it grows and is freed					*/
+/*==============================================================*/
+static void rage1_move( PLAYER_WORK *ew )
+{
+	switch( ew->routine_0 ){
+	case 0 :
+		ew->routine_0 ++ ;
+		ew->disp_flag = 0 ;
+		ew->timer1 = 0 ;
+		ew->timer2 = 0 ;
+	case 1 :
+		ew->timer0 = 0 ;
+		if( -- ew->timer1 >= 0 ) break ;
+		ew->timer1 = 0 ;
+		ew->disp_flag = 1 ;
+		ew->routine_0 ++ ;
+	case 2 :
+		if( ew->timer2 != 9 ) ew->timer2 ++ ;
+		ew->scale.x = tbl_line_get( rage_sx_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
+		ew->scale.y = tbl_line_get( rage_sy_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
+		ew->col.r = ew->col.g = ew->col.b = tbl_line_get( rage_col_tbl[ew->type], ew->timer0, rage_col_cnt[ew->type] ) / 16.0f ;
+		ew->timer0 ++ ;
+		if( ew->timer0 > rage_end[ew->type] ) ew->routine_0 = 3 ;
+		break ;
+	case 3 :
+		work_free( ew ) ;
+		break ;
+	}
+}

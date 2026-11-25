@@ -1,0 +1,99 @@
+/* Cammy (fighter 12): the computer's play, its answers to what the opponent does (cpu_answer_ck). A
+   part of EM0C_DAT.BIN on the Dreamcast; PL_ADRS's cpu_answer_adrs points here.
+
+   em12_answer_tbl  a script for each answer, by its number (cpu_script_3_set)
+   em12_answer_NN   a script, in cpu_cmd.h's commands: first what it does when the fighter gets up
+                    (RC_), last the command that says what runs next (GO_, or SUB_RETURN), then
+                    CMD_FILL to four bytes */
+#include "player.h"
+#include "cpu_cmd.h"
+
+extern const Uint16 *const em12_answer_tbl[];
+extern const Uint16 em12_answer_00[], em12_answer_01[], em12_answer_02[], em12_answer_03[];
+
+const Uint16 *const em12_answer_tbl[] = {
+	em12_answer_00, em12_answer_01, em12_answer_02, em12_answer_03,
+	em12_answer_00, em12_answer_00, em12_answer_00, em12_answer_00,
+};
+
+/* answer 0, answer 4, answer 5, answer 6, answer 7 */
+const Uint16 em12_answer_00[] = {
+	RC_RESTART,
+	ANSWER_WAIT,
+	CMD_IF( IS_RANDOM ),
+		GUARD_WAIT,
+		CMD_SUB( 0 ),
+	CMD_ELSE,
+		CMD_SPECIAL( 0x0800 ),
+		CMD_SUB( 1 ),
+	CMD_ENDIF,
+	GO_TAIKI,
+};
+
+/* answer 1 */
+const Uint16 em12_answer_01[] = {
+	RC_RESTART,
+	ANSWER_WAIT,
+	CMD_IF( IS_NEAR( 48 ) ),
+		CMD_IF( IS_EM_AIR ),
+			CMD_IF( IS_RANDOM ),
+				CMD_SPECIAL( 0x2800 ),
+				CMD_SUB( 1 ),
+			CMD_ELSE,
+				CMD_ATCK( 0x4400 ),
+			CMD_ENDIF,
+		CMD_ELSE,
+			CMD_IF( IS_RANDOM ),
+				CMD_SPECIAL( 0x2820 ),
+				CMD_SUB( 1 ),
+			CMD_ELSE,
+				CMD_ATCK( 0x2400 ),
+			CMD_ENDIF,
+		CMD_ENDIF,
+	CMD_ENDIF,
+	GO_TAIKI, CMD_FILL,
+};
+
+/* answer 2 */
+const Uint16 em12_answer_02[] = {
+	RC_RESTART,
+	ANSWER_WAIT,
+	CMD_IF( IS_NEAR( 128 ) ),
+		CMD_IF( IS_NEAR( 80 ) ),
+			CMD_JUMP( 0x0600, 0x0101, 80 ),
+		CMD_ELSE,
+			CMD_SPECIAL( 0x4800 ),
+			CMD_SUB( 1 ),
+		CMD_ENDIF,
+	CMD_ELSE,
+		ONE_WAIT,
+	CMD_ENDIF,
+	GO_TAIKI,
+};
+
+/* answer 3 */
+const Uint16 em12_answer_03[] = {
+	RC_RESTART,
+	ANSWER_WAIT,
+	CMD_IF( IS_NEAR( 160 ) ),
+		CMD_JUMP( 0x0000, 0x0100, 0 ),
+	CMD_ENDIF,
+	ANSWER_WAIT,
+	WALK_DIST( 128 ),
+	ANSWER_WAIT,
+	GUARD_WAIT,
+	ANSWER_WAIT,
+	CMD_JUMP( 0x4200, 0x0102, 41 ),
+	CMD_IF( IS_GAUGE( 48 ) ),
+		ATCK_REQ( 0x0000 ),
+		CMD_SUPER( 0x5060 ),
+		CMD_SPECIAL( 0x0840 ),
+	CMD_ELSE,
+		ATCK_REQ( 0x4000 ),
+		CMD_SPECIAL( 0x2820 ),
+		CMD_SUB( 1 ),
+	CMD_ENDIF,
+	CMD_SUB( 2 ),
+	ANSWER_WAIT,
+	GO_TAIKI, CMD_FILL,
+};

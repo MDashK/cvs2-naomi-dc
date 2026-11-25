@@ -1,0 +1,410 @@
+/* A side joining the fight: the fight stopped, the "new challenger" sign and its flash, and the
+   select next; in the win scene, for the hidden fighter. */
+#include "system.h"
+#include "work.h"
+#include "scr.h"
+#include "player.h"
+
+void sel_join_set( void ) ;
+static void join_0( void ) ;
+static void join_1( void ) ;
+static void join_2( void ) ;
+static void join_3( void ) ;
+static void join_4( void ) ;
+void win_join_main( void ) ;
+static void win_join_0( void ) ;
+static void win_join_4( void ) ;
+static void join_ef_main( PLAYER_WORK *w ) ;
+static void join_ef_0( PLAYER_WORK *w ) ;
+static void join_ef_1( PLAYER_WORK *w ) ;
+static void join_ef_move( PLAYER_WORK *w ) ;
+static void join_ef_2( PLAYER_WORK *w ) ;
+static void join_ef_set( void ) ;
+static void join_letter_set( PLAYER_WORK *mw ) ;
+static void join_flash_set( PLAYER_WORK *mw ) ;
+
+/*==============================================================*/
+/*			A side joining the fight: the fight stops, the		*/
+/*			"new challenger" sign, and the select next			*/
+/*==============================================================*/
+/* the sign's letters' colours: as they come, lit, flashed and the fourth unused */
+static NLCOLOR join_col_tbl[4] = {
+	{ 1.0f, 1.0f, 0.784f, 0.0f },
+	{ 1.0f, 1.0f, 1.0f, 0.0f },
+	{ 1.0f, 1.0f, 1.0f, 1.0f },
+	{ 0.0f, 1.0f, 1.0f, 1.0f },
+} ;
+
+void sel_join_set( void )
+{
+	static void ( *join_jmp[] )( void ) = {
+		join_0, join_1, join_2, join_3, join_4,
+	} ;
+
+	tex_req_no = 0 ;
+	join_jmp[Sys->join_step]() ;
+}
+
+/* the fight stopped, the sign set */
+static void join_0( void )
+{
+	Sys->join_step ++ ;
+	Sys->pl_stop = 1 ;
+	Sys->join_timer = 60 ;
+	sound_all_off() ;
+#ifdef CVS2_REV2
+	load_init() ;
+#endif
+#ifdef TARGET_DC
+	bgm_load( BGM_HER1 ) ;
+#else
+	bgm_req( BGM_HER1 ) ;
+#endif
+	join_ef_set() ;
+}
+
+/* the fight's works cleared */
+static void join_1( void )
+{
+	if( -- Sys->join_timer == 0 ){
+		Sys->join_step ++ ;
+		Sys->join_timer = 62 ;
+		back_color_set( 0 ) ;
+		work_list_kill( 0 ) ;
+		work_list_kill( 1 ) ;
+		work_list_kill( 2 ) ;
+		work_list_kill( 3 ) ;
+		work_list_kill( 4 ) ;
+		work_list_kill( 5 ) ;
+		work_list_kill( 6 ) ;
+		work_list_kill( 7 ) ;
+		shot_work_init() ;
+		pl_work_clear( 0 ) ;
+		pl_work_clear( 1 ) ;
+		disp_prio_init() ;
+	}
+}
+
+static void join_2( void )
+{
+	if( -- Sys->join_timer == 0 ){
+		Sys->join_step ++ ;
+		Sys->join_timer = 10 ;
+	}
+}
+
+static void join_3( void )
+{
+	if( -- Sys->join_timer == 0 ){
+		Sys->join_step = 4 ;
+		Sys->join_timer = 180 ;
+	}
+}
+
+/* the select next */
+static void join_4( void )
+{
+	if( -- Sys->join_timer == 0 ){
+		Sys->scene_no = 0 ;
+		Sys->routine_0 = 0 ;
+		Sys->routine_1 = 0 ;
+		Sys->routine_2 = 0 ;
+		Sys->routine_3 = 0 ;
+		Sys->exit_flag = 0 ;
+		Sys->join_step = 0 ;
+		Sys->join_flag = 0 ;
+		Sys->pl_stop = 0 ;
+		Sys->entry_stop = 1 ;
+		fade_init() ;
+	}
+}
+
+/* the same in the win scene, for the hidden fighter */
+void win_join_main( void )
+{
+	static void ( *win_join_jmp[] )( void ) = {
+		win_join_0, join_1, join_2, join_3, win_join_4,
+	} ;
+
+	tex_req_no = 0 ;
+	win_join_jmp[Sys->join_step]() ;
+	work_list_move( 8 ) ;
+	SysTransSet( scene_disp_f ) ;
+}
+
+static void win_join_0( void )
+{
+	Sys->join_step ++ ;
+	Sys->pl_stop = 1 ;
+	Sys->join_timer = 60 ;
+	sound_all_off() ;
+#ifdef TARGET_DC
+	bgm_load( BGM_HER2 ) ;
+#else
+	bgm_req( BGM_HER2 ) ;
+#endif
+	join_ef_set() ;
+}
+
+static void win_join_4( void )
+{
+	if( -- Sys->join_timer == 0 ){
+		Sys->routine_1 = 4 ;
+		Sys->join_step = 0 ;
+		Sys->join_flag = 0 ;
+		Sys->pl_stop = 0 ;
+		Sys->entry_stop = 1 ;
+		work_init() ;
+		fade_init() ;
+	}
+}
+
+/* the sign's works, by their kind */
+static void join_ef_main( PLAYER_WORK *w )
+{
+	static void ( *join_ef_jmp[] )( PLAYER_WORK *w ) = {
+		join_ef_0, join_ef_1, join_ef_2,
+	} ;
+
+	/* a model's bytes: sub_no its routine (join_ef_jmp), type its number, dir the step its times are read at */
+	join_ef_jmp[w->sub_no]( w ) ;
+}
+
+/* the sign's back: faded in, then blinked while the fight's works are cleared */
+static void join_ef_0( PLAYER_WORK *w )
+{
+	switch( w->routine_0 ){
+	case 0 :
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		w->timer0 = 60 ;
+		w->spd.x = 0.99f / w->timer0 ;
+	case 1 :
+		w->timer0 -- ;
+		if( w->timer0 <= 0 ){
+			w->routine_0 ++ ;
+			w->col.a = 0.99f ;
+			w->disp_flag = 1 ;
+			w->obj_flag = OBJ_FADE | OBJ_BOX ;
+			w->col.a = 1.0f ;
+		} else {
+			w->col.a = w->col.a + w->spd.x ;
+		}
+		break ;
+	case 2 :
+		if( Sys->join_step >= 3 ){
+			w->routine_0 ++ ;
+			w->timer0 = 0 ;
+			w->timer1 = 2 ;
+		}
+		break ;
+	case 3 :
+		if( Sys->join_step != 3 ){
+			w->routine_0 ++ ;
+			w->col.r = 0.0f ;
+			w->col.g = 0.0f ;
+			w->col.b = 0.0f ;
+		} else {
+			w->timer0 ++ ;
+			if( w->timer0 >= w->timer1 ){
+				w->timer0 = 0 ;
+				w->col.r -= 1.0f ;
+				if( w->col.r < 0.0f ) w->col.r = 1.0f ;
+				w->col.g = w->col.b = w->col.r ;
+			}
+		}
+		break ;
+	case 4 :
+		break ;
+	}
+}
+
+/* a letter: slid in, then in turn to its place, lit as it comes */
+static void join_ef_1( PLAYER_WORK *w )
+{
+	/* the places a letter goes to in turn: the first three's from the right, the rest's from the left */
+	static float join_r_tbl[10] = { 160.0f, 10.0f, -15.19f, -21.18f, -22.51f, -7.0f, 0.0f, 0.54999995f, 7.78f, 27.0f } ;
+	static float join_l_tbl[10] = { -160.0f, -10.0f, 15.26f, 21.29f, 22.62f, 7.0f, 0.0f, 0.54999995f, 7.78f, 27.0f } ;
+	static Sint16 join_time_tbl[10] = { 0, 39, 47, 50, 52, 58, 59, 214, 224, 239 } ;
+
+	switch( w->routine_0 ){
+	case 0 :
+		if( Sys->join_step < 2 ) break ;
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		w->timer0 = w->timer1 = 0 ;
+		w->dir = 0 ;
+		w->routine_1 = 0 ;
+	case 1 :
+		w->timer1 ++ ;
+		join_ef_move( w ) ;
+		if( w->timer1 >= join_time_tbl[w->dir] ){
+			w->dir ++ ;
+			if( w->type >= 3 ) w->acc.y = ( join_l_tbl[w->dir] - w->rot.y ) / ( join_time_tbl[w->dir] - w->timer1 ) ;
+			else w->acc.y = ( join_r_tbl[w->dir] - w->rot.y ) / ( join_time_tbl[w->dir] - w->timer1 ) ;
+		}
+		if( w->timer1 > 179 ){
+			w->routine_0 ++ ;
+			w->acc.z = 0.0f ;
+		} else {
+			w->rot.y = w->rot.y + w->acc.y ;
+		}
+		break ;
+	case 2 :
+		w->timer1 ++ ;
+		join_ef_move( w ) ;
+		if( w->timer1 >= join_time_tbl[w->dir] ){
+			w->dir ++ ;
+			if( w->dir >= 10 ){
+				w->routine_0 ++ ;
+				w->disp_flag = 0 ;
+				break ;
+			}
+			if( w->type >= 3 ) w->acc.z = ( join_l_tbl[w->dir] - w->pos.z ) / ( join_time_tbl[w->dir] - w->timer1 ) ;
+			else w->acc.z = ( join_r_tbl[w->dir] - w->pos.z ) / ( join_time_tbl[w->dir] - w->timer1 ) ;
+		}
+		w->pos.z = w->pos.z + w->acc.z ;
+		break ;
+	case 3 :
+		break ;
+	}
+}
+
+/* a letter's colour: lit, then flashed */
+static void join_ef_move( PLAYER_WORK *w )
+{
+	switch( w->routine_1 ){
+	case 0 :
+		if( w->timer1 < 60 ) break ;
+		w->routine_1 ++ ;
+		if( !w->type ) join_flash_set( w ) ;
+		w->spd.x = ( join_col_tbl[1].r - w->col.r ) / ( 61 - w->timer1 ) ;
+		w->spd.y = ( join_col_tbl[1].g - w->col.g ) / ( 61 - w->timer1 ) ;
+		w->spd.z = ( join_col_tbl[1].b - w->col.b ) / ( 61 - w->timer1 ) ;
+	case 1 :
+		if( w->timer1 >= 61 ){
+			w->routine_1 ++ ;
+			w->spd.x = ( join_col_tbl[2].r - w->col.r ) / ( 62 - w->timer1 ) ;
+			w->spd.y = ( join_col_tbl[2].g - w->col.g ) / ( 62 - w->timer1 ) ;
+			w->spd.z = ( join_col_tbl[2].b - w->col.b ) / ( 62 - w->timer1 ) ;
+			break ;
+		}
+		w->col.r = w->col.r + w->spd.x ;
+		w->col.g = w->col.g + w->spd.y ;
+		w->col.b = w->col.b + w->spd.z ;
+		break ;
+	case 2 :
+		if( w->timer1 > 62 ) w->routine_1 ++ ;
+		else {
+			w->col.r = w->col.r + w->spd.x ;
+			w->col.g = w->col.g + w->spd.y ;
+			w->col.b = w->col.b + w->spd.z ;
+		}
+		break ;
+	case 3 :
+		break ;
+	}
+}
+
+/* the flash over the first letter, faded in on it */
+static void join_ef_2( PLAYER_WORK *w )
+{
+	PLAYER_WORK *mw ;
+
+	mw = w->master_w ;
+	switch( w->routine_0 ){
+	case 0 :
+		w->routine_0 ++ ;
+		w->disp_flag = 1 ;
+		w->obj_flag |= OBJ_TRNSL ;
+		w->col.a = 0.0f ;
+		w->timer0 = 2 ;
+		w->acc.x = 1.0f / w->timer0 ;
+		break ;
+	case 1 :
+		w->timer0 -- ;
+		if( w->timer0 <= 0 ){
+			w->routine_0 ++ ;
+			w->col.a = 1.0f ;
+		} else {
+			w->col.a = w->col.a + w->acc.x ;
+		}
+		w->pos.z = mw->pos.z ;
+		break ;
+	case 2 :
+		w->pos.z = mw->pos.z ;
+		w->disp_flag = mw->disp_flag ;
+		break ;
+	}
+}
+
+/* the sign: its back, then its letters */
+static void join_ef_set( void )
+{
+	PLAYER_WORK *ew ;
+
+	if( ( ew = work_get( 0, 8, 1 ) ) == 0 ) return ;
+	ew->work_func = join_ef_main ;
+	ew->sub_no = 0 ;
+	ew->disp_flag = 0 ;
+	ew->obj_flag = OBJ_TRNSL | OBJ_FADE | OBJ_BOX ;
+	ew->pos.z = 2.0f ;
+	ew->col.a = 0.0f ;
+	ew->col.r = 0.0f ;
+	ew->col.g = 0.0f ;
+	ew->col.b = 0.0f ;
+	join_letter_set( ew ) ;
+}
+
+/* the sign's seven letters, each from its side */
+static void join_letter_set( PLAYER_WORK *mw )
+{
+	static float join_start_x[7] = { 160.0f, 160.0f, 160.0f, -160.0f, -160.0f, -160.0f, -160.0f } ;
+	PLAYER_WORK *ew ;
+	Sint8 i ;
+
+	for( i = 0 ; i < 7 ; i ++ ){
+		if( ( ew = work_get( 0, 8, 1 ) ) == 0 ) return ;
+		ew->work_func = join_ef_main ;
+		ew->disp_flag = 0 ;
+		ew->type = 0 ;
+		ew->sub_no = 1 ;
+		ew->dir = 0 ;
+		ew->obj_flag = OBJ_POS | OBJ_ROT_Y | OBJ_FADE ;
+		ew->rate_x = i ;
+		ew->obj_no = ew->rate_x ;
+		ew->obj = join_head->obj[( Sint16 )ew->rate_x] ;
+		ew->type = i ;
+		ew->pos.x = 0.0f ;
+		ew->pos.y = 0.0f ;
+		ew->pos.z = 0.0f ;
+		ew->rot.x = 0.0f ;
+		ew->rot.y = join_start_x[i] ;
+		ew->spd.y = 0.0f ;
+		ew->rot.z = 0.0f ;
+		ew->col = join_col_tbl[0] ;
+		ew->master_w = mw ;
+	}
+}
+
+/* the flash, over the first letter */
+static void join_flash_set( PLAYER_WORK *mw )
+{
+	PLAYER_WORK *ew ;
+
+	if( ( ew = work_get( 0, 8, 1 ) ) == 0 ) return ;
+	ew->work_func = join_ef_main ;
+	ew->disp_flag = 0 ;
+	ew->type = 0 ;
+	ew->sub_no = 2 ;
+	ew->dir = 0 ;
+	ew->obj_flag = OBJ_POS | OBJ_FADE ;
+	ew->rate_x = 7 ;
+	ew->obj_no = ew->rate_x ;
+	ew->obj = join_head->obj[( Sint16 )ew->rate_x] ;
+	ew->pos.x = 0.0f ;
+	ew->pos.y = 0.0f ;
+	ew->pos.z = 0.0f ;
+	ew->col = join_col_tbl[0] ;
+	ew->master_w = mw ;
+}

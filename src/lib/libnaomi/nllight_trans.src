@@ -1,0 +1,122 @@
+; nllight_trans: the lights turned into the view's space, in assembler, and the routines that light
+; the vertices chosen to suit them. Those routines and the draw table's offset are kept in the
+; library's work, which GBR holds.
+
+          .SECTION  P,CODE,ALIGN=4
+          .EXPORT   _nlLightViewTrans
+          .IMPORT   _nl_light
+          .IMPORT   _nl_light_mode
+          .IMPORT   _nlCalcVector
+          .IMPORT   _nlCalcPoint
+          .IMPORT   _nlScreenTransOneLight
+          .IMPORT   _nlScreenTransLight
+          .IMPORT   _nlScreenTrans
+          .IMPORT   _nlLightModelTransOne
+          .IMPORT   _nlLightModelTrans
+          .IMPORT   _ScreenTransFunc
+          .IMPORT   _LightTransFunc
+
+DRAW_TABLE:   .EQU 12           ; NLSystemWork_'s words
+SCREEN_TRANS: .EQU 16
+LIGHT_TRANS:  .EQU 20
+LIGHTS:       .EQU 16           ; nl_light's lights, 176 bytes each
+LIGHT_SIZE:   .EQU 176
+DIR:          .EQU 64           ; a light's direction, and the same in the view's space
+VIEW_DIR:     .EQU 104
+POS:          .EQU 52           ; its position, and the same in the view's space
+VIEW_POS:     .EQU 92
+
+; nlLightViewTrans: with one light (nl_light_mode not above 0) only the first light's direction is
+; turned; with several, each light that is on has its direction and position turned. The draw
+; table's second half (128 bytes on) is for several lights.
+_nlLightViewTrans:
+          sts.l     pr,@-r15
+          mov.l     light_mode_ptr,r0
+          mov.l     @r0,r1
+          cmp/pl    r1
+          mov.l     light_ptr,r0
+          bt/s      several
+          mov       r0,r4
+          add       #DIR,r4
+          mov       r0,r5
+          mov.l     calc_vector_ptr,r3
+          jsr       @r3
+          add       #VIEW_DIR,r5
+          mov.l     one_light_ptr,r0
+          mov.l     model_one_ptr,r1
+          mov.l     table_offset,r2
+          mov.l     r0,@(SCREEN_TRANS,gbr)
+          mov       r1,r0
+          mov.l     r0,@(LIGHT_TRANS,gbr)
+          mov       r2,r0
+          bra       done
+          mov.l     r0,@(DRAW_TABLE,gbr)
+several:
+          mov.l     r14,@-r15
+          mov.l     r13,@-r15
+          mov       r0,r14
+          mov       #LIGHTS,r13
+light:
+          mov.l     @r14,r1
+          cmp/pl    r1                  ; the light is on
+          bf/s      next
+          mov       r14,r4
+          add       #DIR,r4
+          mov       r14,r5
+          mov.l     calc_vector_ptr,r3
+          jsr       @r3
+          add       #VIEW_DIR,r5
+          mov       r14,r4
+          add       #POS,r4
+          mov       r14,r5
+          mov.l     calc_point_ptr,r3
+          jsr       @r3
+          add       #VIEW_POS,r5
+next:
+          mov       #LIGHT_SIZE-256,r3
+          extu.b    r3,r2
+          dt        r13
+          bf/s      light
+          add       r2,r14
+          mov.l     @r15+,r13
+          mov.l     @r15+,r14
+          mov.l     lights_ptr,r0
+          mov       #128-256,r3
+          mov.l     model_ptr,r1
+          extu.b    r3,r3
+          mov.l     table_offset,r2
+          mov.l     r0,@(SCREEN_TRANS,gbr)
+          mov       r1,r0
+          mov.l     r0,@(LIGHT_TRANS,gbr)
+          mov       r2,r0
+          add       r3,r0
+          mov.l     r0,@(DRAW_TABLE,gbr)
+done:
+          lds.l     @r15+,pr
+          rts
+          nop
+
+          .ALIGN    4
+light_ptr:
+          .DATA.L   _nl_light
+light_mode_ptr:
+          .DATA.L   _nl_light_mode
+calc_vector_ptr:
+          .DATA.L   _nlCalcVector
+calc_point_ptr:
+          .DATA.L   _nlCalcPoint
+one_light_ptr:
+          .DATA.L   _nlScreenTransOneLight
+lights_ptr:
+          .DATA.L   _nlScreenTransLight
+          .DATA.L   _nlScreenTrans
+model_one_ptr:
+          .DATA.L   _nlLightModelTransOne
+model_ptr:
+          .DATA.L   _nlLightModelTrans
+table_offset:
+          .DATA.L   0
+          .DATA.L   _ScreenTransFunc
+          .DATA.L   _LightTransFunc
+
+          .END
