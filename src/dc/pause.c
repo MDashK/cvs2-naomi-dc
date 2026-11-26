@@ -38,14 +38,21 @@ extern void sound_all_off( void ) ;
 extern void win_box_disp( NLVERTEX01 *vt ) ;	/* a box from corner vt[0] to vt[1], in vt[0]'s colour */
 extern Float nlSin( int ang ) ;
 /* the C library's */
+#ifdef HOST_PORT
+#include <stdarg.h>	/* a host passes the arguments as its own ABI says, not always on the stack */
+#define VA_START( ap, last )	va_start( ap, last )
+#else
 typedef char *va_list ;
+#endif
 extern int sprintf( char *s, const char *format, ... ) ;
 extern void *memset( void *s, int c, unsigned long n ) ;
 extern void *memcpy( void *d, const void *s, unsigned long n ) ;
 extern int vsprintf( char *s, const char *fmt, va_list ap ) ;
 
+#ifndef HOST_PORT
 /* the arguments after last, kept on the stack and four-byte aligned */
 #define VA_START( ap, last )	( ( ap ) = ( Uint32 )( ( char * )&( last ) + sizeof( last ) ) % 4u 	? ( char * )&( last ) + sizeof( last ) + ( 4u - sizeof( last ) % 4u ) 	: ( char * )&( last ) + sizeof( last ) )
+#endif
 
 static MES_WORK pause_mes_wk ;	/* mes_printf's line */
 extern unsigned long strlen( const char *s ) ;
