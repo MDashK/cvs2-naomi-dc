@@ -253,7 +253,10 @@ int input_held(int pl, const BINDING* b) {
     case BIND_BUTTON:
         return pads[pl] != NULL && SDL_GetGamepadButton(pads[pl], b->code);
     case BIND_AXIS:
-        return pads[pl] != NULL && SDL_GetGamepadAxis(pads[pl], b->code) * b->dir > 16384;
+        /* a trigger is a button: pressed from its first eighth, not its middle as a stick's direction is */
+        return pads[pl] != NULL &&
+               SDL_GetGamepadAxis(pads[pl], b->code) * b->dir >
+                   (b->code == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || b->code == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ? 4096 : 16384);
     }
     return 0;
 }

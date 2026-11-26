@@ -274,6 +274,16 @@ void country_file_load( void )
 /****************************************************************/
 void country_file_req( void )
 {
+#ifdef HOST_PORT
+	/* the English patch's win quotes are in two files: the first 25 fighters' in the first, the rest in the
+	   second, read for the winner's fighter */
+	if( host_english ){
+		PLAYER_WORK *w = Sys->win_side & 1 ? &pl_work[0] : &pl_work[1] ;
+
+		load_req( w->pl_type >= 25 ? FILE_MESE_WIN : FILE_MESJ_WIN, ( void * )RAM_ADRS( 0x0c500000 ) ) ;
+		return ;
+	}
+#endif
 	load_req( FILE_MESJ_WIN, ( void * )RAM_ADRS( 0x0c500000 ) ) ;
 }
 

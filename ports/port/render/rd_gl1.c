@@ -5,7 +5,8 @@
  * the last mixes in the table fog: a ramp of the table's value over w, which a perspective-correct texture
  * coordinate equal to w reads. Depth: the frame's 1/w values laid out on the depth buffer, the 3D triangles'
  * range evenly and each flat 1/w outside it on a step of its own. A flat triangle goes in at its own pixels,
- * w 1; a 3D one as x * w, y * w, w. Translucent triangles are drawn far to near, in their order where level.
+ * w 1; a 3D one as x * w, y * w, w. Translucent triangles are drawn far to near, in their order where level; those
+ * blended by their alpha first where they are solid, with depth written (tl=).
  */
 
 #include <limits.h>
@@ -40,7 +41,8 @@ enum {
     GL_TRIANGLES = 0x0004, GL_CULL_FACE = 0x0B44, GL_LIGHTING = 0x0B50, GL_FOG = 0x0B60, GL_DEPTH_TEST = 0x0B71,
     GL_ALPHA_TEST = 0x0BC0, GL_DITHER = 0x0BD0, GL_BLEND = 0x0BE2, GL_SCISSOR_TEST = 0x0C11, GL_TEXTURE_2D = 0x0DE1,
     GL_PERSPECTIVE_CORRECTION_HINT = 0x0C50, GL_NICEST = 0x1102, GL_UNPACK_ALIGNMENT = 0x0CF5, GL_PACK_ALIGNMENT = 0x0D05,
-    GL_NEVER = 0x0200, GL_GEQUAL = 0x0206, GL_ALWAYS = 0x0207,
+    GL_UNPACK_ROW_LENGTH = 0x0CF2,
+    GL_NEVER = 0x0200, GL_LESS = 0x0201, GL_GEQUAL = 0x0206, GL_ALWAYS = 0x0207,
     GL_SRC_COLOR = 0x0300, GL_ONE_MINUS_SRC_COLOR = 0x0301, GL_SRC_ALPHA = 0x0302, GL_ONE_MINUS_SRC_ALPHA = 0x0303,
     GL_DST_ALPHA = 0x0304, GL_ONE_MINUS_DST_ALPHA = 0x0305, GL_DST_COLOR = 0x0306, GL_ONE_MINUS_DST_COLOR = 0x0307,
     GL_DEPTH_BUFFER_BIT = 0x0100, GL_COLOR_BUFFER_BIT = 0x4000,
@@ -62,7 +64,11 @@ enum {
     /* the Pinedra driver's GL_PND_ordered_translucency and GL_PND_window_vertices (driver 0.5.44) */
     GL_ORDERED_TRANSLUCENCY_PND = 0x1D100, GL_WINDOW_VERTICES_PND = 0x1D105, GL_LOWER_LEFT = 0x8CA1, GL_UPPER_LEFT = 0x8CA2,
     /* GL_EXT_paletted_texture */
-    GL_COLOR_INDEX = 0x1900, GL_COLOR_INDEX4_EXT = 0x80E4, GL_COLOR_INDEX8_EXT = 0x80E5, GL_RGBA8 = 0x8058
+    GL_COLOR_INDEX = 0x1900, GL_COLOR_INDEX4_EXT = 0x80E4, GL_COLOR_INDEX8_EXT = 0x80E5, GL_RGBA8 = 0x8058,
+    /* framebuffer objects (GL 3.0, GL_ARB_framebuffer_object, GL_EXT_framebuffer_object) */
+    GL_FRAMEBUFFER = 0x8D40, GL_RENDERBUFFER = 0x8D41, GL_COLOR_ATTACHMENT0 = 0x8CE0, GL_DEPTH_ATTACHMENT = 0x8D00,
+    GL_FRAMEBUFFER_COMPLETE = 0x8CD5, GL_DEPTH_COMPONENT16 = 0x81A5, GL_DEPTH_COMPONENT24 = 0x81A6,
+    GL_TEXTURE_RECTANGLE = 0x84F5
 };
 
 #define GL_FUNCS(X) \
@@ -105,8 +111,24 @@ enum {
     X(const unsigned char*, GetString, (GLenum)) \
     X(GLenum, GetError, (void))
 
+/* rd_gl1_offscreen's, by their GL 3.0 names or the extensions' (the same calls) */
+#define FBO_FUNCS(X) \
+    X(void, GenFramebuffers, (GLsizei, GLuint*)) \
+    X(void, DeleteFramebuffers, (GLsizei, const GLuint*)) \
+    X(void, BindFramebuffer, (GLenum, GLuint)) \
+    X(void, FramebufferTexture2D, (GLenum, GLenum, GLenum, GLuint, GLint)) \
+    X(void, GenRenderbuffers, (GLsizei, GLuint*)) \
+    X(void, DeleteRenderbuffers, (GLsizei, const GLuint*)) \
+    X(void, BindRenderbuffer, (GLenum, GLuint)) \
+    X(void, RenderbufferStorage, (GLenum, GLenum, GLsizei, GLsizei)) \
+    X(void, FramebufferRenderbuffer, (GLenum, GLenum, GLenum, GLuint)) \
+    X(GLenum, CheckFramebufferStatus, (GLenum))
+
 #define GL_PTR(ret, name, args) static ret(GLCALL* gl##name) args;
 GL_FUNCS(GL_PTR)
+FBO_FUNCS(GL_PTR)
+static void(GLCALL* glUseProgram)(GLuint);
+static RD_GL_PROC gl_proc;
 
 RD_GL1_STATS rd_gl1_stats;
 
@@ -126,10 +148,18 @@ static float snap = 256.0f;         /* the GPU's grid, a pixel's parts; 0: corne
 /* a translucent triangle whose farthest 1/w is past deep_k times its nearest is cut at the depths of the shallow ones
    (shallow_k) its box meets */
 static float deep_k = 1.05f, shallow_k = 1.25f;
+/* tl=: the translucent triangles blended by their alpha drawn twice (1: the deep ones, 2: every 3D one, 0: not), their
+   texels of alpha cut= (of 255) and over first, each written to the depth buffer as an opaque one's, then the rest
+   far to near behind none of them: a model on the translucent list (the desert's rally car), whose triangles no order
+   draws right a pixel at a time, drawn as the PVR sorts it where it is solid */
+static float tl_mode = 2.0f, tl_cut = 254.0f;
+enum { TL_SOLID = RD_TRANS + 1, TL_REST };   /* the batches' lists of the two passes */
 static uint32_t frame_no;
 static RD_FRAME* fr;                /* the frame drawn, its palette (rd_gl1_pal) and its fog */
 static const RD_FOG* frame_fog = &rd_fog;
 static int out_w = RD_WIDTH, out_h = RD_HEIGHT;
+static GLuint fbo, fbo_tex, fbo_depth;  /* rd_gl1_offscreen's, drawn into in place of framebuffer 0 */
+static int fbo_w, fbo_h, fbo_had;
 static GLuint dummy_tex, fog_tex;
 
 static void option(const char* words, const char* name, float* value) {
@@ -155,6 +185,8 @@ void rd_gl1_options(const char* words) {
     option(words, "snap=", &snap);
     option(words, "deep=", &deep_k);
     option(words, "shallow=", &shallow_k);
+    option(words, "tl=", &tl_mode);
+    option(words, "cut=", &tl_cut);
 }
 
 /* ---- the GL's state, as last set ---- */
@@ -173,7 +205,7 @@ static struct {
     UNIT u[4];
     int active, client;
     int blend, src, dst;
-    int depth_func, depth_mask, alpha_test;
+    int depth_func, depth_mask, alpha_test, alpha_func;
 } gs;
 
 static void forget_binds(void) {
@@ -336,11 +368,16 @@ static void set_depth(int func, int mask) {
     }
 }
 
-static void set_alpha_test(int on) {
-    if (on != gs.alpha_test) {
-        gs.alpha_test = on;
-        (on ? glEnable : glDisable)(GL_ALPHA_TEST);
+/* 0 none; 1 punch-through's; 2 and 3 the solid texels of a translucent triangle drawn twice and the rest */
+static void set_alpha_test(int test) {
+    if (test != 0 && test != gs.alpha_func) {
+        gs.alpha_func = test;
+        glAlphaFunc(test == 3 ? GL_LESS : GL_GEQUAL, test == 1 ? 128.0f / 255.0f : tl_cut / 255.0f);
     }
+    if ((test != 0) != (gs.alpha_test > 0) || gs.alpha_test < 0) {
+        (test != 0 ? glEnable : glDisable)(GL_ALPHA_TEST);
+    }
+    gs.alpha_test = test;
 }
 
 /* ---- textures ---- */
@@ -1555,6 +1592,15 @@ typedef struct {
 
 #define PART 0x80000000u
 
+static uint8_t* twice;      /* each of the list's triangles drawn in both passes (tl) */
+static int maxtwice;
+
+/* blended by its alpha, so that where that is solid it hides what is behind it */
+static int by_alpha(const RD_TRI* t) {
+    const RD_STATE* s = &fr->states[t->state];
+    return s->src == RD_SRC_ALPHA && s->dst == RD_INV_SRC_ALPHA;
+}
+
 static SORTED *sorted, *sorted_tmp;
 static int maxsorted, maxsorted_tmp;
 
@@ -2236,15 +2282,20 @@ static void put_trans(void) {
         return;
     }
     if (!grow((void**)&cuts, &maxcuts, 2 * n + 1, sizeof *cuts) || !grow((void**)&shal, &maxshal, n + 1, sizeof *shal) ||
-        !grow((void**)&deep, &maxdeep, n + 1, sizeof *deep)) {
+        !grow((void**)&deep, &maxdeep, n + 1, sizeof *deep) || !grow((void**)&twice, &maxtwice, n + 1, sizeof *twice)) {
         return;
     }
     for (i = 0; i < n; i++) {
         float lo, hi;
         prefetch_tri(&tris[i + 8]);
+        twice[i] = 0;
         if (!z_range(&tris[i], &lo, &hi)) {
             add_item(0.0f, i << 8, &tris[i], 0);
             continue;
+        }
+        if (hi > lo && (tl_mode >= 2.0f || (tl_mode >= 1.0f && hi > lo * deep_k)) && by_alpha(&tris[i])) {
+            twice[i] = 1;
+            put_tri(TL_SOLID, &tris[i], 1);
         }
         if (hi <= lo * shallow_k) {
             bounds(&tris[i], &shal[nshal]);
@@ -2323,9 +2374,10 @@ static void put_trans(void) {
             __builtin_prefetch(&fr->states[tris[r[i + 3].ref].state]);
         }
         if (ref & PART) {
-            put_tri(RD_TRANS, &parts[ref & ~PART], 0);
+            const RD_TRI* t = &parts[ref & ~PART];
+            put_tri(tl_mode >= 1.0f && by_alpha(t) ? TL_REST : RD_TRANS, t, 0);    /* a deep one's */
         } else {
-            put_tri(RD_TRANS, &tris[ref], 1);
+            put_tri(twice[ref] ? TL_REST : RD_TRANS, &tris[ref], 1);
         }
     }
 }
@@ -2375,11 +2427,11 @@ static void set_state(const BATCH* b) {
         env_color(fog_unit, frame_fog->color | 0xFF000000u);
     }
     set_blend(list != RD_OPAQUE && !(s->src == RD_ONE && s->dst == RD_ZERO), s->src, s->dst);
-    set_alpha_test(list == RD_PUNCH);
+    set_alpha_test(list == RD_PUNCH ? 1 : list == TL_SOLID ? 2 : list == TL_REST ? 3 : 0);
     if (list == RD_OPAQUE) {
         set_depth(s->depth & 7, s->zwrite);
     } else {
-        set_depth(RD_GEQUAL, list == RD_PUNCH);
+        set_depth(RD_GEQUAL, list == RD_PUNCH || list == TL_SOLID);
     }
 }
 
@@ -2702,14 +2754,63 @@ void rd_gl1_end_frame(void) {
     rd_gl1_draw_frame(rd_frame, rd_palette, &rd_fog);
 }
 
-void rd_gl1_read(uint32_t* argb) {
-    int y, x;
-    if (out_w != RD_WIDTH || out_h != RD_HEIGHT) {
+/* drawn larger than the game's size: each of its pixels the average of those drawn whose centres are in it */
+static void read_scaled(uint32_t* argb) {
+    uint8_t* big = malloc((size_t)out_w * out_h * 4);
+    int y, x, i, j, c;
+    if (big == NULL) {
         memset(argb, 0, RD_WIDTH * RD_HEIGHT * sizeof *argb);
         return;
     }
     glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, out_w, out_h, GL_RGBA, GL_UNSIGNED_BYTE, big);
+    for (y = 0; y < RD_HEIGHT; y++) {
+        /* the rows from the top, the GL's from the bottom unless drawn upward */
+        int y0 = y * out_h / RD_HEIGHT, y1 = (y + 1) * out_h / RD_HEIGHT;
+        if (!upward) {
+            int t = out_h - y1;
+            y1 = out_h - y0, y0 = t;
+        }
+        for (x = 0; x < RD_WIDTH; x++) {
+            int x0 = x * out_w / RD_WIDTH, x1 = (x + 1) * out_w / RD_WIDTH;
+            uint32_t sum[4] = { 0, 0, 0, 0 }, n = (uint32_t)((x1 - x0) * (y1 - y0));
+            for (j = y0; j < y1; j++) {
+                const uint8_t* p = big + ((size_t)j * out_w + (size_t)x0) * 4;
+                for (i = x0; i < x1; i++, p += 4) {
+                    for (c = 0; c < 4; c++) {
+                        sum[c] += p[c];
+                    }
+                }
+            }
+            /* R, G, B, A in memory, as the read below takes them */
+            argb[y * RD_WIDTH + x] = argb_to_rgba((sum[0] + n / 2) / n | (sum[1] + n / 2) / n << 8 |
+                                                  (sum[2] + n / 2) / n << 16 | (sum[3] + n / 2) / n << 24);
+        }
+    }
+    free(big);
+}
+
+void rd_gl1_read(uint32_t* argb) {
+    int y, x;
+    if (out_w < RD_WIDTH || out_h < RD_HEIGHT) {
+        memset(argb, 0, RD_WIDTH * RD_HEIGHT * sizeof *argb);
+        return;
+    }
+    if (fbo != 0) {
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    }
+    if (out_w != RD_WIDTH || out_h != RD_HEIGHT) {
+        read_scaled(argb);
+        if (fbo != 0) {
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        }
+        return;
+    }
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
     glReadPixels(0, 0, RD_WIDTH, RD_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, argb);
+    if (fbo != 0) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
     for (y = 0; y < RD_HEIGHT / 2 && !upward; y++) {
         uint32_t* a = &argb[y * RD_WIDTH];
         uint32_t* b = &argb[(RD_HEIGHT - 1 - y) * RD_WIDTH];
@@ -2793,10 +2894,158 @@ int rd_gl1_ordered(void) {
     return ord_on;
 }
 
+/* the GL's state as the drawing takes it, set again whatever another user of the context left (rd_gl1_offscreen) */
+static void base_state(void) {
+    static const float opaque[4] = { 0, 0, 0, 1 };
+    int u;
+    if (glUseProgram != NULL) {
+        glUseProgram(0);
+    }
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_LIGHTING);
+    glDisable(GL_FOG);
+    glDisable(GL_DITHER);
+    glDisable(GL_SCISSOR_TEST);
+    glEnable(GL_DEPTH_TEST);
+    glShadeModel(GL_SMOOTH);
+    glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
+    glAlphaFunc(GL_GEQUAL, 128.0f / 255.0f);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_COLOR_ARRAY);
+    for (u = 0; u < units && u < 3; u++) {
+        glClientActiveTexture(GL_TEXTURE0 + (GLenum)u);
+        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    }
+    memset(&gs, 0, sizeof gs);
+    gs.active = -1;
+    gs.blend = gs.alpha_test = -1;
+    gs.alpha_func = 1;
+    gs.depth_func = gs.depth_mask = -1;
+    for (u = 0; u < 4; u++) {
+        gs.u[u].on = -1;
+        gs.u[u].tex = ~0u;
+        gs.u[u].color = 1;
+    }
+    active(0);
+    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, opaque);
+    gs.u[0].color = 0xFF000000u;
+    pointed = NULL;
+}
+
+/* ---- drawn into a framebuffer object, in a context shared with another user (the PC's SDL renderer) ---- */
+
+/* the framebuffer object's calls, 0 when the GL has none */
+static int fbo_calls(void) {
+    int missing = 0;
+    if (fbo_had == 0) {
+#define FBO_GET(ret, name, args)                                                                                    \
+    gl##name = (ret(GLCALL*) args)gl_proc("gl" #name);                                                             \
+    gl##name = gl##name != NULL ? gl##name : (ret(GLCALL*) args)gl_proc("gl" #name "EXT");                         \
+    missing += gl##name == NULL;
+        FBO_FUNCS(FBO_GET)
+        glUseProgram = (void(GLCALL*)(GLuint))gl_proc("glUseProgram");
+        glUseProgram = glUseProgram != NULL ? glUseProgram : (void(GLCALL*)(GLuint))gl_proc("glUseProgramObjectARB");
+        fbo_had = missing == 0 ? 1 : -1;
+        if (missing > 0) {
+            fprintf(stderr, "rd_gl1: no framebuffer objects\n");
+        }
+    }
+    return fbo_had > 0;
+}
+
+static void offscreen_free(void) {
+    if (fbo != 0) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glDeleteFramebuffers(1, &fbo);
+        glDeleteRenderbuffers(1, &fbo_depth);
+        glDeleteTextures(1, &fbo_tex);
+        fbo = fbo_depth = fbo_tex = 0;
+        fbo_w = fbo_h = 0;
+    }
+}
+
+/* a framebuffer object of width by height, RGBA8 with a depth buffer of 24 bits (or 16) */
+static int offscreen_make(int width, int height) {
+    static const GLenum depths[2] = { GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT16 };
+    int i;
+    for (i = 0; i < 2; i++) {
+        glGenTextures(1, &fbo_tex);
+        glBindTexture(GL_TEXTURE_2D, fbo_tex);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        glGenRenderbuffers(1, &fbo_depth);
+        glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth);
+        glRenderbufferStorage(GL_RENDERBUFFER, depths[i], width, height);
+        glGenFramebuffers(1, &fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fbo_tex, 0);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth);
+        fbo_w = width, fbo_h = height;
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+            glGetIntegerv(GL_DEPTH_BITS, &depth_bits);
+            depth_bits = depth_bits < 16 ? 16 : depth_bits;
+            return 1;
+        }
+        offscreen_free();
+    }
+    fprintf(stderr, "rd_gl1: no framebuffer object of %d by %d\n", width, height);
+    return 0;
+}
+
+unsigned rd_gl1_offscreen(int width, int height) {
+    if (!fbo_calls()) {
+        return 0;
+    }
+    if (fbo == 0 || width != fbo_w || height != fbo_h) {
+        offscreen_free();
+        if (!offscreen_make(width, height)) {
+            return 0;
+        }
+    } else {
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    }
+    glGetError();
+    glDisable(GL_TEXTURE_RECTANGLE);  /* the other user's, which outranks a 2D texture (an error where there is none) */
+    glGetError();
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);     /* SDL leaves its last texture's */
+    base_state();
+    out_w = width, out_h = height;
+    return fbo_tex;
+}
+
+void rd_gl1_release(void) {
+    int u;
+    for (u = (units < 4 ? units : 4) - 1; u >= 0; u--) {
+        glActiveTexture(GL_TEXTURE0 + (GLenum)u);
+        glDisable(GL_TEXTURE_2D);
+        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glClientActiveTexture(GL_TEXTURE0 + (GLenum)u);
+        glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    }
+    if (lod_bias_ok) {
+        glTexEnvf(GL_TEXTURE_FILTER_CONTROL, GL_TEXTURE_LOD_BIAS, 0.0f);
+    }
+    glDisableClientState(GL_VERTEX_ARRAY);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_ALPHA_TEST);
+    glDisable(GL_BLEND);
+    glDepthMask(1);
+    if (fbo != 0) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+    gs.active = -1;
+}
+
 int rd_gl1_init(RD_GL_PROC proc) {
     static const uint8_t white[4] = { 255, 255, 255, 255 };
-    static const float opaque[4] = { 0, 0, 0, 1 };
-    int u, missing = 0, max_tex = 0, alpha_bits = 0;
+    int missing = 0, max_tex = 0, alpha_bits = 0;
+    gl_proc = proc;
 #define GL_GET(ret, name, args)                                                                                    \
     gl##name = (ret(GLCALL*) args)proc("gl" #name);                                                                \
     if (gl##name == NULL) {                                                                                         \
@@ -2843,34 +3092,7 @@ int rd_gl1_init(RD_GL_PROC proc) {
     }
     glTexEnvf(GL_TEXTURE_FILTER_CONTROL, GL_TEXTURE_LOD_BIAS, 0.0f);
     lod_bias_ok = glGetError() == 0;
-    glDisable(GL_CULL_FACE);
-    glDisable(GL_LIGHTING);
-    glDisable(GL_FOG);
-    glDisable(GL_DITHER);
-    glDisable(GL_SCISSOR_TEST);
-    glEnable(GL_DEPTH_TEST);
-    glShadeModel(GL_SMOOTH);
-    glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
-    glAlphaFunc(GL_GEQUAL, 128.0f / 255.0f);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glEnableClientState(GL_VERTEX_ARRAY);
-    glEnableClientState(GL_COLOR_ARRAY);
-    for (u = 0; u < units && u < 3; u++) {
-        glClientActiveTexture(GL_TEXTURE0 + (GLenum)u);
-        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-    }
-    memset(&gs, 0, sizeof gs);
-    gs.active = -1;
-    gs.blend = gs.alpha_test = -1;
-    gs.depth_func = gs.depth_mask = -1;
-    for (u = 0; u < 4; u++) {
-        gs.u[u].on = -1;
-        gs.u[u].tex = ~0u;
-        gs.u[u].color = 1;
-    }
-    active(0);
-    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, opaque);
-    gs.u[0].color = 0xFF000000u;
+    base_state();
     dummy_tex = small_texture(1, white);
     memset(ramp, 0, sizeof ramp);
     memset(ramp_sent, 0, sizeof ramp_sent);
@@ -2908,4 +3130,7 @@ void rd_gl1_quit(void) {
     rd_gl1_pool_forget();
     glDeleteTextures(n_names, names);
     n_names = 0;
+    offscreen_free();
+    fbo_had = 0;            /* a new context's calls may be others */
+    glUseProgram = NULL;
 }

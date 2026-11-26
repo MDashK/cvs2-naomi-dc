@@ -664,6 +664,122 @@ static int unpack_disc(const char* dir) {
 }
 #endif
 
+#ifdef CVS2_DC
+/* the English patch's question: 1 install, 0 no (Japanese, kept in cvs2.cfg), -1 not now */
+static int eng_ask(const char* text) {
+#if defined(__3DS__)
+    return ctr_ask_english(text);
+#elif defined(__PSP__)
+    return psp_ask_english(text);
+#elif defined(CVS2_MISTER)
+    (void)text;     /* no menu: a .dcp put there is the request */
+    host_log("english: installing it without asking (MiSTer); language = ja in " CONFIG " plays in Japanese");
+    return 1;
+#else
+    return sdl_ask_english(text);
+#endif
+}
+
+#if !defined(__3DS__) && !defined(__PSP__)
+static void eng_progress(uint32_t done, uint32_t total) {
+#ifdef CVS2_MISTER
+    mister_unpacking("the English patch", done, total);
+#else
+    SDL_Window* w = SDL_GetKeyboardFocus();
+    char title[100];
+    SDL_PumpEvents();
+    if (w != NULL) {
+        snprintf(title, sizeof title, "Capcom vs. SNK 2: installing the English patch, %u%%",
+                 (unsigned)(total > 0 ? (uint64_t)done * 100 / total : 0));
+        SDL_SetWindowTitle(w, title);
+    }
+#endif
+}
+#endif
+
+/* the patch's files made and packed, with a screen on the handhelds; NULL when done */
+static const char* eng_install(const char* dir, const char* dcp) {
+    const char* err;
+#if defined(__3DS__) || defined(__PSP__)
+    static char text[600];
+    snprintf(text, sizeof text,
+             "Capcom vs. SNK 2\n\nINSTALLING THE ENGLISH PATCH\n\nDerek Pascarella's English patch 1.2\nis applied to the "
+             "disc's files, into\n%s (5 MB).\n\nIt takes a few seconds.\n",
+             dc_eng_pack_name);
+    unpack_screen(text);
+    err = dc_eng_install(dir, dcp, unpack_progress);
+    unpack_screen(NULL);
+#else
+    err = dc_eng_install(dir, dcp, eng_progress);
+#ifndef CVS2_MISTER
+    if (SDL_GetKeyboardFocus() != NULL) {
+        SDL_SetWindowTitle(SDL_GetKeyboardFocus(), "Capcom vs. SNK 2");
+    }
+#endif
+#endif
+    return err;
+}
+
+/* English or Japanese for this start: CVS2_LANG, else cvs2.cfg's language = en or ja (a test run plays in Japanese
+   but with CVS2_LANG=en). The English patch's .dcp found and not installed, with no language set, is asked about
+   once; with language = en it is installed without asking */
+static void english(const char* dir) {
+    const char* env = getenv("CVS2_LANG");
+    int test = getenv("CVS2_FRAMES") != NULL;
+    const char* lang = env != NULL ? env : test ? "ja" : config_get("language");
+    const char* err;
+    host_english = 0;
+    dc_eng_unmount();
+#if !defined(__3DS__) && !defined(__PSP__) && !defined(CVS2_MISTER)
+    host_english_found = dc_eng_find(dir) != NULL || dc_eng_ready(dir);   /* F1's DC LANGUAGE shown */
+#endif
+    if (lang != NULL && strcmp(lang, "en") != 0) {
+        return;
+    }
+    if (!dc_eng_ready(dir)) {
+        const char* dcp = dc_eng_find(dir);
+        static char text[1500];
+        if (dcp == NULL) {
+            if (lang != NULL) {
+                host_log("english: language = en, but no English patch 1.2 (.dcp) in %s or beside the program", dir);
+            }
+            return;
+        }
+        if (lang == NULL) {
+            int yes;
+            snprintf(text, sizeof text,
+                     "English patch found\n\nDerek Pascarella's English translation (1.2) puts the Dreamcast version's "
+                     "menus, command lists, win quotes and story in English. Install it?\n\n"
+                     "It is made once from the disc's files into %s; the disc is not changed. The language can be "
+                     "changed later (" CONFIG "'s language, or F1 on a PC).",
+                     dc_eng_pack_name);
+            host_log("english: %s found", dcp);
+            yes = eng_ask(text);
+            if (yes <= 0) {
+                if (yes == 0) {
+                    config_set("language", "ja");
+                }
+                return;
+            }
+        }
+        if ((err = eng_install(dir, dcp)) != NULL) {
+            snprintf(text, sizeof text, "The English patch could not be installed: %s.\n\nThe game plays in Japanese.",
+                     err);
+            front_tell("Capcom vs. SNK 2", text);
+            return;
+        }
+        if (env == NULL && !test) {
+            config_set("language", "en");
+        }
+    }
+    if ((err = dc_eng_start(dir)) != NULL) {
+        host_log("english: %s; Japanese", err);
+        return;
+    }
+    host_log("english: Derek Pascarella's English patch 1.2, from %s", dc_eng_pack_name);
+}
+#endif
+
 #if defined(CVS2_ARCADE) && defined(CVS2_MISTER)
 /* The CHD decrypted once into SNKGD_SL.BIN, so the game's reads are a file's, with no decompression or DES: beside
    the CHD, else on the SD card in the game's own folder (the CHD's drive read-only or full), with a bar on the OSD. CVS2_ARC_CHD=1 reads the CHD in place instead, even with the
@@ -795,6 +911,22 @@ int start_game(void) {
             host_log("version: %s is none of auto, 0007a and 0008; auto", v);
             host_arcade.version = NAOMI_AUTO;
         }
+        /* the board's country: CVS2_COUNTRY, or cvs2.cfg's country (not in a test run): auto (the disc's: GDL-0007A
+           Japan, GDL-0008 the USA), usa or japan. The game keeps its settings for one country, so a change resets them */
+        v = getenv("CVS2_COUNTRY") != NULL ? getenv("CVS2_COUNTRY")
+            : getenv("CVS2_FRAMES") == NULL ? config_get("country")
+                                            : NULL;
+        host_arcade.country = v == NULL || strcmp(v, "auto") == 0 ? HOST_COUNTRY_AUTO
+                              : strcmp(v, "usa") == 0             ? HOST_COUNTRY_USA
+                              : strcmp(v, "japan") == 0           ? HOST_COUNTRY_JAPAN
+                                                                  : -1;
+        if (host_arcade.country < 0) {
+            host_log("country: %s is none of auto, usa and japan; auto", v);
+            host_arcade.country = HOST_COUNTRY_AUTO;
+        }
+        host_log("country: %s", host_arcade.country == HOST_COUNTRY_USA     ? "usa"
+                                : host_arcade.country == HOST_COUNTRY_JAPAN ? "japan"
+                                                                            : "auto, the disc's");
 #ifdef CVS2_MISTER
         if (!unpack_arcade()) {
             return 0;
@@ -822,6 +954,7 @@ int start_game(void) {
             pack_disc(path[mode]);
         }
 #endif
+        english(path[mode]);
         HOST_CRUMB("host_keep_program");
         host_keep_program(&dc_program);
         HOST_CRUMB("dc_init");

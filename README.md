@@ -31,7 +31,7 @@ its style and its tools, and takes its names where the two games share code.
 The same C also runs elsewhere. `ports/` compiles it into PC, Linux, 3DS, PSP and MiSTer versions of the game,
 which play from your own disc.
 
-This is release 0.0.2: all three programs build byte for byte, and the ports play all three (the PSP the
+This is release 0.1: all three programs build byte for byte, and the ports play all three (the PSP the
 Dreamcast's alone).
 
 For a tour of how the game itself works (the frame loop, inputs, grooves, ratios, special moves, hit boxes, damage,

@@ -176,6 +176,22 @@ int psp_ask(const char* text) {
     return down & PSP_CTRL_CROSS ? 0 : down & PSP_CTRL_CIRCLE ? 1 : -1;
 }
 
+int psp_ask_english(const char* text) {
+    uint32_t down = 0;
+    if (test_run) {
+        return -1;
+    }
+    psp_video_text("Capcom vs. SNK 2", text);
+    pspDebugScreenPrintf("\nCROSS: install, CIRCLE: play Japanese, START: not now\n");
+    while (!quit_req && !(down & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE | PSP_CTRL_START))) {
+        sceDisplayWaitVblankStart();
+        psp_crumb("a question shown", 0);
+        down = buttons_down();
+    }
+    psp_video_init(psp_video_bits16());
+    return down & PSP_CTRL_CROSS ? 1 : down & PSP_CTRL_CIRCLE ? 0 : -1;
+}
+
 /* a long unpack's screen: its text, then a bar, the time taken and the rate; the GE's screen back at its end. The
    unpack runs at 333 MHz */
 static uint64_t unpack_t0;
@@ -544,6 +560,7 @@ typedef struct {
     uint32_t frame;
     uint16_t game, list, show, gd, sync, open, fopen, fclose, end, lz, conv, tex, ge_tex, adx;    /* 0.1 ms */
     uint16_t kb, opens, syncs, reqs, waits, convs;
+    uint16_t ge;        /* the GE's time on the last frame it drew (0.1 ms) */
 } FL_REC;
 #define FL_MOST 6000
 static FL_REC* fl_recs;
@@ -586,6 +603,7 @@ static void fl_record(uint64_t t0, uint64_t t1, uint64_t t2) {
         r->reqs = (uint16_t)fl.gd_req;
         r->waits = (uint16_t)fl.gd_wait;
         r->convs = (uint16_t)fl.tex_conv;
+        r->ge = fl_ms10((uint64_t)psp_render_ge_us() * 1000);
     }
     memset(&fl, 0, sizeof fl);
 }
@@ -596,13 +614,14 @@ static void fl_write(void) {
     if (fl_recs == NULL || (f = fopen(getenv("CVS2_FRAMELOG"), "w")) == NULL) {
         return;
     }
-    fprintf(f, "frame game list show gd sync open fopen fclose end lz conv tex ge_tex adx kb opens syncs reqs waits convs\n");
+    fprintf(f, "frame game list show gd sync open fopen fclose end lz conv tex ge_tex adx kb opens syncs reqs waits convs ge\n");
     for (i = 0; i < fl_n; i++) {
         const FL_REC* r = &fl_recs[i];
-        fprintf(f, "%u %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %u %u %u %u %u %u\n",
+        fprintf(f, "%u %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f %u %u %u %u %u %u %.1f\n",
                 (unsigned)r->frame, r->game / 10.0, r->list / 10.0, r->show / 10.0, r->gd / 10.0, r->sync / 10.0,
                 r->open / 10.0, r->fopen / 10.0, r->fclose / 10.0, r->end / 10.0, r->lz / 10.0, r->conv / 10.0,
-                r->tex / 10.0, r->ge_tex / 10.0, r->adx / 10.0, r->kb, r->opens, r->syncs, r->reqs, r->waits, r->convs);
+                r->tex / 10.0, r->ge_tex / 10.0, r->adx / 10.0, r->kb, r->opens, r->syncs, r->reqs, r->waits, r->convs,
+                r->ge / 10.0);
     }
     fclose(f);
     host_log("frame log: %u frames written to %s", (unsigned)fl_n, getenv("CVS2_FRAMELOG"));

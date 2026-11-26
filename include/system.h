@@ -23,6 +23,7 @@
 #endif
 #ifdef HOST_PORT
 extern int host_unlock ;	/* the host's unlock = all: the Dreamcast's bosses and hidden stages in each game */
+extern int host_english ;	/* the host's language = en: the Dreamcast's English patch */
 #endif
 
 /* what is kept in main RAM from the start (sys_data_load) */
@@ -572,7 +573,11 @@ extern void credit_str_set( void ) ;
 extern void play_time_ck( void ) ;
 extern Sint8 conf_unk_get( Sint8 no ) ;
 extern void sys_data_load( void ) ;
+#if defined( HOST_PORT ) && defined( TARGET_DC )
+extern FILE_DATA stream_tbl[] ;	/* every file on the disc, by number: the host's English patch renames some */
+#else
 extern const FILE_DATA stream_tbl[] ;	/* every file in the ROM, by number */
+#endif
 /* the files, by their names on the Dreamcast's disc (stream_tbl); the arcade's first fifteen are the same */
 #define FILE_AICADRV	0x000	/* the sound driver */
 #define FILE_FONT		0x001	/* the system's font */

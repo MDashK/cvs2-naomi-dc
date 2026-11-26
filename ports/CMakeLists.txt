@@ -359,7 +359,11 @@ else()
         ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/front_art.c
         ${PORT}/sdl/front_ground.c)
     if(WIN32)
-        list(APPEND FRONT_SOURCES ${PORT}/sdl/console_win32.c)
+        list(APPEND FRONT_SOURCES ${PORT}/sdl/console_win32.c ${PORT}/sdl/display_win32.c)
+    endif()
+    if(CVS2_SDL3)
+        # OpenGL's fixed function (the MiSTer's rd_gl1), where SDL_GPU has neither Vulkan nor Direct3D 12
+        list(APPEND FRONT_SOURCES ${PORT}/sdl/gl_sdl.c ${PORT}/render/rd_gl1.c ${PORT}/render/rd_gl1_tex.c)
     endif()
     endif()
 endif()
@@ -507,6 +511,39 @@ function(cvs2_program NAME)
         endforeach()
         set(P_SOURCES ${SOURCES})
     endif()
+    # the modules in port/data/strings_PROGRAM.txt with their string literals writable and padded as SHC's, for the
+    # Dreamcast's English patch (port/tools/writable_strings.py, port/dc/dc_eng.c): compiled to assembly (-S, which
+    # gcc takes over CMake's -c), rewritten, and assembled in place of their C; their code is gcc's own
+    if(EXISTS ${PORT}/data/strings_${P_PROGRAM}.txt)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT}/data/strings_${P_PROGRAM}.txt)
+        file(STRINGS ${PORT}/data/strings_${P_PROGRAM}.txt STR_MODULES REGEX "^[a-z]")
+        set(SOURCES)
+        set(STR_SOURCES)
+        set(STR_ASM)
+        foreach(s ${P_SOURCES})
+            get_filename_component(module ${s} NAME_WE)
+            if(module IN_LIST STR_MODULES)
+                list(APPEND STR_SOURCES ${s})
+                list(APPEND STR_ASM ${OUT}/strs/${module}.s)
+            else()
+                list(APPEND SOURCES ${s})
+            endif()
+        endforeach()
+        add_library(${NAME}_strs OBJECT ${STR_SOURCES})
+        target_include_directories(${NAME}_strs PRIVATE ${P_INCLUDES} ${GAME}/include ${PORT}/include)
+        # strcpy and strcat called, not made immediate stores, so that short literals stay literals
+        target_compile_options(${NAME}_strs PRIVATE ${GAME_OPTIONS} ${P_OPTIONS} -S -fno-builtin-strcpy -fno-builtin-strcat)
+        target_compile_definitions(${NAME}_strs PRIVATE ${P_DEFINITIONS})
+        file(GENERATE OUTPUT ${OUT}/strs_list.txt CONTENT "$<JOIN:$<TARGET_OBJECTS:${NAME}_strs>,\n>\n")
+        add_custom_command(OUTPUT ${STR_ASM}
+            COMMAND Python3::Interpreter ${PORT}/tools/writable_strings.py ${OUT}/strs_list.txt ${OUT}/strs
+                    ${UNDERSCORE}
+            DEPENDS ${NAME}_strs $<TARGET_OBJECTS:${NAME}_strs> ${PORT}/tools/writable_strings.py ${OUT}/strs_list.txt
+            COMMENT "Making the ${P_PROGRAM} program's strings writable")
+        # gcc's -x c, which CMake gives a source taken as C, undone
+        set_source_files_properties(${STR_ASM} PROPERTIES LANGUAGE C COMPILE_OPTIONS "-x;assembler" GENERATED ON)
+        set(P_SOURCES ${SOURCES} ${STR_ASM})
+    endif()
     add_library(${NAME}_game OBJECT ${P_SOURCES})
     target_include_directories(${NAME}_game PRIVATE ${P_INCLUDES} ${GAME}/include ${PORT}/include)
     target_compile_options(${NAME}_game PRIVATE ${GAME_OPTIONS} ${P_OPTIONS})
@@ -529,15 +566,23 @@ function(cvs2_program NAME)
     endforeach()
     file(GENERATE OUTPUT ${OUT}/game_list.txt CONTENT "$<JOIN:$<TARGET_OBJECTS:${NAME}_game>,\n>\n")
     file(GENERATE OUTPUT ${OUT}/host_list.txt CONTENT "${HOST_CONTENT}")
+    # the data the host finds by its address in the program (port/data/places_PROGRAM.txt), where there is a list
+    set(PLACES)
+    set(PLACES_FILE)
+    if(EXISTS ${PORT}/data/places_${P_PROGRAM}.txt)
+        set(PLACES_FILE ${PORT}/data/places_${P_PROGRAM}.txt)
+        set(PLACES --places=${PLACES_FILE})
+    endif()
     add_custom_command(OUTPUT ${OUT}/host_data.c ${OUT}/host_stubs.c ${OUT}/host_defsyms.rsp ${OUT}/host_rename.txt
                               ${OUT}/host_alias.rsp ${OUT}/game_objects.rsp
         COMMAND Python3::Interpreter ${PORT}/tools/gen_host.py ${GAME} ${CMAKE_NM} ${CMAKE_OBJCOPY} ${OUT}
                 @${OUT}/game_list.txt @${OUT}/host_list.txt --program=${P_PROGRAM} --prefix=${NAME}
                 --ram-base=${CVS2_RAM_BASE} --pointers=${POINTERS}/${P_POINTERS} --sources=${OUT}/sources.txt
+                ${PLACES}
                 ${UNDERSCORE}
         DEPENDS ${NAME}_game ${P_HOST} $<TARGET_OBJECTS:${NAME}_game> ${HOST_OBJECTS} ${PORT}/tools/gen_host.py
                 ${PORT}/data/stub_values.tsv ${GAME}/${P_SYMBOLS} ${GAME}/${P_SUB} ${POINTERS}/${P_POINTERS}
-                ${OUT}/game_list.txt ${OUT}/host_list.txt
+                ${OUT}/game_list.txt ${OUT}/host_list.txt ${PLACES_FILE}
         COMMENT "Finding what the ${P_PROGRAM} program uses that nothing defines")
     # the game's scene unpack goes to the host's faster one (port/nl/nl_lz.c); the test program has none
     set(WRAP_SOURCES ${PROGRAM_WRAP_SOURCES})
@@ -639,6 +684,7 @@ if(CVS2_DC OR PSP)
                                 INCLUDE_DIRECTORIES "${GAME}/include;${GAME}/src/dc")
     # what the Dreamcast adds to the board and the libraries: the disc, Shinobi and the music's player
     add_library(cvs2_dc OBJECT ${PORT}/dc/dc_board.c ${PORT}/dc/dc_gd.c ${PORT}/dc/dc_shinobi.c ${PORT}/dc/dc_adx.c
+                ${PORT}/dc/dc_eng.c ${PORT}/dc/dc_vcdiff.c
                 ${PORT}/dc/dc_vmu.c)
     target_include_directories(cvs2_dc PRIVATE ${PORT}/include ${GAME}/include ${PORT}/snd)
     target_compile_options(cvs2_dc PRIVATE -O2 -std=gnu17 -fwrapv -fno-strict-aliasing -fsigned-char -Wall ${HOST_ABI} ${HOST_FLOAT})

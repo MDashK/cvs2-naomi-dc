@@ -1850,7 +1850,11 @@ void sys_data_load( void )
 
 #ifdef TARGET_DC
 /* every file on the disc, by number: its size and name */
+#ifdef HOST_PORT
+FILE_DATA stream_tbl[623] = {	/* the host's English patch renames some (port/dc/dc_eng.c) */
+#else
 const FILE_DATA stream_tbl[623] = {
+#endif
 	{ 0xf7e0, "AICADRV.BIN" }, { 0x20020, "FONT.BIN" },
 	{ 0x20020, "FONT_E.BIN" }, { 0x1940, "DEBUG.BIN" },
 	{ 0xdd200, "S20RM04.BIN" }, { 0x57600, "MESJ_WIN.BIN" },

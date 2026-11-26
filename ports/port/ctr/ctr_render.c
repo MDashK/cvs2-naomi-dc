@@ -4466,13 +4466,19 @@ static void fog_setup(void) {
     C3D_FogColor((rf->fog.color & 0xFF) << 16 | (rf->fog.color & 0xFF00) | (rf->fog.color >> 16 & 0xFF));
 }
 
+/* the GPU group drawn next: its pass of rd_gpu_tl_alpha_pass, the texels at or over ALPHA_SOLID's alpha or under it */
+static int group_alpha_pass;
+static int alpha_solid = 0xF8;      /* CVS2_GPU_TL_ALPHA_SOLID */
+
 /* s set on the GPU, st its texture when it has one; with dry set, only whether that changes anything */
 static DRAW_PATH int apply(const RD_STATE* s, const STATE_TEX* st, uint32_t offset, int dry) {
-    /* punch-through and translucent: not behind, and only punch-through writes the depth */
+    /* punch-through and translucent: not behind, and only punch-through writes the depth, and a translucent
+       group's opaque texels drawn first */
     int func = depth_func[s->list == RD_OPAQUE ? s->depth & 7 : RD_GEQUAL];
-    int zwrite = s->list == RD_OPAQUE ? s->zwrite : s->list == RD_PUNCH;
+    int zwrite = s->list == RD_OPAQUE ? s->zwrite : s->list == RD_PUNCH || group_alpha_pass == 1;
     int blend = s->list == RD_TRANS ? s->src << 8 | s->dst : -1;
-    int alpha_test = s->list == RD_PUNCH, pal = 0, corner = 0;
+    /* 1 punch-through's, 2 and 3 a group's opaque texels and the rest */
+    int alpha_test = s->list == RD_PUNCH ? 1 : group_alpha_pass > 0 ? 1 + group_alpha_pass : 0, pal = 0, corner = 0;
     if (!cur.valid || cur.func != func || cur.zwrite != zwrite) {
         if (dry) {
             return 1;
@@ -4485,7 +4491,7 @@ static DRAW_PATH int apply(const RD_STATE* s, const STATE_TEX* st, uint32_t offs
         if (dry) {
             return 1;
         }
-        fx_alpha_test(alpha_test, GPU_GEQUAL, 128);
+        fx_alpha_test(alpha_test != 0, alpha_test == 3 ? GPU_LESS : GPU_GEQUAL, alpha_test == 1 ? 128 : alpha_solid);
         cur.alpha_test = alpha_test;
     }
     if (!cur.valid || cur.blend != blend) {
@@ -6138,7 +6144,9 @@ static DRAW_PATH void draw_group(const BATCH* b) {
     }
     luts = lut_palettes;
     corner_ok = p->corner;
+    group_alpha_pass = d->g.alpha_pass;
     apply(&fr->states[b->state], &rf->st[b->state], 0, 0);
+    group_alpha_pass = 0;
     corner_ok = 0;
 #ifdef CVS2_PROF
     ln_bound = bind_tex;
@@ -7190,6 +7198,20 @@ int ctr_render_init(int full, int stretch, int wide) {
                              rd_gpu_tl_trans_deep, d != NULL ? " (CVS2_GPU_TL_TRANS_DEEP)" : "",
                              rd_gpu_tl_two_pass ? ", unless two-sided: those drawn back faces first, then front"
                                                 : " (two-sided ones too: CVS2_GPU_TL_TWO_PASS=0)");
+                }
+                /* CVS2_GPU_TL_ALPHA_PASS: 1 (the default) the deep ones, 2 all, blended by their alpha, drawn
+                   twice: the texels of CVS2_GPU_TL_ALPHA_SOLID's alpha or more first, writing the depth, then the
+                   rest. Nearer the PC's than the CPU's sort of their triangles (the desert's rally car: its ladder,
+                   the jerrycan on its back, its bonnet), and lighter on the CPU */
+                rd_gpu_tl_alpha_pass = getenv("CVS2_GPU_TL_ALPHA_PASS") != NULL ? atoi(getenv("CVS2_GPU_TL_ALPHA_PASS")) : 1;
+                if (getenv("CVS2_GPU_TL_ALPHA_SOLID") != NULL && atoi(getenv("CVS2_GPU_TL_ALPHA_SOLID")) > 0 &&
+                    atoi(getenv("CVS2_GPU_TL_ALPHA_SOLID")) <= 255) {
+                    alpha_solid = atoi(getenv("CVS2_GPU_TL_ALPHA_SOLID"));
+                }
+                if (rd_gpu_tl_alpha_pass > 0) {
+                    host_log("models: %s translucent ones blended by their alpha drawn twice, the texels of alpha %d "
+                             "or more first, writing the depth, then the rest (CVS2_GPU_TL_ALPHA_PASS)",
+                             rd_gpu_tl_alpha_pass > 1 ? "all" : "the deep", alpha_solid);
                 }
             }
         }
@@ -8801,9 +8823,9 @@ int ctr_render_read(uint32_t* frame, int screen) {
    those given back */
 void ctr_render_restart(int after) {
     static struct {
-        int tl, kinds, max, trans, two_pass, nearclip, seen, group_info;
+        int tl, kinds, max, trans, two_pass, alpha_pass, nearclip, seen, group_info;
         float trans_deep;
-        uint32_t deep_left, two_passed, near_left, palette_serial;
+        uint32_t deep_left, two_passed, alpha_passed, near_left, palette_serial;
     } k;
     uint32_t fence_was;
     int i, next;
@@ -8813,12 +8835,14 @@ void ctr_render_restart(int after) {
         rd_gpu_tl_max = k.max;
         rd_gpu_tl_trans = k.trans;
         rd_gpu_tl_two_pass = k.two_pass;
+        rd_gpu_tl_alpha_pass = k.alpha_pass;
         rd_gpu_tl_nearclip = k.nearclip;
         rd_seen = k.seen;
         rd_group_info = k.group_info;
         rd_gpu_tl_trans_deep = k.trans_deep;
         rd_gpu_tl_deep_left = k.deep_left;
         rd_gpu_tl_two_passed = k.two_passed;
+        rd_gpu_tl_alpha_passed = k.alpha_passed;
         rd_gpu_tl_near_left = k.near_left;
         rd_palette_serial = k.palette_serial + 1;   /* each frame's palette copied again */
         return;
@@ -8866,12 +8890,14 @@ void ctr_render_restart(int after) {
     k.max = rd_gpu_tl_max;
     k.trans = rd_gpu_tl_trans;
     k.two_pass = rd_gpu_tl_two_pass;
+    k.alpha_pass = rd_gpu_tl_alpha_pass;
     k.nearclip = rd_gpu_tl_nearclip;
     k.seen = rd_seen;
     k.group_info = rd_group_info;
     k.trans_deep = rd_gpu_tl_trans_deep;
     k.deep_left = rd_gpu_tl_deep_left;
     k.two_passed = rd_gpu_tl_two_passed;
+    k.alpha_passed = rd_gpu_tl_alpha_passed;
     k.near_left = rd_gpu_tl_near_left;
     k.palette_serial = rd_palette_serial;
 }

@@ -1,0 +1,22 @@
+# the Dreamcast program's data that port/dc/dc_eng.c finds by its address there (port/tools/gen_host.py --places):
+# a name, and its address where symbols_dc.txt has no row
+stream_tbl
+cmd_list_tbl
+edit_str
+card_mes
+vms_name_tbl
+vms_comment_tbl 8C1C8B3C
+pl_name_code
+pl_name_jpn_mes
+# each module's string literals (port/tools/writable_strings.py), by where its constants start in the program
+port_strings_vms_boot 8C195EA0
+port_strings_pause 8C196124
+port_strings_home_menu 8C199368
+port_strings_groove_edit 8C1997A8
+port_strings_col_edit 8C199C90
+port_strings_opt_snd 8C199EE8
+port_strings_opt_rank 8C19A1AC
+port_strings_replay_menu 8C19A2A8
+port_strings_opt_card 8C19A4A8
+port_strings_attract 8C1AB308
+port_strings_pl_nml 8C1ADBFC

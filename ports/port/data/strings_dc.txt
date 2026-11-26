@@ -1,0 +1,13 @@
+# the Dreamcast program's modules whose string literals are made writable for the English patch
+# (port/tools/writable_strings.py, port/dc/dc_eng.c)
+vms_boot
+pause
+home_menu
+groove_edit
+col_edit
+opt_snd
+opt_rank
+replay_menu
+opt_card
+attract
+pl_nml

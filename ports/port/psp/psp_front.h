@@ -58,6 +58,7 @@ void psp_render_me_after(void (*f)(void*), int (*ready)(void*), void (*done)(voi
 void psp_render_me_after_wait(void);
 int psp_render_me_after_ended(void);               /* posted and ended, its done not yet called; from any thread */
 int psp_render_me_takes(void);
+uint32_t psp_render_ge_us(void);    /* the GE's time on the last frame it drew, us */
 void psp_render_me_before(void (*f)(int on_me));   /* f once each frame's list is given to the ME */
 void psp_render_input(void);        /* the next frame's input read now */
 uint32_t psp_render_start_wait(void);   /* the microseconds to wait before it is: CVS2_FRAME_START */
@@ -95,6 +96,7 @@ void psp_save_bmp(const char* name, const uint32_t* px, int w, int h, int pitch)
 
 void psp_tell(const char* title, const char* text);         /* shown until START, except in a test run */
 int psp_ask(const char* text);                              /* 0 arcade, 1 Dreamcast, -1 quit */
+int psp_ask_english(const char* text);                      /* 1 install the English patch, 0 no, -1 not now */
 void psp_unpack_screen(const char* text);                  /* a long unpack's text, or NULL to end it */
 void psp_unpack_progress(uint32_t done, uint32_t total);    /* its bar and time, in KB */
 int psp_card_free_mb(void);                                 /* the memory stick's free space, or -1 */

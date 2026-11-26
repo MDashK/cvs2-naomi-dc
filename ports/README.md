@@ -32,6 +32,11 @@ The PC, the MiSTer and the PSP read an image where it is (the PSP unpacks a CHD 
 
 Sound: the AICA's own driver runs on an emulated ARM7 with its DSP, and the port decodes the Dreamcast's ADX music.
 
+The Dreamcast version plays in English with Derek Pascarella's English translation patch (release 1.2), from the
+player's own `.dcp`: the port applies it to the disc's files once and keeps the result beside the disc
+(`port/dc/dc_eng.c`, `PLAYING.md`). Nothing of the patch is in this repository, only the sizes and CRCs that
+identify it and where its program's tables are.
+
 The Dreamcast's network mode goes as far as it can with no server: its menus, the modem settings and the upload
 file work, and a dial-up ends at the game's own message that it could not connect. Nothing is plugged into the
 serial port (the Neo Geo Pocket link), and the disc's web browser stays unavailable.
@@ -79,16 +84,21 @@ decompilation, pass `-DCVS2_DECOMP=FOLDER`. `-DCVS2_DC=OFF` builds the arcade's 
 `cmake --install build --prefix FOLDER` makes a folder to play from: the executables, the DLLs, `PLAYING.md`
 and a sample `cvs2.cfg` (kept if the folder has one), from `port/dist`.
 
-Both versions run at their boards' own 59.94 frames a second, whatever the monitor's refresh rate. `CVS2_FPS=n`
-sets another rate, and `CVS2_FPS=0` runs as fast as it can.
+Both versions run at their boards' own 59.94 frames a second, whatever the monitor's refresh rate: a timer paces
+every renderer, and vsync only times each present to a refresh. Where vsync would hold the game back (a display
+slower than 59.94 Hz, by its mode or measured: frames late with vsync on and in time without), it is turned off and
+the log says so. `CVS2_FPS=n` sets another rate, and `CVS2_FPS=0` runs as fast as it can.
 
 The GPU draws the picture through SDL_GPU (Direct3D 12 or Vulkan), by the PowerVR2's rules, at a whole multiple of
 640 by 480: by default the largest the window holds, with CvS2's ground and diamonds in the borders
 (`port/sdl/front_art.c`). `cvs2.cfg`'s `scale`, `pillars`, `resolution`, `aa`, `sprites` and `hud` change that;
 `PLAYING.md` has each. Whole multiples suit the game: it draws every pixel of its art as whole pixels of its 640 by
 480 frame (a fighter's 2 by 2, `char_disp.c`; the HUD's 1 by 1, `nlSprPut`) for a 4:3 monitor, so a whole multiple
-keeps them all the same size. `renderer = soft`, or a GPU that can't start, draws in software at 640 by 480 on all
-the CPU's cores; test runs draw in software unless `cvs2.cfg` names a renderer. `-DCVS2_SDL3=OFF` builds with SDL2
+keeps them all the same size. Where SDL_GPU can't start (a card with neither Vulkan nor Direct3D 12), OpenGL
+draws the frame's lists with its fixed function as the MiSTer's does (`port/render/rd_gl1.c`), in SDL's OpenGL
+renderer's context (`port/sdl/gl_sdl.c`), at the same sizes, without aa or the sprites' and HUD's modes;
+`renderer = gl` asks for it. `renderer = soft`, or neither starting, draws in software at 640 by 480 on all the
+CPU's cores; test runs draw in software unless `cvs2.cfg` names a renderer. `-DCVS2_SDL3=OFF` builds with SDL2
 (`mingw-w64-i686-SDL2`): software only, with black borders.
 
 `build/cvs2dc` is the Dreamcast alone. Test runs show no message boxes and run as fast as they can unless
@@ -101,7 +111,8 @@ the CPU's cores; test runs draw in software unless `cvs2.cfg` names a renderer. 
   versions;
 - the arcade's unless `--dc`; no memory card unless `CVS2_VMU=FILE` (a missing file is a blank card);
   `eeprom.bin` and `backup.bin` in the current folder; only `CVS2_FREEPLAY`, `CVS2_UNLOCK` and `CVS2_SNDLIMIT`
-  (0 or 1, on every host), not `freeplay =`, `unlock =` or `sound_limit =`;
+  (0 or 1, on every host) and `CVS2_COUNTRY` (auto, usa or japan), not `freeplay =`, `unlock =`, `sound_limit =`
+  or `country =`: the arcade's gates play GDL-0007A as Japan and GDL-0008 as the USA;
 - `CVS2_CLOCK=seconds` (UTC) fixes the clocks; `CVS2_WAV=FILE` records the sound.
 
 ### Controls
@@ -141,12 +152,12 @@ controllers SDL doesn't know.
 | F3                           | the game's and the drawing's time a frame, and the frame rate     |
 | F9                           | switch to the other version                                       |
 | F10                          | scaling: `integer` (whole multiples), `fit` (4:3) or `stretch`    |
-| F11, Alt+Enter               | full screen                                                       |
+| F11, Alt+Enter               | full screen, `desktop` or `exclusive` (F1's FULL SCREEN)          |
 | Escape                       | quit                                                              |
 
 On the controls screen, Enter sets a control from the next key or button, Delete puts its default back, and
-Escape closes; it also sets the renderer, the picture, the sprites, the HUD, the scaling and its borders, the
-arcade disc, the sound limit, and the arcade's free play or the Dreamcast's unlock. `cvs2.cfg` keeps the
+Escape closes; it also sets the renderer, the picture, the sprites, the HUD, the scaling and its borders, full
+screen, the arcade disc, the sound limit, and the arcade's free play or the Dreamcast's unlock. `cvs2.cfg` keeps the
 controls, a line each (`p1 b1 = key:A, pad:x`), and the settings, the scaling and the window's size.
 
 F2 runs the arcade's own test program (the game's settings, its book-keeping and the board's tests); its EXIT goes
@@ -257,6 +268,9 @@ what each needs and where to put it, and Enter looks again.
 With both arcade discs there, `version` in `cvs2.cfg` picks one: `auto` (GDL-0007A), `0007a` or `0008`. F1's
 ARCADE DISC sets it from the next start, and `--version` or `CVS2_ARC_VERSION` picks one for a run. Which disc an
 image is comes from the date in its header; a build without the US disc's game (`-DCVS2_US=OFF`) says so for one.
+The board's country (`nlaGetSystemFlag`'s `Country`, which the game reads at power on) follows the disc, GDL-0007A
+Japan and GDL-0008 the USA, unless `country = usa` or `japan` in `cvs2.cfg` (or `CVS2_COUNTRY`) sets it for both,
+on every host that runs the arcade (`start.c`, `nl_am.c`). Fightcade's board is Japan's.
 
 Each is looked for in its folder: a `FOLDER` on the command line (the one picked by `--arcade` or `--dc`, or
 without either, whichever it holds), else `CVS2_ROM` or `CVS2_DC_DISC`, else `arcade =` or `dc =` in

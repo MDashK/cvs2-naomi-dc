@@ -1313,10 +1313,7 @@ static void update_irq(void) {
     uint32_t p = reg16(0x289C) & scipd & 0x7FF;
     intreq = 0;
     if (p) {
-        int i = 0;
-        while (!(p >> i & 1)) {
-            i++;
-        }
+        int i = __builtin_ctz(p);   /* the lowest raised */
         if (i > 7) {
             i = 7;
         }
@@ -1542,6 +1539,9 @@ uint32_t aica_arm_read16(uint32_t a) {
 
 uint32_t aica_arm_read8(uint32_t a) {
     IO_COUNT();
+    if (a == 0x802D00u) {
+        return intreq & 0xFF;       /* INTREQ, which the FIQ reads first */
+    }
     if ((a & 0xFFFF8000u) == 0x800000u) {
         return read_reg16(a & 0x7FFE) >> (a & 1) * 8 & 0xFF;
     }
@@ -1550,6 +1550,25 @@ uint32_t aica_arm_read8(uint32_t a) {
 
 void aica_arm_write32(uint32_t a, uint32_t v) {
     IO_COUNT();
+    if (aica_write_log == NULL && trace == NULL) {
+        /* the two words the FIQ writes, each twice: as write_reg16 makes them */
+        if (a == 0x8028A4u) {       /* SCIRE: clears what it names */
+            scipd &= ~(v & 0xFFFF);
+            update_irq();
+            return;
+        }
+        if (a == 0x802894u) {       /* TIMER_B: its prescale and count */
+            reg[0x2894] = (uint8_t)v;
+            reg[0x2895] = (uint8_t)(v >> 8);
+            if (in_cpu) {
+                timer_load[1] = (int)(v & 0xFF);
+                arm7_stop();
+            } else {
+                timer_count[1] = (int)(v & 0xFF);
+            }
+            return;
+        }
+    }
     if ((a & 0xFFFF8000u) == 0x800000u) {
         write_reg16(a & 0x7FFF, v, 0xFFFF);
     }

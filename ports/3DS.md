@@ -93,6 +93,9 @@ service button, held while touched.
 - `pillars = off` leaves those bars black.
 - `sound_limit = off` lets the sound clip where loud voices meet the music, as the arcade board's own mix does;
   on by default, which keeps the sound within range.
+- `country = usa` or `japan` sets the arcade board's country for both discs; by default (`auto`) GDL-0007A plays
+  as Japan (Japanese names and text) and GDL-0008 as the USA. Fightcade's board is Japan's. A change of country
+  resets the arcade's settings once.
 - `arcade =` and `dc =` set other data folders.
 
 ## Building it

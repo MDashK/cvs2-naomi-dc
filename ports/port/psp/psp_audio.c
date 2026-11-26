@@ -13,7 +13,9 @@
  *
  * CVS2_SNDME=0 keeps it off the ME; CVS2_SNDME_TIME=1 times its job there, watched by a thread above the game's; CVS2_SNDTHREAD=0 makes it on the game's thread instead of one below; CVS2_WAV=name
  * saves it as a WAV, made frame for frame as the PC's; CVS2_SNDLOG=1 logs its times in play too. CVS2_SNDDRY=n and
- * CVS2_SNDJUMP=n log, n times at most, where what was played ran dry and where it jumped, with what made it.
+ * CVS2_SNDJUMP=n log, n times at most, where what was played ran dry and where it jumped, with what made it (a dry
+ * with the pieces played up to it). CVS2_SNDME_SLOW=us: a frame's sound kept off the ME when the last frame's job
+ * was given to it that long after its list (12 ms unless set; 0 never), as after a frame the GE took long over.
  */
 
 #include <stdio.h>
@@ -76,6 +78,7 @@ static uint32_t wav_samples;
 /* the times, in us, over each REPORT frames: the threads' own, but for t_wall and the waits */
 static uint32_t t_wall, t_arm, t_fiq, t_mix, t_frame, t_most, t_prepare, t_wait, t_call, t_chunk, t_mark, t_fiq_at;
 static unsigned frames, made, dry, dropped, refilled, lo = RING, hi, voices, on_me, taken, calls_waited, longer;
+static unsigned low;                /* frames made longer as the queue held less than a frame */
 static volatile unsigned ran_dry;   /* blocks played as silence, from the start */
 
 /* CVS2_SNDFILL: frames made between the game's by the sound out thread, under fill_sema */
@@ -183,7 +186,9 @@ enum { BY_SOUND, BY_GAME, BY_ME, BY_TAKEN, BY_FILL, BY_QUIET, BY_DRY, BY_GONE };
 #define SPANS 64
 typedef struct {
     uint32_t at;                    /* its first sample, from the start */
+    uint32_t t;                     /* when it was queued, in us */
     unsigned frame;                 /* the game's frame when it was queued */
+    uint16_t q;                     /* the samples queued before it */
     int16_t stretch;                /* in thousandths of a percent */
     uint8_t by, out, fade;          /* what made it, whether the sound out thread did, whether it was faded in */
 } SPAN;
@@ -193,6 +198,8 @@ static volatile unsigned span_n;
 static void span_add(int by, int fade) {
     SPAN* s = &spans[span_n % SPANS];
     s->at = head;
+    s->t = now();
+    s->q = (uint16_t)(head - tail);
     s->frame = host_frame();
     s->stretch = (int16_t)(stretch * 100000.0f);
     s->by = (uint8_t)by;
@@ -406,11 +413,14 @@ static unsigned armed_here;         /* the game's frames for the ME made by the 
 static int me_take(int from);
 static void make_here(void);
 static volatile int in_frame;       /* the game's thread making its frame's start (the ADX's decoding, its music waits) */
+static unsigned fill_locked;        /* the fill's tries since the game's last frame that found its lock taken */
+static volatile uint32_t me_at;     /* when the ME's frame was given to it */
 
 static void fill_try(uint32_t used) {
     const int16_t* s;
     int n;
     if (sceKernelPollSema(fill_sema, 1) < 0) {
+        fill_locked++;
         return;
     }
     if (!fill_held && fill_calls == 0 && (used < BLOCK || now() - frame_at > FILL_LATE)) {
@@ -435,22 +445,64 @@ static void fill_try(uint32_t used) {
 /* CVS2_SNDDRY=n (n lines at most, 40 by default; 0 none): each time the output runs dry, why no frame was there,
    kept by the sound out thread and logged by the game's at its next frame */
 #define DRY_SEEN 16
+#define DRY_SPANS 6                 /* the pieces played up to it, logged with it */
 static struct {
-    unsigned frame, late_us, calls, held, me, refused, in_frame;
+    unsigned frame, late_us, calls, held, me, refused, in_frame, locked, me_done;
+    uint32_t me_given;
+    uint32_t t, tail, head;
+    SPAN last[DRY_SPANS];
 } dry_seen[DRY_SEEN];
 static volatile unsigned dry_put;
 static unsigned dry_got, dry_left = 40;
 
 static void dry_note(void) {
-    unsigned i = dry_put % DRY_SEEN;
+    unsigned i = dry_put % DRY_SEEN, n = span_n, k;
+    for (k = 0; k < DRY_SPANS; k++) {
+        if (k < n && k < SPANS) {
+            dry_seen[i].last[k] = spans[(n - 1 - k) % SPANS];
+        } else {
+            memset(&dry_seen[i].last[k], 0, sizeof dry_seen[i].last[k]);
+            dry_seen[i].last[k].by = BY_GONE;
+        }
+    }
+    dry_seen[i].t = now();
+    dry_seen[i].tail = tail;
+    dry_seen[i].head = head;
     dry_seen[i].frame = host_frame();
     dry_seen[i].late_us = now() - frame_at;
     dry_seen[i].calls = fill_calls;
     dry_seen[i].held = fill_held;
     dry_seen[i].me = me_frame;
+    dry_seen[i].me_given = now() - me_at;
+    dry_seen[i].me_done = psp_render_me_after_ended();
+    dry_seen[i].locked = fill_locked;
     dry_seen[i].refused = fill_refused;
     dry_seen[i].in_frame = in_frame;
     dry_put++;
+}
+
+/* the pieces played up to a dry, the oldest first: the game's frame each was queued at, what made it, its samples,
+   how long before the dry it was queued and the samples queued before it */
+static void dry_pieces(unsigned i) {
+    static const char* const by[] = { "sound", "game", "ME", "taken", "between", "silence", "fade", "?" };
+    char line[600] = "nothing queued yet";
+    int k, at = 0;
+    uint32_t end = dry_seen[i].head;
+    uint32_t len[DRY_SPANS];
+    for (k = 0; k < DRY_SPANS; k++) {
+        len[k] = dry_seen[i].last[k].by == BY_GONE ? 0 : end - dry_seen[i].last[k].at;
+        end = dry_seen[i].last[k].at;
+    }
+    for (k = DRY_SPANS - 1; k >= 0 && at < (int)sizeof line - 80; k--) {
+        const SPAN* s = &dry_seen[i].last[k];
+        if (s->by == BY_GONE) {
+            continue;
+        }
+        at += snprintf(line + at, sizeof line - (size_t)at, "%s%u %s %lu (%.1f ms before, %u queued)",
+                       at > 0 ? "; " : "", s->frame, by[s->by & 7], (unsigned long)len[k],
+                       (dry_seen[i].t - s->t) / 1000.0, s->q);
+    }
+    host_log("audio: up to it (%lu samples left): %s", (unsigned long)(dry_seen[i].head - dry_seen[i].tail), line);
 }
 
 static void dry_log(void) {
@@ -463,13 +515,19 @@ static void dry_log(void) {
     while (dry_got != put && dry_left > 0) {
         unsigned i = dry_got++ % DRY_SEEN;
         dry_left--;
-        host_log("audio: ran dry at frame %u, the game's frame %u us late; %s%s; ME frame %s; %u refused as the "
-                 "music wasn't read", dry_seen[i].frame, dry_seen[i].late_us,
+        char given[64] = "";
+        if ((dry_seen[i].me & 3) == ON_ME) {
+            snprintf(given, sizeof given, " (given %.1f ms before, its job %s)", dry_seen[i].me_given / 1000.0,
+                     dry_seen[i].me_done ? "ended" : "not ended");
+        }
+        host_log("audio: ran dry at frame %u, the game's frame %u us late; %s%s; ME frame %s%s; the fill's lock taken "
+                 "%u times; %u refused as the music wasn't read", dry_seen[i].frame, dry_seen[i].late_us,
                  dry_seen[i].in_frame ? "the game making its frame (ADX)"
                  : dry_seen[i].calls ? "the game in a sound call" : "no sound call",
-                 dry_seen[i].held ? ", the frames held" : "", me_names[dry_seen[i].me & 3],
+                 dry_seen[i].held ? ", the frames held" : "", me_names[dry_seen[i].me & 3], given, dry_seen[i].locked,
                  dry_seen[i].refused - refused_was);
         refused_was = dry_seen[i].refused;
+        dry_pieces(i);
     }
     dry_got = put;
 }
@@ -639,15 +697,29 @@ static void me_job(void* arg) {
 
 static void frame(int me);
 
+/* The ME's job is given to it by the kicker once it has the list, which it comes to only after the GE has drawn the
+   frame before: a frame the GE takes long over (a wipe's bars over the stage) makes the next frame's sound late on
+   the ME however quick its list. CVS2_SNDME_SLOW=us (12000 unless set; 0 never): where the last frame's job was
+   given that long after its list was, this frame's sound is made by the sound thread on the main CPU instead, which
+   the game's waits for the GE leave idle. The time is taken every frame, the job given or not */
+static uint32_t slow_us = 12000;
+static unsigned kept_off;           /* frames so made, over each REPORT */
+static volatile uint32_t list_at;   /* when the frame's list was given to the ME */
+static volatile uint32_t given_us;  /* the last frame's list to its job's giving, as the kicker came to it */
+static uint32_t given_sum, given_most, given_n, given_over;
+
 /* once the frame's list is given to the ME (psp_render.c), the last frame's sound made there ended */
 static void before_list(int on_me) {
+    list_at = now();
     if (due) {
-        frame(on_me);
+        int slow = on_me && slow_us != 0 && given_us > slow_us;
+        kept_off += (unsigned)slow;
+        frame(on_me && !slow);
     }
 }
 
 /* CVS2_SNDME_TIME=1: the ME's job from its post to its end, as a thread above the game's sees it */
-static volatile uint32_t me_at, me_ended;
+static volatile uint32_t me_ended;
 static uint32_t me_sum, me_most, me_n;
 
 static int me_watch(SceSize args, void* argp) {
@@ -671,6 +743,11 @@ static int me_ready(void* arg) {
     unsigned s;
     int ready;
     (void)arg;
+    given_us = now() - list_at;
+    given_sum += given_us;
+    given_most = given_us > given_most ? given_us : given_most;
+    given_n++;
+    given_over += slow_us != 0 && given_us > slow_us;
     s = sceKernelCpuSuspendIntr();      /* against the sound out thread's take (fill_try), which can preempt this */
     ready = me_frame == ARMED;
     if (ready) {
@@ -791,20 +868,25 @@ static void report(void) {
         return;
     }
     host_log("audio: a frame %.2f ms, %.2f from start to end (sound CPU %.2f of which interrupts %.2f, channels %.2f with %.1f sounding; the "
-             "most %.2f), ADX %.2f; %u of %u frames made on the ME, %u taken back; the game waited %.2f ms a frame, %.2f of it in %u calls; "
-             "%u made longer, %u between; queue %u to %u samples, stretch %+.2f%% to %+.2f%%, %u blocks dry, %u refilled, %u frames dropped; %u of the game's made by the sound out thread; %u jumps over %d played, %u of them where two pieces met",
+             "most %.2f), ADX %.2f; %u of %u frames made on the ME, %u kept off it (its job given late), %u taken back; the game waited %.2f ms a frame, %.2f of it in %u calls; "
+             "%u made longer (%u the queue low), %u between; queue %u to %u samples, stretch %+.2f%% to %+.2f%%, %u blocks dry, %u refilled, %u frames dropped; %u of the game's made by the sound out thread; %u jumps over %d played, %u of them where two pieces met",
              ms(t_frame), ms(t_wall), ms(t_arm), ms(t_fiq), ms(t_mix), made ? (double)voices / made : 0.0, t_most / 1000.0,
-             ms(t_prepare), on_me, made, taken, ms(t_wait), ms(t_call), calls_waited, longer, between, lo, hi, s_lo * 100.0, s_hi * 100.0, dry,
+             ms(t_prepare), on_me, made, kept_off, taken, ms(t_wait), ms(t_call), calls_waited, longer, low, between, lo, hi, s_lo * 100.0, s_hi * 100.0, dry,
              refilled, dropped, armed_here, jumps - jumps_was, JUMP, edges - edges_was);
     jumps_was = jumps;
     edges_was = edges;
+    if (given_n != 0) {
+        host_log("audio: the ME's job given %.2f ms after the frame's list, the most %.2f, %u of %u over %.1f",
+                 given_sum / 1000.0 / given_n, given_most / 1000.0, given_over, given_n, slow_us / 1000.0);
+        given_sum = given_most = given_n = given_over = 0;
+    }
     if (me_n != 0) {
         host_log("audio: the ME's job %.2f ms from its post to its end, the most %.2f, %u seen", me_sum / 1000.0 / me_n,
                  me_most / 1000.0, me_n);
         me_sum = me_most = me_n = 0;
     }
     t_wall = t_arm = t_fiq = t_mix = t_frame = t_most = t_prepare = t_wait = t_call = 0;
-    made = on_me = taken = calls_waited = longer = between = dry = dropped = refilled = hi = voices = 0;
+    made = on_me = kept_off = taken = calls_waited = longer = low = between = dry = dropped = refilled = hi = voices = 0;
     lo = RING;
     s_lo = s_hi = stretch;
 }
@@ -873,6 +955,9 @@ void psp_audio_init(void) {
             sceKernelStartThread(player, 0, NULL);
         }
     }
+    if (getenv("CVS2_SNDME_SLOW") != NULL) {
+        slow_us = (uint32_t)atoi(getenv("CVS2_SNDME_SLOW"));
+    }
     if (getenv("CVS2_SNDDRY") != NULL) {
         dry_left = (unsigned)atoi(getenv("CVS2_SNDDRY"));
     }
@@ -922,7 +1007,10 @@ void psp_audio_init(void) {
 }
 
 /* CVS2_SNDPACE (on in play, unless 0; never with CVS2_WAV): the sound kept to the screen's time, as the sound CPU
-   keeps its own: where the game's frames fall behind the vblanks, the next frames' sound made longer, up to twice */
+   keeps its own: where the game's frames fall behind the vblanks, the next frames' sound made longer, up to twice.
+   A frame made with less than a frame queued is made twice as long whatever is owed: after a load the frames between
+   pay for more than the vblanks it missed, and a run of slow frames after it would empty the queue before the time
+   owed came back */
 static void pace(void) {
     static unsigned last_v;
     static int32_t owed;
@@ -936,7 +1024,12 @@ static void pace(void) {
             owed -= (int32_t)(x - extra_paid) * SND_FRAME_US;   /* the time the frames between made up */
             extra_paid = x;
         }
-        if (level > TARGET + FRAME) {
+        if (head - tail < FRAME) {
+            more = SND_FRAME_US;
+            owed -= more;
+            longer++;
+            low++;
+        } else if (level > TARGET + FRAME) {
             owed = owed < 0 ? owed : 0;
         } else if (owed > SND_FRAME_US / 4) {
             more = owed < SND_FRAME_US ? owed : SND_FRAME_US;
@@ -980,6 +1073,7 @@ static void frame(int me) {
         sceKernelSetEventFlag(flags, GO);
     }
     frame_at = now();
+    fill_locked = 0;
     fill_held = 0;
     in_frame = 0;
     fill_unlock();

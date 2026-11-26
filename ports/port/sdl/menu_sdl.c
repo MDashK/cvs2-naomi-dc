@@ -1,6 +1,6 @@
 /*
- * menu_sdl.c  The controls screen (F1): each player's keys and buttons, the picture's settings, the arcade's free play
- * or the Dreamcast's unlock, the sound's limiter, the arcade disc (in a build with the US disc's game), and exit, over the paused game
+ * menu_sdl.c  The controls screen (F1): each player's keys and buttons, the picture's settings, full screen, the arcade's free play
+ * or the Dreamcast's unlock, the sound's limiter, the Dreamcast's language, the arcade disc (in a build with the US disc's game), and exit, over the paused game
  */
 
 #include <stdio.h>
@@ -15,7 +15,7 @@
 #include "menu_sdl.h"
 #include "menu_font.h"
 
-enum { SCALE = 2, CW = 6 * SCALE, CH = 17, LEFT = 32, TOP = 16 };     /* 27 lines */
+enum { SCALE = 2, CW = 6 * SCALE, CH = 16, LEFT = 32, TOP = 16 };     /* 29 lines */
 
 #define WHITE 0xFFFFFFFFu
 #define YELLOW 0xFFFFE040u
@@ -38,7 +38,10 @@ static const char* const labels[ACTIONS] = {
 };
 
 enum {
-    ROW_RENDERER = ACTIONS, ROW_PICTURE, ROW_SPRITES, ROW_HUD, ROW_SCALE, ROW_FREEPLAY, ROW_SOUND,
+    ROW_RENDERER = ACTIONS, ROW_PICTURE, ROW_SPRITES, ROW_HUD, ROW_SCALE, ROW_FULL, ROW_FREEPLAY, ROW_SOUND,
+#ifdef CVS2_DC
+    ROW_LANGUAGE,
+#endif
 #ifdef CVS2_US
     ROW_DISC,
 #endif
@@ -74,8 +77,22 @@ static void change_scale(int way) {
     scale_set(scales[now].mode);
 }
 
+/* a row left out: the Dreamcast's language with no English patch there */
+static int row_hidden(int a) {
+#ifdef CVS2_DC
+    return a == ROW_LANGUAGE && !host_english_found;
+#else
+    (void)a;
+    return 0;
+#endif
+}
+
 static int row_line(int a) {
-    return 2 + a;
+    int i, line = 2;
+    for (i = 0; i < a; i++) {
+        line += !row_hidden(i);
+    }
+    return line;
 }
 
 static const char* const pictures[] = { "exact", "fast", "lite+fast", "fast+half" };
@@ -150,7 +167,7 @@ static void change_hud(int way) {
 static void change_picture(int way) {
     int i, now = -1;
 #ifdef CVS2_SDL3
-    if (renderer_gpu()) {
+    if (renderer_kind() != RENDERER_SOFT) {
         now = gpu_picture();
         now = now < 0 ? 0 : (now + way + GPU_PICTURES) % GPU_PICTURES;
         config_set("resolution", gpu_pictures[now].resolution);
@@ -205,15 +222,33 @@ static void change_disc(int way) {
 }
 #endif
 
+#ifdef CVS2_DC
+/* the Dreamcast's language, cvs2.cfg's language, from its next start: ja, or en with Derek Pascarella's English patch
+   (port/dc/dc_eng.c: installed then from a .dcp beside the disc or the program) */
+static int english_set(void) {
+    const char* l = config_get("language");
+    return l != NULL && strcmp(l, "en") == 0;
+}
+
+static void change_language(void) {
+    config_set("language", english_set() ? "ja" : "en");
+}
+#endif
+
 static const char* renderer_note;
 
-static void change_renderer(void) {
+/* GPU, GL and SOFT in turn (dir 1 or -1); the GPU falls to OpenGL and OpenGL to SOFT where they can't start */
+static void change_renderer(int dir) {
 #ifdef CVS2_SDL3
-    int want = !renderer_gpu();
-    int now = renderer_set_gpu(want);
-    config_set("renderer", now ? "gpu" : "soft");
-    renderer_note = now == want ? NULL : "THE GPU COULD NOT START";
+    int want = (renderer_kind() + (dir < 0 ? 1 : 2)) % 3;
+    int now = renderer_set(want);
+    config_set("renderer", now == RENDERER_SOFT ? "soft" : want == RENDERER_GL ? "gl" : "gpu");
+    renderer_note = now == want           ? NULL
+                    : now == RENDERER_GL  ? "NO VULKAN OR D3D12"
+                    : want == RENDERER_GL ? "NO OPENGL"
+                                          : "NO GPU OR OPENGL";
 #else
+    (void)dir;
     renderer_note = "THE SDL3 BUILD'S";
 #endif
 }
@@ -221,7 +256,8 @@ static void change_renderer(void) {
 static const char* setting(int a, char* buf, size_t size) {
     size_t i;
     if (a == ROW_RENDERER) {
-        snprintf(buf, size, "%s%s%s", renderer_gpu() ? "GPU" : "SOFT", renderer_note != NULL ? "  " : "",
+        static const char* const kinds[] = { "SOFT", "GL", "GPU" };
+        snprintf(buf, size, "%s%s%s", kinds[renderer_kind()], renderer_note != NULL ? "  " : "",
                  renderer_note != NULL ? renderer_note : "");
     } else if (a == ROW_SPRITES) {
         snprintf(buf, size, "%s%s", sprite_modes[sprites()], renderer_gpu() ? "" : "  (GPU ONLY)");
@@ -229,10 +265,20 @@ static const char* setting(int a, char* buf, size_t size) {
         snprintf(buf, size, "%s%s", hud(), renderer_gpu() ? "" : "  (GPU ONLY)");
     } else if (a == ROW_SCALE) {
         snprintf(buf, size, "%s", scales[scale_now()].name);
+    } else if (a == ROW_FULL) {
+        static const char* const kinds[] = { "OFF", "DESKTOP", "EXCLUSIVE" };
+        snprintf(buf, size, "%s", kinds[fullscreen_kind()]);
     } else if (a == ROW_FREEPLAY) {
         snprintf(buf, size, "%s", arcade() ? (host_freeplay ? "ON" : "OFF") : host_unlock ? "ALL" : "EARNED");
     } else if (a == ROW_SOUND) {
         snprintf(buf, size, "%s", aica_limit() ? "ON" : "OFF");
+#ifdef CVS2_DC
+    } else if (a == ROW_LANGUAGE) {
+        /* and the one playing, when the setting starts the other at the next start */
+        int now = arcade() ? english_set() : host_english;
+        snprintf(buf, size, "%s%s", english_set() ? "ENGLISH" : "JAPANESE",
+                 now == english_set() ? "" : now ? "  (NOW ENGLISH)" : "  (NOW JAPANESE)");
+#endif
 #ifdef CVS2_US
     } else if (a == ROW_DISC) {
         /* and the one playing, when the setting starts another at the next start */
@@ -244,12 +290,15 @@ static const char* setting(int a, char* buf, size_t size) {
             snprintf(buf, size, "%s", want);
         }
 #endif
-    } else if (renderer_gpu()) {
+    } else if (renderer_kind() != RENDERER_SOFT) {
+        /* OpenGL: the resolution, not the aa */
         int i = gpu_picture(), w = 0, h = 0;
+        int aa_off = renderer_kind() == RENDERER_GL && i >= 0 && strcmp(gpu_pictures[i].aa, "1") != 0;
 #ifdef CVS2_SDL3
         view_drawn(&w, &h);
 #endif
-        snprintf(buf, size, "%s: %d by %d", i >= 0 ? gpu_pictures[i].name : "cvs2.cfg's", w, h);
+        snprintf(buf, size, "%s: %d by %d%s", i >= 0 ? gpu_pictures[i].name : "cvs2.cfg's", w, h,
+                 aa_off ? "  (AA GPU ONLY)" : "");
     } else {
         snprintf(buf, size, "%s", picture());
     }
@@ -301,6 +350,9 @@ void menu_draw(uint32_t* frame, int w, int h) {
     draw_text(0, 1, pad != NULL ? SDL_GetGamepadName(pad) : "NO CONTROLLER", GREY);
     for (a = 0; a < ROWS; a++) {
         uint32_t color = a == row ? YELLOW : WHITE;
+        if (row_hidden(a)) {
+            continue;
+        }
         if (a == ROW_DEFAULTS) {
             draw_text(0, row_line(a), "SET TO DEFAULT", color);
             continue;
@@ -309,6 +361,14 @@ void menu_draw(uint32_t* frame, int w, int h) {
             draw_text(0, row_line(a), a == ROW_DONE ? "DONE" : "EXIT THE GAME", color);
             continue;
         }
+#ifdef CVS2_DC
+        if (a == ROW_LANGUAGE) {
+            draw_text(0, row_line(a), "DC LANGUAGE", color);
+            snprintf(line, sizeof line, "< %s >", setting(a, one, sizeof one));
+            draw_text(13, row_line(a), line, color);
+            continue;
+        }
+#endif
 #ifdef CVS2_US
         if (a == ROW_DISC) {
             draw_text(0, row_line(a), "ARCADE DISC", color);
@@ -320,7 +380,8 @@ void menu_draw(uint32_t* frame, int w, int h) {
         if (a >= ROW_RENDERER && a <= ROW_SOUND) {
             draw_text(0, row_line(a),
                       a == ROW_RENDERER ? "RENDERER" : a == ROW_PICTURE ? "PICTURE" : a == ROW_SPRITES ? "SPRITES"
-                      : a == ROW_HUD ? "HUD" : a == ROW_SCALE ? "SCALE" : a == ROW_SOUND ? "SOUND LIMIT"
+                      : a == ROW_HUD ? "HUD" : a == ROW_SCALE ? "SCALE" : a == ROW_FULL ? "FULL SCREEN"
+                      : a == ROW_SOUND ? "SOUND LIMIT"
                       : arcade() ? "FREE PLAY" : "UNLOCK", color);
             snprintf(line, sizeof line, "< %s >", setting(a, one, sizeof one));
             draw_text(13, row_line(a), line, color);
@@ -356,10 +417,10 @@ static void take(const BINDING* b) {
 
 static void act(int up, int down, int left, int right, int enter, int reset, int back) {
     int a;
-    if (up) {
-        row = (row + ROWS - 1) % ROWS;
-    } else if (down) {
-        row = (row + 1) % ROWS;
+    if (up || down) {
+        do {
+            row = (row + (up ? ROWS - 1 : 1)) % ROWS;
+        } while (row_hidden(row));
     } else if ((left || right) && row == ROW_PICTURE) {
         change_picture(right ? 1 : -1);
     } else if ((left || right || enter) && row == ROW_SPRITES) {
@@ -368,16 +429,22 @@ static void act(int up, int down, int left, int right, int enter, int reset, int
         change_hud(left ? -1 : 1);
     } else if ((left || right || enter) && row == ROW_SCALE) {
         change_scale(left ? -1 : 1);
+    } else if ((left || right || enter) && row == ROW_FULL) {
+        fullscreen_set((fullscreen_kind() + (left ? 2 : 1)) % 3);     /* off, desktop, exclusive */
     } else if ((left || right || enter) && row == ROW_FREEPLAY) {
         change_freeplay();
     } else if ((left || right || enter) && row == ROW_SOUND) {
         change_sound();
+#ifdef CVS2_DC
+    } else if ((left || right || enter) && row == ROW_LANGUAGE) {
+        change_language();
+#endif
 #ifdef CVS2_US
     } else if ((left || right || enter) && row == ROW_DISC) {
         change_disc(left ? -1 : 1);
 #endif
     } else if ((left || right || enter) && row == ROW_RENDERER) {
-        change_renderer();
+        change_renderer(left ? -1 : 1);
     } else if (enter && row == ROW_PICTURE) {
         change_picture(1);
     } else if (left || right) {
