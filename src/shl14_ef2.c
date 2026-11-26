@@ -2,18 +2,18 @@
    turned over and raised for its second type, gone once its animation ends. */
 #include "player.h"
 
-static void ef2_main( PLAYER_WORK *ew ) ;
+static void darkness_eff_main( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			Set for work w, drawn as fighter pw, of type type;	*/
 /*			its work returned									*/
 /****************************************************************/
-PLAYER_WORK *shl14_ef2_set( PLAYER_WORK *w, PLAYER_WORK *pw, Uint8 type )
+PLAYER_WORK *darkness_eff_set( PLAYER_WORK *w, PLAYER_WORK *pw, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = ef2_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = darkness_eff_main ;
 		ew->master_w = pw ;
 		ew->pl_type = pw->pl_type ;
 		ew->char_side = pw->pl_index ;
@@ -45,14 +45,14 @@ PLAYER_WORK *shl14_ef2_set( PLAYER_WORK *w, PLAYER_WORK *pw, Uint8 type )
 /*			another's; else drawn as the fighter, at w's place,	*/
 /*			with its animation run to its end					*/
 /*==============================================================*/
-static void ef2_main( PLAYER_WORK *ew )
+static void darkness_eff_main( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *mw = ew->ef_w ;
 	PLAYER_WORK *w = ew->master_w ;
 	Sint32 *tbl ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -69,17 +69,17 @@ static void ef2_main( PLAYER_WORK *ew )
 		ew->disp_flag = 1 ;
 		tbl = ( Sint32 * )ew->pl_adrs->char_adrs ;
 		tbl = ( Sint32 * )( tbl[3] + ew->pl_adrs->char_adrs ) ;
-		ef_char_set2( ew, tbl, 6 ) ;
+		ef_char_set( ew, tbl, 6 ) ;
 		break ;
 	case 1 :
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		if( ew->cg_end_flag < 0 ){
 			ew->routine_0 ++ ;
 			ew->disp_flag = 0 ;
 		}
 		break ;
 	case 2 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }

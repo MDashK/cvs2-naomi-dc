@@ -66,9 +66,9 @@ void yes_no_disp( Sint8 no, int y )
 
 	if( no ) col[0] = 20 ;
 	else col[1] = 20 ;
-	STrPrint( 0x13b, y, 16, "/" ) ;
-	STrPrint( 0x10e, y, col[0], yes_no_str[0] ) ;
-	STrPrint( 0x14a, y, col[1], yes_no_str[1] ) ;
+	GTrPrint( 0x13b, y, 16, "/" ) ;
+	GTrPrint( 0x10e, y, col[0], yes_no_str[0] ) ;
+	GTrPrint( 0x14a, y, col[1], yes_no_str[1] ) ;
 }
 
 /* and at x and y */
@@ -78,9 +78,9 @@ void yes_no_disp_xy( Sint8 no, int x, int y )
 
 	if( no ) col[0] = 20 ;
 	else col[1] = 20 ;
-	STrPrint( x, y, col[0], yes_no_str[0] ) ;
-	STrPrint( x + 40, y, 16, "/" ) ;
-	STrPrint( x + 60, y, col[1], yes_no_str[1] ) ;
+	GTrPrint( x, y, col[0], yes_no_str[0] ) ;
+	GTrPrint( x + 40, y, 16, "/" ) ;
+	GTrPrint( x + 60, y, col[1], yes_no_str[1] ) ;
 }
 
 /* the options kept as the menu opens */

@@ -1,4 +1,4 @@
-/* Akuma's own work (character 13). */
+/* Ryo's own work (character 19). */
 #ifndef PL13_DEF_H
 #define PL13_DEF_H
 
@@ -6,9 +6,9 @@
 
 /* the character's own work, in tlocal */
 typedef struct {
-	Uint8	ashura_flag ;	/* 3c4: set as the Ashura Senkuu starts; never read (as Shin Gouki's) */
-	Uint8	unk_3c5[0x3c8 - 0x3c5] ;
+	Sint16	unk_3c4 ;	/* 3c4: cleared by the Haoh Shoukou Ken */
+	Sint16	unk_3c6 ;	/* 3c6: the same */
 } PL13_LOCAL ;
-#define	PL13_LW( w )	( ( PL13_LOCAL * )( w )->tlocal )
+#define	PL13_LW( w )	( ( PL13_LOCAL * )&( w )->tlocal[0] )
 
 #endif

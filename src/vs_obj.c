@@ -26,60 +26,60 @@ static void vs_pos_move( PLAYER_WORK *w ) ;
 static void vs_rot_move( PLAYER_WORK *w ) ;
 static void vs_scale_move( PLAYER_WORK *w ) ;
 static void vs_fade_move( PLAYER_WORK *w ) ;
-static void vs_obj0( PLAYER_WORK *w ) ;
-static void vs_obj0_0( PLAYER_WORK *w ) ;
-static void vs_obj0_1( PLAYER_WORK *w ) ;
-static void vs_obj1( PLAYER_WORK *w ) ;
+static void dm03_id00( PLAYER_WORK *w ) ;
+static void dm03_id00_init( PLAYER_WORK *w ) ;
+static void dm03_id00_move( PLAYER_WORK *w ) ;
+static void dm03_id01( PLAYER_WORK *w ) ;
 static void vs_obj1_0( PLAYER_WORK *w ) ;
 static void vs_obj1_1( PLAYER_WORK *w ) ;
 static void vs_obj2( PLAYER_WORK *w ) ;
-static void vs_obj2_0( PLAYER_WORK *w ) ;
-static void vs_obj2_1( PLAYER_WORK *w ) ;
+static void dm03_id02_init( PLAYER_WORK *w ) ;
+static void dm03_id02_move( PLAYER_WORK *w ) ;
 static void vs_obj3( PLAYER_WORK *w ) ;
-static void vs_obj3_0( PLAYER_WORK *w ) ;
-static void vs_obj3_1( PLAYER_WORK *w ) ;
+static void dm03_id03_init( PLAYER_WORK *w ) ;
+static void dm03_id03_move( PLAYER_WORK *w ) ;
 static void vs_obj4( PLAYER_WORK *w ) ;
 static void vs_obj4_0( PLAYER_WORK *w ) ;
-static void vs_obj4_1( PLAYER_WORK *w ) ;
-static void vs_obj5( PLAYER_WORK *w ) ;
-static void vs_obj5_0( PLAYER_WORK *w ) ;
-static void vs_obj5_1( PLAYER_WORK *w ) ;
-static void vs_obj6( PLAYER_WORK *w ) ;
+static void dm03_id04_move( PLAYER_WORK *w ) ;
+static void dm03_id05( PLAYER_WORK *w ) ;
+static void dm03_id05_init( PLAYER_WORK *w ) ;
+static void dm03_id05_move( PLAYER_WORK *w ) ;
+static void dm03_id06( PLAYER_WORK *w ) ;
 static void vs_obj6_tex( PLAYER_WORK *w ) ;
-static void vs_obj6_0( PLAYER_WORK *w ) ;
-static void vs_obj6_1( PLAYER_WORK *w ) ;
-static void vs_obj7( PLAYER_WORK *w ) ;
-static void vs_obj7_0( PLAYER_WORK *w ) ;
-static void vs_obj7_1( PLAYER_WORK *w ) ;
-static void vs_obj8( PLAYER_WORK *w ) ;
-static void vs_obj8_0( PLAYER_WORK *w ) ;
-static void vs_obj8_1( PLAYER_WORK *w ) ;
+static void dm03_id06_init( PLAYER_WORK *w ) ;
+static void dm03_id06_move( PLAYER_WORK *w ) ;
+static void dm03_id07( PLAYER_WORK *w ) ;
+static void dm03_id07_init( PLAYER_WORK *w ) ;
+static void dm03_id07_move( PLAYER_WORK *w ) ;
+static void dm03_id08( PLAYER_WORK *w ) ;
+static void dm03_id08_init( PLAYER_WORK *w ) ;
+static void dm03_id08_move( PLAYER_WORK *w ) ;
 static void vs_obj9( PLAYER_WORK *w ) ;
 static void vs_obj9_0( PLAYER_WORK *w ) ;
 static void vs_obj9_1( PLAYER_WORK *w ) ;
-static void vs_obj10( PLAYER_WORK *w ) ;
-static void vs_obj10_0( PLAYER_WORK *w ) ;
-static void vs_obj10_1( PLAYER_WORK *w ) ;
+static void dm03_id0a( PLAYER_WORK *w ) ;
+static void dm03_id0a_init( PLAYER_WORK *w ) ;
+static void dm03_id0a_move( PLAYER_WORK *w ) ;
 static void vs_obj11( PLAYER_WORK *w ) ;
-static void vs_obj11_0( PLAYER_WORK *w ) ;
-static void vs_obj11_1( PLAYER_WORK *w ) ;
+static void dm03_id0b_init( PLAYER_WORK *w ) ;
+static void dm03_id0b_move( PLAYER_WORK *w ) ;
 static void vs_obj12( PLAYER_WORK *w ) ;
-static void vs_obj12_0( PLAYER_WORK *w ) ;
-static void vs_obj12_1( PLAYER_WORK *w ) ;
-static void vs_obj13( PLAYER_WORK *w ) ;
-static void vs_obj13_0( PLAYER_WORK *w ) ;
-static void vs_obj13_1( PLAYER_WORK *w ) ;
-static void vs_obj14( PLAYER_WORK *w ) ;
-static void vs_obj14_0( PLAYER_WORK *w ) ;
-static void vs_obj14_1( PLAYER_WORK *w ) ;
-static void vs_obj15( PLAYER_WORK *w ) ;
-static void vs_obj15_0( PLAYER_WORK *w ) ;
-static void vs_obj15_1( PLAYER_WORK *w ) ;
+static void dm03_id0c_init( PLAYER_WORK *w ) ;
+static void dm03_id0c_move( PLAYER_WORK *w ) ;
+static void dm03_id0d( PLAYER_WORK *w ) ;
+static void dm03_id0d_init( PLAYER_WORK *w ) ;
+static void dm03_id0d_move( PLAYER_WORK *w ) ;
+static void dm03_id0e( PLAYER_WORK *w ) ;
+static void dm03_id0e_init( PLAYER_WORK *w ) ;
+static void dm03_id0e_move( PLAYER_WORK *w ) ;
+static void dm03_id0f( PLAYER_WORK *w ) ;
+static void dm03_id0f_init( PLAYER_WORK *w ) ;
+static void dm03_id0f_move( PLAYER_WORK *w ) ;
 static void vs_obj16( PLAYER_WORK *w ) ;
 static void vs_obj16_0( PLAYER_WORK *w ) ;
 static void vs_obj16_1( PLAYER_WORK *w ) ;
 static void vs_obj17( PLAYER_WORK *w ) ;
-static void vs_obj17_1( PLAYER_WORK *w ) ;
+static void dm03_id11_move( PLAYER_WORK *w ) ;
 static void vs_obj18( PLAYER_WORK *w ) ;
 static void vs_obj18_0( PLAYER_WORK *w ) ;
 static void vs_obj18_1( PLAYER_WORK *w ) ;
@@ -213,8 +213,8 @@ static void vs_fade_move( PLAYER_WORK *w )
 void vs_obj_move( PLAYER_WORK *w )
 {
 	static void ( *vs_obj_jmp[] )( PLAYER_WORK *w ) = {
-		vs_obj0, vs_obj1, vs_obj2, vs_obj3, vs_obj4, vs_obj5, vs_obj6, vs_obj7, vs_obj8, vs_obj9,
-		vs_obj10, vs_obj11, vs_obj12, vs_obj13, vs_obj14, vs_obj15, vs_obj16, vs_obj17, vs_obj18,
+		dm03_id00, dm03_id01, vs_obj2, vs_obj3, vs_obj4, dm03_id05, dm03_id06, dm03_id07, dm03_id08, vs_obj9,
+		dm03_id0a, vs_obj11, vs_obj12, dm03_id0d, dm03_id0e, dm03_id0f, vs_obj16, vs_obj17, vs_obj18,
 	} ;
 
 	vs_obj_jmp[w->sub_no]( w ) ;
@@ -223,17 +223,17 @@ void vs_obj_move( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 0: moved and turned along its keys				*/
 /*==============================================================*/
-static void vs_obj0( PLAYER_WORK *w )
+static void dm03_id00( PLAYER_WORK *w )
 {
-	static void ( *vs_obj0_jmp[] )( PLAYER_WORK *w ) = { vs_obj0_0, vs_obj0_1, } ;
+	static void ( *vs_obj0_jmp[] )( PLAYER_WORK *w ) = { dm03_id00_init, dm03_id00_move, } ;
 
 	vs_obj0_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj0_0( PLAYER_WORK *w )
+static void dm03_id00_init( PLAYER_WORK *w )
 {
 	if( Sys->timer3 < w->timer0 ) return ;
 	if( VS_SINGLE && w->obj_no == 5 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	vs_key_cnt( w, VS_WK( w )->key ) ;
@@ -244,12 +244,12 @@ static void vs_obj0_0( PLAYER_WORK *w )
 	vs_rot_move( w ) ;
 }
 
-static void vs_obj0_1( PLAYER_WORK *w )
+static void dm03_id00_move( PLAYER_WORK *w )
 {
 	Sint16 *key ;
 
 	if( w->obj_no == 5 && Sys->timer3 > 175 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	vs_key_get( w, VS_WK( w )->key ) ;
@@ -258,7 +258,7 @@ static void vs_obj0_1( PLAYER_WORK *w )
 	w->disp_flag = 1 ;
 	if( w->timer0 == w->timer1 ){
 		key = VS_WK( w )->key ;
-		if( key[w->dir + 1] < 0 ) work_free( w ) ;
+		if( key[w->dir + 1] < 0 ) Push_work( w ) ;
 	}
 }
 
@@ -266,7 +266,7 @@ static void vs_obj0_1( PLAYER_WORK *w )
 /*			Kind 1: a plate whose texture slides in, then		*/
 /*			flickers											*/
 /*==============================================================*/
-static void vs_obj1( PLAYER_WORK *w )
+static void dm03_id01( PLAYER_WORK *w )
 {
 	static void ( *vs_obj1_jmp[] )( PLAYER_WORK *w ) = { vs_obj1_0, vs_obj1_1, } ;
 
@@ -276,7 +276,7 @@ static void vs_obj1_0( PLAYER_WORK *w )
 {
 	if( Sys->timer3 < w->timer0 ) return ;
 	if( VS_SINGLE ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	w->disp_flag = 1 ;
@@ -294,7 +294,7 @@ static void vs_obj1_1( register PLAYER_WORK *w )
 	Float t ;
 
 	if( Sys->timer3 > 54 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	switch( w->routine_1 ){
@@ -319,16 +319,16 @@ static void vs_obj1_1( register PLAYER_WORK *w )
 /*==============================================================*/
 static void vs_obj2( PLAYER_WORK *w )
 {
-	static void ( *vs_obj2_jmp[] )( PLAYER_WORK *w ) = { vs_obj2_0, vs_obj2_1, } ;
+	static void ( *vs_obj2_jmp[] )( PLAYER_WORK *w ) = { dm03_id02_init, dm03_id02_move, } ;
 
 	vs_obj2_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj2_0( PLAYER_WORK *w )
+static void dm03_id02_init( PLAYER_WORK *w )
 {
 	if( Sys->timer3 < w->timer0 ) return ;
 	if( VS_SINGLE ){
 		if( w->obj_no == 7 || w->obj_no == 8 || w->obj_no == 103 || w->obj_no == 104 ){
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 	}
@@ -337,10 +337,10 @@ static void vs_obj2_0( PLAYER_WORK *w )
 	vs_pos_set( w, 0 ) ;
 }
 
-static void vs_obj2_1( PLAYER_WORK *w )
+static void dm03_id02_move( PLAYER_WORK *w )
 {
 	if( ( w->obj_no == 7 || w->obj_no == 8 || w->obj_no == 103 || w->obj_no == 104 ) && Sys->timer3 > 175 )
-		work_free( w ) ;
+		Push_work( w ) ;
 }
 
 /*==============================================================*/
@@ -348,11 +348,11 @@ static void vs_obj2_1( PLAYER_WORK *w )
 /*==============================================================*/
 static void vs_obj3( PLAYER_WORK *w )
 {
-	static void ( *vs_obj3_jmp[] )( PLAYER_WORK *w ) = { vs_obj3_0, vs_obj3_1, } ;
+	static void ( *vs_obj3_jmp[] )( PLAYER_WORK *w ) = { dm03_id03_init, dm03_id03_move, } ;
 
 	vs_obj3_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj3_0( PLAYER_WORK *w )
+static void dm03_id03_init( PLAYER_WORK *w )
 {
 	if( Sys->timer3 < w->timer0 ) return ;
 	vs_key_cnt( w, VS_WK( w )->key ) ;
@@ -365,7 +365,7 @@ static void vs_obj3_0( PLAYER_WORK *w )
 	vs_scale_move( w ) ;
 }
 
-static void vs_obj3_1( PLAYER_WORK *w )
+static void dm03_id03_move( PLAYER_WORK *w )
 {
 	Sint16 *key ;
 
@@ -375,7 +375,7 @@ static void vs_obj3_1( PLAYER_WORK *w )
 	w->disp_flag = 1 ;
 	if( w->timer0 == w->timer1 ){
 		key = VS_WK( w )->key ;
-		if( key[w->dir + 1] < 0 ) work_free( w ) ;
+		if( key[w->dir + 1] < 0 ) Push_work( w ) ;
 	}
 }
 
@@ -384,7 +384,7 @@ static void vs_obj3_1( PLAYER_WORK *w )
 /*==============================================================*/
 static void vs_obj4( PLAYER_WORK *w )
 {
-	static void ( *vs_obj4_jmp[] )( PLAYER_WORK *w ) = { vs_obj4_0, vs_obj4_1, } ;
+	static void ( *vs_obj4_jmp[] )( PLAYER_WORK *w ) = { vs_obj4_0, dm03_id04_move, } ;
 
 	vs_obj4_jmp[w->routine_0]( w ) ;
 }
@@ -402,7 +402,7 @@ static void vs_obj4_0( PLAYER_WORK *w )
 	vs_fade_move( w ) ;
 }
 
-static void vs_obj4_1( PLAYER_WORK *w )
+static void dm03_id04_move( PLAYER_WORK *w )
 {
 	Sint16 *key ;
 
@@ -413,20 +413,20 @@ static void vs_obj4_1( PLAYER_WORK *w )
 	w->disp_flag = 1 ;
 	if( w->timer0 == w->timer1 ){
 		key = VS_WK( w )->key ;
-		if( key[w->dir + 1] < 0 ) work_free( w ) ;
+		if( key[w->dir + 1] < 0 ) Push_work( w ) ;
 	}
 }
 
 /*==============================================================*/
 /*			Kind 5: the stage's name, faded along its keys		*/
 /*==============================================================*/
-static void vs_obj5( PLAYER_WORK *w )
+static void dm03_id05( PLAYER_WORK *w )
 {
-	static void ( *vs_obj5_jmp[] )( PLAYER_WORK *w ) = { vs_obj5_0, vs_obj5_1, } ;
+	static void ( *vs_obj5_jmp[] )( PLAYER_WORK *w ) = { dm03_id05_init, dm03_id05_move, } ;
 
 	vs_obj5_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj5_0( PLAYER_WORK *w )
+static void dm03_id05_init( PLAYER_WORK *w )
 {
 	static Uint16 vs_stage_name[] = {
 		78, 78, 82, 80, 80, 80, 84, 78, 78, 78, 78,
@@ -453,7 +453,7 @@ static void vs_obj5_0( PLAYER_WORK *w )
 	vs_fade_move( w ) ;
 }
 
-static void vs_obj5_1( PLAYER_WORK *w )
+static void dm03_id05_move( PLAYER_WORK *w )
 {
 	Sint16 *key ;
 
@@ -462,7 +462,7 @@ static void vs_obj5_1( PLAYER_WORK *w )
 	w->disp_flag = 1 ;
 	if( w->timer0 == w->timer1 ){
 		key = VS_WK( w )->key ;
-		if( key[w->dir + 1] < 0 ) work_free( w ) ;
+		if( key[w->dir + 1] < 0 ) Push_work( w ) ;
 	}
 }
 
@@ -470,9 +470,9 @@ static void vs_obj5_1( PLAYER_WORK *w )
 /*			Kind 6: the stage's picture, moved and faded along	*/
 /*			its keys, its texture swaying before it comes		*/
 /*==============================================================*/
-static void vs_obj6( PLAYER_WORK *w )
+static void dm03_id06( PLAYER_WORK *w )
 {
-	static void ( *vs_obj6_jmp[] )( PLAYER_WORK *w ) = { vs_obj6_0, vs_obj6_1, } ;
+	static void ( *vs_obj6_jmp[] )( PLAYER_WORK *w ) = { dm03_id06_init, dm03_id06_move, } ;
 
 	vs_obj6_jmp[w->routine_0]( w ) ;
 }
@@ -503,7 +503,7 @@ static void vs_obj6_tex( PLAYER_WORK *w )
 	}
 }
 
-static void vs_obj6_0( PLAYER_WORK *w )
+static void dm03_id06_init( PLAYER_WORK *w )
 {
 	if( Sys->timer3 < w->timer0 ) return ;
 	vs_key_cnt( w, VS_WK( w )->key ) ;
@@ -519,7 +519,7 @@ static void vs_obj6_0( PLAYER_WORK *w )
 	vs_obj6_tex( w ) ;
 }
 
-static void vs_obj6_1( PLAYER_WORK *w )
+static void dm03_id06_move( PLAYER_WORK *w )
 {
 	Sint16 *key ;
 	Sint16 rot ;
@@ -535,20 +535,20 @@ static void vs_obj6_1( PLAYER_WORK *w )
 	w->disp_flag = 1 ;
 	if( w->timer0 == w->timer1 ){
 		key = VS_WK( w )->key ;
-		if( key[w->dir + 1] < 0 ) work_free( w ) ;
+		if( key[w->dir + 1] < 0 ) Push_work( w ) ;
 	}
 }
 
 /*==============================================================*/
 /*			Kind 7: moved and faded along its keys				*/
 /*==============================================================*/
-static void vs_obj7( PLAYER_WORK *w )
+static void dm03_id07( PLAYER_WORK *w )
 {
-	static void ( *vs_obj7_jmp[] )( PLAYER_WORK *w ) = { vs_obj7_0, vs_obj7_1, } ;
+	static void ( *vs_obj7_jmp[] )( PLAYER_WORK *w ) = { dm03_id07_init, dm03_id07_move, } ;
 
 	vs_obj7_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj7_0( PLAYER_WORK *w )
+static void dm03_id07_init( PLAYER_WORK *w )
 {
 	if( Sys->timer3 < w->timer0 ) return ;
 	vs_key_cnt( w, VS_WK( w )->key ) ;
@@ -562,7 +562,7 @@ static void vs_obj7_0( PLAYER_WORK *w )
 	vs_fade_move( w ) ;
 }
 
-static void vs_obj7_1( PLAYER_WORK *w )
+static void dm03_id07_move( PLAYER_WORK *w )
 {
 	Sint16 *key ;
 
@@ -572,7 +572,7 @@ static void vs_obj7_1( PLAYER_WORK *w )
 	w->disp_flag = 1 ;
 	if( w->timer0 == w->timer1 ){
 		key = VS_WK( w )->key ;
-		if( key[w->dir + 1] < 0 ) work_free( w ) ;
+		if( key[w->dir + 1] < 0 ) Push_work( w ) ;
 	}
 }
 
@@ -580,13 +580,13 @@ static void vs_obj7_1( PLAYER_WORK *w )
 /*			Kind 8: turned and sized along its keys in its		*/
 /*			place												*/
 /*==============================================================*/
-static void vs_obj8( PLAYER_WORK *w )
+static void dm03_id08( PLAYER_WORK *w )
 {
-	static void ( *vs_obj8_jmp[] )( PLAYER_WORK *w ) = { vs_obj8_0, vs_obj8_1, } ;
+	static void ( *vs_obj8_jmp[] )( PLAYER_WORK *w ) = { dm03_id08_init, dm03_id08_move, } ;
 
 	vs_obj8_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj8_0( PLAYER_WORK *w )
+static void dm03_id08_init( PLAYER_WORK *w )
 {
 	static VEC3 vs_obj8_pos[] = {
 		{ 2.477f, -1.591f, -7.0f },
@@ -612,7 +612,7 @@ static void vs_obj8_0( PLAYER_WORK *w )
 	w->sub_type = rot ;
 }
 
-static void vs_obj8_1( PLAYER_WORK *w )
+static void dm03_id08_move( PLAYER_WORK *w )
 {
 	Sint16 *key ;
 	Sint16 rot ;
@@ -626,7 +626,7 @@ static void vs_obj8_1( PLAYER_WORK *w )
 	w->disp_flag = 1 ;
 	if( w->timer0 == w->timer1 ){
 		key = VS_WK( w )->key ;
-		if( key[w->dir + 1] < 0 ) work_free( w ) ;
+		if( key[w->dir + 1] < 0 ) Push_work( w ) ;
 	}
 }
 
@@ -654,20 +654,20 @@ static void vs_obj9_0( PLAYER_WORK *w )
 
 static void vs_obj9_1( PLAYER_WORK *w )
 {
-	if( Sys->timer3 >= 330 ) work_free( w ) ;
+	if( Sys->timer3 >= 330 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
 /*			Kind 10: a light that slides and slows, throwing	*/
 /*			sparks, then fades									*/
 /*==============================================================*/
-static void vs_obj10( PLAYER_WORK *w )
+static void dm03_id0a( PLAYER_WORK *w )
 {
-	static void ( *vs_obj10_jmp[] )( PLAYER_WORK *w ) = { vs_obj10_0, vs_obj10_1, } ;
+	static void ( *vs_obj10_jmp[] )( PLAYER_WORK *w ) = { dm03_id0a_init, dm03_id0a_move, } ;
 
 	vs_obj10_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj10_0( PLAYER_WORK *w )
+static void dm03_id0a_init( PLAYER_WORK *w )
 {
 	Sint16 sum ;
 
@@ -690,10 +690,10 @@ static void vs_obj10_0( PLAYER_WORK *w )
 	w->acc.x = 0.5f / sum ;
 	w->spd.x = w->acc.x * w->timer0 ;
 	w->acc.x = -w->acc.x ;
-	vs_obj10_1( w ) ;
+	dm03_id0a_move( w ) ;
 }
 
-static void vs_obj10_1( PLAYER_WORK *w )
+static void dm03_id0a_move( PLAYER_WORK *w )
 {
 	switch( w->routine_1 ){
 	case 0:
@@ -708,7 +708,7 @@ static void vs_obj10_1( PLAYER_WORK *w )
 		break ;
 	case 1:
 		if( -- w->timer0 < 0 ){
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		w->col.g = w->col.b = w->col.r = w->timer0 * 0.1f ;
@@ -722,25 +722,25 @@ static void vs_obj10_1( PLAYER_WORK *w )
 /*==============================================================*/
 static void vs_obj11( PLAYER_WORK *w )
 {
-	static void ( *vs_obj11_jmp[] )( PLAYER_WORK *w ) = { vs_obj11_0, vs_obj11_1, } ;
+	static void ( *vs_obj11_jmp[] )( PLAYER_WORK *w ) = { dm03_id0b_init, dm03_id0b_move, } ;
 
 	vs_obj11_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj11_0( PLAYER_WORK *w )
+static void dm03_id0b_init( PLAYER_WORK *w )
 {
 	if( Sys->timer3 < w->timer0 ) return ;
 	w->disp_flag = 1 ;
 	w->routine_0 ++ ;
 	w->obj_flag &= ~( OBJ_ROT_X | OBJ_ROT_Y | OBJ_ROT_Z ) ;
 	w->timer0 = 1 ;
-	sys_se_req( 81, 8 ) ;
-	vs_obj11_1( w ) ;
+	CpSnd_cm_sd_Req( 81, 8 ) ;
+	dm03_id0b_move( w ) ;
 }
 
-static void vs_obj11_1( PLAYER_WORK *w )
+static void dm03_id0b_move( PLAYER_WORK *w )
 {
 	if( Sys->timer3 >= 175 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	if( w->timer0 > 19 ){
@@ -759,11 +759,11 @@ static void vs_obj11_1( PLAYER_WORK *w )
 /*==============================================================*/
 static void vs_obj12( PLAYER_WORK *w )
 {
-	static void ( *vs_obj12_jmp[] )( PLAYER_WORK *w ) = { vs_obj12_0, vs_obj12_1, } ;
+	static void ( *vs_obj12_jmp[] )( PLAYER_WORK *w ) = { dm03_id0c_init, dm03_id0c_move, } ;
 
 	vs_obj12_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj12_0( PLAYER_WORK *w )
+static void dm03_id0c_init( PLAYER_WORK *w )
 {
 	Sint16 side ;
 	Sint16 no ;
@@ -808,7 +808,7 @@ static void vs_obj12_0( PLAYER_WORK *w )
 	w->sub_type = rot ;
 }
 
-static void vs_obj12_1( PLAYER_WORK *w )
+static void dm03_id0c_move( PLAYER_WORK *w )
 {
 	Sint16 *key ;
 	Sint16 rot ;
@@ -824,7 +824,7 @@ static void vs_obj12_1( PLAYER_WORK *w )
 	w->disp_flag = 1 ;
 	if( w->timer0 == w->timer1 ){
 		key = VS_WK( w )->key ;
-		if( key[w->dir + 1] < 0 ) work_free( w ) ;
+		if( key[w->dir + 1] < 0 ) Push_work( w ) ;
 	}
 }
 
@@ -832,13 +832,13 @@ static void vs_obj12_1( PLAYER_WORK *w )
 /*			Kind 13: a member's face, shown by the team's		*/
 /*			members												*/
 /*==============================================================*/
-static void vs_obj13( PLAYER_WORK *w )
+static void dm03_id0d( PLAYER_WORK *w )
 {
-	static void ( *vs_obj13_jmp[] )( PLAYER_WORK *w ) = { vs_obj13_0, vs_obj13_1, } ;
+	static void ( *vs_obj13_jmp[] )( PLAYER_WORK *w ) = { dm03_id0d_init, dm03_id0d_move, } ;
 
 	vs_obj13_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj13_0( PLAYER_WORK *w )
+static void dm03_id0d_init( PLAYER_WORK *w )
 {
 	static VEC3 vs_face_pos1 = { -8.75f, -8.75f, 0.0f } ;
 	static VEC3 vs_face_pos2 = { 8.75f, -8.75f, 0.0f } ;
@@ -870,27 +870,27 @@ static void vs_obj13_0( PLAYER_WORK *w )
 		if( pl_work[w->sub_type].team_cnt == 3 ) w->disp_flag = 1 ;
 		break ;
 	default:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
-static void vs_obj13_1( PLAYER_WORK *w )
+static void dm03_id0d_move( PLAYER_WORK *w )
 {
-	if( Sys->timer3 >= 176 ) work_free( w ) ;
+	if( Sys->timer3 >= 176 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
 /*			Kind 14: the stage's name plate, which flashes		*/
 /*			and throws lights									*/
 /*==============================================================*/
-static void vs_obj14( PLAYER_WORK *w )
+static void dm03_id0e( PLAYER_WORK *w )
 {
-	static void ( *vs_obj14_jmp[] )( PLAYER_WORK *w ) = { vs_obj14_0, vs_obj14_1, } ;
+	static void ( *vs_obj14_jmp[] )( PLAYER_WORK *w ) = { dm03_id0e_init, dm03_id0e_move, } ;
 
 	vs_obj14_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj14_0( PLAYER_WORK *w )
+static void dm03_id0e_init( PLAYER_WORK *w )
 {
 	if( Sys->timer3 < w->timer0 ) return ;
 	w->routine_0 ++ ;
@@ -899,21 +899,21 @@ static void vs_obj14_0( PLAYER_WORK *w )
 	w->timer1 = 0 ;
 }
 
-static void vs_obj14_1( PLAYER_WORK *w )
+static void dm03_id0e_move( PLAYER_WORK *w )
 {
 	PLAYER_WORK *nw ;
 	Sint32 i ;
 
 	if( Sys->timer3 >= 480 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	if( -- w->timer1 < 0 ){
 		w->disp_flag ^= 1 ;
 		if( w->disp_flag ){
-			stg_se_req( 3 ) ;
+			CpSnd_st_vo_Req( 3 ) ;
 			for( i = 0 ; i < 2 ; i ++ ){
-				nw = work_get( 0, 5, 1 ) ;
+				nw = Pull_work( 0, 5, 1 ) ;
 				nw->work_func = vs_obj_move ;
 				nw->sub_no = 15 ;
 				nw->obj_flag |= OBJ_POS | OBJ_SCALE | OBJ_FADE ;
@@ -930,13 +930,13 @@ static void vs_obj14_1( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 15: the plate's light, which grows and fades	*/
 /*==============================================================*/
-static void vs_obj15( PLAYER_WORK *w )
+static void dm03_id0f( PLAYER_WORK *w )
 {
-	static void ( *vs_obj15_jmp[] )( PLAYER_WORK *w ) = { vs_obj15_0, vs_obj15_1, } ;
+	static void ( *vs_obj15_jmp[] )( PLAYER_WORK *w ) = { dm03_id0f_init, dm03_id0f_move, } ;
 
 	vs_obj15_jmp[w->routine_0]( w ) ;
 }
-static void vs_obj15_0( PLAYER_WORK *w )
+static void dm03_id0f_init( PLAYER_WORK *w )
 {
 	if( -- w->timer0 < 0 ){
 		w->routine_0 ++ ;
@@ -953,10 +953,10 @@ static void vs_obj15_0( PLAYER_WORK *w )
 	}
 }
 
-static void vs_obj15_1( PLAYER_WORK *w )
+static void dm03_id0f_move( PLAYER_WORK *w )
 {
 	if( Sys->timer3 >= 480 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	w->col.r += w->spd.x ;
@@ -965,7 +965,7 @@ static void vs_obj15_1( PLAYER_WORK *w )
 	w->scale.x += w->acc.x ;
 	w->scale.y += w->acc.x ;
 	w->scale.z += w->acc.x ;
-	if( -- w->timer0 < 0 ) work_free( w ) ;
+	if( -- w->timer0 < 0 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
@@ -995,7 +995,7 @@ static void vs_obj16_0( PLAYER_WORK *w )
 
 static void vs_obj16_1( PLAYER_WORK *w )
 {
-	if( -- w->timer0 < 0 ) work_free( w ) ;
+	if( -- w->timer0 < 0 ) Push_work( w ) ;
 	else if( w->type ){
 		if( w->timer0 == 8 ) w->spd.x = -w->spd.x ;
 		w->col.r += w->spd.x ;
@@ -1010,16 +1010,16 @@ static void vs_obj16_1( PLAYER_WORK *w )
 /*==============================================================*/
 static void vs_obj17( PLAYER_WORK *w )
 {
-	static void ( *vs_obj17_jmp[] )( PLAYER_WORK *w ) = { vs_obj0_0, vs_obj17_1, } ;
+	static void ( *vs_obj17_jmp[] )( PLAYER_WORK *w ) = { dm03_id00_init, dm03_id11_move, } ;
 
 	vs_obj17_jmp[w->routine_0]( w ) ;
 }
 
-static void vs_obj17_1( PLAYER_WORK *w )
+static void dm03_id11_move( PLAYER_WORK *w )
 {
 	Sint8 bit ;
 
-	vs_obj0_1( w ) ;
+	dm03_id00_move( w ) ;
 	if( !w->routine_1 ){
 		bit = w->routine_3 - 15 ;
 		if( Sys->timer7 & ( 1 << bit ) ){

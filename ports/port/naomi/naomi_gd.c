@@ -734,10 +734,14 @@ static void let_go(void) {
     held--;
 }
 
-/* memory for block b, kept: the least recently used let go past the budget, or when memory runs out */
+/* set by a front end whose heap is small: 1 when the heap has less free than the rest of the program must keep */
+int (*naomi_rom_short)(void);
+
+/* memory for block b, kept: the least recently used let go past the budget, while the heap is short, or when
+   memory runs out */
 static uint8_t* take(uint32_t b) {
     uint8_t* p;
-    while (held > 0 && (uint64_t)(held + 1) * BLOCK > naomi_rom_cache_bytes) {
+    while (held > 0 && ((uint64_t)(held + 1) * BLOCK > naomi_rom_cache_bytes || (naomi_rom_short != NULL && naomi_rom_short()))) {
         let_go();
     }
     while ((p = host_try_malloc(BLOCK)) == NULL && held > 0) {
@@ -749,6 +753,45 @@ static uint8_t* take(uint32_t b) {
         held++;
     }
     return p;
+}
+
+/* the cache held to what it has once some has been let go for the rest of the program, as it said why */
+static void held_to(uint32_t was, size_t bytes) {
+    static int told;
+    if (was == held) {
+        return;
+    }
+    naomi_rom_cache_bytes = held * BLOCK;
+    if (told++ < 16) {
+        host_log("image: %lu KB of the kept blocks let go %s, the cache held to %lu KB",
+                 (unsigned long)((was - held) * BLOCK >> 10), bytes != 0 ? "for memory" : "while the heap was short",
+                 (unsigned long)(held * BLOCK >> 10));
+    }
+}
+
+/* memory the rest of the program wants and can't have otherwise: the kept blocks let go, the least recently used
+   first, until bytes can be had, then while the heap is short; NULL when even an empty cache can't give it (the
+   game's thread only, as the cache's own reads) */
+void* naomi_rom_room(size_t bytes) {
+    uint32_t was = held;
+    void* p;
+    while ((p = host_try_malloc(bytes)) == NULL && held > 0) {
+        let_go();
+    }
+    while (held > 0 && naomi_rom_short != NULL && naomi_rom_short()) {
+        let_go();
+    }
+    held_to(was, bytes);
+    return p;
+}
+
+/* the kept blocks let go while the heap is short, after the rest of the program has taken some */
+void naomi_rom_trim(void) {
+    uint32_t was = held;
+    while (held > 0 && naomi_rom_short != NULL && naomi_rom_short()) {
+        let_go();
+    }
+    held_to(was, 0);
 }
 
 /* block b, decrypted, read now if it isn't kept; last is the request's last block, for a reader reading ahead */

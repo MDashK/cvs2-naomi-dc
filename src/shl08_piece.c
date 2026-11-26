@@ -13,17 +13,17 @@ typedef struct SHL08_PIECE_WORK {
 #define PIECE_WK( w )	( ( SHL08_PIECE_WORK * )&( w )->obj_mtx )
 
 static void piece_main( PLAYER_WORK *ew ) ;
-static void piece_init( PLAYER_WORK *ew ) ;
-static void piece_move( PLAYER_WORK *ew ) ;
+static void type00_int( PLAYER_WORK *ew ) ;
+static void type00_mov( PLAYER_WORK *ew ) ;
 static void piece_next( PLAYER_WORK *ew ) ;
 static void piece_3( PLAYER_WORK *ew ) ;
 static void piece_4( PLAYER_WORK *ew ) ;
 static void piece_5( PLAYER_WORK *ew ) ;
 static void piece_10( PLAYER_WORK *ew ) ;
-static void piece_11( PLAYER_WORK *ew ) ;
+static void type01_int( PLAYER_WORK *ew ) ;
 static void piece_13( PLAYER_WORK *ew ) ;
-static void piece_die( PLAYER_WORK *ew ) ;
-static void piece_free( PLAYER_WORK *ew ) ;
+static void pls08_die( PLAYER_WORK *ew ) ;
+static void pls08_ers( PLAYER_WORK *ew ) ;
 static void piece_spd( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
@@ -33,7 +33,7 @@ PLAYER_WORK *shl08_piece_set( PLAYER_WORK *w, Sint8 kind )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = piece_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -53,15 +53,15 @@ PLAYER_WORK *shl08_piece_set( PLAYER_WORK *w, Sint8 kind )
 static void piece_main( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		piece_init,
-		piece_move,
-		piece_die,
-		piece_free,
+		type00_int,
+		type00_mov,
+		pls08_die,
+		pls08_ers,
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -76,7 +76,7 @@ static void piece_main( PLAYER_WORK *ew )
 /*			The first step: his data, pictures, place, way and	*/
 /*			colours taken										*/
 /*==============================================================*/
-static void piece_init( PLAYER_WORK *ew )
+static void type00_int( PLAYER_WORK *ew )
 {
 	Sint32 *tbl ;
 
@@ -99,7 +99,7 @@ static void piece_init( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Its kind's routine run								*/
 /*==============================================================*/
-static void piece_move( PLAYER_WORK *ew )
+static void type00_mov( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		piece_next,
@@ -113,7 +113,7 @@ static void piece_move( PLAYER_WORK *ew )
 		piece_5,
 		piece_5,
 		piece_10,
-		piece_11,
+		type01_int,
 		piece_next,
 		piece_13,
 		piece_next,
@@ -148,13 +148,13 @@ static void piece_3( PLAYER_WORK *ew )
 		ew->timer0 = 120 ;
 		if( ew->rl_flag ) ew->xyz.x.w.h = ew->master_w->xyz.x.w.h + ( Sint16 )( ew->master_w->scale.x * ofs ) ;
 		else ew->xyz.x.w.h = ew->master_w->xyz.x.w.h - ( Sint16 )( ew->master_w->scale.x * ofs ) ;
-		no = random() & 63 ;
+		no = Rnd() & 63 ;
 		ew->xyz.y.w.h = ( no + 96 ) * ew->master_w->scale.y ;
 		ew->rate_gx = 0 ;
 		ew->rate_gy = -0x4000 ;
 		ew->timer1 = 3 ;
-		no = random() & 7 ;
-		ef_char_set2( ew, PIECE_WK( ew )->tbl, no + 7 ) ;
+		no = Rnd() & 7 ;
+		ef_char_set( ew, PIECE_WK( ew )->tbl, no + 7 ) ;
 		break ;
 	case 1 :
 		ew->timer0 -- ;
@@ -169,7 +169,7 @@ static void piece_3( PLAYER_WORK *ew )
 			ew->rate_y = -ew->rate_y ;
 			ew->rate_y /= 2 ;
 		}
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		break ;
 	case 2 :
 		ew->timer0 -- ;
@@ -187,7 +187,7 @@ static void piece_3( PLAYER_WORK *ew )
 				ew->rate_y /= 2 ;
 			}
 		}
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		break ;
 	}
 }
@@ -228,7 +228,7 @@ static void piece_4( PLAYER_WORK *ew )
 		ew->rate_y = piece_y_tbl[ew->timer0] ;
 		ew->rate_gx = 0 ;
 		ew->rate_gy = -0x5800 ;
-		ef_char_set2( ew, PIECE_WK( ew )->tbl, ew->timer1 + 66 ) ;
+		ef_char_set( ew, PIECE_WK( ew )->tbl, ew->timer1 + 66 ) ;
 		break ;
 	case 1 :
 		piece_spd( ew ) ;
@@ -236,9 +236,9 @@ static void piece_4( PLAYER_WORK *ew )
 			ew->routine_1 ++ ;
 			ew->xyz.y.w.h = PIECE_WK( ew )->floor ;
 			ew->xyz.y.w.l = 0 ;
-			ef_char_set2( ew, PIECE_WK( ew )->tbl, ( random() & 3 ) + 62 ) ;
+			ef_char_set( ew, PIECE_WK( ew )->tbl, ( Rnd() & 3 ) + 62 ) ;
 		}
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		break ;
 	case 2 :
 		break ;
@@ -265,7 +265,7 @@ static void piece_5( PLAYER_WORK *ew )
 		ew->rate_y = piece_y_tbl[ew->timer0] ;
 		ew->rate_gx = 0 ;
 		ew->rate_gy = -0x5800 ;
-		ef_char_set2( ew, PIECE_WK( ew )->tbl, ew->timer1 + 66 ) ;
+		ef_char_set( ew, PIECE_WK( ew )->tbl, ew->timer1 + 66 ) ;
 		break ;
 	case 1 :
 		piece_spd( ew ) ;
@@ -274,9 +274,9 @@ static void piece_5( PLAYER_WORK *ew )
 			ew->xyz.y.w.h = PIECE_WK( ew )->floor ;
 			ew->rate_x = ew->rate_gx = 0 ;
 			ew->rate_y /= 4 ;
-			ef_char_set2( ew, PIECE_WK( ew )->tbl, ew->timer1 + 66 ) ;
+			ef_char_set( ew, PIECE_WK( ew )->tbl, ew->timer1 + 66 ) ;
 		}
-		else ef_char_move2( ew ) ;
+		else ef_char_move( ew ) ;
 		break ;
 	case 2 :
 		break ;
@@ -312,7 +312,7 @@ static void piece_10( PLAYER_WORK *ew )
 		PIECE_WK( ew )->unk_00 = 2 ;
 		ew->xyz.x.l += ( int )( piece_pos_tbl[ew->master_w->pl_index][ew->timer0] * ew->master_w->scale.x ) ;
 		ew->xyz.y.l += ( int )( piece_pos_tbl[ew->master_w->pl_index][ew->timer0 + 6] * ew->master_w->scale.y ) ;
-		ef_char_set2( ew, PIECE_WK( ew )->tbl, piece_no_tbl[ew->timer0] ) ;
+		ef_char_set( ew, PIECE_WK( ew )->tbl, piece_no_tbl[ew->timer0] ) ;
 		break ;
 	case 1 :
 		if( PL08_LW( ew->master_w )->claw_hit_flag ){
@@ -321,7 +321,7 @@ static void piece_10( PLAYER_WORK *ew )
 			ew->rate_y = piece_spd_tbl[ew->timer1].y ;
 			ew->rate_gx = 0 ;
 			ew->rate_gy = -0x5800 ;
-			n = random() << 10 ;
+			n = Rnd() << 10 ;
 			n &= 0x1ffff ;
 			ew->xyz.y.l += ( int )( n * ew->master_w->scale.y ) ;
 			ew->timer1 = 2 ;
@@ -338,7 +338,7 @@ static void piece_10( PLAYER_WORK *ew )
 				ew->rate_y = -ew->rate_y ;
 				ew->rate_y /= 2 ;
 			}
-			ef_char_move2( ew ) ;
+			ef_char_move( ew ) ;
 		}
 		break ;
 	}
@@ -348,7 +348,7 @@ static void piece_10( PLAYER_WORK *ew )
 /*			Kind 11: on him until his frame's cg_type is set,	*/
 /*			then gone once it is not below 0					*/
 /*==============================================================*/
-static void piece_11( PLAYER_WORK *ew )
+static void type01_int( PLAYER_WORK *ew )
 {
 	switch( ew->routine_1 ){
 	case 0 :
@@ -356,7 +356,7 @@ static void piece_11( PLAYER_WORK *ew )
 		ew->rl_flag = ew->master_w->rl_flag ;
 		PIECE_WK( ew )->unk_00 = 4 ;
 		ew->xyz = ew->master_w->xyz ;
-		ef_char_set2( ew, PIECE_WK( ew )->tbl, 136 ) ;
+		ef_char_set( ew, PIECE_WK( ew )->tbl, 136 ) ;
 		break ;
 	case 1 :
 		if( ew->master_w->cg_type ) ew->routine_1 ++ ;
@@ -381,13 +381,13 @@ static void piece_13( PLAYER_WORK *ew )
 		ew->routine_1 ++ ;
 		ew->rl_flag = ew->master_w->rl_flag ;
 		PIECE_WK( ew )->unk_00 = 2 ;
-		ew->timer1 = random() & 31 ;
-		x = ( Uint8 )random() ;
+		ew->timer1 = Rnd() & 31 ;
+		x = ( Uint8 )Rnd() ;
 		ew->xyz.x.w.h = ew->master_w->xyz.x.w.h + ( Sint16 )( x * ew->master_w->scale.x ) ;
 		ew->xyz.y.w.h = ew->master_w->ground_y + ( Sint16 )( ew->master_w->scale.y * 232.0f ) ;
 		ew->xyz.y.w.h = 0 ;		/* the height is put back to 0 at once */
 		ew->timer0 = 2 ;
-		ef_char_set2( ew, PIECE_WK( ew )->tbl, 17 ) ;
+		ef_char_set( ew, PIECE_WK( ew )->tbl, 17 ) ;
 		break ;
 	case 1 :
 		ew->timer1 -- ;
@@ -414,7 +414,7 @@ static void piece_13( PLAYER_WORK *ew )
 			ew->rate_y = -ew->rate_y ;
 			ew->rate_y /= 2 ;
 		}
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		break ;
 	case 3 :
 		ew->timer1 -- ;
@@ -433,7 +433,7 @@ static void piece_13( PLAYER_WORK *ew )
 				ew->rate_y /= 2 ;
 			}
 		}
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		break ;
 	}
 }
@@ -441,14 +441,14 @@ static void piece_13( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The end												*/
 /*==============================================================*/
-static void piece_die( PLAYER_WORK *ew )
+static void pls08_die( PLAYER_WORK *ew )
 {
 	ew->routine_0 ++ ;
 	ew->disp_flag = 0 ;
 }
-static void piece_free( PLAYER_WORK *ew )
+static void pls08_ers( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/

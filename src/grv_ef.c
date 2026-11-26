@@ -19,51 +19,51 @@ static const GRV_IMG grv_img_tbl[11] = {
 /* their colours, 0xaarrggbb, by the attack's strength */
 static const Uint32 grv_col_tbl[3] = { 0xff999999, 0xff6060ff, 0xffff2020 } ;
 
-static void grv0_main( PLAYER_WORK *ew ) ;
-static void grv1_main( PLAYER_WORK *ew ) ;
-static void grv2_main( PLAYER_WORK *ew ) ;
-static void grv3_main( PLAYER_WORK *ew ) ;
-static void grv4_main( PLAYER_WORK *ew ) ;
-static void grv5_main( PLAYER_WORK *ew ) ;
-static void grv6_main( PLAYER_WORK *ew ) ;
-static void grv7_main( PLAYER_WORK *ew ) ;
-static void grv8_main( PLAYER_WORK *ew ) ;
-static void grv9_main( PLAYER_WORK *ew ) ;
-static void grv10_main( PLAYER_WORK *ew ) ;
-static void grv0_0( PLAYER_WORK *ew ) ;
-static void grv_0( PLAYER_WORK *ew ) ;
-static void grv5_0( PLAYER_WORK *ew ) ;
-static void grv6_0( PLAYER_WORK *ew ) ;
-static void grv7_0( PLAYER_WORK *ew ) ;
-static void grv8_0( PLAYER_WORK *ew ) ;
-static void grv_init( PLAYER_WORK *ew ) ;
-static void grv0_1( PLAYER_WORK *ew ) ;
-static void grv1_1( PLAYER_WORK *ew ) ;
-static void grv2_1( PLAYER_WORK *ew ) ;
-static void grv3_1( PLAYER_WORK *ew ) ;
-static void grv4_1( PLAYER_WORK *ew ) ;
-static void grv5_1( PLAYER_WORK *ew ) ;
-static void grv6_1( PLAYER_WORK *ew ) ;
-static void grv7_1( PLAYER_WORK *ew ) ;
-static void grv8_1( PLAYER_WORK *ew ) ;
-static void grv9_1( PLAYER_WORK *ew ) ;
-static void grv10_1( PLAYER_WORK *ew ) ;
-static void grv_copy( PLAYER_WORK *ew ) ;
-static void grv_2( PLAYER_WORK *ew ) ;
-static void grv_3( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move00( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move01( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move02( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move03( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move04( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move05( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move06( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move07( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move08( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move09( PLAYER_WORK *ew ) ;
+static void ef_zanzo_move0A( PLAYER_WORK *ew ) ;
+static void ef_zanzo_int00( PLAYER_WORK *ew ) ;
+static void ef_zanzo_int01( PLAYER_WORK *ew ) ;
+static void ef_zanzo_int05( PLAYER_WORK *ew ) ;
+static void ef_zanzo_int06( PLAYER_WORK *ew ) ;
+static void ef_zanzo_int07( PLAYER_WORK *ew ) ;
+static void ef_zanzo_int08( PLAYER_WORK *ew ) ;
+static void ef_zanzo_int( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov00( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov01( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov02( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov03( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov04( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov05( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov06( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov07( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov08( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov09( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov0A( PLAYER_WORK *ew ) ;
+static void ef_zanzo_mov( PLAYER_WORK *ew ) ;
+static void ef_zanzo_die( PLAYER_WORK *ew ) ;
+static void ef_zanzo_ers( PLAYER_WORK *ew ) ;
 static void afterimg_move( PLAYER_WORK *ew ) ;
-static void afterimg_init( Uint16 side, int no ) ;
+static void init_pl_bak_data( Uint16 side, int no ) ;
 
 
 /****************************************************************/
 /*			A move's after-images, of kind no, unless the		*/
 /*			fighter is held or has them off						*/
 /****************************************************************/
-void pl_groove_ef_set( PLAYER_WORK *w, int no )
+void ef_zanzo_set( PLAYER_WORK *w, int no )
 {
 	static void ( *grv_main_tbl[11] )( PLAYER_WORK *ew ) = {
-		grv0_main, grv1_main, grv2_main, grv3_main, grv4_main, grv5_main,
-		grv6_main, grv7_main, grv8_main, grv9_main, grv10_main,
+		ef_zanzo_move00, ef_zanzo_move01, ef_zanzo_move02, ef_zanzo_move03, ef_zanzo_move04, ef_zanzo_move05,
+		ef_zanzo_move06, ef_zanzo_move07, ef_zanzo_move08, ef_zanzo_move09, ef_zanzo_move0A,
 	} ;
 	PLAYER_WORK *ew ;
 	int i ;
@@ -75,7 +75,7 @@ void pl_groove_ef_set( PLAYER_WORK *w, int no )
 	if( w->sa_cancel_flag != 0 ) return ;
 #endif
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( ew = work_get( 0, 0, 0 ) ) == 0 ) break ;
+		if( ( ew = Pull_work( 0, 0, 0 ) ) == 0 ) break ;
 		ew->work_func = grv_main_tbl[no] ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -111,133 +111,133 @@ void pl_groove_ef_set( PLAYER_WORK *w, int no )
 /*			Each kind's routines, run while its fighter is the	*/
 /*			same													*/
 /*==============================================================*/
-static void grv0_main( PLAYER_WORK *ew )
+static void ef_zanzo_move00( PLAYER_WORK *ew )
 {
-	static void ( *grv0_tbl[4] )( PLAYER_WORK *ew ) = { grv0_0, grv0_1, grv_2, grv_3 } ;
+	static void ( *grv0_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int00, ef_zanzo_mov00, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv0_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv1_main( PLAYER_WORK *ew )
+static void ef_zanzo_move01( PLAYER_WORK *ew )
 {
-	static void ( *grv1_tbl[4] )( PLAYER_WORK *ew ) = { grv_0, grv1_1, grv_2, grv_3 } ;
+	static void ( *grv1_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int01, ef_zanzo_mov01, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv1_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv2_main( PLAYER_WORK *ew )
+static void ef_zanzo_move02( PLAYER_WORK *ew )
 {
-	static void ( *grv2_tbl[4] )( PLAYER_WORK *ew ) = { grv_0, grv2_1, grv_2, grv_3 } ;
+	static void ( *grv2_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int01, ef_zanzo_mov02, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv2_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv3_main( PLAYER_WORK *ew )
+static void ef_zanzo_move03( PLAYER_WORK *ew )
 {
-	static void ( *grv3_tbl[4] )( PLAYER_WORK *ew ) = { grv_0, grv3_1, grv_2, grv_3 } ;
+	static void ( *grv3_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int01, ef_zanzo_mov03, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv3_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv4_main( PLAYER_WORK *ew )
+static void ef_zanzo_move04( PLAYER_WORK *ew )
 {
-	static void ( *grv4_tbl[4] )( PLAYER_WORK *ew ) = { grv_0, grv4_1, grv_2, grv_3 } ;
+	static void ( *grv4_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int01, ef_zanzo_mov04, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv4_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv5_main( PLAYER_WORK *ew )
+static void ef_zanzo_move05( PLAYER_WORK *ew )
 {
-	static void ( *grv5_tbl[4] )( PLAYER_WORK *ew ) = { grv5_0, grv5_1, grv_2, grv_3 } ;
+	static void ( *grv5_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int05, ef_zanzo_mov05, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv5_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv6_main( PLAYER_WORK *ew )
+static void ef_zanzo_move06( PLAYER_WORK *ew )
 {
-	static void ( *grv6_tbl[4] )( PLAYER_WORK *ew ) = { grv6_0, grv6_1, grv_2, grv_3 } ;
+	static void ( *grv6_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int06, ef_zanzo_mov06, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv6_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv7_main( PLAYER_WORK *ew )
+static void ef_zanzo_move07( PLAYER_WORK *ew )
 {
-	static void ( *grv7_tbl[4] )( PLAYER_WORK *ew ) = { grv7_0, grv7_1, grv_2, grv_3 } ;
+	static void ( *grv7_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int07, ef_zanzo_mov07, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv7_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv8_main( PLAYER_WORK *ew )
+static void ef_zanzo_move08( PLAYER_WORK *ew )
 {
-	static void ( *grv8_tbl[4] )( PLAYER_WORK *ew ) = { grv8_0, grv8_1, grv_2, grv_3 } ;
+	static void ( *grv8_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int08, ef_zanzo_mov08, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv8_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv9_main( PLAYER_WORK *ew )
+static void ef_zanzo_move09( PLAYER_WORK *ew )
 {
-	static void ( *grv9_tbl[4] )( PLAYER_WORK *ew ) = { grv_0, grv9_1, grv_2, grv_3 } ;
+	static void ( *grv9_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int01, ef_zanzo_mov09, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv9_tbl[ew->routine_0]( ew ) ;
 }
 
-static void grv10_main( PLAYER_WORK *ew )
+static void ef_zanzo_move0A( PLAYER_WORK *ew )
 {
-	static void ( *grv10_tbl[4] )( PLAYER_WORK *ew ) = { grv_0, grv10_1, grv_2, grv_3 } ;
+	static void ( *grv10_tbl[4] )( PLAYER_WORK *ew ) = { ef_zanzo_int01, ef_zanzo_mov0A, ef_zanzo_die, ef_zanzo_ers } ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( w->pl_type != ew->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	grv10_tbl[ew->routine_0]( ew ) ;
@@ -246,9 +246,9 @@ static void grv10_main( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Set up, in the colour of the attack's strength		*/
 /*==============================================================*/
-static void grv0_0( PLAYER_WORK *ew )
+static void ef_zanzo_int00( PLAYER_WORK *ew )
 {
-	grv_init( ew ) ;
+	ef_zanzo_int( ew ) ;
 	ew->obj_flag |= OBJ_FADE ;
 	ew->col.r = ( ( grv_col_tbl[ew->timer2] >> 16 ) & 0xff ) / 255.0f ;
 	ew->col.g = ( ( grv_col_tbl[ew->timer2] >> 8 ) & 0xff ) / 255.0f ;
@@ -258,17 +258,17 @@ static void grv0_0( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Set up													*/
 /*==============================================================*/
-static void grv_0( PLAYER_WORK *ew )
+static void ef_zanzo_int01( PLAYER_WORK *ew )
 {
-	grv_init( ew ) ;
+	ef_zanzo_int( ew ) ;
 }
 
 /*==============================================================*/
 /*			Set up, in blue										*/
 /*==============================================================*/
-static void grv5_0( PLAYER_WORK *ew )
+static void ef_zanzo_int05( PLAYER_WORK *ew )
 {
-	grv_init( ew ) ;
+	ef_zanzo_int( ew ) ;
 	ew->obj_flag |= OBJ_FADE ;
 	ew->col.r = 0.0f ;
 	ew->col.g = 173.0f / 255.0f ;
@@ -278,27 +278,27 @@ static void grv5_0( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Set up, for 30 frames								*/
 /*==============================================================*/
-static void grv6_0( PLAYER_WORK *ew )
+static void ef_zanzo_int06( PLAYER_WORK *ew )
 {
 	ew->timer0 = 30 ;
-	grv_init( ew ) ;
+	ef_zanzo_int( ew ) ;
 }
 
 /*==============================================================*/
 /*			Set up, for 8 frames									*/
 /*==============================================================*/
-static void grv7_0( PLAYER_WORK *ew )
+static void ef_zanzo_int07( PLAYER_WORK *ew )
 {
 	ew->timer0 = 8 ;
-	grv_init( ew ) ;
+	ef_zanzo_int( ew ) ;
 }
 
 /*==============================================================*/
 /*			Set up, in the medium attack's colour				*/
 /*==============================================================*/
-static void grv8_0( PLAYER_WORK *ew )
+static void ef_zanzo_int08( PLAYER_WORK *ew )
 {
-	grv_init( ew ) ;
+	ef_zanzo_int( ew ) ;
 	ew->obj_flag |= OBJ_FADE ;
 	ew->col.r = ( ( grv_col_tbl[1] >> 16 ) & 0xff ) / 255.0f ;
 	ew->col.g = ( ( grv_col_tbl[1] >> 8 ) & 0xff ) / 255.0f ;
@@ -309,7 +309,7 @@ static void grv8_0( PLAYER_WORK *ew )
 /*			A copy of the fighter as it stands, hidden till it	*/
 /*			has its trail; the side's ring set up				*/
 /*==============================================================*/
-static void grv_init( PLAYER_WORK *ew )
+static void ef_zanzo_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -327,13 +327,13 @@ static void grv_init( PLAYER_WORK *ew )
 	ew->rl_flag = w->rl_flag ;
 	ew->cg_ctr = grv_img_tbl[ew->type].cnt * ( 2 - ew->sub_no ) ;
 	ew->disp_flag = 0 ;
-	afterimg_init( w->pl_index, ew->type ) ;
+	init_pl_bak_data( w->pl_index, ew->type ) ;
 }
 
 /*==============================================================*/
 /*			Trail the fighter while it is in its move			*/
 /*==============================================================*/
-static void grv0_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov00( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -342,10 +342,10 @@ static void grv0_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv1_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov01( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -354,10 +354,10 @@ static void grv1_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv2_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov02( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -366,10 +366,10 @@ static void grv2_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv3_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov03( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -378,10 +378,10 @@ static void grv3_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv4_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov04( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -391,10 +391,10 @@ static void grv4_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv5_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov05( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -403,10 +403,10 @@ static void grv5_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv6_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov06( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -415,10 +415,10 @@ static void grv6_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv7_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov07( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -427,10 +427,10 @@ static void grv7_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv8_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov08( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -439,10 +439,10 @@ static void grv8_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv9_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov09( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -451,10 +451,10 @@ static void grv9_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
-static void grv10_1( PLAYER_WORK *ew )
+static void ef_zanzo_mov0A( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -463,14 +463,14 @@ static void grv10_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		return ;
 	}
-	grv_copy( ew ) ;
+	ef_zanzo_mov( ew ) ;
 }
 
 /*==============================================================*/
 /*			Shown with the fighter once its wait is over, just	*/
 /*			behind it, at a place from its ring					*/
 /*==============================================================*/
-static void grv_copy( PLAYER_WORK *ew )
+static void ef_zanzo_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -487,15 +487,15 @@ static void grv_copy( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Hidden, then freed									*/
 /*==============================================================*/
-static void grv_2( PLAYER_WORK *ew )
+static void ef_zanzo_die( PLAYER_WORK *ew )
 {
 	ew->disp_flag = 0 ;
 	ew->routine_0 ++ ;
 }
 
-static void grv_3( PLAYER_WORK *ew )
+static void ef_zanzo_ers( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -524,7 +524,7 @@ static void afterimg_move( PLAYER_WORK *ew )
 /*			A side's ring cleared and linked, twice the kind's	*/
 /*			gap long, with its images a gap apart				*/
 /*==============================================================*/
-static void afterimg_init( Uint16 side, int no )
+static void init_pl_bak_data( Uint16 side, int no )
 {
 	Sint32 i ;
 	int n ;

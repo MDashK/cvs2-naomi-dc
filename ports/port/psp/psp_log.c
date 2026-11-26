@@ -144,6 +144,11 @@ void psp_log_flush(void) {
         sceIoWrite(fd, out, n);
         sceIoClose(fd);
     }
+    if (log_fd >= 0) {
+        /* the file held open (a play run's) is still where it was before these lines: an open file's append
+           is from where it stood at the open, so it would write over them */
+        sceIoLseek32(log_fd, 0, PSP_SEEK_END);
+    }
 }
 
 /* text written and the file closed now, with the lines held before it: for an event the PSP may not come back

@@ -6,22 +6,22 @@
 
 #define NET_FILE_BUFF	( ( Uint8 * )RAM_ADRS( 0x0C510000 ) )	/* where a file from the server is kept */
 
-extern PLAYER_WORK *net_wk_set( Uint8 kind, Sint16 no, void ( *func )( PLAYER_WORK *w ) ) ;	/* this module declared the kind unsigned */
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern PLAYER_WORK *tk_eff_set( Uint8 kind, Sint16 no, void ( *func )( PLAYER_WORK *w ) ) ;	/* this module declared the kind unsigned */
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
 extern Sint8 net_sel_move( Uint8 *p, Uint8 a, int b ) ;	/* a choice moved by the keys */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void net_mdm_mark_set( void ) ;
-extern Sint32 net_start_exit_ck( void ) ;
-extern void net_text_put( Float x, Float y, Float z, char *str ) ;
+extern Sint32 Task_bar_ck( void ) ;
+extern void nwDispStr_Html( Float x, Float y, Float z, char *str ) ;
 extern void net_scr_reset( Uint8 flag ) ;
 extern void net_gauge_close( void ) ;
-extern Sint32 replay_save_main( void ) ;	/* the last match's replay saved: nonzero once done */
-extern void net_set_file_req( Uint8 no ) ;
+extern Sint32 replay_save_move( void ) ;	/* the last match's replay saved: nonzero once done */
+extern void nwReq_DownLoadData( Uint8 no ) ;
 extern void fade_set( int col, int time, int out ) ;
 extern void file_data_set( int kind, void *data ) ;
 extern char *strstr( const char *s1, const char *s2 ) ;
@@ -41,33 +41,33 @@ extern Uint8 net_mes_decided ;
 Float net_save_dummy[4] = { 0.0f, 0.0f, 0.0f, 0.0f } ;	/* not read */
 Float net_file_lines_pos[6] = { 104.0f, 115.0f, 104.0f, 229.0f, 104.0f, 343.0f } ;	/* the files' lines */
 
-void net_file_list_set( NET_FILE *file ) ;
+void Set_DownLoadChar( NET_FILE *file ) ;
 Sint32 net_file_sum_ck( Uint8 *p ) ;
 void net_file_lines( PLAYER_WORK *w ) ;
 void net_file_cursor( PLAYER_WORK *w ) ;
 
 /* a file saved: 1 when the player goes back, -1 until then */
-Sint32 net_file_save( NET_FILE *file )
+Sint32 nwSetMenu_DbDownLoad( NET_FILE *file )
 {
 	switch( file->routine_0 ){
 	case 0 :
 		file->routine_0 ++ ;
-		net_file_list_set( file ) ;
+		Set_DownLoadChar( file ) ;
 		break ;
 	case 1 :
 		net_call_ok = 1 ;
-		if( !net_start_exit_ck() ){
+		if( !Task_bar_ck() ){
 			net_sel_move( &file->sel_no, net_file_cnt, SEL_UD_STOP ) ;
 			if( net_trg_ck( 0x1010 ) ){
 				file->routine_0 ++ ;
 				file->mes_no = 1 ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_trg_ck( KEY_MK ) ){
 				if( file->sel_no != net_file_cnt ){
 					file->sel_no = net_file_cnt ;
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				}
 			}
 		}
@@ -89,7 +89,7 @@ Sint32 net_file_save( NET_FILE *file )
 			net_call_ok = 0 ;
 			file->yes_no = 1 ;
 			file->timer = 32 ;
-			net_mes_set_pict( 4, &file->yes_no ) ;
+			tk_disp_dialog2( 4, &file->yes_no ) ;
 			break ;
 		case 1 :
 			file->timer -- ;
@@ -101,12 +101,12 @@ Sint32 net_file_save( NET_FILE *file )
 				net_mes_decided = 1 ;
 				file->routine_1 ++ ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_trg_ck( KEY_MK ) ){
 				file->routine_0 = 1 ;
 				file->routine_1 = 0 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				net_mes_answer( 4 ) ;
 			}
 			break ;
@@ -137,14 +137,14 @@ Sint32 net_file_save( NET_FILE *file )
 		case 0 :
 			file->routine_1 ++ ;
 			file->timer = 32 ;
-			net_mes_set( 6 ) ;
+			tk_disp_dialog( 6 ) ;
 			break ;
 		case 1 :
 			file->timer -- ;
 			if( file->timer >= 0 ) break ;
 			file->routine_1 ++ ;
 			file->file_err = 0 ;
-			net_set_file_req( file->sel_no ) ;
+			nwReq_DownLoadData( file->sel_no ) ;
 			break ;
 		case 2 :
 			file->routine_1 ++ ;
@@ -179,7 +179,7 @@ Sint32 net_file_save( NET_FILE *file )
 		case 0 :
 			file->routine_1 ++ ;
 			file->timer = 152 ;
-			net_mes_set( 9 ) ;
+			tk_disp_dialog( 9 ) ;
 			break ;
 		case 1 :
 			file->timer -- ;
@@ -202,7 +202,7 @@ Sint32 net_file_save( NET_FILE *file )
 		case 0 :
 			file->routine_1 ++ ;
 			file->timer = 92 ;
-			net_mes_set( 13 ) ;
+			tk_disp_dialog( 13 ) ;
 			break ;
 		case 1 :
 			file->timer -- ;
@@ -225,7 +225,7 @@ Sint32 net_file_save( NET_FILE *file )
 		case 0 :
 			file->routine_1 ++ ;
 			Sys->routine_2 = 0 ;
-			card_init() ;
+			memory_card_move_init() ;
 			if( strstr( net_file_name[file->sel_no], ".SYS" ) ) file->mode = 0 ;
 			else file->mode = 1 ;
 			file->timer = 20 ;
@@ -240,7 +240,7 @@ Sint32 net_file_save( NET_FILE *file )
 		case 2 :
 			if( !file->mode ){
 				net_card_busy = 1 ;
-				if( !card_main( CARD_SYS | CARD_SAVE ) ){
+				if( !memory_card_move( CARD_SYS | CARD_SAVE ) ){
 					net_disp_set = 1 ;
 					SysTransSet( scene_disp_c ) ;
 					return -1 ;
@@ -250,11 +250,11 @@ Sint32 net_file_save( NET_FILE *file )
 				net_wk_moved = 1 ;
 				net_disp_set = 1 ;
 				net_card_busy = 1 ;
-				if( !replay_save_main() ) return -1 ;
+				if( !replay_save_move() ) return -1 ;
 			}
 			file->routine_1 ++ ;
 			net_scr_reset( 1 ) ;
-			net_file_list_set( file ) ;
+			Set_DownLoadChar( file ) ;
 			file->timer = 20 ;
 			fade_set( -1, 20, 0 ) ;
 			break ;
@@ -272,24 +272,24 @@ Sint32 net_file_save( NET_FILE *file )
 }
 
 /* the list put up, its slots without a file shut */
-void net_file_list_set( NET_FILE *file )
+void Set_DownLoadChar( NET_FILE *file )
 {
 	static const Float pos_tbl[3] = { 0.0f, 35.0f, -80.0f } ;	/* each slot's y */
 	PLAYER_WORK *w ;
 	int i ;
 
-	net_bg_set() ;
-	net_wk_set( 1, 0x99, net_file_lines ) ;
-	net_wk_set( 1, 0xb7, net_wk_nop ) ;
-	w = net_wk_set( 1, 0x98, net_file_cursor ) ;
+	tk_bg_set() ;
+	tk_eff_set( 1, 0x99, net_file_lines ) ;
+	tk_eff_set( 1, 0xb7, tk_eff_dummy ) ;
+	w = tk_eff_set( 1, 0x98, net_file_cursor ) ;
 	w->type = 0 ;
 	w->ef_w = ( PLAYER_WORK * )file ;
-	w = net_wk_set( 1, 26, net_file_cursor ) ;
+	w = tk_eff_set( 1, 26, net_file_cursor ) ;
 	w->type = 1 ;
 	w->ef_w = ( PLAYER_WORK * )file ;
 	for( i = 0 ; i < 3 ; i ++ ){
 		if( net_file_cnt <= i ){
-			w = net_wk_set( 1, 28, net_wk_nop ) ;
+			w = tk_eff_set( 1, 28, tk_eff_dummy ) ;
 			w->disp_flag = 1 ;
 			w->obj_flag |= OBJ_SCALE ;
 			w->pos.x = 0.0f ;
@@ -321,9 +321,9 @@ Sint32 net_file_sum_ck( Uint8 *p )
 /* the files' lines */
 void net_file_lines( PLAYER_WORK *w )
 {
-	net_text_put( net_file_lines_pos[0], net_file_lines_pos[1], 858.0f, net_file_line[0] ) ;
-	net_text_put( net_file_lines_pos[2], net_file_lines_pos[3], 858.0f, net_file_line[1] ) ;
-	net_text_put( net_file_lines_pos[4], net_file_lines_pos[5], 858.0f, net_file_line[2] ) ;
+	nwDispStr_Html( net_file_lines_pos[0], net_file_lines_pos[1], 858.0f, net_file_line[0] ) ;
+	nwDispStr_Html( net_file_lines_pos[2], net_file_lines_pos[3], 858.0f, net_file_line[1] ) ;
+	nwDispStr_Html( net_file_lines_pos[4], net_file_lines_pos[5], 858.0f, net_file_line[2] ) ;
 }
 
 /* the cursor on the files (type 0) and on going back (1) */

@@ -273,6 +273,7 @@ void board_stop(void) {
     intr[0] = intr[1] = NULL;
     naomi_rom_close();
     nl_tex_free_all();
+    nl_obj_free_all();
     nl_surface_free_all();
     snd_free();
     memset((void*)(uintptr_t)NAOMI_RAM_BASE, 0, host_ram_size);

@@ -2,23 +2,23 @@
    frame, at priority 2 and last in it. */
 #include "player.h"
 
-static void shl24_main( PLAYER_WORK *ew ) ;
+static void efct18_move( PLAYER_WORK *ew ) ;
 static void shl24_init( PLAYER_WORK *ew ) ;
-static void shl24_move( PLAYER_WORK *ew ) ;
+static void efct18_mov( PLAYER_WORK *ew ) ;
 static void shl24_die( PLAYER_WORK *ew ) ;
 static void shl24_free( PLAYER_WORK *ew ) ;
-static void shl24_char( PLAYER_WORK *ew ) ;
+static void efct18_char_set( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			His part set up when he comes in, its work returned	*/
 /****************************************************************/
-PLAYER_WORK *shl24_ef_init( PLAYER_WORK *w )
+PLAYER_WORK *efct18_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->be_flag = 1 ;
-		ew->work_func = shl24_main ;
+		ew->work_func = efct18_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -32,11 +32,11 @@ PLAYER_WORK *shl24_ef_init( PLAYER_WORK *w )
 /*			it, and its step run unless a super stops the		*/
 /*			screen												*/
 /*==============================================================*/
-static void shl24_main( PLAYER_WORK *ew )
+static void efct18_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		shl24_init,
-		shl24_move,
+		efct18_mov,
 		shl24_die,
 		shl24_free
 	} ;
@@ -61,7 +61,7 @@ static void shl24_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->dir = 0 ;
-	shl24_char( ew ) ;
+	efct18_char_set( ew ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -76,15 +76,15 @@ static void shl24_init( PLAYER_WORK *ew )
 /*			Following him; gone once his work is another		*/
 /*			fighter's											*/
 /*==============================================================*/
-static void shl24_move( PLAYER_WORK *ew )
+static void efct18_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
-	shl24_char( ew ) ;
+	efct18_char_set( ew ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->xyz = w->xyz ;
 }
@@ -100,7 +100,7 @@ static void shl24_die( PLAYER_WORK *ew )
 
 static void shl24_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -108,7 +108,7 @@ static void shl24_free( PLAYER_WORK *ew )
 /*			started when it changes, run on while it doesn't	*/
 /*			unless a hit stops him, hidden for none				*/
 /*==============================================================*/
-static void shl24_char( PLAYER_WORK *ew )
+static void efct18_char_set( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -119,11 +119,11 @@ static void shl24_char( PLAYER_WORK *ew )
 	if( w->cg_adrs->back_char ){
 		ew->disp_flag = 1 ;
 		if( ew->dir == w->cg_adrs->back_char ){
-			if( w->hit_stop2 == 0 ) ef_char_move2( ew ) ;
+			if( w->hit_stop2 == 0 ) ef_char_move( ew ) ;
 		}
 		else {
 			ew->dir = w->cg_adrs->back_char ;
-			ef_char_set2( ew, tbl, w->cg_adrs->back_char ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->back_char ) ;
 		}
 	}
 	else {

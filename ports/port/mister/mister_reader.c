@@ -285,14 +285,14 @@ static volatile uint32_t close_put, close_got;
 
 /* small files opened and read whole ahead, after any read asked for and before the read-ahead's steps; each left
    open for the game's open of it */
-#define SMALLS 8
+#define SMALLS 10
 enum { S_FREE, S_QUEUED, S_DONE, S_GONE };
 static struct {
     char path[256];
     DC_FILE* f;
     uint8_t* mem;
     size_t most, size;
-    volatile int state;
+    volatile int state, stop;   /* stop: forgotten, let go of once read (or before, if it isn't yet) */
 } small[SMALLS];
 
 /* the first one queued opened and read, or failed; 0 when none is queued */
@@ -301,8 +301,13 @@ static int small_step(void) {
     for (i = 0; i < SMALLS; i++) {
         if (__atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE) == S_QUEUED) {
             long n = -1;
-            DC_FILE* f = dc_file_open(small[i].path, &n);
+            DC_FILE* f;
             int ok = 0;
+            if (__atomic_load_n(&small[i].stop, __ATOMIC_ACQUIRE)) {
+                __atomic_store_n(&small[i].state, S_FREE, __ATOMIC_RELEASE);
+                return 1;
+            }
+            f = dc_file_open(small[i].path, &n);
             if (f != NULL) {
                 if (n >= 0 && (size_t)n <= small[i].most && (small[i].mem = malloc(n > 0 ? (size_t)n : 1)) != NULL) {
                     ok = dc_file_read(f, 0, small[i].mem, (size_t)n) == (size_t)n;
@@ -464,15 +469,37 @@ void host_close_later(DC_FILE* f) {
     wake();
 }
 
+static void small_free(int i) {
+    free(small[i].mem);
+    small[i].mem = NULL;
+    if (small[i].f != NULL) {
+        host_close_later(small[i].f);
+        small[i].f = NULL;
+    }
+    __atomic_store_n(&small[i].state, S_FREE, __ATOMIC_RELEASE);
+}
+
+/* the forgotten ones the reader has read let go of */
+static void small_sweep(void) {
+    int i;
+    for (i = 0; i < SMALLS; i++) {
+        int s = __atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE);
+        if ((s == S_DONE || s == S_GONE) && __atomic_load_n(&small[i].stop, __ATOMIC_ACQUIRE)) {
+            small_free(i);
+        }
+    }
+}
+
 /* the whole file at path, up to most bytes, opened and read on the reader; 0 when it can't be */
 int host_small_start(const char* path, size_t most) {
     int i, at = -1;
     if (!job_make() || strlen(path) >= sizeof small[0].path) {
         return 0;
     }
+    small_sweep();
     for (i = 0; i < SMALLS; i++) {
         int s = __atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE);
-        if (s != S_FREE && strcmp(small[i].path, path) == 0) {
+        if (s != S_FREE && !small[i].stop && strcmp(small[i].path, path) == 0) {
             return 1;
         }
         if (s == S_FREE && at < 0) {
@@ -486,6 +513,7 @@ int host_small_start(const char* path, size_t most) {
     small[at].most = most;
     small[at].f = NULL;
     small[at].mem = NULL;
+    small[at].stop = 0;
     __atomic_store_n(&small[at].state, S_QUEUED, __ATOMIC_RELEASE);
     wake();
     return 1;
@@ -495,7 +523,7 @@ static int small_find(const char* path) {
     int i;
     for (i = 0; i < SMALLS; i++) {
         int s = __atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE);
-        if (s != S_FREE && strcmp(small[i].path, path) == 0) {
+        if (s != S_FREE && !small[i].stop && strcmp(small[i].path, path) == 0) {
             while (__atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE) == S_QUEUED) {
                 pause_short();
             }
@@ -543,12 +571,38 @@ int host_small_take(const char* path, size_t off, void* to, size_t want) {
     return 1;
 }
 
+/* the one at path let go of: at once when it is read, else by the reader as it comes to it */
+void host_small_forget(const char* path) {
+    int i;
+    for (i = 0; i < SMALLS; i++) {
+        int s = __atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE);
+        if (s != S_FREE && !small[i].stop && strcmp(small[i].path, path) == 0) {
+            __atomic_store_n(&small[i].stop, 1, __ATOMIC_RELEASE);
+        }
+    }
+    small_sweep();
+}
+
+/* the most the queued ones not yet read will take */
+size_t host_small_pending(void) {
+    size_t n = 0;
+    int i;
+    for (i = 0; i < SMALLS; i++) {
+        if (__atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE) == S_QUEUED && !small[i].stop) {
+            n += small[i].most;
+        }
+    }
+    return n;
+}
+
 /* all of them let go of */
 void host_small_drop(void) {
     int i;
     for (i = 0; i < SMALLS; i++) {
         if (__atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE) != S_FREE) {
-            small_find(small[i].path);
+            while (__atomic_load_n(&small[i].state, __ATOMIC_ACQUIRE) == S_QUEUED) {
+                pause_short();
+            }
             if (small[i].f != NULL) {
                 dc_file_close(small[i].f);
                 small[i].f = NULL;

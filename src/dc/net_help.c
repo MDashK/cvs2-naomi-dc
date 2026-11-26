@@ -9,13 +9,13 @@ extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
 extern Sint8 net_sel_move( Uint8 *p, Uint8 a, int b ) ;	/* a choice moved by the keys */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
 extern void net_wk_kill( void ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void net_mdm_mark_set( void ) ;
-extern void net_text_put( Float x, Float y, Float z, char *str ) ;
-extern void net_tex_load( int no ) ;
+extern void nwDispStr_Html( Float x, Float y, Float z, char *str ) ;
+extern void net_char_load( int no ) ;
 extern void font_zoom_set( Float x, Float y ) ;
 
 extern Uint8 net_routine_0 ;
@@ -62,28 +62,28 @@ Float help_mark_pos[10] = {	/* the marks' places */
 Float help_ask_cur[4] = { -148.0f, 148.0f, -180.0f, 1.0f } ;	/* the question's cursor: its x for each answer, its y and scale */
 
 void help_obj_text( PLAYER_WORK *w ) ;
-void help_obj_title( PLAYER_WORK *w ) ;
+void tk_eff_waku( PLAYER_WORK *w ) ;
 void help_obj_list( PLAYER_WORK *w ) ;
-void help_obj_page( PLAYER_WORK *w ) ;
+void tk_eff1_mv( PLAYER_WORK *w ) ;
 void help_obj_frame( PLAYER_WORK *w ) ;
 void help_obj_cursor( PLAYER_WORK *w ) ;
 void help_obj_exit( PLAYER_WORK *w ) ;
 void help_end_set( NET_FILE *file, Uint8 end ) ;
 
 /* the help's works put up */
-void help_init( NET_FILE *file )
+void nwSetChar_RulesAndRegulation( NET_FILE *file )
 {
 	PLAYER_WORK *w ;
 
-	net_bg_set() ;
+	tk_bg_set() ;
 	if( !file->mode ){
 		file->disp_page = 0 ;
 		file->disp_kind = 0 ;
-		w = net_wk_set( 6, 2, help_obj_list ) ;
+		w = tk_eff_set( 6, 2, help_obj_list ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->type = 0 ;
 		w->disp_flag = 1 ;
-		w = net_wk_set( 6, 2, help_obj_page ) ;
+		w = tk_eff_set( 6, 2, tk_eff1_mv ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->type = 0 ;
 		w->disp_flag = 0 ;
@@ -93,32 +93,32 @@ void help_init( NET_FILE *file )
 		file->routine_2 = 0 ;
 		file->disp_page = 0 ;
 		file->disp_kind = 2 ;
-		w = net_wk_set( 6, 5, help_obj_frame ) ;
+		w = tk_eff_set( 6, 5, help_obj_frame ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->disp_flag = 1 ;
-		w = net_wk_set( 6, 34, help_obj_frame ) ;
+		w = tk_eff_set( 6, 34, help_obj_frame ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->disp_flag = 1 ;
 	}
-	w = net_wk_set( 6, 4, help_obj_title ) ;
+	w = tk_eff_set( 6, 4, tk_eff_waku ) ;
 	w->ef_w = ( PLAYER_WORK * )file ;
 	w->type = 0 ;
 	w->disp_flag = 1 ;
-	w = net_wk_set( 6, 2, help_obj_text ) ;
+	w = tk_eff_set( 6, 2, help_obj_text ) ;
 	w->ef_w = ( PLAYER_WORK * )file ;
 	w->type = 0 ;
 	w->disp_flag = 0 ;
-	w = net_wk_set( 6, 39, help_obj_exit ) ;
+	w = tk_eff_set( 6, 39, help_obj_exit ) ;
 	w->ef_w = ( PLAYER_WORK * )file ;
 	w->type = 0 ;
 	w->disp_flag = 0 ;
 	if( net_topic_cnt ){
-		w = net_wk_set( 6, 33, help_obj_list ) ;
+		w = tk_eff_set( 6, 33, help_obj_list ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->disp_flag = 0 ;
 		w->type = 1 ;
 	}
-	w = net_wk_set( 6, 1, help_obj_cursor ) ;
+	w = tk_eff_set( 6, 1, help_obj_cursor ) ;
 	w->ef_w = ( PLAYER_WORK * )file ;
 	net_mdm_mark_set() ;
 }
@@ -138,12 +138,12 @@ void help_0( NET_FILE *file )
 		if( file->timer >= 0 ) break ;
 		file->routine_1 ++ ;
 		net_wk_kill() ;
-		net_tex_load( 4 ) ;
+		net_char_load( 4 ) ;
 		break ;
 	case 2 :
 		file->routine_0 ++ ;
 		file->routine_1 = 0 ;
-		help_init( file ) ;
+		nwSetChar_RulesAndRegulation( file ) ;
 		if( net_routine_0 != 3 ) fade_set( -1, 60, 0 ) ;
 		else fade_set( 0xff000000, 20, 0 ) ;
 		break ;
@@ -160,7 +160,7 @@ void help_1( NET_FILE *file )
 	case 0 :
 		switch( file->routine_2 ){
 		case 0 :
-			if( 0 ) net_se_req( 0, NET_SE_CANCEL ) ;	/* left out of the build */
+			if( 0 ) Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;	/* left out of the build */
 			file->routine_2 ++ ;
 			file->mes_no = 0 ;
 			file->disp_page = 0 ;
@@ -170,14 +170,14 @@ void help_1( NET_FILE *file )
 			if( net_trg_ck( 0x1010 ) ){
 				file->routine_2 ++ ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_trg_ck( KEY_MK ) ){
 				file->routine_0 = 2 ;
 				if( 0 ) break ;	/* left out of the build */
 				file->routine_1 = 0 ;
 				file->routine_2 = 0 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 			else if( net_sel_move( &file->list_no, !net_topic_cnt ? 15 : 16, SEL_UD_STOP ) ) file->mes_no = 1 ;
 			break ;
@@ -216,7 +216,7 @@ void help_1( NET_FILE *file )
 				file->routine_0 = 1 ;
 				file->routine_1 = 0 ;
 				file->routine_2 = 0 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 			else if( net_sel_move( &file->ans_no, file->sel_no - 1, SEL_UD_STOP ) ) file->mes_no = 1 ;
 			break ;
@@ -234,14 +234,14 @@ void help_1( NET_FILE *file )
 			if( net_trg_ck( 0x1010 ) ){
 				file->routine_2 ++ ;
 				file->disp_page = 1 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_trg_ck( KEY_MK ) ){
 				if( !file->mode ){
 					file->routine_0 = 1 ;
 					file->routine_1 = 0 ;
 					file->routine_2 = 0 ;
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				}
 			}
 			else {
@@ -261,7 +261,7 @@ void help_1( NET_FILE *file )
 			if( net_trg_ck( KEY_MK ) ){
 				file->routine_2 = 1 ;
 				file->disp_page = 0 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 			break ;
 		case 3 :
@@ -274,14 +274,14 @@ void help_1( NET_FILE *file )
 			}
 			else if( net_trg_ck( 0x1010 ) ){
 				file->mes_no = 1 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				file->routine_2 = !file->ans_no ? 4 : 5 ;
 				file->routine_3 = 0 ;
 			}
 			else if( net_trg_ck( KEY_MK ) ){
 				if( !file->ans_no ){
 					file->ans_no = 1 ;
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				}
 			}
 			else net_sel_move( &file->ans_no, 1, SEL_LR_STOP ) ;
@@ -299,7 +299,7 @@ void help_1( NET_FILE *file )
 					file->mes_no = 0 ;
 					file->yes_no = 1 ;
 					file->timer = 32 ;
-					net_mes_set_pict( 25, &file->yes_no ) ;
+					tk_disp_dialog2( 25, &file->yes_no ) ;
 				}
 				break ;
 			case 2 :
@@ -310,7 +310,7 @@ void help_1( NET_FILE *file )
 				net_sel_move( &file->yes_no, 1, SEL_UD_STOP ) ;
 				if( net_trg_ck( 0x1010 ) ){
 					net_mes_decided = 1 ;
-					net_se_req( 0, NET_SE_DECIDE ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 					if( !file->yes_no ){
 						file->routine_3 ++ ;
 						file->timer = 16 ;
@@ -323,7 +323,7 @@ void help_1( NET_FILE *file )
 				else if( net_trg_ck( KEY_MK ) ){
 					file->routine_3 = 6 ;
 					file->timer = 0 ;
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				}
 				break ;
 			case 4 :
@@ -338,7 +338,7 @@ void help_1( NET_FILE *file )
 				help_end_set( file, 0 ) ;
 				break ;
 			case 6 :
-				if( 0 ) net_se_req( 0, NET_SE_CANCEL ) ;	/* left out of the build */
+				if( 0 ) Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;	/* left out of the build */
 				file->timer -- ;
 				if( file->timer >= 0 ) break ;
 				file->routine_2 = 3 ;
@@ -359,7 +359,7 @@ void help_1( NET_FILE *file )
 				file->mes_no = 0 ;
 				file->yes_no = 1 ;
 				file->timer = 32 ;
-				net_mes_set_pict( 38, &file->yes_no ) ;
+				tk_disp_dialog2( 38, &file->yes_no ) ;
 				break ;
 			case 2 :
 				file->timer -- ;
@@ -373,12 +373,12 @@ void help_1( NET_FILE *file )
 					if( 0 ) net_sel_move( &file->sel_no, 0, SEL_UD_STOP ) ;	/* left out of the build */
 					if( 0 ) break ;	/* left out of the build */
 					net_mes_decided = 1 ;
-					net_se_req( 0, NET_SE_DECIDE ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				}
 				else if( net_trg_ck( KEY_MK ) ){
 					file->routine_2 = 3 ;
 					net_mes_answer( 38 ) ;
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				}
 				break ;
 			case 4 :
@@ -472,10 +472,10 @@ void help_obj_text( PLAYER_WORK *w )
 	if( file->disp_kind == 2 || file->disp_kind == 3 ){
 		if( file->disp_page == 0 ){
 			for( i = 0 ; i < net_topic_cnt ; i ++ ){
-				net_text_put( help_srv_pos[0], help_srv_pos[1] + ( Float )( i * 24 ), 858.0f, net_topic_title[i] ) ;
+				nwDispStr_Html( help_srv_pos[0], help_srv_pos[1] + ( Float )( i * 24 ), 858.0f, net_topic_title[i] ) ;
 			}
 		}
-		else net_text_put( help_srv_pos[0], help_srv_pos[1], 858.0f, net_topic_text[file->sel_no] ) ;
+		else nwDispStr_Html( help_srv_pos[0], help_srv_pos[1], 858.0f, net_topic_text[file->sel_no] ) ;
 	}
 	if( 0 ) font_col_set( 4 ) ;	/* left out of the build */
 	font_col_set( 4 ) ;
@@ -493,7 +493,7 @@ void help_obj_text( PLAYER_WORK *w )
 }
 
 /* the title: the topics' or a topic's */
-void help_obj_title( PLAYER_WORK *w )
+void tk_eff_waku( PLAYER_WORK *w )
 {
 	NET_FILE *file = ( NET_FILE * )w->ef_w ;
 
@@ -541,7 +541,7 @@ void help_obj_list( PLAYER_WORK *w )
 }
 
 /* a topic's page */
-void help_obj_page( PLAYER_WORK *w )
+void tk_eff1_mv( PLAYER_WORK *w )
 {
 	NET_FILE *file = ( NET_FILE * )w->ef_w ;
 	const Sint16 *p ;

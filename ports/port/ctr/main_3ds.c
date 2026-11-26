@@ -5,6 +5,7 @@
  */
 
 #include <errno.h>
+#include <fcntl.h>
 #include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,6 +39,7 @@ uint32_t aica_ram_size(void);
 #define LINEAR_LARGE (16u << 20)
 #define HEAP_RESERVE (11u << 20)
 #define DC_RAM_SIZE (16u << 20)
+#define HEAP_FLOOR (3u << 19)   /* the heap kept free past the ROM cache, for what can't do without its memory */
 #ifdef CVS2_PROF
 #define CACHE_RESERVE (HEAP_RESERVE + (21u << 19) - (64u << 10))  /* a profile build's larger program left room */
 #else
@@ -50,6 +52,13 @@ extern char __cvs2_pbss_end__[];
 extern char* fake_heap_start;
 extern char* fake_heap_end;
 extern u32 __ctru_heap, __ctru_heap_size, __ctru_linear_heap, __ctru_linear_heap_size;
+size_t nl_tex_held(void);       /* nl_tex.c */
+
+/* 1 when the heap's free memory, taken or not, is under HEAP_FLOOR: the ROM cache gives some back */
+static int heap_short(void) {
+    struct mallinfo mi = mallinfo();
+    return (u32)mi.fordblks + (__ctru_heap_size - (u32)mi.arena) < HEAP_FLOOR;
+}
 
 int ctr_ram_mapped;
 static u32 mem_total;
@@ -123,6 +132,7 @@ static void wait_start(void) {
             break;
         }
         gspWaitForVBlank();
+        ctr_render_alive();     /* a screen, not a stop (CVS2_GPU_WATCH) */
     }
 }
 
@@ -313,20 +323,25 @@ static void rec_close(void) {
     rec_f = NULL;
 }
 
-static void copy_file(const char* from, const char* to) {
-    FILE *in = fopen(from, "rb"), *out;
+/* a file copied whole: 0 if it couldn't be */
+static int copy_file(const char* from, const char* to) {
+    FILE* in = fopen(from, "rb");
+    FILE* out;
     char buf[4096];
     size_t n;
+    int ok;
     if (in == NULL) {
-        return;
+        return 0;
     }
-    if ((out = fopen(to, "wb")) != NULL) {
-        while ((n = fread(buf, 1, sizeof buf, in)) > 0) {
-            fwrite(buf, 1, n, out);
-        }
-        fclose(out);
+    if ((out = fopen(to, "wb")) == NULL) {
+        fclose(in);
+        return 0;
     }
+    while ((n = fread(buf, 1, sizeof buf, in)) > 0 && fwrite(buf, 1, n, out) == n) {
+    }
+    ok = !ferror(in) && !ferror(out);
     fclose(in);
+    return fclose(out) == 0 && ok;
 }
 
 static void rec_open(void) {
@@ -389,11 +404,51 @@ static int soft;            /* CVS2_SOFT, in a CTR_SOFT build */
 #define soft 0
 #endif
 
+/* the memory as a switch, a restart or a jump to the other program begins and ends */
+static void memory_line(const char* when) {
+    struct mallinfo mi = mallinfo();
+    host_log("memory %s (frame %u): heap %lu KB in use, %lu KB taken from the system of %lu, %lu KB free in it, %lu KB "
+             "past its top; linear heap %lu KB free",
+             when, presented, (unsigned long)mi.uordblks >> 10, (unsigned long)mi.arena >> 10,
+             (unsigned long)__ctru_heap_size >> 10, (unsigned long)mi.fordblks >> 10,
+             (unsigned long)(fake_heap_end - (char*)sbrk(0)) >> 10, (unsigned long)linearSpaceFree() >> 10);
+}
+
 static int get_frame(void) {
     if (frame == NULL) {
         frame = host_try_malloc(RD_WIDTH * RD_HEIGHT * sizeof *frame);
     }
     return frame != NULL;
+}
+
+/* CVS2_SHOT_TAG=t, for test runs one after another: shot_t_n.bmp, and the log kept as cvs2_t.log (test_chain) */
+static const char* shot_tag(void) {
+    static char tag[20];
+    const char* t = getenv("CVS2_SHOT_TAG");
+    if (tag[0] == 0 && t != NULL && t[0] != 0 && strlen(t) < 8 && strspn(t, "abcdefghijklmnopqrstuvwxyz0123456789") == strlen(t)) {
+        snprintf(tag, sizeof tag, "%s_", t);
+    }
+    return tag;
+}
+
+/* at a test run's own end: with CVS2_SHOT_TAG=t the log kept as cvs2_t.log, and with CVS2_ENV_NEXT=name that file of
+   the game's folder put in env.txt's place, so that the next start runs the next test (the last names the player's
+   own env.txt, kept under another name) */
+static void test_chain(void) {
+    const char* next = getenv("CVS2_ENV_NEXT");
+    const char* tag = shot_tag();
+    char name[32];
+    if (tag[0] != 0) {
+        snprintf(name, sizeof name, "cvs2_%.*s.log", (int)strlen(tag) - 1, tag);
+        copy_file(CTR_LOG, name);
+    }
+    if (next != NULL && next[0] != 0 && strchr(next, '/') == NULL && strchr(next, ':') == NULL &&
+        !copy_file(next, "env.txt")) {
+        FILE* f = fopen("env.txt", "w");    /* no such file: an empty env.txt, so the next start plays, not tests */
+        if (f != NULL) {
+            fclose(f);
+        }
+    }
 }
 
 /* CVS2_SHOT=n,m,... */
@@ -423,36 +478,75 @@ static void put32(uint8_t* p, uint32_t v) {
     p[3] = (uint8_t)(v >> 24);
 }
 
-/* 0 if the file couldn't be written whole */
+/* A BMP written to the SD card in 64 KB pieces, each at a multiple of 64 KB in the file. A real 3DS's card wrote the
+   rows at 40 KB/s when they started 54 bytes in, after the header, in one call or in many (a shot took 31 s) */
+#define SHOT_PIECE (64u << 10)
+
+static u32 shot_slowest;    /* ticks: the last shot's slowest piece */
+
+static int put_piece(int fd, const uint8_t* b, size_t n) {
+    u64 t0 = svcGetSystemTick();
+    while (n > 0) {
+        ssize_t k = write(fd, b, n);
+        if (k <= 0) {
+            return 0;
+        }
+        b += k;
+        n -= (size_t)k;
+    }
+    t0 = svcGetSystemTick() - t0;
+    shot_slowest = t0 > shot_slowest ? (u32)t0 : shot_slowest;
+    return 1;
+}
+
+/* 0 if the file couldn't be written whole. The rows, which a BMP has from the bottom, gathered a piece at a time */
 static int save_bmp(const char* name, const uint32_t* px, int w, int h) {
-    uint8_t hdr[54] = { 'B', 'M' };
-    FILE* f = fopen(name, "wb");
-    int y, ok;
-    if (f == NULL) {
+    uint8_t* buf = memalign(32, SHOT_PIECE);
+    size_t at = 54, row = (size_t)w * 4, done;
+    int fd, ok = 1, y;
+    shot_slowest = 0;
+    if (buf == NULL || (fd = open(name, O_WRONLY | O_CREAT | O_TRUNC, 0666)) < 0) {
+        free(buf);
         return 0;
     }
-    /* the whole file written in one call: a real 3DS's SD card took over 10 s for it a few KB at a time */
-    setvbuf(f, NULL, _IOFBF, 54 + (size_t)(w * h * 4));
-    put32(hdr + 2, 54 + (uint32_t)(w * h * 4));
-    put32(hdr + 10, 54);
-    put32(hdr + 14, 40);
-    put32(hdr + 18, (uint32_t)w);
-    put32(hdr + 22, (uint32_t)h);
-    hdr[26] = 1;
-    hdr[28] = 32;
-    ok = fwrite(hdr, 1, sizeof hdr, f) == sizeof hdr;
-    for (y = h - 1; y >= 0; y--) {
-        ok &= fwrite(px + y * w, 4, (size_t)w, f) == (size_t)w;
+    memset(buf, 0, 54);
+    buf[0] = 'B';
+    buf[1] = 'M';
+    put32(buf + 2, 54 + (uint32_t)(w * h * 4));
+    put32(buf + 10, 54);
+    put32(buf + 14, 40);
+    put32(buf + 18, (uint32_t)w);
+    put32(buf + 22, (uint32_t)h);
+    buf[26] = 1;
+    buf[28] = 32;
+    for (y = h - 1; y >= 0 && ok; y--) {
+        const uint8_t* r = (const uint8_t*)(px + (size_t)y * w);
+        for (done = 0; done < row && ok; ) {
+            size_t k = row - done < SHOT_PIECE - at ? row - done : SHOT_PIECE - at;
+            memcpy(buf + at, r + done, k);
+            at += k;
+            done += k;
+            if (at == SHOT_PIECE) {
+                ok = put_piece(fd, buf, at);
+                at = 0;
+            }
+        }
     }
-    ok &= fclose(f) == 0;
+    if (ok && at > 0) {
+        ok = put_piece(fd, buf, at);
+    }
+    ok &= close(fd) == 0;
+    free(buf);
     return ok;
 }
 
 /* each shot asked for logged, saved (and how long that took) or why not: a test run that finds none can tell which */
-static void save_shot(const char* name, const uint32_t* px, int w, int h) {
+static void save_shot(const char* name, uint32_t* px, int w, int h) {
     u64 t0 = svcGetSystemTick();
     if (save_bmp(name, px, w, h)) {
-        host_log("shot: %s saved in %lu ms", name, (unsigned long)((svcGetSystemTick() - t0) / (SYSCLOCK_ARM11 / 1000)));
+        host_log("shot: %s saved in %lu ms, its slowest 64 KB in %lu ms", name,
+                 (unsigned long)((svcGetSystemTick() - t0) / (SYSCLOCK_ARM11 / 1000)),
+                 (unsigned long)(shot_slowest / (SYSCLOCK_ARM11 / 1000)));
     } else {
         host_log("shot: %s not saved: %s", name, strerror(errno));
     }
@@ -493,21 +587,39 @@ static double ms(uint64_t ticks) {
 static uint32_t linear_least = 0xFFFFFFFFu, window_least = 0xFFFFFFFFu;
 static uint32_t heap_window_least = 0xFFFFFFFFu;     /* the heap past malloc's top, the room for a new block */
 
-/* CVS2_FRAMELOG=FILE: a line a frame, kept in memory and written at exit */
+/* CVS2_FRAMELOG=FILE: a line a frame, kept in memory and written at exit, for CVS2_FRAMES frames (20000 without).
+   Small, as it takes from the heap the game's textures want (an Old 3DS's 26 MB): the times in hundredths of a ms,
+   the frame's own up to 42949672 ms, the parts' and the counts up to 65535 */
 typedef struct {
     uint32_t frame;
-    float game, draw, wait, gap, gd_ms, sync_ms, conv_ms, tex_ms, lz_ms, open_ms, end_ms, adx_ms, fopen_ms, seek_ms, fclose_ms;
-    uint32_t gd_kb, sync, req, open, conv, gd_wait, discard;
+    uint32_t game, draw, wait, gap, gd_ms, sync_ms;
+    uint16_t conv_ms, tex_ms, lz_ms, open_ms, end_ms, adx_ms, fopen_ms, seek_ms, fclose_ms;
+    uint16_t vbl_ms, gpuw_ms, lists_ms, draws_ms, fend_ms;
+    uint16_t gd_kb, sync, req, open, conv, gd_wait, discard, luts, lut_words;
 } FL_REC;
 static FL_REC* fl_recs;
 static uint32_t fl_n, fl_max;
+
+static uint32_t fl_hund(uint64_t ticks) {
+    return (uint32_t)((double)ticks * 100000.0 / SYSCLOCK_ARM11 + 0.5);
+}
+
+static uint16_t fl_part(uint64_t ns) {
+    uint64_t c = (ns + 5000) / 10000;
+    return (uint16_t)(c > 0xFFFF ? 0xFFFF : c);
+}
+
+static uint16_t fl_count(uint32_t n) {
+    return (uint16_t)(n > 0xFFFF ? 0xFFFF : n);
+}
 
 static void fl_record(uint64_t t0, uint64_t t1, uint64_t t2, uint64_t prev_end, uint64_t prev_t2) {
     static int on = -1;
     FL_REC* r;
     if (on < 0) {
         on = getenv("CVS2_FRAMELOG") != NULL;
-        fl_max = 20000;
+        fl_max = getenv("CVS2_FRAMES") != NULL && atol(getenv("CVS2_FRAMES")) > 0 ? (uint32_t)atol(getenv("CVS2_FRAMES")) + 1
+                                                                                  : 20000;
         fl_recs = on ? malloc(fl_max * sizeof *fl_recs) : NULL;
         on = fl_recs != NULL;
     }
@@ -517,28 +629,35 @@ static void fl_record(uint64_t t0, uint64_t t1, uint64_t t2, uint64_t prev_end, 
     }
     r = &fl_recs[fl_n++];
     r->frame = presented;
-    r->game = prev_end ? (float)((double)(t0 - prev_end) * 1000.0 / SYSCLOCK_ARM11) : 0;
-    r->draw = (float)((double)(t1 - t0) * 1000.0 / SYSCLOCK_ARM11);
-    r->wait = (float)((double)(t2 - t1) * 1000.0 / SYSCLOCK_ARM11);
-    r->gap = prev_t2 ? (float)((double)(t2 - prev_t2) * 1000.0 / SYSCLOCK_ARM11) : 0;
-    r->gd_ms = (float)(fl.gd_ns / 1e6);
-    r->sync_ms = (float)(fl.sync_ns / 1e6);
-    r->conv_ms = (float)(fl.conv_ns / 1e6);
-    r->tex_ms = (float)(fl.tex_ns / 1e6);
-    r->lz_ms = (float)(fl.lz_ns / 1e6);
-    r->open_ms = (float)(fl.open_ns / 1e6);
-    r->end_ms = (float)(fl.end_ns / 1e6);
-    r->adx_ms = (float)(fl.adx_ns / 1e6);
-    r->fopen_ms = (float)(fl.fopen_ns / 1e6);
-    r->seek_ms = (float)(fl.seek_ns / 1e6);
-    r->fclose_ms = (float)(fl.fclose_ns / 1e6);
-    r->gd_kb = fl.gd_bytes >> 10;
-    r->sync = fl.gd_sync;
-    r->req = fl.gd_req;
-    r->open = fl.gd_open;
-    r->conv = fl.tex_conv;
-    r->gd_wait = fl.gd_wait;
-    r->discard = rd_discard;
+    r->game = prev_end ? fl_hund(t0 - prev_end) : 0;
+    r->draw = fl_hund(t1 - t0);
+    r->wait = fl_hund(t2 - t1);
+    r->gap = prev_t2 ? fl_hund(t2 - prev_t2) : 0;
+    r->gd_ms = (uint32_t)((fl.gd_ns + 5000) / 10000);
+    r->sync_ms = (uint32_t)((fl.sync_ns + 5000) / 10000);
+    r->conv_ms = fl_part(fl.conv_ns);
+    r->tex_ms = fl_part(fl.tex_ns);
+    r->lz_ms = fl_part(fl.lz_ns);
+    r->open_ms = fl_part(fl.open_ns);
+    r->end_ms = fl_part(fl.end_ns);
+    r->adx_ms = fl_part(fl.adx_ns);
+    r->fopen_ms = fl_part(fl.fopen_ns);
+    r->seek_ms = fl_part(fl.seek_ns);
+    r->fclose_ms = fl_part(fl.fclose_ns);
+    r->vbl_ms = fl_part(fl.vbl_ns);
+    r->gpuw_ms = fl_part(fl.gpuw_ns);
+    r->lists_ms = fl_part(fl.lists_ns);
+    r->draws_ms = fl_part(fl.draws_ns);
+    r->fend_ms = fl_part(fl.fend_ns);
+    r->gd_kb = fl_count(fl.gd_bytes >> 10);
+    r->sync = fl_count(fl.gd_sync);
+    r->req = fl_count(fl.gd_req);
+    r->open = fl_count(fl.gd_open);
+    r->conv = fl_count(fl.tex_conv);
+    r->gd_wait = fl_count(fl.gd_wait);
+    r->discard = (uint16_t)rd_discard;
+    r->luts = fl_count(fl.luts);
+    r->lut_words = fl_count(fl.lut_words);
     memset(&fl, 0, sizeof fl);
 }
 
@@ -557,8 +676,8 @@ static char* fl_int(char* p, unsigned long n) {
     return p;
 }
 
-static char* fl_ms(char* p, float v) {
-    unsigned long c = v > 0 ? (unsigned long)(v * 100.0f + 0.5f) : 0;
+/* hundredths of a ms as ms to two places */
+static char* fl_ms(char* p, unsigned long c) {
     p = fl_int(p, c / 100);
     p[-1] = '.';
     *p++ = (char)('0' + c / 10 % 10);
@@ -574,10 +693,10 @@ static void fl_write(void) {
         return;
     }
     setvbuf(f, NULL, _IOFBF, 256 << 10);    /* the SD card written in few calls */
-    fprintf(f, "frame game draw wait gap gd_ms sync_ms gd_kb sync req open conv conv_ms gd_wait discard tex_ms lz_ms open_ms end_ms adx_ms fopen_ms seek_ms fclose_ms\n");
+    fprintf(f, "frame game draw wait gap gd_ms sync_ms gd_kb sync req open conv conv_ms gd_wait discard tex_ms lz_ms open_ms end_ms adx_ms fopen_ms seek_ms fclose_ms vbl_ms gpuw_ms lists_ms draws_ms fend_ms luts lut_words\n");
     for (i = 0; i < fl_n; i++) {
         FL_REC* r = &fl_recs[i];
-        char line[320], *p = line;
+        char line[400], *p = line;
         p = fl_int(p, r->frame);
         p = fl_ms(p, r->game);
         p = fl_ms(p, r->draw);
@@ -601,6 +720,13 @@ static void fl_write(void) {
         p = fl_ms(p, r->fopen_ms);
         p = fl_ms(p, r->seek_ms);
         p = fl_ms(p, r->fclose_ms);
+        p = fl_ms(p, r->vbl_ms);
+        p = fl_ms(p, r->gpuw_ms);
+        p = fl_ms(p, r->lists_ms);
+        p = fl_ms(p, r->draws_ms);
+        p = fl_ms(p, r->fend_ms);
+        p = fl_int(p, r->luts);
+        p = fl_int(p, r->lut_words);
         p[-1] = '\n';
         fwrite(line, 1, (size_t)(p - line), f);
     }
@@ -637,9 +763,10 @@ static void stats(uint64_t t0, uint64_t t1, uint64_t t2) {
                  (double)c[CTR_COUNT_TRIS] / (drawn ? drawn : 1), (double)c[CTR_COUNT_DRAWS] / (drawn ? drawn : 1),
                  (double)c[CTR_COUNT_MADE] / (drawn ? drawn : 1), (double)c[CTR_COUNT_TEXELS] / (drawn ? drawn : 1),
                  (double)c[CTR_COUNT_KEPT] / (drawn ? drawn : 1), (double)c[CTR_COUNT_FREED] / (drawn ? drawn : 1));
-        host_log("  heap free %lu KB (least %lu KB); the triangle pool's parts laid out again %lu times, %lu triangles not drawn",
-                 (unsigned long)heap >> 10, (unsigned long)heap_window_least >> 10, (unsigned long)c[CTR_COUNT_MOVED],
-                 (unsigned long)c[CTR_COUNT_DROPPED]);
+        host_log("  heap free %lu KB (least %lu KB), the textures holding %lu KB and the ROM cache %lu KB; the triangle "
+                 "pool's parts laid out again %lu times, %lu triangles not drawn",
+                 (unsigned long)heap >> 10, (unsigned long)heap_window_least >> 10, (unsigned long)(nl_tex_held() >> 10),
+                 (unsigned long)(naomi_rom_held() >> 10), (unsigned long)c[CTR_COUNT_MOVED], (unsigned long)c[CTR_COUNT_DROPPED]);
         heap_window_least = 0xFFFFFFFFu;
         {
             static uint32_t deep_seen;
@@ -648,7 +775,7 @@ static void stats(uint64_t t0, uint64_t t1, uint64_t t2) {
             host_log("  %.1f model groups drawn by the GPU, a slice at a time (of %.1f groups), in %.1f runs, %.0f indices of "
                      "%.0f mesh vertices; their meshes %lu KB of %lu, %.2f made a frame (%.1f KB), %.2f refused for room; "
                      "linear heap free %lu KB (least %lu KB); lists built again after the wait in %lu frames; %.1f translucent "
-                     "groups turned here for their depth",
+                     "groups turned here for their depth, %.1f opaque ones flat to the screen (%.0f vertices)",
                      (double)c[CTR_COUNT_GROUPS] / (drawn ? drawn : 1),
                      (double)c[CTR_COUNT_GROUPS_ONCE] / (drawn ? drawn : 1), (double)c[CTR_COUNT_TL_RUNS] / (drawn ? drawn : 1),
                      (double)c[CTR_COUNT_TL_INDICES] / (drawn ? drawn : 1), (double)c[CTR_COUNT_TL_VERTS] / (drawn ? drawn : 1),
@@ -656,7 +783,8 @@ static void stats(uint64_t t0, uint64_t t1, uint64_t t2) {
                      (double)c[CTR_COUNT_MESH_BYTES] / 1024.0 / (drawn ? drawn : 1),
                      (double)c[CTR_COUNT_MESH_FULL] / (drawn ? drawn : 1), (unsigned long)lin >> 10,
                      (unsigned long)window_least >> 10, (unsigned long)c[CTR_COUNT_EARLY_AGAIN],
-                     (double)(rd_gpu_tl_deep_left - deep_seen) / (drawn ? drawn : 1));
+                     (double)(rd_gpu_tl_deep_left - deep_seen) / (drawn ? drawn : 1),
+                     (double)c[CTR_COUNT_FLAT_HERE] / (drawn ? drawn : 1), (double)c[CTR_COUNT_FLAT_VERTS] / (drawn ? drawn : 1));
             deep_seen = rd_gpu_tl_deep_left;
             if (rd_gpu_tl_nearclip) {
                 static uint32_t near_seen;
@@ -715,9 +843,16 @@ static void decide_next(uint64_t t0) {
 
 /* shot_n.bmp, and with CVS2_SOFT_SHOT in a CTR_SOFT build rd_soft's soft_n.bmp */
 void host_present(void) {
-    char name[32];
+    char name[48];
     int shot;
     uint64_t t0 = svcGetSystemTick(), t1;
+#ifdef CVS2_PROF
+    static uint32_t game_q[3];      /* CVS2_PERFZONES=2: the game's events, from one present's end to the next's start */
+    static int game_on;
+    if (game_on) {
+        prof_perf_game(1, game_q);
+    }
+#endif
     PROF_PLACE(PP_PRESENT);
     ctr_presented = ++presented;
     if (presented == LOG_SETTLE) {
@@ -737,7 +872,7 @@ void host_present(void) {
     if ((soft || (shot && getenv("CVS2_SOFT_SHOT") != NULL)) && get_frame()) {
         rd_end_frame(frame, RD_WIDTH);
         if (shot) {
-            snprintf(name, sizeof name, soft ? "shot_%u.bmp" : "soft_%u.bmp", presented);
+            snprintf(name, sizeof name, soft ? "shot_%s%u.bmp" : "soft_%s%u.bmp", shot_tag(), presented);
             save_shot(name, frame, RD_WIDTH, RD_HEIGHT);
         }
     }
@@ -752,10 +887,13 @@ void host_present(void) {
         if (shot && !get_frame()) {
             host_log("shot: shot_%u.bmp not saved: no memory for the picture", presented);
         } else if (shot && !ctr_render_read(frame, screen)) {
-            host_log("shot: shot_%u.bmp not saved: the picture couldn't be read (no linear memory)", presented);
+            host_log("shot: shot_%u.bmp not saved: the picture couldn't be read (no linear memory, or as logged)",
+                     presented);
         } else if (shot) {
-            snprintf(name, sizeof name, "shot_%u.bmp", presented);
+            snprintf(name, sizeof name, "shot_%s%u.bmp", shot_tag(), presented);
+            ctr_render_step("taking a shot: saving it");
             save_shot(name, frame, screen ? ctr_render_top_w() : RD_WIDTH, screen ? 240 : RD_HEIGHT);
+            ctr_render_step(NULL);
         }
     }
     rd_begin_frame();
@@ -767,6 +905,10 @@ void host_present(void) {
     PROF_ADD(PZ_PRESENT, t1 - t0);
     decide_next(t0);
     PROF_FRAME();
+#ifdef CVS2_PROF
+    prof_perf_game(0, game_q);
+    game_on = 1;
+#endif
 }
 
 /* CVS2_RAMMAP: the megabytes of each RAM the game has written */
@@ -868,7 +1010,7 @@ static void set_defaults(void) {
                                          { "CVS2_ADX_AHEAD", "1" },
                                          { "CVS2_TEX_LEAN", "1" }, { "CVS2_SNDNATIVE", "3" },
                                          { "CVS2_ARMSMALL", "2" }, { "CVS2_GPU_WATCH", "1" },
-                                         { "CVS2_TL_NEARCLIP", "1" }, { "CVS2_FAR_CUT", "256" },
+                                         { "CVS2_FAR_CUT", "256" },
                                          { "CVS2_SLICE_CUT", "all" }, { "CVS2_RAW_BUFS", "1" },
                                          { "CVS2_TEX_UNPARK", "1" }, { "CVS2_LISTS1_YIELD", "14" },
                                          { "CVS2_GD_ASYNC", "1" }, { "CVS2_GD_AHEAD", "1" },
@@ -877,6 +1019,8 @@ static void set_defaults(void) {
                                          { "CVS2_TEX_AHEAD", "1" }, { "CVS2_GD_NEXT", "1" },
                                          { "CVS2_TEX_KEEP_FREED", "1" }, { "CVS2_GD_STEP_KB", "256" },
                                          { "CVS2_GD_KEEP", "1" }, { "CVS2_GD_PROGS", "1" },
+                                         { "CVS2_GD_TEAM", "1" },    /* the next fighters' packs read ahead */
+                                         { "CVS2_GD_LOADS", "1" },   /* the game's queued loads on the reader */
                                          { "CVS2_ROM_DIRECT", "1" } };
     int i;
     for (i = 0; i < (int)(sizeof on / sizeof *on); i++) {
@@ -974,6 +1118,7 @@ static void restarting(int after) {
         ctr_render_restart(after);
     }
     if (!after) {
+        ctr_leaks_report(switch_req ? "at the switch" : "at the restart");
         cache_bytes = naomi_rom_cache_bytes;
 #ifdef CVS2_PROF
         perf = aica_perf;
@@ -1014,6 +1159,21 @@ static void start_line(const char* what) {
     fflush(stderr);
 }
 
+int ctr_vram_writable;
+
+/* whether the CPU may write VRAM: the CIA maps it so (its .rsf), the Homebrew Launcher's 3dsx process only to be
+   read, where the bottom screen's text in VRAM stopped the program at its first character. CVS2_VRAM_RO=1 runs a
+   CIA the 3dsx's way */
+static int vram_writable(void) {
+    MemInfo mi;
+    PageInfo pi;
+    if (getenv("CVS2_VRAM_RO") != NULL && strcmp(getenv("CVS2_VRAM_RO"), "0") != 0) {
+        return 0;
+    }
+    return !envIsHomebrew() ||
+           (R_SUCCEEDED(svcQueryMemory(&mi, &pi, OS_VRAM_VADDR)) && (mi.perm & MEMPERM_WRITE) != 0);
+}
+
 int main(int argc, char** argv) {
     long frames_left;
     bool n3ds = false;
@@ -1049,6 +1209,12 @@ int main(int argc, char** argv) {
              !ctr_ram_mapped ? "not mapped" : host_ram_size < RAM_SIZE ? "mapped (the Dreamcast's 16 MB)" : "mapped");
     /* CVS2_VRAM_FB=1: the screens' framebuffers in VRAM, libctru having no way to move the top's alone */
     vram_fb = getenv("CVS2_VRAM_FB") != NULL && strcmp(getenv("CVS2_VRAM_FB"), "0") != 0;
+    ctr_vram_writable = vram_writable();
+    if (!ctr_vram_writable) {
+        host_log("VRAM: mapped here only to be read, so the screens' framebuffers and textures are written through "
+                 "linear memory (CVS2_VRAM_FB and CVS2_TEX_VRAM=2 off)");
+        vram_fb = 0;
+    }
     if (vram_fb) {
         gfxExit();
         gfxInit(GSP_BGR8_OES, GSP_BGR8_OES, true);
@@ -1087,9 +1253,6 @@ int main(int argc, char** argv) {
     prof_start();       /* before the ROM cache is sized */
     ctr_xmtr_bench();
 #endif
-    if (getenv("CVS2_SHOT") != NULL) {
-        get_frame();    /* before the ROM cache */
-    }
 #ifdef OLD_3DS_TEST
     serial_why = "serial: the Old 3DS test build";
 #else
@@ -1105,11 +1268,17 @@ int main(int argc, char** argv) {
         struct mallinfo mi = mallinfo();
         u32 free_heap = __ctru_heap_size - (u32)mi.arena;
         naomi_rom_cache_bytes = free_heap > CACHE_RESERVE + CTR_ROM_BUFFERS ? free_heap - CACHE_RESERVE - CTR_ROM_BUFFERS : 0;
+        naomi_rom_short = heap_short;
 #ifdef CVS2_PROF
         host_log("heap free at start-up %lu KB", (unsigned long)(free_heap >> 10));
 #endif
         ctr_rom_start();
         host_log("ROM cache %lu KB", (unsigned long)(naomi_rom_cache_bytes >> 10));
+    }
+    /* a test's shots' frame out of the game's reserve, after the cache: the cache as it is in play, so that a test
+       stops for want of it only when play would */
+    if (getenv("CVS2_SHOT") != NULL) {
+        get_frame();
     }
     /* the second frame for the lists on core 1 out of the reserve, the ROM cache as it is */
     if (serial_why != NULL && getenv("CVS2_LISTS_CORE1") != NULL && strcmp(getenv("CVS2_LISTS_CORE1"), "0") != 0 &&
@@ -1157,6 +1326,7 @@ int main(int argc, char** argv) {
         return fail(ctr_rom_error != NULL ? ctr_rom_error : "The game could not start: see " HOME "/" CTR_LOG ".");
     }
     ctr_audio_init();
+    memory_line("after the start");
     {
         u32 limit = 0;
         if (R_SUCCEEDED(APT_GetAppCpuTimeLimit(&limit))) {
@@ -1193,10 +1363,12 @@ int main(int argc, char** argv) {
         }
         LOOP_ZONE(PZ_GAME_INPUT);
         if (switch_req || restart_req) {
+            memory_line(switch_req ? "before the switch" : "before the restart");
             ctr_audio_idle();
             if (switch_req ? !switch_game() : (host_restart(), !start_game())) {
                 break;
             }
+            memory_line(switch_req ? "after the switch" : "after the restart");
             if (ctr_rom_error != NULL) {
                 break;
             }
@@ -1210,6 +1382,7 @@ int main(int argc, char** argv) {
         if (naomi_jump() != NULL) {
             const HOST_PROGRAM* next = naomi_jump();
             host_log("frame %u: %s", presented, next->test ? "the test program" : "the game again");
+            memory_line("before the jump");
             ctr_audio_idle();
             ctr_save_flush();
             host_restart();
@@ -1217,6 +1390,7 @@ int main(int argc, char** argv) {
             if (!naomi_init(next, game_path()) || ctr_rom_error != NULL) {
                 break;
             }
+            memory_line("after the jump");
             rd_begin_frame();
             ctr_options_show();
         }
@@ -1261,6 +1435,9 @@ int main(int argc, char** argv) {
         ram_map("main RAM", (const uint8_t*)NAOMI_RAM_BASE, host_ram_size);
         ram_map("sound RAM", aica_sh4_ptr(0x00800000), aica_ram_size());
     }
+    if (frames_left == 0 && !quit_req && getenv("CVS2_ENV_NEXT") != NULL) {
+        host_log("test: the next start's env.txt from %s (CVS2_ENV_NEXT)", getenv("CVS2_ENV_NEXT"));
+    }
     host_log("exit after %u frames", presented);
     exit_step("the reports");
     fl_write();
@@ -1279,5 +1456,8 @@ int main(int argc, char** argv) {
     gfxExit();
     exit_step("the screens closed");
     ctr_log_flush();
+    if (frames_left == 0 && !quit_req) {
+        test_chain();
+    }
     return 0;
 }

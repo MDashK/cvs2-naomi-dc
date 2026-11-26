@@ -34,6 +34,7 @@ static int event;                   /* the run must look: a stop, or an FIQ it c
 static uint32_t dec_live[DEC_N / 32];   /* the words with an entry in either table */
 static uint32_t code_gen;           /* counts the entries dropped */
 static uint32_t code_changes;       /* writes from outside to the first 32 KB */
+static uint32_t host_writes;        /* and anywhere */
 static int code_track = 1;          /* CVS2_ARMTRACK: every write drops the entries it covers, so a fetch trusts them */
 static void dec_drop(uint32_t i);
 static void dec_clear(void);
@@ -162,6 +163,10 @@ uint32_t arm7_pc(void) {
     return r[15];
 }
 
+uint32_t arm7_sp(void) {
+    return r[13];
+}
+
 void arm7_get_regs(ARM7_REGS* s) {
     memcpy(s->r, r, sizeof r);
     s->cpsr = cpsr;
@@ -194,6 +199,10 @@ int arm7_fiq_due(void) {
 
 uint32_t arm7_code_changes(void) {
     return code_changes;
+}
+
+uint32_t arm7_host_writes(void) {
+    return host_writes;
 }
 
 uint64_t arm7_cycles(void) {
@@ -701,7 +710,28 @@ int arm7_fiq_finish(uint32_t at, int used, int cycles, uint32_t r10, uint32_t r1
 }
 
 void arm7_fiq_return(uint32_t r10, uint32_t r11, uint32_t r12, int sp_set, uint32_t sp) {
-    uint32_t ret = r[15];
+    uint32_t ret = r[15], old = cpsr;
+    int b = bank_of(cpsr);
+    if (b != 1) {
+        /* the FIQ's banked registers written where they are kept, as the switch in and out would leave them */
+        bank_r13[b] = r[13];
+        bank_r14[b] = r[14];
+        bank_spsr[b] = spsr;
+        memcpy(bank_r8[0], &r[8], sizeof bank_r8[0]);
+        bank_r8[1][0] = old;
+        bank_r8[1][2] = r10;
+        bank_r8[1][3] = r11;
+        bank_r8[1][4] = r12;
+        if (sp_set) {
+            bank_r13[1] = sp;
+        }
+        bank_r14[1] = ret;
+        bank_spsr[1] = old;
+        if (fiq_line && !(old & F_F)) {
+            event = 1;
+        }
+        return;
+    }
     exception(M_FIQ, 0x1C, ret + 4, F_I | F_F);
     r[8] = spsr;
     r[10] = r10;
@@ -1090,6 +1120,7 @@ uint32_t arm7_code_limit(void) {
 
 void arm7_code_written(uint32_t addr, uint32_t size) {
     uint32_t i, last = addr + size < DEC_N * 4 ? addr + size : DEC_N * 4;
+    host_writes++;
     if (addr < DEC_N * 4) {
         code_changes++;
     }

@@ -18,26 +18,26 @@ extern void sound_unlock( void ) ;
 
 static void fade_0( void ) ;
 static void fade_1( void ) ;
-static void fade_2( void ) ;
-static void fade_3( void ) ;
-static void fade_4( void ) ;
-static void fade_5( void ) ;
+static void screen_stop_in( void ) ;
+static void screen_stop_out( void ) ;
+static void screen_stop_here( void ) ;
+static void screen_wipe_in( void ) ;
 static void fade_6( void ) ;
-static void wipe_out_0( void ) ;
+static void wipe_in00( void ) ;
 static void wipe_out_1( void ) ;
-static void wipe_out_2( void ) ;
-static void wipe_in_0( void ) ;
-static void wipe_in_1( void ) ;
-static void wipe_in_2( void ) ;
-static void wipe_move( PLAYER_WORK *w ) ;
+static void wipe_in02( void ) ;
+static void wipe_out00( void ) ;
+static void wipe_out01( void ) ;
+static void wipe_out02( void ) ;
+static void wipe_screen_mv( PLAYER_WORK *w ) ;
 
 /****************************************************************/
 /*			Stop the fade and the wipe							*/
 /****************************************************************/
-void fade_init( void )
+void screen_init( void )
 {
 	memset( &fade_work, 0, sizeof( fade_work ) ) ;
-	work_list_kill( 9 ) ;
+	Work_chain_init( 9 ) ;
 }
 
 /****************************************************************/
@@ -97,7 +97,7 @@ static void fade_1( void )
 /*--------------------------------------------------------------*/
 /*			Kind 2: kind 0's colour, not drawn					*/
 /*--------------------------------------------------------------*/
-static void fade_2( void )
+static void screen_stop_in( void )
 {
 	FADE_WORK *fw = &fade_work ;
 	Uint32 alpha ;
@@ -117,7 +117,7 @@ static void fade_2( void )
 /*--------------------------------------------------------------*/
 /*			Kind 3: kind 1's colour, not drawn, which ends		*/
 /*--------------------------------------------------------------*/
-static void fade_3( void )
+static void screen_stop_out( void )
 {
 	FADE_WORK *fw = &fade_work ;
 	Uint32 alpha ;
@@ -137,17 +137,17 @@ static void fade_3( void )
 /*--------------------------------------------------------------*/
 /*			Kind 4: nothing										*/
 /*--------------------------------------------------------------*/
-static void fade_4( void )
+static void screen_stop_here( void )
 {
 }
 
 /*--------------------------------------------------------------*/
 /*			Kind 5: the wipe closes over the screen				*/
 /*--------------------------------------------------------------*/
-static void fade_5( void )
+static void screen_wipe_in( void )
 {
 	static void ( *wipe_out_jmp[] )( void ) = {
-		wipe_out_0, wipe_out_1, wipe_out_2,
+		wipe_in00, wipe_out_1, wipe_in02,
 	} ;
 
 	Sys->entry_stop = 1 ;
@@ -158,7 +158,7 @@ static void fade_5( void )
 /*--------------------------------------------------------------*/
 /*			The bars set, closing								*/
 /*--------------------------------------------------------------*/
-static void wipe_out_0( void )
+static void wipe_in00( void )
 {
 	PLAYER_WORK *w ;
 	int i ;
@@ -166,17 +166,17 @@ static void wipe_out_0( void )
 #ifndef CVS2_REV2
 	scene_load( SCENE_FADE ) ;
 #endif
-	work_list_kill( 9 ) ;
+	Work_chain_init( 9 ) ;
 	for( i = 0 ; i < 9 ; i ++ ){
-		if( ( w = work_get( 0, 9, 0 ) ) == 0 ) return ;
-		w->work_func = wipe_move ;
+		if( ( w = Pull_work( 0, 9, 0 ) ) == 0 ) return ;
+		w->work_func = wipe_screen_mv ;
 		/* a wipe piece's bytes: type its number, sub_no 1 as the wipe opens */
 		w->type = i ;
 		w->sub_no = 0 ;
 	}
 	fade_work.cnt = 32 ;
 	fade_work.step ++ ;
-	work_list_move( 9 ) ;
+	Work_move( 9 ) ;
 }
 
 /*--------------------------------------------------------------*/
@@ -186,19 +186,19 @@ static void wipe_out_1( void )
 {
 	if( fade_work.cnt <= 1 ) fade_work.step ++ ;
 	else fade_work.cnt -- ;
-	work_list_move( 9 ) ;
+	Work_move( 9 ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			Closed: the fade ends								*/
 /*--------------------------------------------------------------*/
-static void wipe_out_2( void )
+static void wipe_in02( void )
 {
 	fade_work.step = 0 ;
 	fade_work.cnt = 0 ;
 	fade_work.on = 0 ;
 	if( Sys->play_side ) Sys->entry_stop = 0 ;
-	fade_init() ;
+	screen_init() ;
 }
 
 /*--------------------------------------------------------------*/
@@ -207,7 +207,7 @@ static void wipe_out_2( void )
 static void fade_6( void )
 {
 	static void ( *wipe_in_jmp[] )( void ) = {
-		wipe_in_0, wipe_in_1, wipe_in_2,
+		wipe_out00, wipe_out01, wipe_out02,
 	} ;
 
 	Sys->entry_stop = 1 ;
@@ -218,7 +218,7 @@ static void fade_6( void )
 /*--------------------------------------------------------------*/
 /*			The bars set, opening, and the sounds stopped		*/
 /*--------------------------------------------------------------*/
-static void wipe_in_0( void )
+static void wipe_out00( void )
 {
 	PLAYER_WORK *w ;
 	int i ;
@@ -226,39 +226,39 @@ static void wipe_in_0( void )
 #ifndef CVS2_REV2
 	scene_load( SCENE_FADE ) ;
 #endif
-	work_list_kill( 9 ) ;
+	Work_chain_init( 9 ) ;
 	for( i = 0 ; i < 9 ; i ++ ){
-		if( ( w = work_get( 0, 9, 0 ) ) == 0 ) return ;
-		w->work_func = wipe_move ;
+		if( ( w = Pull_work( 0, 9, 0 ) ) == 0 ) return ;
+		w->work_func = wipe_screen_mv ;
 		w->type = i ;
 		w->sub_no = 1 ;
 	}
 	se_all_off() ;
-	sys_se_req( 158, 8 ) ;
+	CpSnd_cm_sd_Req( 158, 8 ) ;
 	sound_lock() ;
 	fade_work.cnt = 40 ;
 	fade_work.step ++ ;
-	work_list_move( 9 ) ;
+	Work_move( 9 ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			The bars open										*/
 /*--------------------------------------------------------------*/
-static void wipe_in_1( void )
+static void wipe_out01( void )
 {
 	if( fade_work.cnt <= 1 ) fade_work.step ++ ;
 	else fade_work.cnt -- ;
-	work_list_move( 9 ) ;
+	Work_move( 9 ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			Open: the sounds may start again					*/
 /*--------------------------------------------------------------*/
-static void wipe_in_2( void )
+static void wipe_out02( void )
 {
 	sound_unlock() ;
 	fade_work.cnt = 0 ;
-	work_list_move( 9 ) ;
+	Work_move( 9 ) ;
 }
 
 /****************************************************************/
@@ -267,7 +267,7 @@ static void wipe_in_2( void )
 void fade_move( void )
 {
 	static void ( *fade_jmp[] )( void ) = {
-		fade_0, fade_1, fade_2, fade_3, fade_4, fade_5, fade_6,
+		fade_0, fade_1, screen_stop_in, screen_stop_out, screen_stop_here, screen_wipe_in, fade_6,
 	} ;
 
 	if( !fade_work.on ) return ;
@@ -286,7 +286,7 @@ Uint32 fade_cnt( void )
 /*			A bar of the wipe: it waits, then slides in or out	*/
 /*			across the screen									*/
 /****************************************************************/
-static void wipe_move( PLAYER_WORK *w )
+static void wipe_screen_mv( PLAYER_WORK *w )
 {
 	static VEC3 wipe_pos[9] = {
 		{ -0.852f, 0.0f, -0.8f },

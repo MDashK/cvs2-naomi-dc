@@ -1,7 +1,7 @@
 /* The fighters' frame: who faces where, their stick and buttons read, the order they move in, a
    fighter's start, its move by routine, its guard, and the commands' works cleared. */
 #include "player.h"
-#include "pl45_def.h"
+#include "pl2d_def.h"
 
 extern void *memset( void *s, int c, unsigned long n ) ;
 
@@ -18,12 +18,12 @@ Sint8 gp_g_timer[2] ;	/* the frames each side has held back, up to 40 */
 extern const Sint8 *pl_guard_rec_tbl[] ;	/* each character's guard levels */
 extern void ( *pl_com_clear_tbl[] )( PLAYER_WORK *w ) ;	/* each character's commands cleared */
 
-static void pl_move_order( void ) ;
-static void pl_sw_set( PLAYER_WORK *w ) ;
+static void player_move_main( void ) ;
+static void pl_lever_set( PLAYER_WORK *w ) ;
 static void set_rl_waza( PLAYER_WORK *w, PLAYER_WORK *em ) ;
 static void player_move( PLAYER_WORK *w ) ;
 static void pl_init( PLAYER_WORK *w ) ;
-static void pl_main_move( PLAYER_WORK *w ) ;
+static void pl_move( PLAYER_WORK *w ) ;
 static void pl_nml_ck( PLAYER_WORK *w ) ;
 
 /****************************************************************/
@@ -38,9 +38,9 @@ void move_player_work( void )
 	pl_work[1].jump_flag_old = pl_work[1].jump_flag ;
 	pl_work[1].reversal_flag = pl_work[0].reversal_flag = 0 ;
 	if( Sys->pl_stop == 0 ){
-		pl_sw_set( &pl_work[0] ) ;
-		pl_sw_set( &pl_work[1] ) ;
-		pl_move_order() ;
+		pl_lever_set( &pl_work[0] ) ;
+		pl_lever_set( &pl_work[1] ) ;
+		player_move_main() ;
 	}
 	if( pl_work[0].prio_flag != 0 || pl_work[1].prio_flag != 0 ){
 		pl_work[0].prio_point = 0 ;
@@ -61,8 +61,8 @@ void move_player_work( void )
 			pl_work[1].prio = 3 ;
 		}
 	} else {
-		pl_prio_set( &pl_work[0] ) ;
-		pl_prio_set( &pl_work[1] ) ;
+		pl_yusen_set( &pl_work[0] ) ;
+		pl_yusen_set( &pl_work[1] ) ;
 		if( pl_work[0].catch_flag == 0 && pl_work[1].catch_flag == 0 ){
 			if( pl_work[0].prio_point < pl_work[1].prio_point ){
 				pl_work[0].prio = 3 ;
@@ -95,7 +95,7 @@ void move_player_work( void )
 /*	The two fighters moved: the one whose catch_flag is above 0	*/
 /*	first, else in an order at random; one below 0 moves twice	*/
 /*==============================================================*/
-static void pl_move_order( void )
+static void player_move_main( void )
 {
 	if( pl_work[0].catch_flag != 0 || pl_work[1].catch_flag != 0 ){
 		if( pl_work[0].catch_flag > 0 ){
@@ -105,7 +105,7 @@ static void pl_move_order( void )
 			player_move( &pl_work[1] ) ;
 			player_move( &pl_work[0] ) ;
 		}
-	} else if( !( random() & 1 ) ){
+	} else if( !( Rnd() & 1 ) ){
 		player_move( &pl_work[0] ) ;
 		player_move( &pl_work[1] ) ;
 		if( pl_work[0].catch_flag < 0 ) player_move( &pl_work[0] ) ;
@@ -120,7 +120,7 @@ static void pl_move_order( void )
 /*	The stick and buttons read for this frame: as they are,		*/
 /*	back and forward by the facing, and by rl_waza			*/
 /*==============================================================*/
-static void pl_sw_set( PLAYER_WORK *w )
+static void pl_lever_set( PLAYER_WORK *w )
 {
 	Uint16 lr ;
 
@@ -154,7 +154,7 @@ static void pl_sw_set( PLAYER_WORK *w )
 			if( ( lr = w->rl_sw.off & KEY_LR ) && lr != KEY_LR ) w->rl_sw.off ^= KEY_LR ;
 		}
 		w->rl_sw.chg = w->rl_sw.now ^ w->rl_sw.old ;
-		if( pl_finish_ck( w ) != 1 ) return ;
+		if( pl_win_ck( w ) != 1 ) return ;
 		w->atck_sw = 0 ;
 		if( w->routine_1 == 4 && w->routine_1 == 6 ) return ;	/* never both: the switches are always cleared */
 	}
@@ -191,7 +191,7 @@ static void player_move( PLAYER_WORK *w )
 		w->disp_flag = 1 ;
 		w->rl_flag = w->pl_index ^ 1 ;
 	} else {
-		pl_main_move( w ) ;
+		pl_move( w ) ;
 	}
 }
 
@@ -201,15 +201,15 @@ static void player_move( PLAYER_WORK *w )
 /*==============================================================*/
 static void pl_init( PLAYER_WORK *w )
 {
-	pl_floor_set( w ) ;
-	pl_flag_clear( w ) ;
+	land_pos_set( w ) ;
+	pl_to_clr( w ) ;
 	w->be_flag = 1 ;
 	w->routine_0 ++ ;
 	w->routine_1 = 7 ;
 	w->routine_2 = 0 ;
 	w->routine_3 = 0 ;
-	pl_round_init( w ) ;
-	cpu_level_pick() ;
+	pl_type_set( w ) ;
+	oni_tbl_set() ;
 #ifdef CVS2_REV2
 	w->xyz = pl_start_pos[w->pl_index] ;
 #else
@@ -266,7 +266,7 @@ static void pl_init( PLAYER_WORK *w )
 	}
 #endif
 	pl_char_set( w, 0, 0 ) ;
-	if( Sys->no_appear ) pl_nml_set( w ) ;
+	if( Sys->no_appear ) pl_to_normal( w ) ;
 }
 
 /*==============================================================*/
@@ -303,26 +303,26 @@ void pl_guard_lv_set( PLAYER_WORK *w )
 /*==============================================================*/
 /*	Every command's work cleared, then the character's own		*/
 /*==============================================================*/
-void pl_sa3_start( PLAYER_WORK *w )
+void pl_com_all_clr( PLAYER_WORK *w )
 {
 	int i ;
 
-	for( i = 0 ; i < 12 ; i ++ ) com_clear( &w->sys_com_w[i] ) ;
+	for( i = 0 ; i < 12 ; i ++ ) pl_com_clr( &w->sys_com_w[i] ) ;
 	pl_com_clear_tbl[w->pl_type]( w ) ;
 }
 
 /*==============================================================*/
 /*	The special moves' command works cleared					*/
 /*==============================================================*/
-void com_clear_all( PLAYER_WORK *w )
+void pl_command_clr( PLAYER_WORK *w )
 {
 	int i ;
 
-	for( i = 0 ; i < 24 ; i ++ ) com_clear( &w->com_w[i] ) ;
+	for( i = 0 ; i < 24 ; i ++ ) pl_com_clr( &w->com_w[i] ) ;
 }
 
 /*==============================================================*/
-void com_clear( COM_WORK *cw )
+void pl_com_clr( COM_WORK *cw )
 {
 	cw->step = 0 ;
 	cw->cnt = 0 ;
@@ -336,29 +336,29 @@ void com_clear( COM_WORK *cw )
 /*==============================================================*/
 /*	A fighter's move by its routine_1, and its KO's sound		*/
 /*==============================================================*/
-void pl_act_move( PLAYER_WORK *w )
+void pl_move_2( PLAYER_WORK *w )
 {
 	static void ( *pl_jmp[] )( PLAYER_WORK *w ) = {
-		pl_nml, pl_dm, pl_catch, pl_caught, pl_win, pl_timeover, pl_ko, pl_start,
+		pl_move0, pl_move1, pl_move2, pl_move3, pl_win, pl_move5, pl_ko, pl_start,
 	} ;
 	PLAYER_WORK *em = w->em_w ;
-	PL45_LOCAL *elw = PL45_LW( em ) ;
+	PL2D_LOCAL *elw = PL2D_LW( em ) ;
 
 	if( ( w->sa_stop_flag | em->sa_stop_flag ) == 0 ){
 		if( w->cpu_flag != 0 ){
-			if( cpu_answer_ck( w ) == 1 ) cpu_answer_set( w ) ;
+			if( em_eye_ck( w ) == 1 ) em_eye_set( w ) ;
 		} else {
-			pl_com_ck( w ) ;
+			pl_special_ck( w ) ;
 		}
-		pl_timer_dec( w ) ;
+		timer_dec_sub( w ) ;
 		pl_jmp[w->routine_1]( w ) ;
 	} else if( w->sa_stop_flag != 0 ){
 		if( w->cpu_flag != 0 ){
-			if( cpu_answer_ck( w ) == 1 ) cpu_answer_set( w ) ;
+			if( em_eye_ck( w ) == 1 ) em_eye_set( w ) ;
 		} else {
-			pl_com_ck( w ) ;
+			pl_special_ck( w ) ;
 		}
-		pl_timer_dec( w ) ;
+		timer_dec_sub( w ) ;
 		pl_jmp[w->routine_1]( w ) ;
 	}
 	pl_act_after( w ) ;
@@ -381,12 +381,12 @@ void pl_act_move( PLAYER_WORK *w )
 /*==============================================================*/
 /*	A fighter's move in the fight								*/
 /*==============================================================*/
-static void pl_main_move( PLAYER_WORK *w )
+static void pl_move( PLAYER_WORK *w )
 {
 	PLAYER_WORK *em = w->em_w ;
 
 	pl_em_len_set( w ) ;
-	if( ( ( w->sa_stop_flag == 0 ) | ( em->sa_stop_flag == 0 ) ) && w->routine_2 != 8 ) pl_gauge_max_move( w ) ;
+	if( ( ( w->sa_stop_flag == 0 ) | ( em->sa_stop_flag == 0 ) ) && w->routine_2 != 8 ) sp_gauge_sub( w ) ;
 	pl_nml_ck( w ) ;
 #ifdef TARGET_DC
 	switch( Sys->guard_gauge_mode[w->pl_index] ){
@@ -410,11 +410,11 @@ static void pl_main_move( PLAYER_WORK *w )
 		w->guard_gauge_mode_old = Sys->guard_gauge_mode[w->pl_index] ;
 	}
 #endif
-	pl_act_move( w ) ;
+	pl_move_2( w ) ;
 }
 
 /*==============================================================*/
-void pl_dummy( PLAYER_WORK *w )
+void vit_rcv_time_set( PLAYER_WORK *w )
 {
 #ifdef TARGET_DC
 	if( Sys->vital_mode[w->pl_index] == 2 || Sys->vital_mode[w->pl_index] == 1 ){

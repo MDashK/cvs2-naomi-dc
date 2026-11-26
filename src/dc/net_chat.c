@@ -155,7 +155,7 @@ end :
 }
 
 /* the chat cleared */
-void net_chat_clear( void )
+void chat_msg_clean( void )
 {
 	memset( net_chat_p, 0, sizeof( NET_CHAT ) ) ;
 }

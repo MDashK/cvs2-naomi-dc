@@ -1,7 +1,7 @@
 /* Haohmaru (fighter 43): the computer's play, its answers to what the opponent does
-   (cpu_answer_ck). A part of EM2B_DAT.BIN on the Dreamcast; PL_ADRS's cpu_answer_adrs points here.
+   (em_eye_ck). A part of EM2B_DAT.BIN on the Dreamcast; PL_ADRS's cpu_answer_adrs points here.
 
-   em43_answer_tbl  a script for each answer, by its number (cpu_script_3_set)
+   em43_answer_tbl  a script for each answer, by its number (eye_reset)
    em43_answer_NN   a script, in cpu_cmd.h's commands: first what it does when the fighter gets up
                     (RC_), last the command that says what runs next (GO_, or SUB_RETURN), then
                     CMD_FILL to four bytes */

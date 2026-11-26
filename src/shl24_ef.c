@@ -28,7 +28,7 @@ static void ef24_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = ef24_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -53,7 +53,7 @@ static void ef24_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->obj_flag = w->obj_flag ;
@@ -78,7 +78,7 @@ static void ef24_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type ) ;
+	ef_char_set( ew, tbl, ew->type ) ;
 	ew->spd.x = 0.0f ;
 	ew->spd.y = 0.0f ;
 	ew->xyz = w->xyz ;
@@ -105,7 +105,7 @@ static void ef24_move( PLAYER_WORK *ew )
 	}
 	else {
 		ew->xyz = w->xyz ;
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 	}
 }
 
@@ -120,5 +120,5 @@ static void ef24_die( PLAYER_WORK *ew )
 
 static void ef24_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

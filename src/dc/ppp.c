@@ -96,7 +96,7 @@ extern Sint32 AT_init( int a ) ;
 extern void AT_disp( int a ) ;
 
 /* the network game's other modules */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_on_ck( int key ) ;
 extern void net_wk_kill( void ) ;
 
@@ -131,24 +131,24 @@ extern Sint16 net_srv_end ;
 Sint32 ppp_vsync( void ) ;
 Sint32 ppp_lib_on( void ) ;
 void ppp_lib_off( void ) ;
-void ppp_0( void ) ;
-void ppp_0_0( void ) ;
+void dialing_00( void ) ;
+void dialing_10_00( void ) ;
 void ppp_0_1( void ) ;
-void ppp_0_2( void ) ;
-void ppp_0_jmp( void ) ;
-void ppp_1( void ) ;
-void ppp_2( void ) ;
-void ppp_3( void ) ;
-void ppp_4( void ) ;
-void ppp_5( void ) ;
-void ppp_6( void ) ;
+void dialing_10_02( void ) ;
+void dialing_10( void ) ;
+void dialing_20( void ) ;
+void dialing_30( void ) ;
+void dialing_40( void ) ;
+void dialing_50( void ) ;
+void dialing_60( void ) ;
+void dialing_70( void ) ;
 void ppp_main( void ) ;
 Sint32 ppp_close( void ) ;
-Sint32 net_connect( Sint8 port ) ;
+Sint32 tcp_init( Sint8 port ) ;
 void net_line_open( void ) ;
-void net_server_open( void ) ;
-void net_line_close( void ) ;
-void net_line_cut( void ) ;
+void internet_connect_10( void ) ;
+void internet_to_modem( void ) ;
+void internet_disconnect( void ) ;
 
 static Sint32 ppp_hn ;		/* the line's handle */
 static char ppp_domain[128] ;
@@ -166,8 +166,8 @@ static const char ppp_tel_no[] = "186005363121201" ;	/* the provider's access nu
 /* the routine the network library runs while it waits: the screen still drawn */
 Sint32 ppp_vsync( void )
 {
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
 	scene_disp_h() ;
 	nlWaitVSync() ;
 	return 0 ;
@@ -187,16 +187,16 @@ void ppp_lib_off( void )
 }
 
 /* the line opened */
-void ppp_0( void )
+void dialing_00( void )
 {
 	vsInitVSyncProc( ppp_vsync ) ;
 	net_routine_1 ++ ;
 	net_routine_2 = net_routine_3 = 0 ;
-	ppp_0_jmp() ;
+	dialing_10() ;
 }
 
 /* the line's settings: the port, the dialling, PPP, the scripts, the number and the account */
-void ppp_0_0( void )
+void dialing_10_00( void )
 {
 	MDM_SCR scr ;
 
@@ -248,14 +248,14 @@ void ppp_0_1( void )
 	net_dial_left = 3 ;
 	net_ppp_retry = 2 ;
 	net_wk_kill() ;
-	net_bg_set() ;
+	tk_bg_set() ;
 	net_timer = 32 ;
-	net_mes_set( 24 ) ;
+	tk_disp_dialog( 24 ) ;
 	fade_set( 0xff000000, 20, 0 ) ;
-	stream_stop() ;
+	sdStreamStopN() ;
 }
 
-void ppp_0_2( void )
+void dialing_10_02( void )
 {
 	net_timer -- ;
 	if( net_timer > 0 ) return ;
@@ -272,17 +272,17 @@ void ppp_0_2( void )
 	ppp_hn = AvepppOpen( &ppp_prm ) ;
 }
 
-void ppp_0_jmp( void )
+void dialing_10( void )
 {
 	static void ( *ppp_0_tbl[] )( void ) = {
-		ppp_0_0, ppp_0_1, ppp_0_2,
+		dialing_10_00, ppp_0_1, dialing_10_02,
 	} ;
 
 	ppp_0_tbl[net_routine_2]() ;
 }
 
 /* waited on: the cancel button held a second gives up */
-void ppp_1( void )
+void dialing_20( void )
 {
 	net_exit_flag = 1 ;
 	if( net_on_ck( 0x8000 ) ) net_cancel_hold ++ ;
@@ -293,7 +293,7 @@ void ppp_1( void )
 }
 
 /* the line's state: open, or why it failed */
-void ppp_2( void )
+void dialing_30( void )
 {
 	net_exit_flag = 1 ;
 	ppp_err = -8 ;
@@ -306,7 +306,7 @@ void ppp_2( void )
 		if( net_cancel_hold > 60 ){
 			net_routine_0 = 5 ;
 			net_routine_1 = 0 ;
-			stream_stop() ;
+			sdStreamStopN() ;
 			ppp_err = -19 ;
 			return ;
 		}
@@ -354,7 +354,7 @@ void ppp_2( void )
 			}
 			net_routine_0 = 5 ;
 			net_routine_1 = 0 ;
-			stream_stop() ;
+			sdStreamStopN() ;
 		}
 		else {
 			net_routine_1 = 2 ;
@@ -364,7 +364,7 @@ void ppp_2( void )
 }
 
 /* the name server set up */
-void ppp_3( void )
+void dialing_40( void )
 {
 	net_exit_flag = 1 ;
 	strcpy( ppp_domain, "" ) ;
@@ -375,14 +375,14 @@ void ppp_3( void )
 	net_routine_1 ++ ;
 }
 
-void ppp_4( void )
+void dialing_50( void )
 {
 	if( -- net_w.timer[0] > 0 ) return ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	net_routine_1 ++ ;
 }
 
-void ppp_5( void )
+void dialing_60( void )
 {
 	if( -- net_w.timer[0] > 0 ) return ;
 	net_routine_0 ++ ;
@@ -392,7 +392,7 @@ void ppp_5( void )
 }
 
 /* the line closed to dial again */
-void ppp_6( void )
+void dialing_70( void )
 {
 	switch( net_routine_2 ){
 	case 0 :
@@ -412,7 +412,7 @@ void ppp_6( void )
 			net_routine_0 = 5 ;
 			net_routine_1 = 0 ;
 			net_timer = 0 ;
-			stream_stop() ;
+			sdStreamStopN() ;
 			ppp_err = -19 ;
 		}
 		else {
@@ -431,7 +431,7 @@ void ppp_6( void )
 void ppp_main( void )
 {
 	static void ( *ppp_tbl[] )( void ) = {
-		ppp_0, ppp_0_jmp, ppp_1, ppp_2, ppp_3, ppp_4, ppp_5, ppp_6,
+		dialing_00, dialing_10, dialing_20, dialing_30, dialing_40, dialing_50, dialing_60, dialing_70,
 	} ;
 
 	ppp_tbl[net_routine_1]() ;
@@ -475,7 +475,7 @@ Sint32 ppp_close( void )
 }
 
 /* the game's server reached on one of its two ports: 0, or -1 */
-Sint32 net_connect( Sint8 port )
+Sint32 tcp_init( Sint8 port )
 {
 	struct sockaddr_in adr ;
 	struct hostent *hp ;
@@ -507,9 +507,9 @@ void net_line_open( void )
 }
 
 /* the game's server reached */
-void net_server_open( void )
+void internet_connect_10( void )
 {
-	if( net_connect( 1 ) == -1 ){
+	if( tcp_init( 1 ) == -1 ){
 		net_routine_0 = 5 ;
 		ppp_err = -17 ;
 	} else {
@@ -524,13 +524,13 @@ void net_server_open( void )
 }
 
 /* the socket and the line closed after a game */
-void net_line_close( void )
+void internet_to_modem( void )
 {
 	net_exit_flag = 1 ;
 	switch( net_routine_1 ){
 	case 0 :
 		net_routine_1 ++ ;
-		stream_stop() ;
+		sdStreamStopN() ;
 		break ;
 	case 1 :
 		net_routine_1 ++ ;
@@ -558,7 +558,7 @@ void net_line_close( void )
 		net_exit_flag = 0 ;
 		if( -- net_w.timer[0] > 0 ) break ;
 		net_routine_1 ++ ;
-		stream_stop() ;
+		sdStreamStopN() ;
 		break ;
 	case 6 :
 		net_routine_0 = 8 ;
@@ -570,12 +570,12 @@ void net_line_close( void )
 }
 
 /* the socket and the line closed after an error */
-void net_line_cut( void )
+void internet_disconnect( void )
 {
 	switch( net_routine_1 ){
 	case 0 :
 		net_routine_1 ++ ;
-		stream_stop() ;
+		sdStreamStopN() ;
 		break ;
 	case 1 :
 		net_routine_1 ++ ;
@@ -589,7 +589,7 @@ void net_line_cut( void )
 		break ;
 	case 3 :
 		if( ppp_close() ){
-			stream_stop() ;
+			sdStreamStopN() ;
 			net_routine_0 = 16 ;
 			net_conn_stat = ppp_err ;
 		}

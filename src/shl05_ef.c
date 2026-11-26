@@ -2,24 +2,24 @@
    has run. */
 #include "player.h"
 
-static void intro_main( PLAYER_WORK *ew ) ;
+static void pls05_move( PLAYER_WORK *ew ) ;
 static void intro_0( PLAYER_WORK *ew ) ;
 static void intro_init( PLAYER_WORK *ew ) ;
 static void intro_move( PLAYER_WORK *ew ) ;
-static void intro_run( PLAYER_WORK *ew ) ;
-static void intro_fade( PLAYER_WORK *ew ) ;
+static void ty00_m00( PLAYER_WORK *ew ) ;
+static void ty00_m01( PLAYER_WORK *ew ) ;
 static void intro_die( PLAYER_WORK *ew ) ;
 static void intro_free( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			An effect of his, by its type; its work returned	*/
 /****************************************************************/
-PLAYER_WORK *shl05_ef_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
+PLAYER_WORK *pls05_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = intro_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = pls05_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -37,7 +37,7 @@ PLAYER_WORK *shl05_ef_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 /*			sa_stop_flag is set; gone once his work is another	*/
 /*			fighter's											*/
 /*==============================================================*/
-static void intro_main( PLAYER_WORK *ew )
+static void pls05_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		intro_0
@@ -46,7 +46,7 @@ static void intro_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -85,7 +85,7 @@ static void intro_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 0 ) ;
+	ef_char_set( ew, tbl, 0 ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->rl_flag = w->rl_flag ;
@@ -102,8 +102,8 @@ static void intro_init( PLAYER_WORK *ew )
 static void intro_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		intro_run,
-		intro_fade
+		ty00_m00,
+		ty00_m01
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -111,9 +111,9 @@ static void intro_move( PLAYER_WORK *ew )
 }
 
 /* the picture run; once it has run out, set to sink for 30 frames, solid */
-static void intro_run( PLAYER_WORK *ew )
+static void ty00_m00( PLAYER_WORK *ew )
 {
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->cg_end_flag < 0 ){
 		ew->routine_1 ++ ;
 		ew->timer0 = 30 ;
@@ -130,9 +130,9 @@ static void intro_run( PLAYER_WORK *ew )
 }
 
 /* sinking and fading out; hidden at the end */
-static void intro_fade( PLAYER_WORK *ew )
+static void ty00_m01( PLAYER_WORK *ew )
 {
-	pl_move( ew ) ;
+	pl_rate_add( ew ) ;
 	ew->obj_flag = OBJ_TRNSL ;
 	ew->col.a -= 1.0f / 30.0f ;
 	if( ew->timer0 -- == 0 ){
@@ -152,5 +152,5 @@ static void intro_die( PLAYER_WORK *ew )
 
 static void intro_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

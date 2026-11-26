@@ -42,31 +42,31 @@ typedef struct {
 	Sint8	pos ;		/* 003 */
 } TALK4_MSG ;
 
-extern Sint32 talk_skip_ck( Sint32 mode ) ;
-extern void staff_na_init( void ) ;
-extern void staff_na_fade_set( Sint8 in, Uint8 no, Sint16 time ) ;
-extern void staff_na_fade( void ) ;
-extern void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col ) ;
+extern Sint32 CheckDemoCut( Sint32 mode ) ;
+extern void ending_sl_vo_work_init( void ) ;
+extern void ending_sl_vo_init( Sint8 in, Uint8 no, Sint16 time ) ;
+extern void ending_sl_vo_move( void ) ;
+extern void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col ) ;
 
-static void talk4_init( void ) ;
-static void talk4_init2( void ) ;
-static void talk4_move( void ) ;
-static void talk4_end( void ) ;
-static void talk4_msg_init( void ) ;
-static void talk4_msg_move( void ) ;
-static void talk4_obj_set( void ) ;
-static void talk4_obj_init( PLAYER_WORK *ew ) ;
-static void talk4_obj_move( PLAYER_WORK *ew ) ;
-static void talk4_obj_still( PLAYER_WORK *ew ) ;
-static void talk4_obj_bob( PLAYER_WORK *ew ) ;
-static void talk4_obj_sway( PLAYER_WORK *ew ) ;
-static void talk4_obj_glow( PLAYER_WORK *ew ) ;
-static void talk4_obj_glow2( PLAYER_WORK *ew ) ;
-static void talk4_obj_flash( PLAYER_WORK *ew ) ;
-static void talk4_obj_shake( PLAYER_WORK *ew ) ;
+static void dm24_init( void ) ;
+static void dm24_wait( void ) ;
+static void dm24_move( void ) ;
+static void dm24_exit( void ) ;
+static void dm24_mes_init( void ) ;
+static void dm24_mes_move( void ) ;
+static void dm24_work_set( void ) ;
+static void dm24_work_ini( PLAYER_WORK *ew ) ;
+static void dm24_work_move( PLAYER_WORK *ew ) ;
+static void dm24_work_mov00( PLAYER_WORK *ew ) ;
+static void dm24_work_mov01( PLAYER_WORK *ew ) ;
+static void dm24_work_mov02( PLAYER_WORK *ew ) ;
+static void dm24_work_mov03( PLAYER_WORK *ew ) ;
+static void dm24_work_mov04( PLAYER_WORK *ew ) ;
+static void dm24_work_mov05( PLAYER_WORK *ew ) ;
+static void dm24_work_mov06( PLAYER_WORK *ew ) ;
 static void talk4_obj_key( PLAYER_WORK *ew ) ;
 static void talk4_obj_free( PLAYER_WORK *ew ) ;
-static void talk4_obj_key_move( PLAYER_WORK *ew ) ;
+static void dm24_work_calc( PLAYER_WORK *ew ) ;
 static VEC3 talk4_vec_move( VEC3 *from, VEC3 *to, Sint32 n, Sint32 t ) ;
 static NLCOLOR talk4_col_move( NLCOLOR *from, NLCOLOR *to, Sint32 n, Sint32 t ) ;
 static float talk4_float_move( float from, float to, Sint32 n, Sint32 t ) ;
@@ -257,22 +257,22 @@ static TALK4_MSG talk4_msg[] = {
 /****************************************************************/
 /*			The talk: 1 once it has ended						*/
 /****************************************************************/
-Sint32 talk4_main( void )
+Sint32 Dm24_set( void )
 {
 	static void ( *talk4_jmp[] )( void ) = {
-		talk4_init, talk4_init2, talk4_move, talk4_end,
+		dm24_init, dm24_wait, dm24_move, dm24_exit,
 	} ;
 
 	talk4_jmp[Sys->exit_flag]() ;
 	if( Sys->exit_flag == 0 ) return 1 ;
-	if( talk_skip_ck( 1 ) ) Sys->exit_flag = 3 ;
-	if( !Sys->talk_skip ) work_list_move( 5 ) ;
+	if( CheckDemoCut( 1 ) ) Sys->exit_flag = 3 ;
+	if( !Sys->talk_skip ) Work_move( 5 ) ;
 	SysTransSet( scene_disp_c ) ;
 	return 0 ;
 }
 
 /* the lines and the files; none once skipped */
-static void talk4_init( void )
+static void dm24_init( void )
 {
 	if( Sys->talk_skip ){
 		Sys->exit_flag = 0 ;
@@ -285,14 +285,14 @@ static void talk4_init( void )
 	Sys->name_stop = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
-	talk4_msg_init() ;
-	staff_na_init() ;
+	dm24_mes_init() ;
+	ending_sl_vo_work_init() ;
 	scene_file_set( SCENE_TALK_4 ) ;
 	country_file2_load() ;
 	scene_sound_load( 1 ) ;
@@ -300,13 +300,13 @@ static void talk4_init( void )
 }
 
 /* once the files are in: the models, the fade in, the song and the narrator */
-static void talk4_init2( void )
+static void dm24_wait( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->exit_flag ++ ;
-	talk4_obj_set() ;
+	dm24_work_set() ;
 	fade_set( 0xffff0000, 20, 0 ) ;
-	stream_stop() ;
+	sdStreamStopN() ;
 #ifdef TARGET_DC
 	bgm_load( BGM_DM02 ) ;
 #else
@@ -314,58 +314,58 @@ static void talk4_init2( void )
 #endif
 	Sys->timer2 = 1 ;
 	if( talk4_step[Sys->timer3].na >= 0 ){
-		na_req( talk4_step[Sys->timer3].na, 8, 0 ) ;
+		CpSnd_sl_vo_Req( talk4_step[Sys->timer3].na, 8, 0 ) ;
 	}
 }
 
 /* the steps, to the last */
-static void talk4_move( void )
+static void dm24_move( void )
 {
 	if( -- Sys->timer6 <= 0 ){
 		Sys->timer3 ++ ;
 		Sys->timer6 = talk4_step[Sys->timer3].time ;
 		if( talk4_step[Sys->timer3].fade != 0 ){
 			fade_set( 0xff101010, 60, 1 ) ;
-			staff_na_fade_set( 0, 2, 60 ) ;
+			ending_sl_vo_init( 0, 2, 60 ) ;
 		}
 		if( talk4_step[Sys->timer3].na >= 0 ){
-			na_req( talk4_step[Sys->timer3].na, 8, 0 ) ;
+			CpSnd_sl_vo_Req( talk4_step[Sys->timer3].na, 8, 0 ) ;
 		}
 		if( Sys->timer6 == -1 ){
 			Sys->exit_flag ++ ;
 			return ;
 		}
 	}
-	staff_na_fade() ;
-	talk4_msg_move() ;
+	ending_sl_vo_move() ;
+	dm24_mes_move() ;
 }
 
 /* the fade out: the talk marked seen once its files were in, the narrator stopped, the music
    too otherwise, and the models freed */
-static void talk4_end( void )
+static void dm24_exit( void )
 {
 	if( fade_cnt() ) return ;
 	Sys->exit_flag = 0 ;
 	Sys->timer6 = Sys->timer5 = Sys->timer4 = Sys->timer3 = 0 ;
 	Sys->talk_bgm_flag = 0 ;
 	if( Sys->timer2 ) Sys->talk_bgm_flag = 1 ;
-	na_req( 3, 8, 0 ) ;
-	if( !Sys->talk_bgm_flag ) stream_stop() ;
+	CpSnd_sl_vo_Req( 3, 8, 0 ) ;
+	if( !Sys->talk_bgm_flag ) sdStreamStopN() ;
 	Sys->talk_skip = 0 ;
-	work_list_kill( 5 ) ;
+	Work_chain_init( 5 ) ;
 }
 
 /****************************************************************/
 /*			The lines											*/
 /****************************************************************/
-static void talk4_msg_init( void )
+static void dm24_mes_init( void )
 {
 	Sys->timer5 = 0 ;
 	Sys->timer4 = talk4_msg[Sys->timer5].time ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 }
 
-static void talk4_msg_move( void )
+static void dm24_mes_move( void )
 {
 	Sint16 line ;
 
@@ -377,30 +377,30 @@ static void talk4_msg_move( void )
 	}
 	if( talk4_msg[Sys->timer5].pos >= 0 ){
 		line = talk4_msg[Sys->timer5].no + 15 ;
-		if( talk4_msg[Sys->timer5].pos == 13 ) mes_pos_put( line, 2, 3 ) ;
-		else mes_pos_put( line, 4, 10 ) ;
+		if( talk4_msg[Sys->timer5].pos == 13 ) dm_mes_put00( line, 2, 3 ) ;
+		else dm_mes_put00( line, 4, 10 ) ;
 	}
 }
 
 /****************************************************************/
 /*			The models											*/
 /****************************************************************/
-static void talk4_obj_set( void )
+static void dm24_work_set( void )
 {
 	PLAYER_WORK *ew ;
 	int i ;
 
 	for( i = 0 ; ; i ++ ){
 		if( talk4_obj[i].obj < 0 ) return ;
-		if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) break ;
-		ew->work_func = talk4_obj_move ;
+		if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) break ;
+		ew->work_func = dm24_work_move ;
 		ew->rate_y = i ;
-		talk4_obj_init( ew ) ;
+		dm24_work_ini( ew ) ;
 	}
 }
 
 /* at its first key */
-static void talk4_obj_init( PLAYER_WORK *ew )
+static void dm24_work_ini( PLAYER_WORK *ew )
 {
 	TALK4_OBJ *obj ;
 	TALK4_KEY *key ;
@@ -422,11 +422,11 @@ static void talk4_obj_init( PLAYER_WORK *ew )
 }
 
 /* its keys, then by how it moves */
-static void talk4_obj_move( PLAYER_WORK *ew )
+static void dm24_work_move( PLAYER_WORK *ew )
 {
 	static void ( *talk4_obj_jmp[] )( PLAYER_WORK *ew ) = {
-		talk4_obj_still, talk4_obj_bob, talk4_obj_sway, talk4_obj_glow, talk4_obj_glow2,
-		talk4_obj_flash, talk4_obj_shake,
+		dm24_work_mov00, dm24_work_mov01, dm24_work_mov02, dm24_work_mov03, dm24_work_mov04,
+		dm24_work_mov05, dm24_work_mov06,
 	} ;
 
 	talk4_obj_key( ew ) ;
@@ -434,13 +434,13 @@ static void talk4_obj_move( PLAYER_WORK *ew )
 }
 
 /* by its keys alone */
-static void talk4_obj_still( PLAYER_WORK *ew )
+static void dm24_work_mov00( PLAYER_WORK *ew )
 {
-	talk4_obj_key_move( ew ) ;
+	dm24_work_calc( ew ) ;
 }
 
 /* bobbing up and down from its place through its second key */
-static void talk4_obj_bob( PLAYER_WORK *ew )
+static void dm24_work_mov01( PLAYER_WORK *ew )
 {
 	Sint8 tbl[8] = { -15, 10, 0, 10, 0, 0, 8, 15 } ;
 	Sint8 n ;
@@ -451,12 +451,12 @@ static void talk4_obj_bob( PLAYER_WORK *ew )
 		f = tbl[n] * 0.01f ;
 		ew->pos.y = ew->spd.y + f ;
 	} else {
-		talk4_obj_key_move( ew ) ;
+		dm24_work_calc( ew ) ;
 	}
 }
 
 /* swaying from side to side, a step for so many frames each, from its third key */
-static void talk4_obj_sway( PLAYER_WORK *ew )
+static void dm24_work_mov02( PLAYER_WORK *ew )
 {
 	Sint8 x_tbl[8] = { 30, -40, 60, 0, -20, 40, -80, 0 } ;
 	Sint8 time[8] = { 2, 1, 1, 2, 3, 1, 2, 1 } ;
@@ -475,10 +475,10 @@ static void talk4_obj_sway( PLAYER_WORK *ew )
 	switch( ew->rate_x ){
 	case 0:
 	case 1:
-		talk4_obj_key_move( ew ) ;
+		dm24_work_calc( ew ) ;
 		break ;
 	case 2:
-		talk4_obj_key_move( ew ) ;
+		dm24_work_calc( ew ) ;
 	default:
 		ew->pos.x = x_tbl[ew->rate_gx] * 0.001f + ew->spd.x ;
 		break ;
@@ -487,7 +487,7 @@ static void talk4_obj_sway( PLAYER_WORK *ew )
 
 /* from its third key, after a wait by its turn, glowing: swelling every 60 frames, and darkened
    and lit again */
-static void talk4_obj_glow( PLAYER_WORK *ew )
+static void dm24_work_mov03( PLAYER_WORK *ew )
 {
 	if( ew->routine_0 == 0 ){
 		ew->routine_0 ++ ;
@@ -505,7 +505,7 @@ static void talk4_obj_glow( PLAYER_WORK *ew )
 	case 1:
 		break ;
 	case 2:
-		talk4_obj_key_move( ew ) ;
+		dm24_work_calc( ew ) ;
 	default:
 		if( -- ew->rate_gy > 0 ) return ;
 		ew->rate_gy = 0 ;
@@ -546,7 +546,7 @@ static void talk4_obj_glow( PLAYER_WORK *ew )
 }
 
 /* the same, the first swell and glow twice as slow */
-static void talk4_obj_glow2( PLAYER_WORK *ew )
+static void dm24_work_mov04( PLAYER_WORK *ew )
 {
 	Sint16 dark, light, wait, size ;
 	Sint32 n ;
@@ -573,7 +573,7 @@ static void talk4_obj_glow2( PLAYER_WORK *ew )
 	case 1:
 		break ;
 	case 2:
-		talk4_obj_key_move( ew ) ;
+		dm24_work_calc( ew ) ;
 	default:
 		if( -- ew->rate_gy > 0 ) return ;
 		ew->rate_gy = 0 ;
@@ -616,7 +616,7 @@ static void talk4_obj_glow2( PLAYER_WORK *ew )
 
 /* flashing between two colours every 30 frames from its second key, and shaking from side to
    side from its third */
-static void talk4_obj_flash( PLAYER_WORK *ew )
+static void dm24_work_mov05( PLAYER_WORK *ew )
 {
 	Sint8 n ;
 
@@ -635,7 +635,7 @@ static void talk4_obj_flash( PLAYER_WORK *ew )
 		break ;
 	case 1:
 	case 2:
-		talk4_obj_key_move( ew ) ;
+		dm24_work_calc( ew ) ;
 	default:
 		if( -- ew->timer1 <= 0 ){
 			ew->timer1 = 30 ;
@@ -655,7 +655,7 @@ static void talk4_obj_flash( PLAYER_WORK *ew )
 }
 
 /* shaking up and down for 30 frames */
-static void talk4_obj_shake( PLAYER_WORK *ew )
+static void dm24_work_mov06( PLAYER_WORK *ew )
 {
 	Sint8 n ;
 
@@ -698,11 +698,11 @@ static void talk4_obj_key( PLAYER_WORK *ew )
 
 static void talk4_obj_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /* at its key, or moved to its place, colour and size from the key before */
-static void talk4_obj_key_move( PLAYER_WORK *ew )
+static void dm24_work_calc( PLAYER_WORK *ew )
 {
 	TALK4_OBJ *obj ;
 	TALK4_KEY *key, *old ;

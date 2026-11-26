@@ -21,6 +21,10 @@ void gdFsClose(GDFS gdfs);
 Sint32 gdFsRead(GDFS gdfs, Sint32 nsct, void* buf);
 Sint32 gdFsGetFileSize(GDFS gdfs, Sint32* fsize);
 
+/* the port's: a queued load read on the disc reader's thread, 0 when it isn't; that load waited for (dc_gd.c) */
+int dc_gd_load(GDFS gd, Sint32 nsct, void* buf);
+void dc_gd_load_wait(GDFS gd);
+
 /* the music's player (cri_adxt.h) */
 #define ADXT_STAT_STOP 0
 #define ADXT_STAT_DECINFO 1         /* reading the file's header */

@@ -6,7 +6,7 @@
 #include "scr.h"
 #include "system.h"
 
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
@@ -90,7 +90,7 @@ void net_word_fade( PLAYER_WORK *w )
 		}
 		break ;
 	case 4 :
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		break ;
 	}
 }
@@ -146,7 +146,7 @@ void net_logo_spin( PLAYER_WORK *w )
 }
 
 /* the logo: spun and scaled through its sizes, then faded out */
-void net_logo( PLAYER_WORK *w )
+void tk_rankup_eff( PLAYER_WORK *w )
 {
 	static Float scale_tbl[5][2] = { { 0.2f, 0.2f }, { 3.0f, 3.0f }, { 1.0f, 1.0f }, { 5.0f, 5.0f }, { 9.0f, 9.0f } } ;
 	static Sint16 time_tbl[5] = { 0, 4, 10, 45, 60 } ;
@@ -167,7 +167,7 @@ void net_logo( PLAYER_WORK *w )
 		w->pos.z = -9.0f ;
 		w->timer0 = 0 ;
 		w->timer1 = 0 ;
-		sys_se_req( 105, 8 ) ;
+		CpSnd_cm_sd_Req( 105, 8 ) ;
 	case 1 :
 		net_logo_spin( w ) ;
 		if( w->timer1 >= time_tbl[w->dir] ){
@@ -201,7 +201,7 @@ void net_logo( PLAYER_WORK *w )
 		w->scale.y = w->scale.y + w->acc.y ;
 		w->timer0 -- ;
 		w->col.a = nlSin( DEG_ANG( ANG_DEG( w->timer0 * 0x4000 / 20 ) ) ) ;
-		if( w->timer0 < 0 ) net_wk_free( w ) ;
+		if( w->timer0 < 0 ) tk_eff_release( w ) ;
 		break ;
 	}
 }
@@ -254,7 +254,7 @@ void net_logo_piece( PLAYER_WORK *w )
 	case 3 :
 		w->timer0 -- ;
 		w->col.a = nlSin( DEG_ANG( ANG_DEG( w->timer0 * 0x4000 / 20 ) ) ) ;
-		if( w->timer0 < 0 ) net_wk_free( w ) ;
+		if( w->timer0 < 0 ) tk_eff_release( w ) ;
 		break ;
 	}
 }
@@ -275,25 +275,25 @@ NET_PIECE net_logo_pieces[8] = {
 Sint16 net_logo_waits[14] = { 32, 62, 75, 80, 144, 9, 9, 9, 9, 9, 9, 9, 36, 42 } ;	/* the works' waits */
 
 /* the logo put up: a word, a mark, the logo and the eight pieces that fly out of it */
-void net_logo_set( Uint8 flag )
+void nwSetEff_RankUpDown( Uint8 flag )
 {
 	PLAYER_WORK *w ;
 	PLAYER_WORK *logo ;
 	int i ;
 
-	w = net_wk_set( 1, net_mode_name_no[net_my_rank_old], net_word_fade ) ;
+	w = tk_eff_set( 1, net_mode_name_no[net_my_rank_old], net_word_fade ) ;
 	w->col_no = net_logo_waits[0] ;
 	w->disp_flag = 0 ;
 	w->sub_type = 0 ;
-	w = net_wk_set( 1, net_mode_name_no[net_my_rank], net_mark_shrink ) ;
+	w = tk_eff_set( 1, net_mode_name_no[net_my_rank], net_mark_shrink ) ;
 	w->col_no = net_logo_waits[1] ;
 	w->disp_flag = 0 ;
 	w->sub_type = 0 ;
-	logo = net_wk_set( 1, flag + 106, net_logo ) ;
+	logo = tk_eff_set( 1, flag + 106, tk_rankup_eff ) ;
 	logo->col_no = net_logo_waits[2] ;
 	logo->disp_flag = 0 ;
 	for( i = 0 ; i < 7 ; i ++ ){
-		w = net_wk_set( 1, 9, net_logo_piece ) ;
+		w = tk_eff_set( 1, 9, net_logo_piece ) ;
 		w->disp_flag = 0 ;
 		/* a model's bytes: type its row of moves, dir the step it is in */
 		w->sub_no = 0 ;
@@ -307,8 +307,8 @@ void net_logo_set( Uint8 flag )
 		w->pos = net_logo_pieces[i].pos ;
 		w->scale = net_logo_pieces[i].scale ;
 	}
-	if( flag == 0 ) w = net_wk_set( 1, 0xba, net_logo_piece ) ;
-	else w = net_wk_set( 1, 42, net_logo_piece ) ;
+	if( flag == 0 ) w = tk_eff_set( 1, 0xba, net_logo_piece ) ;
+	else w = tk_eff_set( 1, 42, net_logo_piece ) ;
 	w->disp_flag = 0 ;
 	w->sub_no = 0 ;
 	w->dir = 0 ;

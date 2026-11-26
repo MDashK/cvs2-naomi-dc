@@ -2,23 +2,23 @@
    work's frame names, just behind it, following it each frame. */
 #include "player.h"
 
-static void back_main( PLAYER_WORK *ew ) ;
+static void efct_move( PLAYER_WORK *ew ) ;
 static void back_init( PLAYER_WORK *ew ) ;
-static void back_move( PLAYER_WORK *ew ) ;
+static void efct_mov( PLAYER_WORK *ew ) ;
 static void back_die( PLAYER_WORK *ew ) ;
 static void back_free( PLAYER_WORK *ew ) ;
-static void back_char( PLAYER_WORK *ew ) ;
+static void efct_char_set( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			Set for work mw; its work returned					*/
 /****************************************************************/
-PLAYER_WORK *shl14_back_set( PLAYER_WORK *mw )
+PLAYER_WORK *efct0e_set( PLAYER_WORK *mw )
 {
 	PLAYER_WORK *w = mw->master_w ;
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = back_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = efct_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -33,11 +33,11 @@ PLAYER_WORK *shl14_back_set( PLAYER_WORK *mw )
 /*			Each frame: drawn as the work is, just behind it,	*/
 /*			and its step run unless a super stops the screen	*/
 /*==============================================================*/
-static void back_main( PLAYER_WORK *ew )
+static void efct_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		back_init,
-		back_move,
+		efct_mov,
 		back_die,
 		back_free
 	} ;
@@ -63,7 +63,7 @@ static void back_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->dir = 0 ;
-	back_char( ew ) ;
+	efct_char_set( ew ) ;
 	ew->xyz = mw->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = mw->col_no ;
@@ -78,19 +78,19 @@ static void back_init( PLAYER_WORK *ew )
 /*			Following the work; gone once it is gone, ending or	*/
 /*			another fighter's									*/
 /*==============================================================*/
-static void back_move( PLAYER_WORK *ew )
+static void efct_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *mw = ew->ef_w ;
 
 	if( mw == 0 || mw->routine_0 > 1 ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	if( ew->pl_type != mw->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
-	back_char( ew ) ;
+	efct_char_set( ew ) ;
 	ew->rl_flag = mw->rl_flag ;
 	ew->xyz = mw->xyz ;
 }
@@ -106,7 +106,7 @@ static void back_die( PLAYER_WORK *ew )
 
 static void back_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -114,7 +114,7 @@ static void back_free( PLAYER_WORK *ew )
 /*			shown and started when it changes, run on while it	*/
 /*			doesn't, hidden for none							*/
 /*==============================================================*/
-static void back_char( PLAYER_WORK *ew )
+static void efct_char_set( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *mw = ew->ef_w ;
@@ -125,10 +125,10 @@ static void back_char( PLAYER_WORK *ew )
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
 	if( mw->cg_adrs->back_char ){
 		ew->disp_flag = 1 ;
-		if( ew->dir == mw->cg_adrs->back_char ) ef_char_move2( ew ) ;
+		if( ew->dir == mw->cg_adrs->back_char ) ef_char_move( ew ) ;
 		else {
 			ew->dir = mw->cg_adrs->back_char ;
-			ef_char_set2( ew, tbl, mw->cg_adrs->back_char ) ;
+			ef_char_set( ew, tbl, mw->cg_adrs->back_char ) ;
 		}
 	}
 	else {

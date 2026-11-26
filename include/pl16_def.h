@@ -1,4 +1,4 @@
-/* Kyo's own work (character 16). */
+/* Geese Howard (character 22): his own work. */
 #ifndef PL16_DEF_H
 #define PL16_DEF_H
 
@@ -6,11 +6,12 @@
 
 /* the character's own work, in tlocal */
 typedef struct {
-	Sint8	next_no ;	/* 3c4: the Aragami's next move once asked for, 1 by a punch or -1 by a kick */
-	Uint8	next_cnt ;	/* 3c5: the Aragami's next moves made */
-	Uint8	unk_3c6 ;
-	Uint8	renda_cnt ;	/* 3c7: the buttons mashed in the super combo by 236236 */
-	Uint8	kick2_flag ;	/* 3c8: the 75 Shiki Kai's second kick, once asked for */
+	Uint8	storm_end_flag ;	/* 3c4: set as the Raging Storm's last part starts */
+	Uint8	rave_cnt ;	/* 3c5: the Deadly Rave's blows so far */
+	Uint8	reppu_flag ;	/* 3c6: set once the Reppuken is thrown */
+	Uint8	rave_next_flag ;	/* 3c7: set as the Deadly Rave's next button is pressed in time */
+	Uint8	step_no ;	/* 3c8: the step of an entrance or a throw */
+	Uint8	storm_hit_cnt ;	/* 3c9: the Raging Storm's hits still to come */
 } PL16_LOCAL ;
 #define	PL16_LW( w )	( ( PL16_LOCAL * )( w )->tlocal )
 

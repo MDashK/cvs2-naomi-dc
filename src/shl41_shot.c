@@ -2,35 +2,35 @@
    kept by him while the Shine Knuckle waits (2, set by nothing) and the Shine Knuckle's (3). */
 #include "player.h"
 #include "ef_char.h"
-#include "pl41_def.h"
+#include "pl29_def.h"
 
-static void shot_main( PLAYER_WORK *ew ) ;
-static void reppu_main( PLAYER_WORK *ew ) ;
-static void reppu_init( PLAYER_WORK *ew ) ;
-static void reppu_move( PLAYER_WORK *ew ) ;
+static void pshl29_move( PLAYER_WORK *ew ) ;
+static void type00_move( PLAYER_WORK *ew ) ;
+static void type00_int( PLAYER_WORK *ew ) ;
+static void type00_mov( PLAYER_WORK *ew ) ;
 static void reppu2_main( PLAYER_WORK *ew ) ;
-static void reppu2_init( PLAYER_WORK *ew ) ;
-static void reppu2_move( PLAYER_WORK *ew ) ;
+static void type01_int( PLAYER_WORK *ew ) ;
+static void type01_mov( PLAYER_WORK *ew ) ;
 static void flash_main( PLAYER_WORK *ew ) ;
-static void flash_init( PLAYER_WORK *ew ) ;
-static void flash_move( PLAYER_WORK *ew ) ;
-static void shine_main( PLAYER_WORK *ew ) ;
-static void shine_init( PLAYER_WORK *ew ) ;
-static void shine_move( PLAYER_WORK *ew ) ;
-static void shot_hit( PLAYER_WORK *ew ) ;
-static void rock_free( PLAYER_WORK *ew ) ;
+static void type02_int( PLAYER_WORK *ew ) ;
+static void type02_mov( PLAYER_WORK *ew ) ;
+static void type03_move( PLAYER_WORK *ew ) ;
+static void type03_int( PLAYER_WORK *ew ) ;
+static void type03_mov( PLAYER_WORK *ew ) ;
+static void pshl29_die( PLAYER_WORK *ew ) ;
+static void pshl29_ers( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			A shot of Rock's set, by its type and number; the	*/
 /*			last set is his shot_w								*/
 /****************************************************************/
-PLAYER_WORK *shl41_shot_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
+PLAYER_WORK *pshl29_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
 		ew->be_flag = 1 ;
-		ew->work_func = shot_main ;
+		ew->work_func = pshl29_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -52,30 +52,30 @@ PLAYER_WORK *shl41_shot_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 /*			A shot, by its type; gone once his work is another	*/
 /*			fighter's											*/
 /*==============================================================*/
-static void shot_main( PLAYER_WORK *ew )
+static void pshl29_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		reppu_main,
+		type00_move,
 		reppu2_main,
 		flash_main,
-		shine_main
+		type03_move
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->type]( ew ) ;
 }
 
 /*==============================================================*/
 /*			The Reppuken, by step								*/
 /*==============================================================*/
-static void reppu_main( PLAYER_WORK *ew )
+static void type00_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		reppu_init,
-		reppu_move,
-		shot_hit,
-		rock_free
+		type00_int,
+		type00_mov,
+		pshl29_die,
+		pshl29_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -85,7 +85,7 @@ static void reppu_main( PLAYER_WORK *ew )
 /*			Before him on his floor, its speed and size by his	*/
 /*			strength											*/
 /*--------------------------------------------------------------*/
-static void reppu_init( PLAYER_WORK *ew )
+static void type00_int( PLAYER_WORK *ew )
 {
 	static Sint32 spd_tbl[3] = { -0x40000, -0x50000, -0x60000 } ;
 	PLAYER_WORK *w = ew->master_w ;
@@ -96,13 +96,13 @@ static void reppu_init( PLAYER_WORK *ew )
 	ew->disp_flag = 1 ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	ew->shell_vs_refrect = 1 ;
 	ew->baigaeshi_ok = 1 ;
 	ew->repel_ok = 1 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, w->atck_level ) ;
+	shell_char_set( ew, tbl, w->atck_level ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->rl_flag = w->rl_flag ;
@@ -128,12 +128,12 @@ static void reppu_init( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			On till it leaves the screen						*/
 /*--------------------------------------------------------------*/
-static void reppu_move( PLAYER_WORK *ew )
+static void type00_mov( PLAYER_WORK *ew )
 {
-	if( pl_hitstop_ck( ew ) ) return ;
-	pl_move_x( ew ) ;
-	ef_char_move( ew ) ;
-	if( !scr_in_x_ck( ew ) ){
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	pl_rate_add_x( ew ) ;
+	shell_char_move( ew ) ;
+	if( !screen_lr_ck( ew ) ){
 		ew->routine_0 ++ ;
 		ew->be_flag = 2 ;
 	}
@@ -145,10 +145,10 @@ static void reppu_move( PLAYER_WORK *ew )
 static void reppu2_main( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		reppu2_init,
-		reppu2_move,
-		shot_hit,
-		rock_free
+		type01_int,
+		type01_mov,
+		pshl29_die,
+		pshl29_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -157,7 +157,7 @@ static void reppu2_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			56 before him, for 26 frames						*/
 /*--------------------------------------------------------------*/
-static void reppu2_init( PLAYER_WORK *ew )
+static void type01_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -167,10 +167,10 @@ static void reppu2_init( PLAYER_WORK *ew )
 	ew->disp_flag = 1 ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, 3 ) ;
+	shell_char_set( ew, tbl, 3 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
@@ -194,13 +194,13 @@ static void reppu2_init( PLAYER_WORK *ew )
 /*			Gone at its time, once his Reppuken is out or once	*/
 /*			he is hit											*/
 /*--------------------------------------------------------------*/
-static void reppu2_move( PLAYER_WORK *ew )
+static void type01_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
-	PL41_LOCAL *lw = PL41_LW( w ) ;
+	PL29_LOCAL *lw = PL29_LW( w ) ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
-	ef_char_move( ew ) ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	shell_char_move( ew ) ;
 	if( lw->reppu_flag == 1 || -- ew->timer0 == 0 || w->damage_flag ){
 		ew->routine_0 ++ ;
 		ew->be_flag = 2 ;
@@ -213,10 +213,10 @@ static void reppu2_move( PLAYER_WORK *ew )
 static void flash_main( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		flash_init,
-		flash_move,
-		shot_hit,
-		rock_free
+		type02_int,
+		type02_mov,
+		pshl29_die,
+		pshl29_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -226,7 +226,7 @@ static void flash_main( PLAYER_WORK *ew )
 /*			12 before him, at his size; its picture by its		*/
 /*			number and his strength								*/
 /*--------------------------------------------------------------*/
-static void flash_init( PLAYER_WORK *ew )
+static void type02_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -236,11 +236,11 @@ static void flash_init( PLAYER_WORK *ew )
 	ew->disp_flag = 1 ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	if( !ew->sub_type ) ef_char_set( ew, tbl, ew->atck_level + 4 ) ;
-	else ef_char_set( ew, tbl, ew->atck_level + 7 ) ;
+	if( !ew->sub_type ) shell_char_set( ew, tbl, ew->atck_level + 4 ) ;
+	else shell_char_set( ew, tbl, ew->atck_level + 7 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
@@ -264,12 +264,12 @@ static void flash_init( PLAYER_WORK *ew )
 /*			Gone after five frames, as the Shine Knuckle's last	*/
 /*			part starts or once he leaves its wait (his step 8)	*/
 /*--------------------------------------------------------------*/
-static void flash_move( PLAYER_WORK *ew )
+static void type02_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
-	PL41_LOCAL *lw = PL41_LW( w ) ;
+	PL29_LOCAL *lw = PL29_LW( w ) ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
 	if( lw->knuckle_end_flag ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
@@ -290,13 +290,13 @@ static void flash_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The Shine Knuckle's, by step						*/
 /*==============================================================*/
-static void shine_main( PLAYER_WORK *ew )
+static void type03_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		shine_init,
-		shine_move,
-		shot_hit,
-		rock_free
+		type03_int,
+		type03_mov,
+		pshl29_die,
+		pshl29_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -305,7 +305,7 @@ static void shine_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			12 before him, at his size; it takes 255 hits		*/
 /*--------------------------------------------------------------*/
-static void shine_init( PLAYER_WORK *ew )
+static void type03_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -315,11 +315,11 @@ static void shine_init( PLAYER_WORK *ew )
 	ew->disp_flag = 1 ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	ew->vitality = 0xff ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, 10 ) ;
+	shell_char_set( ew, tbl, 10 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
@@ -344,12 +344,12 @@ static void shine_init( PLAYER_WORK *ew )
 /*			out again after each hit; gone as the last part		*/
 /*			starts or once he leaves the wait					*/
 /*--------------------------------------------------------------*/
-static void shine_move( PLAYER_WORK *ew )
+static void type03_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
-	PL41_LOCAL *lw = PL41_LW( w ) ;
+	PL29_LOCAL *lw = PL29_LW( w ) ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
 	if( lw->knuckle_end_flag ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
@@ -373,14 +373,14 @@ static void shine_move( PLAYER_WORK *ew )
 /*			Its hit: its effect for the types that have one,	*/
 /*			then no longer out									*/
 /*==============================================================*/
-static void shot_hit( PLAYER_WORK *ew )
+static void pshl29_die( PLAYER_WORK *ew )
 {
 	static Sint8 ef_tbl[4] = { 1, 1, -1, -1 } ;
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
 
 	ew->routine_0 ++ ;
-	if( ( ew->att_hit_ok || !ew->disp_flag ) && ef_tbl[ew->type] != -1 ) shl41_shot_ef_set( ew ) ;
+	if( ( ew->att_hit_ok || !ew->disp_flag ) && ef_tbl[ew->type] != -1 ) ef_delshl29_set( ew ) ;
 	if( ew->refrect_flag ){
 		em->shot_out_cnt -- ;
 		if( em->shot_w == ew ) em->shot_w = 0 ;
@@ -392,8 +392,8 @@ static void shot_hit( PLAYER_WORK *ew )
 }
 
 /*--------------------------------------------------------------*/
-static void rock_free( PLAYER_WORK *ew )
+static void pshl29_ers( PLAYER_WORK *ew )
 {
 	ew->disp_flag = 0 ;
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }

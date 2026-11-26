@@ -30,26 +30,26 @@ typedef struct BONUS_OBJ {
 
 #define ABS( a )	( ( a ) < 0 ? -( a ) : ( a ) )
 
-static PLAYER_WORK *bonus_line_get( PLAYER_WORK *mw, Sint8 side, Sint8 line ) ;
-static void bonus_pay( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
-static void bonus_chr_set( PLAYER_WORK *ew, Sint16 kind ) ;
-static void bonus_line_move( PLAYER_WORK *ew ) ;
-static void bonus_chr_pos( PLAYER_WORK *ew, PLAYER_WORK *hw ) ;
-static void bonus_combo_set( PLAYER_WORK *ew, Sint32 n ) ;
-static void bonus_line_end( PLAYER_WORK *lw ) ;
+static PLAYER_WORK *pull_sign_sub( PLAYER_WORK *mw, Sint8 side, Sint8 line ) ;
+static void gp_point_set( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
+static void sign_mess_set( PLAYER_WORK *ew, Sint16 kind ) ;
+static void sign_pos_calc( PLAYER_WORK *ew ) ;
+static void sign_pos_calc_cw( PLAYER_WORK *ew, PLAYER_WORK *hw ) ;
+static void sign_num_set( PLAYER_WORK *ew, Sint32 n ) ;
+static void work_kill( PLAYER_WORK *lw ) ;
 static void bonus_req( PLAYER_WORK *mw, Uint8 kind, Sint32 pts ) ;
-static void bonus_req_get( PLAYER_WORK *mw, PLAYER_WORK *ew ) ;
-static void bonus_main( PLAYER_WORK *mw ) ;
-static void bonus_pts_add( PLAYER_WORK *ew ) ;
-static void bonus_line_start( PLAYER_WORK *ew ) ;
-static void bonus_line_clear( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
-static void bonus_line_main( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
-static void bonus_chr_main( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
-static void bonus_combo_main( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
-static void bonus_num_main( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
+static void pull_q( PLAYER_WORK *mw, PLAYER_WORK *ew ) ;
+static void sign_control( PLAYER_WORK *mw ) ;
+static void add_gp_calc( PLAYER_WORK *ew ) ;
+static void sign_type00_set( PLAYER_WORK *ew ) ;
+static void sign_type00_end( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
+static void sign_type00( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
+static void sign_type01( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
+static void sign_type02( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
+static void sign_type06( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
 static void bonus_work_main( PLAYER_WORK *ew ) ;
 static void bonus_ef_main( PLAYER_WORK *ew ) ;
-static void bonus_ef_0( PLAYER_WORK *ew ) ;
+static void sign_pit00_mv( PLAYER_WORK *ew ) ;
 static void bonus_ef_1( PLAYER_WORK *ew ) ;
 static void bonus_ef_2( PLAYER_WORK *ew ) ;
 static void bonus_ef_3( PLAYER_WORK *ew ) ;
@@ -123,31 +123,31 @@ void bonus_finish_set( PLAYER_WORK *w, Sint32 pts )
 /****************************************************************/
 /*			Each side's work and its three lines				*/
 /****************************************************************/
-void bonus_init( void )
+void PullSign( void )
 {
 	PLAYER_WORK *ew, *lw ;
 
-	if( ( ew = work_get( 0, 6, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 6, 0 ) ) == 0 ) return ;
 	bonus_w[0] = ew ;
-	ew->work_func = bonus_main ;
+	ew->work_func = sign_control ;
 	ew->master_w = &pl_work[1] ;
 	ew->char_side = 0 ;
-	if( ( lw = bonus_line_get( ew, 0, 2 ) ) == 0 ) return ;
+	if( ( lw = pull_sign_sub( ew, 0, 2 ) ) == 0 ) return ;
 	BONUS_WK( ew )->line[2] = lw ;
-	if( ( lw = bonus_line_get( ew, 0, 1 ) ) == 0 ) return ;
+	if( ( lw = pull_sign_sub( ew, 0, 1 ) ) == 0 ) return ;
 	BONUS_WK( ew )->line[1] = lw ;
-	if( ( lw = bonus_line_get( ew, 0, 0 ) ) == 0 ) return ;
+	if( ( lw = pull_sign_sub( ew, 0, 0 ) ) == 0 ) return ;
 	BONUS_WK( ew )->line[0] = lw ;
-	if( ( ew = work_get( 0, 6, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 6, 0 ) ) == 0 ) return ;
 	bonus_w[1] = ew ;
-	ew->work_func = bonus_main ;
+	ew->work_func = sign_control ;
 	ew->master_w = &pl_work[0] ;
 	ew->char_side = 1 ;
-	if( ( lw = bonus_line_get( ew, 1, 2 ) ) == 0 ) return ;
+	if( ( lw = pull_sign_sub( ew, 1, 2 ) ) == 0 ) return ;
 	BONUS_WK( ew )->line[2] = lw ;
-	if( ( lw = bonus_line_get( ew, 1, 1 ) ) == 0 ) return ;
+	if( ( lw = pull_sign_sub( ew, 1, 1 ) ) == 0 ) return ;
 	BONUS_WK( ew )->line[1] = lw ;
-	if( ( lw = bonus_line_get( ew, 1, 0 ) ) == 0 ) return ;
+	if( ( lw = pull_sign_sub( ew, 1, 0 ) ) == 0 ) return ;
 	BONUS_WK( ew )->line[0] = lw ;
 	pl_work[0].finish_kind = -1 ;
 	pl_work[1].finish_kind = -1 ;
@@ -157,13 +157,13 @@ void bonus_init( void )
 /*			A line: twelve works, the message's two pictures,	*/
 /*			the combo's digits, the sign and the points			*/
 /*==============================================================*/
-static PLAYER_WORK *bonus_line_get( PLAYER_WORK *mw, Sint8 side, Sint8 line )
+static PLAYER_WORK *pull_sign_sub( PLAYER_WORK *mw, Sint8 side, Sint8 line )
 {
 	PLAYER_WORK *ew ;
 	PLAYER_WORK *bw ;
 	int i ;
 
-	if( ( ew = work_get( mw, 6, 2 ) ) == 0 ) return 0 ;
+	if( ( ew = Pull_work( mw, 6, 2 ) ) == 0 ) return 0 ;
 	ew->work_func = bonus_work_main ;
 	ew->master_w = &pl_work[1 - side] ;
 	ew->disp_flag = 0 ;
@@ -179,7 +179,7 @@ static PLAYER_WORK *bonus_line_get( PLAYER_WORK *mw, Sint8 side, Sint8 line )
 	mw = ew ;
 	for( i = 1 ; i <= 11 ; i ++ ){
 		bw = ew ;
-		if( ( ew = work_get( bw, 6, 2 ) ) == 0 ) return 0 ;
+		if( ( ew = Pull_work( bw, 6, 2 ) ) == 0 ) return 0 ;
 		ew->work_func = bonus_work_main ;
 		ew->master_w = &pl_work[1 - side] ;
 		ew->disp_flag = 0 ;
@@ -200,14 +200,14 @@ static PLAYER_WORK *bonus_line_get( PLAYER_WORK *mw, Sint8 side, Sint8 line )
 /*			A line's points added to the score, once, and the	*/
 /*			points sent flying to it							*/
 /*==============================================================*/
-static void bonus_pay( PLAYER_WORK *ew, PLAYER_WORK *w )
+static void gp_point_set( PLAYER_WORK *ew, PLAYER_WORK *w )
 {
 	PLAYER_WORK *fw ;
 
 	if( !Sys->vs_flag && !w->em_w->cpu_flag && ( BONUS_OBJ_WK( ew )->kind < 4 || BONUS_OBJ_WK( ew )->kind > 17 )
 	 && !BONUS_WK( ew )->paid ){
 		BONUS_WK( ew )->paid = 1 ;
-		if( ( fw = work_get( 0, 6, 0 ) ) == 0 ) return ;
+		if( ( fw = Pull_work( 0, 6, 0 ) ) == 0 ) return ;
 		fw->work_func = bonus_ef_main ;
 		fw->disp_flag = 1 ;
 		BONUS_OBJ_WK( fw )->unk_03 = 5 ;
@@ -215,7 +215,7 @@ static void bonus_pay( PLAYER_WORK *ew, PLAYER_WORK *w )
 		BONUS_OBJ_WK( fw )->minus = BONUS_WK( ew )->pts < 0 ? 1 : 0 ;
 		fw->obj_flag |= OBJ_POS | OBJ_ROT_Y ;
 		if( ( fw->char_side = w->em_w->pl_index ) != 0 ) fw->rot.y = 180.0f ;
-		score_add( w->em_w, BONUS_WK( ew )->pts, -1 ) ;
+		pl_gp_calc( w->em_w, BONUS_WK( ew )->pts, -1 ) ;
 	}
 }
 
@@ -223,7 +223,7 @@ static void bonus_pay( PLAYER_WORK *ew, PLAYER_WORK *w )
 /*			A work's picture by its place in the line: the		*/
 /*			message, the sign or a digit of the points			*/
 /*==============================================================*/
-static void bonus_chr_set( PLAYER_WORK *ew, Sint16 kind )
+static void sign_mess_set( PLAYER_WORK *ew, Sint16 kind )
 {
 	int n ;
 	int no ;
@@ -319,7 +319,7 @@ static void bonus_chr_set( PLAYER_WORK *ew, Sint16 kind )
 /*==============================================================*/
 /*			A line's first work coming in						*/
 /*==============================================================*/
-static void bonus_line_move( PLAYER_WORK *ew )
+static void sign_pos_calc( PLAYER_WORK *ew )
 {
 	VEC3 *s ;
 
@@ -333,7 +333,7 @@ static void bonus_line_move( PLAYER_WORK *ew )
 /*			A picture at its place from the line's first, at	*/
 /*			its size											*/
 /*==============================================================*/
-static void bonus_chr_pos( PLAYER_WORK *ew, PLAYER_WORK *hw )
+static void sign_pos_calc_cw( PLAYER_WORK *ew, PLAYER_WORK *hw )
 {
 	ew->obj_flag &= ~OBJ_SCALE ;
 	ew->obj_flag |= hw->obj_flag & OBJ_SCALE ;
@@ -352,7 +352,7 @@ static void bonus_chr_pos( PLAYER_WORK *ew, PLAYER_WORK *hw )
 /*==============================================================*/
 /*			A digit of the combo's hits, n						*/
 /*==============================================================*/
-static void bonus_combo_set( PLAYER_WORK *ew, Sint32 n )
+static void sign_num_set( PLAYER_WORK *ew, Sint32 n )
 {
 	if( BONUS_OBJ_WK( ew )->kind != 3 ){
 		ew->disp_flag = 0 ;
@@ -388,7 +388,7 @@ static void bonus_combo_set( PLAYER_WORK *ew, Sint32 n )
 /*==============================================================*/
 /*			A line's message ends								*/
 /*==============================================================*/
-static void bonus_line_end( PLAYER_WORK *lw )
+static void work_kill( PLAYER_WORK *lw )
 {
 	if( lw->be_flag ) lw->routine_0 = 2 ;
 }
@@ -397,12 +397,12 @@ static void bonus_line_end( PLAYER_WORK *lw )
 /*			The round over, by a beaten fighter or the time,	*/
 /*			and the win pose taken								*/
 /****************************************************************/
-int bonus_finish_ck( void )
+int next_score_ck( void )
 {
 	PLAYER_WORK *p0 = &pl_work[0] ;
 	PLAYER_WORK *p1 = &pl_work[1] ;
 
-	if( pl_finish_ck( p0 ) == 0 && pl_finish_ck( p1 ) == 0 ) return 0 ;
+	if( pl_win_ck( p0 ) == 0 && pl_win_ck( p1 ) == 0 ) return 0 ;
 	if( p0->routine_0 == 1 && p0->routine_1 == 4 ) return 1 ;
 	if( p0->routine_0 == 1 && p0->routine_1 == 5 ) return 1 ;
 	if( p1->routine_0 == 1 && p1->routine_1 == 4 ) return 1 ;
@@ -414,7 +414,7 @@ int bonus_finish_ck( void )
 /****************************************************************/
 /*			A side's bonuses for the round won					*/
 /****************************************************************/
-void bonus_round_calc( Sint8 side )
+void ClearBonusCalc( Sint8 side )
 {
 	PLAYER_WORK *w ;
 	Sint32 pts ;
@@ -461,7 +461,7 @@ void bonus_round_calc( Sint8 side )
 /****************************************************************/
 /*			A side's bonuses shown: the round's, or the last	*/
 /****************************************************************/
-void bonus_round_disp( Sint8 side, Uint8 last )
+void SignBoardSet( Sint8 side, Uint8 last )
 {
 	PLAYER_WORK *mw ;
 	PLAYER_WORK *w ;
@@ -475,18 +475,18 @@ void bonus_round_disp( Sint8 side, Uint8 last )
 		bonus_req( mw, 27, round_pts[0] ) ;
 		if( round_pts[1] ) bonus_req( mw, 25, round_pts[1] ) ;
 		if( round_pts[2] ) bonus_req( mw, 29, round_pts[2] ) ;
-		bonus_line_end( BONUS_WK( mw )->line[0] ) ;
-		bonus_line_end( BONUS_WK( mw )->line[1] ) ;
-		bonus_line_end( BONUS_WK( mw )->line[2] ) ;
+		work_kill( BONUS_WK( mw )->line[0] ) ;
+		work_kill( BONUS_WK( mw )->line[1] ) ;
+		work_kill( BONUS_WK( mw )->line[2] ) ;
 	} else {
 		if( round_pts[3] ) bonus_req( mw, 28, round_pts[3] ) ;
 		if( round_pts[4] ) bonus_req( mw, 30, round_pts[4] ) ;
 		if( Sys->ending_flag && Sys->ending_type >= 3 ) bonus_req( mw, 30, 300000 ) ;
 #ifdef CVS2_REV2
 		/* the US disc and the Dreamcast end the lines after the last ones too */
-		bonus_line_end( BONUS_WK( mw )->line[0] ) ;
-		bonus_line_end( BONUS_WK( mw )->line[1] ) ;
-		bonus_line_end( BONUS_WK( mw )->line[2] ) ;
+		work_kill( BONUS_WK( mw )->line[0] ) ;
+		work_kill( BONUS_WK( mw )->line[1] ) ;
+		work_kill( BONUS_WK( mw )->line[2] ) ;
 #endif
 	}
 }
@@ -494,15 +494,15 @@ void bonus_round_disp( Sint8 side, Uint8 last )
 /****************************************************************/
 /*			A side's lines ended								*/
 /****************************************************************/
-void bonus_end( Sint8 side )
+void SignBoardErase( Sint8 side )
 {
 	PLAYER_WORK *mw ;
 
 	if( side < 0 ) return ;
 	mw = bonus_w[side] ;
-	bonus_line_end( BONUS_WK( mw )->line[0] ) ;
-	bonus_line_end( BONUS_WK( mw )->line[1] ) ;
-	bonus_line_end( BONUS_WK( mw )->line[2] ) ;
+	work_kill( BONUS_WK( mw )->line[0] ) ;
+	work_kill( BONUS_WK( mw )->line[1] ) ;
+	work_kill( BONUS_WK( mw )->line[2] ) ;
 }
 
 /*==============================================================*/
@@ -537,7 +537,7 @@ static void bonus_req( PLAYER_WORK *mw, Uint8 kind, Sint32 pts )
 /*==============================================================*/
 /*			The next message waiting, to a line					*/
 /*==============================================================*/
-static void bonus_req_get( PLAYER_WORK *mw, PLAYER_WORK *ew )
+static void pull_q( PLAYER_WORK *mw, PLAYER_WORK *ew )
 {
 	BONUS_OBJ_WK( ew )->kind = BONUS_WK( mw )->kind[BONUS_WK( mw )->rd] ;
 	BONUS_WK( ew )->pts = BONUS_WK( mw )->req_pts[BONUS_WK( mw )->rd ++] ;
@@ -547,7 +547,7 @@ static void bonus_req_get( PLAYER_WORK *mw, PLAYER_WORK *ew )
 /*==============================================================*/
 /*			A side's work: the messages its fighter has earned	*/
 /*==============================================================*/
-static void bonus_main( PLAYER_WORK *mw )
+static void sign_control( PLAYER_WORK *mw )
 {
 	PLAYER_WORK *w = mw->master_w ;
 	PLAYER_WORK *em = w->em_w ;
@@ -584,12 +584,12 @@ static void bonus_main( PLAYER_WORK *mw )
 		em->block_flag = 0 ;
 		if( !Sys->country ) bonus_req( mw, 20, bonus_pts[20] ) ;
 		else bonus_req( mw, 21, bonus_pts[20] ) ;
-		if( em->cpu_flag ) score_add( em->em_w, -50, 2 ) ;
+		if( em->cpu_flag ) pl_gp_calc( em->em_w, -50, 2 ) ;
 	}
 	if( em->block_flag < 0 ){
 		em->block_flag = 0 ;
 		bonus_req( mw, 22, bonus_pts[22] ) ;
-		if( em->cpu_flag ) score_add( em->em_w, -50, 2 ) ;
+		if( em->cpu_flag ) pl_gp_calc( em->em_w, -50, 2 ) ;
 	}
 	if( em->escape_flag > 0 ){
 		em->escape_flag = 0 ;
@@ -683,7 +683,7 @@ static void bonus_main( PLAYER_WORK *mw )
 /*==============================================================*/
 /*			A combo's points added to its line's				*/
 /*==============================================================*/
-static void bonus_pts_add( PLAYER_WORK *ew )
+static void add_gp_calc( PLAYER_WORK *ew )
 {
 	Uint8 kind = BONUS_OBJ_WK( ew )->kind ;
 	int n ;
@@ -707,7 +707,7 @@ static void bonus_pts_add( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			A line's message starts: its works all shown		*/
 /*==============================================================*/
-static void bonus_line_start( PLAYER_WORK *ew )
+static void sign_type00_set( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *lw ;
 	PLAYER_WORK *em ;
@@ -725,8 +725,8 @@ static void bonus_line_start( PLAYER_WORK *ew )
 	ew->scale.y = 1.0f ;
 	ew->scale.z = 1.0f ;
 	ew->timer2 = 0 ;
-	bonus_pts_add( ew ) ;
-	bonus_chr_set( ew, BONUS_OBJ_WK( ew )->kind ) ;
+	add_gp_calc( ew ) ;
+	sign_mess_set( ew, BONUS_OBJ_WK( ew )->kind ) ;
 	w = ew->master_w ;
 	em = w->em_w ;
 	lw = ew ;
@@ -739,7 +739,7 @@ static void bonus_line_start( PLAYER_WORK *ew )
 		BONUS_OBJ_WK( lw )->combo = BONUS_OBJ_WK( ew )->combo ;
 		BONUS_WK( lw )->pts = BONUS_WK( ew )->pts ;
 		lw->timer2 = 0 ;
-		bonus_chr_set( lw, BONUS_OBJ_WK( lw )->kind ) ;
+		sign_mess_set( lw, BONUS_OBJ_WK( lw )->kind ) ;
 		if( BONUS_OBJ_WK( lw )->no >= 2 ){
 			if( ( BONUS_OBJ_WK( lw )->kind >= 4 && BONUS_OBJ_WK( lw )->kind <= 17 ) || Sys->vs_flag || em->cpu_flag ) lw->disp_flag = 0 ;
 			else lw->disp_flag = 1 ;
@@ -750,7 +750,7 @@ static void bonus_line_start( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			A line's message gone: its works all hidden			*/
 /*==============================================================*/
-static void bonus_line_clear( PLAYER_WORK *ew, PLAYER_WORK *w )
+static void sign_type00_end( PLAYER_WORK *ew, PLAYER_WORK *w )
 {
 	PLAYER_WORK *lw ;
 	int i ;
@@ -781,7 +781,7 @@ static void bonus_line_clear( PLAYER_WORK *ew, PLAYER_WORK *w )
 /*			A line's first work: its message comes in, stays,	*/
 /*			folds away and gives way to the next				*/
 /*==============================================================*/
-static void bonus_line_main( PLAYER_WORK *ew, PLAYER_WORK *w )
+static void sign_type00( PLAYER_WORK *ew, PLAYER_WORK *w )
 {
 	PLAYER_WORK *mw, *fw ;
 	int n ;
@@ -793,23 +793,23 @@ again :
 		ew->routine_0 ++ ;
 		ew->routine_1 = 0 ;
 		BONUS_WK( ew )->paid = 0 ;
-		bonus_req_get( mw, ew ) ;
+		pull_q( mw, ew ) ;
 		ew->spr_x1_flag = 0 ;
-		bonus_line_start( ew ) ;
+		sign_type00_set( ew ) ;
 	} else if( ew->routine_0 == 2 ){
 		if( ew->be_flag ){
-			bonus_line_clear( ew, w ) ;
-			bonus_pay( ew, w ) ;
+			sign_type00_end( ew, w ) ;
+			gp_point_set( ew, w ) ;
 			goto again ;	/* and the next message's line at once */
 		}
 	} else if( ew->routine_0 == 3 ){
-		bonus_pay( ew, w ) ;
+		gp_point_set( ew, w ) ;
 		ew->routine_0 = 1 ;
 		ew->routine_1 = 0 ;
 		BONUS_WK( ew )->paid = 0 ;
 		ew->spr_x1_flag = 0 ;
 		BONUS_WK( ew )->pts = BONUS_WK( ew )->next ;
-		bonus_line_start( ew ) ;
+		sign_type00_set( ew ) ;
 	}
 	mw = ew->ef_w ;
 	if( BONUS_OBJ_WK( ew )->kind == 3 ){
@@ -824,7 +824,7 @@ again :
 	switch( ew->routine_1 ){
 	case 0 :
 		ew->timer0 ++ ;
-		bonus_line_move( ew ) ;
+		sign_pos_calc( ew ) ;
 		if( ( !BONUS_OBJ_WK( mw )->combo && !BONUS_OBJ_WK( ew )->combo ) || ( Sys->pose_end == 3 && Sys->round_over ) ) BONUS_OBJ_WK( ew )->combo = 1 ;
 		if( !BONUS_OBJ_WK( ew )->combo ) ew->spr_x1_flag = mw->spr_x1_flag ;
 		if( ew->timer0 > 6 ){
@@ -845,14 +845,14 @@ again :
 		ew->scale.y = 1.0f ;
 		ew->scale.z = 1.0f ;
 		ew->spd.x = -1.0f / 6.0f ;
-		bonus_pay( ew, w ) ;
+		gp_point_set( ew, w ) ;
 		break ;
 	case 2 :
 		ew->timer0 ++ ;
 		ew->scale.y += ew->spd.x ;
 		if( ew->scale.y < 0.0f ) ew->scale.y = 0.0f ;
 		if( ew->timer0 == 5 ){
-			if( ( fw = work_get( 0, 6, 0 ) ) == 0 ) return ;
+			if( ( fw = Pull_work( 0, 6, 0 ) ) == 0 ) return ;
 			fw->work_func = bonus_ef_main ;
 			fw->disp_flag = 1 ;
 			BONUS_OBJ_WK( fw )->unk_03 = 4 ;
@@ -873,8 +873,8 @@ again :
 			if( n >= 13 ) n = 13 ;
 			BONUS_OBJ_WK( ew )->kind = n ;
 			ew->routine_1 = 0 ;
-			bonus_line_start( ew ) ;
-		} else bonus_line_clear( ew, w ) ;
+			sign_type00_set( ew ) ;
+		} else sign_type00_end( ew, w ) ;
 		break ;
 	}
 }
@@ -883,7 +883,7 @@ again :
 /*			The message's second picture, the sign, and the		*/
 /*			points' end											*/
 /*==============================================================*/
-static void bonus_chr_main( PLAYER_WORK *ew, PLAYER_WORK *w )
+static void sign_type01( PLAYER_WORK *ew, PLAYER_WORK *w )
 {
 	PLAYER_WORK *hw ;
 	PLAYER_WORK *bw ;
@@ -894,9 +894,9 @@ static void bonus_chr_main( PLAYER_WORK *ew, PLAYER_WORK *w )
 	hw = ew->ef_w ;
 	if( BONUS_OBJ_WK( ew )->no == 11 ){
 		BONUS_WK( ew )->pts = BONUS_WK( hw )->pts ;
-		bonus_chr_set( ew, BONUS_OBJ_WK( ew )->kind ) ;
+		sign_mess_set( ew, BONUS_OBJ_WK( ew )->kind ) ;
 	}
-	bonus_chr_pos( ew, hw ) ;
+	sign_pos_calc_cw( ew, hw ) ;
 	if( BONUS_OBJ_WK( ew )->no == 1 && BONUS_OBJ_WK( ew )->kind == 3 ){
 		if( hw->spr_x1_flag < 10 ) ew->pos.x += -0.7f ;
 		else if( hw->spr_x1_flag < 100 ) ew->pos.x += -0.35f ;
@@ -906,7 +906,7 @@ static void bonus_chr_main( PLAYER_WORK *ew, PLAYER_WORK *w )
 /*==============================================================*/
 /*			A digit of the combo's hits, in orange				*/
 /*==============================================================*/
-static void bonus_combo_main( PLAYER_WORK *ew, PLAYER_WORK *w )
+static void sign_type02( PLAYER_WORK *ew, PLAYER_WORK *w )
 {
 	PLAYER_WORK *hw ;
 	PLAYER_WORK *bw ;
@@ -929,20 +929,20 @@ static void bonus_combo_main( PLAYER_WORK *ew, PLAYER_WORK *w )
 	ew->pos.x = hw->pos.x + combo_x[BONUS_OBJ_WK( ew )->no + n - 2] ;
 	ew->pos.y = hw->pos.y + bonus_ofs0[BONUS_OBJ_WK( ew )->no].y ;
 	ew->pos.z = hw->pos.z + bonus_ofs0[BONUS_OBJ_WK( ew )->no].z ;
-	bonus_combo_set( ew, hw->spr_x1_flag ) ;
+	sign_num_set( ew, hw->spr_x1_flag ) ;
 	ew->scale.x = ew->scale.x * hw->scale.x ;
 	ew->scale.y = ew->scale.y * hw->scale.y ;
 	ew->scale.z = ew->scale.z * hw->scale.z ;
 	if( BONUS_OBJ_WK( ew )->no == 4 && ew->disp_flag && hw->timer2 < hw->spr_x1_flag ){
 		hw->timer2 = hw->spr_x1_flag ;
-		bonus_pts_add( hw ) ;
+		add_gp_calc( hw ) ;
 	}
 }
 
 /*==============================================================*/
 /*			A digit of the points								*/
 /*==============================================================*/
-static void bonus_num_main( PLAYER_WORK *ew, PLAYER_WORK *w )
+static void sign_type06( PLAYER_WORK *ew, PLAYER_WORK *w )
 {
 	PLAYER_WORK *hw ;
 	PLAYER_WORK *bw ;
@@ -953,9 +953,9 @@ static void bonus_num_main( PLAYER_WORK *ew, PLAYER_WORK *w )
 	hw = ew->ef_w ;
 	if( ( BONUS_OBJ_WK( ew )->kind < 4 || BONUS_OBJ_WK( ew )->kind > 17 ) && !Sys->vs_flag && w->em_w->cpu_flag == 0 ){
 		BONUS_WK( ew )->pts = BONUS_WK( hw )->pts ;
-		bonus_chr_set( ew, BONUS_OBJ_WK( ew )->kind ) ;
+		sign_mess_set( ew, BONUS_OBJ_WK( ew )->kind ) ;
 	}
-	bonus_chr_pos( ew, hw ) ;
+	sign_pos_calc_cw( ew, hw ) ;
 }
 
 /*==============================================================*/
@@ -964,8 +964,8 @@ static void bonus_num_main( PLAYER_WORK *ew, PLAYER_WORK *w )
 static void bonus_work_main( PLAYER_WORK *ew )
 {
 	static void ( *main_tbl[12] )( PLAYER_WORK *ew, PLAYER_WORK *w ) = {
-		bonus_line_main, bonus_chr_main, bonus_combo_main, bonus_combo_main, bonus_combo_main, bonus_chr_main,
-		bonus_num_main, bonus_num_main, bonus_num_main, bonus_num_main, bonus_chr_main, bonus_chr_main
+		sign_type00, sign_type01, sign_type02, sign_type02, sign_type02, sign_type01,
+		sign_type06, sign_type06, sign_type06, sign_type06, sign_type01, sign_type01
 	} ;
 
 	main_tbl[BONUS_OBJ_WK( ew )->no]( ew, ew->master_w ) ;
@@ -978,7 +978,7 @@ static void bonus_ef_main( PLAYER_WORK *ew )
 {
 	switch( BONUS_OBJ_WK( ew )->unk_03 ){
 	case 0 :
-		bonus_ef_0( ew ) ;
+		sign_pit00_mv( ew ) ;
 		break ;
 	case 1 :
 		bonus_ef_1( ew ) ;
@@ -1001,7 +1001,7 @@ static void bonus_ef_main( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 0: a mark flying in two steps (not used)		*/
 /*==============================================================*/
-static void bonus_ef_0( PLAYER_WORK *ew )
+static void sign_pit00_mv( PLAYER_WORK *ew )
 {
 	/* the places it flies through, x and y by line */
 	static Float fly_pos0[3 * 2] = { -13.7f, 3.575f, -14.5f, 2.375f, -15.3f, 1.175f } ;
@@ -1042,7 +1042,7 @@ static void bonus_ef_0( PLAYER_WORK *ew )
 	case 2 :
 		ew->pos.x += ew->spd.x ;
 		ew->pos.y += ew->spd.y ;
-		if( -- ew->timer0 < 0 ) work_free( ew ) ;
+		if( -- ew->timer0 < 0 ) Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1080,7 +1080,7 @@ static void bonus_ef_4( PLAYER_WORK *ew )
 		ew->col.a = 0.0f ;
 	}
 	if( -- ew->timer0 < 0 ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->scale.x += ew->spd.x ;
@@ -1112,7 +1112,7 @@ static void bonus_ef_5( PLAYER_WORK *ew )
 		ew->obj_flag |= OBJ_TRNSL | OBJ_UV_SCROLL ;
 	}
 	if( -- ew->timer0 < 0 ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	if( ew->timer0 <= 8 ) ew->col.a += ew->spd.y ;

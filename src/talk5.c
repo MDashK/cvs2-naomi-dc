@@ -42,11 +42,11 @@ typedef struct {
 	Sint8	pos ;		/* 003 */
 } TALK5_MSG ;
 
-extern Sint32 talk_skip_ck( Sint32 mode ) ;
-extern void staff_na_init( void ) ;
-extern void staff_na_fade_set( Sint8 in, Uint8 no, Sint16 time ) ;
-extern void staff_na_fade( void ) ;
-extern void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col ) ;
+extern Sint32 CheckDemoCut( Sint32 mode ) ;
+extern void ending_sl_vo_work_init( void ) ;
+extern void ending_sl_vo_init( Sint8 in, Uint8 no, Sint16 time ) ;
+extern void ending_sl_vo_move( void ) ;
+extern void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col ) ;
 
 static void talk5_init( void ) ;
 static void talk5_init2( void ) ;
@@ -189,10 +189,10 @@ Sint32 talk5_main( void )
 
 	talk5_jmp[Sys->exit_flag]() ;
 	if( Sys->exit_flag == 0 ) return 1 ;
-	if( talk_skip_ck( 1 ) ) Sys->exit_flag = 3 ;
+	if( CheckDemoCut( 1 ) ) Sys->exit_flag = 3 ;
 	if( !Sys->talk_skip ){
-		work_list_move( 5 ) ;
-		work_list_move( 6 ) ;
+		Work_move( 5 ) ;
+		Work_move( 6 ) ;
 	}
 	SysTransSet( scene_disp_c ) ;
 	return 0 ;
@@ -212,14 +212,14 @@ static void talk5_init( void )
 	Sys->name_stop = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
 	talk5_msg_init() ;
-	staff_na_init() ;
+	ending_sl_vo_work_init() ;
 	scene_file_set( SCENE_TALK_5 ) ;
 	country_file2_load() ;
 	scene_sound_load( 1 ) ;
@@ -229,11 +229,11 @@ static void talk5_init( void )
 /* once the files are in: the models, the fade in, the song and the narrator */
 static void talk5_init2( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->exit_flag ++ ;
 	talk5_obj_set() ;
 	fade_set( 0xffff0000, 20, 0 ) ;
-	stream_stop() ;
+	sdStreamStopN() ;
 #ifdef TARGET_DC
 	bgm_load( BGM_DM02 ) ;
 #else
@@ -241,7 +241,7 @@ static void talk5_init2( void )
 #endif
 	Sys->timer2 = 1 ;
 	if( talk5_step[Sys->timer3].na >= 0 ){
-		na_req( talk5_step[Sys->timer3].na, 8, 0 ) ;
+		CpSnd_sl_vo_Req( talk5_step[Sys->timer3].na, 8, 0 ) ;
 	}
 }
 
@@ -253,17 +253,17 @@ static void talk5_move( void )
 		Sys->timer6 = talk5_step[Sys->timer3].time ;
 		if( talk5_step[Sys->timer3].fade != 0 ){
 			fade_set( 0xff101010, 20, 1 ) ;
-			staff_na_fade_set( 0, 5, 20 ) ;
+			ending_sl_vo_init( 0, 5, 20 ) ;
 		}
 		if( talk5_step[Sys->timer3].na >= 0 ){
-			na_req( talk5_step[Sys->timer3].na, 8, 0 ) ;
+			CpSnd_sl_vo_Req( talk5_step[Sys->timer3].na, 8, 0 ) ;
 		}
 		if( Sys->timer6 == -1 ){
 			Sys->exit_flag ++ ;
 			return ;
 		}
 	}
-	staff_na_fade() ;
+	ending_sl_vo_move() ;
 	talk5_msg_move() ;
 }
 
@@ -276,10 +276,10 @@ static void talk5_end( void )
 	Sys->timer6 = Sys->timer5 = Sys->timer4 = Sys->timer3 = 0 ;
 	Sys->talk_bgm_flag = 0 ;
 	if( Sys->timer2 ) Sys->talk_bgm_flag = 1 ;
-	na_req( 6, 8, 0 ) ;
-	if( !Sys->talk_bgm_flag ) stream_stop() ;
+	CpSnd_sl_vo_Req( 6, 8, 0 ) ;
+	if( !Sys->talk_bgm_flag ) sdStreamStopN() ;
 	Sys->talk_skip = 0 ;
-	work_list_kill( 5 ) ;
+	Work_chain_init( 5 ) ;
 }
 
 /****************************************************************/
@@ -289,7 +289,7 @@ static void talk5_msg_init( void )
 {
 	Sys->timer5 = 0 ;
 	Sys->timer4 = talk5_msg[Sys->timer5].time ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 }
 
 static void talk5_msg_move( void )
@@ -304,7 +304,7 @@ static void talk5_msg_move( void )
 	}
 	if( talk5_msg[Sys->timer5].pos >= 0 ){
 		line = talk5_msg[Sys->timer5].no + 26 ;
-		mes_pos_put( line, 5, 3 ) ;
+		dm_mes_put00( line, 5, 3 ) ;
 	}
 }
 
@@ -319,9 +319,9 @@ static void talk5_obj_set( void )
 	for( i = 0 ; ; i ++ ){
 		if( talk5_obj[i].obj < 0 ) return ;
 		if( talk5_obj[i].list ){
-			if( ( ew = work_get( 0, 6, 0 ) ) == 0 ) return ;
+			if( ( ew = Pull_work( 0, 6, 0 ) ) == 0 ) return ;
 		} else {
-			if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) break ;
+			if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) break ;
 		}
 		ew->work_func = talk5_obj_move ;
 		/* sub_no: its row of talk5_obj; type its routine (talk5_obj_jmp) */
@@ -467,7 +467,7 @@ static void talk5_obj_key( PLAYER_WORK *ew )
 
 static void talk5_obj_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /* at its key, or moved to its place and colour from the key before */

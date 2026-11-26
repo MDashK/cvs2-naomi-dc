@@ -84,6 +84,9 @@ const char* naomi_save_file(const char* name);  /* a save's name for the disc be
    the GD-ROM's CHD and the PIC's zip in a folder, or the decrypted file */
 int naomi_rom_open(const char* path);
 extern uint32_t naomi_rom_cache_bytes;      /* the most the ROM cache holds (the 3DS front end sets it) */
+extern int (*naomi_rom_short)(void);        /* 1 when the heap is short (the 3DS front end sets it) */
+void* naomi_rom_room(size_t bytes);         /* memory had by letting the ROM cache's blocks go, or NULL */
+void naomi_rom_trim(void);                  /* the ROM cache's blocks let go while the heap is short */
 const char* naomi_rom_check(const char* path);  /* a file missing or the wrong size, or NULL */
 int naomi_rom_discs(const char* path);          /* the discs in a folder: 1 GDL-0007A, 2 GDL-0008, 3 both */
 int naomi_rom_read(uint32_t offset, void* dst, uint32_t size);   /* 0 past the end */
@@ -150,6 +153,7 @@ void nlaUpdateUserBackup(void);
 /* the Dreamcast (port/dc), from the disc's files in a folder */
 int dc_init(const HOST_PROGRAM* program, const char* disc_path);
 int dc_gd_open(const char* disc_path);
+void dc_gd_stop(void);                          /* when the board stops: the game's files closed, the list freed */
 const char* dc_disc_check(const char* disc_path);  /* a file missing or the wrong size, or NULL (or an image there) */
 const char* dc_disc_missing(const char* disc_path);   /* the same, the files alone */
 const char* dc_image_find(const char* disc_path);     /* a disc image's name there (dc_image.c), or NULL */
@@ -169,6 +173,8 @@ int dc_image_chd(void);         /* the image read in place is a CHD */
 const char* dc_image_pack(const char* disc_path, void (*progress)(uint32_t done, uint32_t total));
 int dc_pack_there(const char* disc_path);
 extern const char* const dc_pack_name;
+extern int dc_pack_full;                /* the last pack failed writing: the card may be full */
+void dc_pack_clear(const char* dir);    /* a pack's file left by one that was stopped, removed */
 extern const char* const dc_unpack_mark;    /* the file beside the files while an unpack goes on */
 int host_dir_list(const char* dir, void (*add)(const char* name, long size));   /* a folder's files; 0 if unread */
 int dc_image_file(const char* name, uint32_t* lba, uint32_t* bytes);
@@ -227,10 +233,12 @@ int host_on_reader(void);               /* the PSP: 1 on the reader's thread */
 int host_stick_wait(void);              /* the PSP: 1 after a short wait while the memory stick is away for a sleep */
 const char* host_reader_why(void);      /* the PSP: why the reader's last read ahead failed, once; else NULL */
 void host_small_drop(void);
-void host_small_forget(const char* path);   /* the PSP: that one let go of, without waiting for its read */
+void host_small_forget(const char* path);   /* that one let go of, without waiting for its read */
 uint32_t psp_mem_free(void);            /* the PSP: free in the heap and unclaimed (psp_mem.c) */
+void dc_adx_before_frame(void);         /* the PSP: a song's first piece, read on the reader, waited for (dc_adx.c) */
 unsigned psp_mem_lets_go(void);         /* the PSP: how many times a failed allocation let the read-aheads go */
-size_t host_small_pending(void);        /* the PSP: the most bytes the small reads queued will still take */
+size_t host_small_pending(void);        /* the most bytes the small reads queued will still take */
+uint32_t ctr_heap_free(void);           /* the 3DS: the heap never taken, and free at its top (ctr_alloc.c) */
 /* the PSP's: a piece of the music read ahead on the reader, first of its work (dc_adx.c) */
 int host_music_start(DC_FILE* f, long off, void* to, size_t want);
 int host_music_busy(void);

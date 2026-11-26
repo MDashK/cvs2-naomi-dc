@@ -13,47 +13,47 @@ typedef struct RENDA_WORK {
 } RENDA_WORK ;
 
 static int com_dash_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
-static int com_sjump_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_seq_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_nml_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int button0_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int button1_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int command_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_tame_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_tame2_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_rot_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_st_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_renda_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_hold_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int rapid_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int shotchg_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_nml_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_nml_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_nml_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_tame_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_tame_hold( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_tame_release( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_tame_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_tame_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int chg_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int chg_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int chg_ck_wait( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int chg_ck_levr( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int chg_ck_shot( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_tame2_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_tame2_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_rot_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_rot_dir( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_rot_turn( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int rnd_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int rnd_ck_lev0( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int rnd_ck_lev1( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_rot_last( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_rot_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_st_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_st_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_dash_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
-static int com_dash_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
-static int com_dash_neutral( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
-static int com_dash_last( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
-static int com_renda_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_renda_count( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int renda_ck( RENDA_WORK *rw ) ;
-static int com_sjump_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int cmd_st_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int cmd_st_ck_shot( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int dash_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
+static int dash_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
+static int dash_ck_move2( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
+static int dash_ck_exit( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw ) ;
+static int rapid_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int rapid_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int rapid_ck_sub( RENDA_WORK *rw ) ;
+static int button0_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_sw_next( COM_WORK *cw, Uint16 c ) ;
-static int com_sjump_next( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_seq_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_seq_next( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_hold_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_hold_wait( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
-static int com_hold_release( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int button0_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int button1_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int button1_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int schg_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int schg_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
+static int schg_ck_exit( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) ;
 static int com_step_next( COM_WORK *cw ) ;
 static int com_next( COM_WORK *cw ) ;
 static int com_timer_set( COM_WORK *cw ) ;
@@ -181,9 +181,9 @@ int com_44( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-int com_28( PLAYER_WORK *w )
+int sjump_check( PLAYER_WORK *w )
 {
-	return com_sjump_ck( w, &w->sys_com_w[2], cmd_28 ) ;
+	return button0_check( w, &w->sys_com_w[2], cmd_28 ) ;
 }
 
 /*==============================================================*/
@@ -201,19 +201,19 @@ int com_88( PLAYER_WORK *w )
 /*==============================================================*/
 int com_shungoku( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_seq_ck( w, cw, cmd_shungoku ) ;
+	return button1_check( w, cw, cmd_shungoku ) ;
 }
 
 /*==============================================================*/
 int com_6hplp66( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_seq_ck( w, cw, cmd_6hplp66 ) ;
+	return button1_check( w, cw, cmd_6hplp66 ) ;
 }
 
 /****************************************************************/
 /*			Buttons pressed together							*/
 /****************************************************************/
-int com_pp2( PLAYER_WORK *w )
+int cmd_PP_check( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->sys_com_w[5] ;
 
@@ -225,7 +225,7 @@ int com_pp2( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-int com_kk2( PLAYER_WORK *w )
+int cmd_KK_check( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->sys_com_w[6] ;
 
@@ -237,7 +237,7 @@ int com_kk2( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-int com_pp( PLAYER_WORK *w )
+int cmd_PPP_check( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->sys_com_w[7] ;
 
@@ -249,7 +249,7 @@ int com_pp( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-int com_kk( PLAYER_WORK *w )
+int cmd_KKK_check( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->sys_com_w[8] ;
 
@@ -261,7 +261,7 @@ int com_kk( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-int com_lplk( PLAYER_WORK *w )
+int cmd_LL_check( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->sys_com_w[9] ;
 
@@ -281,7 +281,7 @@ int com_mpmk( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-int com_hphk( PLAYER_WORK *w )
+int cmd_HH_check( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->sys_com_w[11] ;
 
@@ -291,14 +291,14 @@ int com_hphk( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-int com_6mpmk( PLAYER_WORK *w )
+int cmd_gc_check( PLAYER_WORK *w )
 {
 #ifdef TARGET_DC
 	/* the training's setting for the side: always, or now and then */
 	switch( Sys->dummy_guard[w->pl_index] ){
 	case 9 :
 		w->gc_1st ++ ;
-		if( w->gc_1st == 2 && ( random() & 1 ) ) return 1 ;
+		if( w->gc_1st == 2 && ( Rnd() & 1 ) ) return 1 ;
 		break ;
 	case 8 :
 		return 1 ;
@@ -327,13 +327,13 @@ int com_6mpmk( PLAYER_WORK *w )
 }
 
 /*==============================================================*/
-int com_lplk2( PLAYER_WORK *w )
+int cmd_gc_r_check( PLAYER_WORK *w )
 {
 #ifdef TARGET_DC
 	switch( Sys->dummy_guard[w->pl_index] ){
 	case 12 :
 		w->gc_1st ++ ;
-		if( w->gc_1st == 2 && ( random() & 1 ) ) return 1 ;
+		if( w->gc_1st == 2 && ( Rnd() & 1 ) ) return 1 ;
 		break ;
 	case 10 :
 	case 11 :
@@ -366,337 +366,337 @@ int com_lplk2( PLAYER_WORK *w )
 /*			The special moves' and super combos' commands		*/
 /****************************************************************/
 /*==============================================================*/
-int com_16k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_16k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_16k ) ;
+	return command_check( w, cw, cmd_16k ) ;
 }
 
 /*==============================================================*/
 int com_28k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_28k ) ;
+	return command_check( w, cw, cmd_28k ) ;
 }
 
 /*==============================================================*/
 int com_22p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_22p ) ;
+	return command_check( w, cw, cmd_22p ) ;
 }
 
 /*==============================================================*/
 int com_22k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_22k ) ;
+	return command_check( w, cw, cmd_22k ) ;
 }
 
 /*==============================================================*/
 int com_2k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_2k ) ;
+	return command_check( w, cw, cmd_2k ) ;
 }
 
 /*==============================================================*/
 int com_214pk( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_214pk ) ;
+	return command_check( w, cw, cmd_214pk ) ;
 }
 
 /*==============================================================*/
 int com_646p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_646p ) ;
+	return command_check( w, cw, cmd_646p ) ;
 }
 
 /*==============================================================*/
-int com_236p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_236p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_236p ) ;
+	return command_check( w, cw, cmd_236p ) ;
 }
 
 /*==============================================================*/
-int com_236k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_236k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_236k ) ;
+	return command_check( w, cw, cmd_236k ) ;
 }
 
 /*==============================================================*/
 int com_632k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_632k ) ;
+	return command_check( w, cw, cmd_632k ) ;
 }
 
 /*==============================================================*/
 int com_63214pk( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_63214pk ) ;
+	return command_check( w, cw, cmd_63214pk ) ;
 }
 
 /*==============================================================*/
-int com_63214k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_63214k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_63214k ) ;
+	return command_check( w, cw, cmd_63214k ) ;
 }
 
 /*==============================================================*/
-int com_632146p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_632146p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_632146p ) ;
+	return command_check( w, cw, cmd_632146p ) ;
 }
 
 /*==============================================================*/
 int com_632146k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_632146k ) ;
+	return command_check( w, cw, cmd_632146k ) ;
 }
 
 /*==============================================================*/
-int com_1632143p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_1632143p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_1632143p ) ;
+	return command_check( w, cw, cmd_1632143p ) ;
 }
 
 /*==============================================================*/
-int com_236321p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_2363214p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_236321p ) ;
+	return command_check( w, cw, cmd_236321p ) ;
 }
 
 /*==============================================================*/
-int com_236321k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_2363214k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_236321k ) ;
+	return command_check( w, cw, cmd_236321k ) ;
 }
 
 /*==============================================================*/
-int com_214123p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_2141236p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_214123p ) ;
+	return command_check( w, cw, cmd_214123p ) ;
 }
 
 /*==============================================================*/
-int com_2141236p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_21416p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_2141236p ) ;
+	return command_check( w, cw, cmd_2141236p ) ;
 }
 
 /*==============================================================*/
-int com_214123k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_2141236k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_214123k ) ;
+	return command_check( w, cw, cmd_214123k ) ;
 }
 
 /*==============================================================*/
 int com_2369k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_2369k ) ;
+	return command_check( w, cw, cmd_2369k ) ;
 }
 
 /*==============================================================*/
 int com_2369p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_2369p ) ;
+	return command_check( w, cw, cmd_2369p ) ;
 }
 
 /*==============================================================*/
 int com_1236p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_1236p ) ;
+	return command_check( w, cw, cmd_1236p ) ;
 }
 
 /*==============================================================*/
 int com_6463214k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_6463214k ) ;
+	return command_check( w, cw, cmd_6463214k ) ;
 }
 
 /*==============================================================*/
 int com_64632k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_64632k ) ;
+	return command_check( w, cw, cmd_64632k ) ;
 }
 
 /*==============================================================*/
-int com_41236p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_41236p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_41236p ) ;
+	return command_check( w, cw, cmd_41236p ) ;
 }
 
 /*==============================================================*/
-int com_41236k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_41236k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_41236k ) ;
+	return command_check( w, cw, cmd_41236k ) ;
 }
 
 /*==============================================================*/
-int com_641236p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_641236p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_641236p ) ;
+	return command_check( w, cw, cmd_641236p ) ;
 }
 
 /*==============================================================*/
 int com_641236p2( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_641236p( w, cw ) ;
+	return cmd_641236p_check( w, cw ) ;
 }
 
 /*==============================================================*/
 int com_641236k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_641236k ) ;
+	return command_check( w, cw, cmd_641236k ) ;
 }
 
 /*==============================================================*/
-int com_1239p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_1239p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_1239p ) ;
+	return command_check( w, cw, cmd_1239p ) ;
 }
 
 /*==============================================================*/
 int com_4123641236p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_4123641236p ) ;
+	return command_check( w, cw, cmd_4123641236p ) ;
 }
 
 /*==============================================================*/
-int com_63214p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_63214p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_63214p ) ;
+	return command_check( w, cw, cmd_63214p ) ;
 }
 
 /*==============================================================*/
-int com_623p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_623p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_623p ) ;
+	return command_check( w, cw, cmd_623p ) ;
 }
 
 /*==============================================================*/
 int com_623k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_623k ) ;
+	return command_check( w, cw, cmd_623k ) ;
 }
 
 /*==============================================================*/
 int com_421p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_421p ) ;
+	return command_check( w, cw, cmd_421p ) ;
 }
 
 /*==============================================================*/
 int com_421k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_421k ) ;
+	return command_check( w, cw, cmd_421k ) ;
 }
 
 /*==============================================================*/
-int com_214p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_214p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_214p ) ;
+	return command_check( w, cw, cmd_214p ) ;
 }
 
 /*==============================================================*/
-int com_214k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_214k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_214k ) ;
+	return command_check( w, cw, cmd_214k ) ;
 }
 
 /*==============================================================*/
 int com_412p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_412p ) ;
+	return command_check( w, cw, cmd_412p ) ;
 }
 
 /*==============================================================*/
 int com_412k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_412k ) ;
+	return command_check( w, cw, cmd_412k ) ;
 }
 
 /*==============================================================*/
-int com_214214p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_214214p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_214214p ) ;
+	return command_check( w, cw, cmd_214214p ) ;
 }
 
 /*==============================================================*/
-int com_214214k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_214214k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_214214k ) ;
+	return command_check( w, cw, cmd_214214k ) ;
 }
 
 /*==============================================================*/
 int com_2141236k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_2141236k ) ;
+	return command_check( w, cw, cmd_2141236k ) ;
 }
 
 /*==============================================================*/
-int com_236236k( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_23623k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_236236k ) ;
+	return command_check( w, cw, cmd_236236k ) ;
 }
 
 /*==============================================================*/
-int com_236236p( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_236236p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_236236p ) ;
+	return command_check( w, cw, cmd_236236p ) ;
 }
 
 /*==============================================================*/
-int com_236236k2( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_236236k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_236236k2 ) ;
+	return command_check( w, cw, cmd_236236k2 ) ;
 }
 
 /*==============================================================*/
-int com_236236p2( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_23623p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_236236p2 ) ;
+	return command_check( w, cw, cmd_236236p2 ) ;
 }
 
 /*==============================================================*/
 int com_6321463214p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_6321463214p2( w, cw ) ;
+	return cmd_632163214p_check( w, cw ) ;
 }
 
 /*==============================================================*/
 int com_6321463214k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_6321463214k2( w, cw ) ;
+	return cmd_632163214k_check( w, cw ) ;
 }
 
 /*==============================================================*/
-int com_6321463214p2( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_632163214p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_6321463214p ) ;
+	return command_check( w, cw, cmd_6321463214p ) ;
 }
 
 /*==============================================================*/
-int com_6321463214k2( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_632163214k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_6321463214k ) ;
+	return command_check( w, cw, cmd_6321463214k ) ;
 }
 
 /*==============================================================*/
 int com_623pks( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_623pks ) ;
+	return command_check( w, cw, cmd_623pks ) ;
 }
 
 /*==============================================================*/
 int com_421pks( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_nml_ck( w, cw, cmd_421pks ) ;
+	return command_check( w, cw, cmd_421pks ) ;
 }
 
 /*==============================================================*/
-int com_360p( PLAYER_WORK *w, COM_WORK *cw )
+int round1_p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_rot_ck( w, cw, cmd_360p ) ;
 }
 
 /*==============================================================*/
-int com_720p( PLAYER_WORK *w, COM_WORK *cw )
+int round2_p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_rot_ck( w, cw, cmd_720p ) ;
 }
@@ -708,7 +708,7 @@ int com_720k( PLAYER_WORK *w, COM_WORK *cw )
 }
 
 /*==============================================================*/
-int com_360k( PLAYER_WORK *w, COM_WORK *cw )
+int round1_k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_rot_ck( w, cw, cmd_360k ) ;
 }
@@ -720,7 +720,7 @@ int com_360pk( PLAYER_WORK *w, COM_WORK *cw )
 }
 
 /*==============================================================*/
-int com_tame46p( PLAYER_WORK *w, COM_WORK *cw )
+int chg_46p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame46p ) ;
 }
@@ -732,13 +732,13 @@ int com_tame43p( PLAYER_WORK *w, COM_WORK *cw )
 }
 
 /*==============================================================*/
-int com_tame46k( PLAYER_WORK *w, COM_WORK *cw )
+int chg_46k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame46k ) ;
 }
 
 /*==============================================================*/
-int com_tame16k( PLAYER_WORK *w, COM_WORK *cw )
+int chg_16k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame16k ) ;
 }
@@ -756,25 +756,25 @@ int com_tame43k( PLAYER_WORK *w, COM_WORK *cw )
 }
 
 /*==============================================================*/
-int com_tame28p( PLAYER_WORK *w, COM_WORK *cw )
+int chg_28p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame28p ) ;
 }
 
 /*==============================================================*/
-int com_tame28k( PLAYER_WORK *w, COM_WORK *cw )
+int chg_28k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame28k ) ;
 }
 
 /*==============================================================*/
-int com_tame4646p( PLAYER_WORK *w, COM_WORK *cw )
+int chg_4646p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame4646p ) ;
 }
 
 /*==============================================================*/
-int com_tame4646k( PLAYER_WORK *w, COM_WORK *cw )
+int chg_4646k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame4646k ) ;
 }
@@ -786,13 +786,13 @@ int com_tame4646pk( PLAYER_WORK *w, COM_WORK *cw )
 }
 
 /*==============================================================*/
-int com_tame1318k( PLAYER_WORK *w, COM_WORK *cw )
+int chg_1318k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame1318k ) ;
 }
 
 /*==============================================================*/
-int com_tame1318p( PLAYER_WORK *w, COM_WORK *cw )
+int chg_1318p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_tame_ck( w, cw, cmd_tame1318p ) ;
 }
@@ -810,91 +810,91 @@ int com_tame4646k2( PLAYER_WORK *w, COM_WORK *cw )
 }
 
 /*==============================================================*/
-int com_renda_p( PLAYER_WORK *w, COM_WORK *cw )
+int rapid_p_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_renda_ck( w, cw, cmd_renda_p ) ;
+	return rapid_check( w, cw, cmd_renda_p ) ;
 }
 
 /*==============================================================*/
-int com_renda_k( PLAYER_WORK *w, COM_WORK *cw )
+int rapid_k_check( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_renda_ck( w, cw, cmd_renda_k ) ;
+	return rapid_check( w, cw, cmd_renda_k ) ;
 }
 
 /*==============================================================*/
 int com_hold_lp( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_lp ) ;
+	return shotchg_check( w, cw, cmd_hold_lp ) ;
 }
 
 /*==============================================================*/
 int com_hold_hp( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_hp ) ;
+	return shotchg_check( w, cw, cmd_hold_hp ) ;
 }
 
 /*==============================================================*/
 int com_hold_p( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_p ) ;
+	return shotchg_check( w, cw, cmd_hold_p ) ;
 }
 
 /*==============================================================*/
 int com_hold_lk( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_lk ) ;
+	return shotchg_check( w, cw, cmd_hold_lk ) ;
 }
 
 /*==============================================================*/
 int com_hold_hk( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_hk ) ;
+	return shotchg_check( w, cw, cmd_hold_hk ) ;
 }
 
 /*==============================================================*/
 int com_hold_lmp( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_lmp ) ;
+	return shotchg_check( w, cw, cmd_hold_lmp ) ;
 }
 
 /*==============================================================*/
 int com_hold_lhp( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_lhp ) ;
+	return shotchg_check( w, cw, cmd_hold_lhp ) ;
 }
 
 /*==============================================================*/
 int com_hold_mhp( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_mhp ) ;
+	return shotchg_check( w, cw, cmd_hold_mhp ) ;
 }
 
 /*==============================================================*/
 int com_hold_lmk( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_lmk ) ;
+	return shotchg_check( w, cw, cmd_hold_lmk ) ;
 }
 
 /*==============================================================*/
 int com_hold_lhk( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_lhk ) ;
+	return shotchg_check( w, cw, cmd_hold_lhk ) ;
 }
 
 /*==============================================================*/
 int com_hold_mhk( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_mhk ) ;
+	return shotchg_check( w, cw, cmd_hold_mhk ) ;
 }
 
 /*==============================================================*/
 int com_hold_k( PLAYER_WORK *w, COM_WORK *cw )
 {
-	return com_hold_ck( w, cw, cmd_hold_k ) ;
+	return shotchg_check( w, cw, cmd_hold_k ) ;
 }
 
 /*==============================================================*/
-int com_start( PLAYER_WORK *w )
+int cmd_start_check( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->sys_com_w[12] ;
 
@@ -914,13 +914,13 @@ int com_236236s( PLAYER_WORK *w, COM_WORK *cw )
 }
 
 /*==============================================================*/
-int com_236s( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_236s_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_st_ck( w, cw, cmd_236s ) ;
 }
 
 /*==============================================================*/
-int com_214s( PLAYER_WORK *w, COM_WORK *cw )
+int cmd_214s_check( PLAYER_WORK *w, COM_WORK *cw )
 {
 	return com_st_ck( w, cw, cmd_214s ) ;
 }
@@ -929,13 +929,13 @@ int com_214s( PLAYER_WORK *w, COM_WORK *cw )
 /*			Motions: the stick's ways in time, then the			*/
 /*			buttons												*/
 /****************************************************************/
-static int com_nml_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int command_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_nml_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
 		com_nml_start, com_nml_lever, com_nml_sw,
 	} ;
 
-	if( w->com_clear_flag ) com_clear( cw ) ;
+	if( w->com_clear_flag ) pl_com_clr( cw ) ;
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
 	return com_nml_jmp[cw->step]( w, cw, com ) ;
 }
@@ -1010,7 +1010,7 @@ static int com_nml_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 static int com_tame_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_tame_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
-		com_tame_start, com_tame_hold, com_tame_release, com_tame_lever, com_tame_sw,
+		chg_ck_init, chg_ck_move, chg_ck_wait, chg_ck_levr, chg_ck_shot,
 	} ;
 
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
@@ -1021,17 +1021,17 @@ static int com_tame_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_tame_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int chg_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	cw->cnt = 0 ;
 	cw->step ++ ;
 	if( w->orig_combo_timer == 0 ) cw->timer = com[0] ;
 	else cw->timer = 1 ;
-	return com_tame_hold( w, cw, com ) ;
+	return chg_ck_move( w, cw, com ) ;
 }
 
 /*==============================================================*/
-static int com_tame_hold( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int chg_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c, lever ;
 
@@ -1048,7 +1048,7 @@ static int com_tame_hold( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_tame_release( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int chg_ck_wait( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c, lever ;
 
@@ -1059,11 +1059,11 @@ static int com_tame_release( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 	} else if( c & lever ) return com_end( cw ) ;
 	cw->step ++ ;
 	com_next( cw ) ;
-	return com_tame_lever( w, cw, com ) ;
+	return chg_ck_levr( w, cw, com ) ;
 }
 
 /*==============================================================*/
-static int com_tame_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int chg_ck_levr( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c, lever ;
 
@@ -1078,12 +1078,12 @@ static int com_tame_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 		cw->step ++ ;
 		cw->cnt ++ ;
 		cw->timer = 12 ;
-		return com_tame_sw( w, cw, com ) ;
+		return chg_ck_shot( w, cw, com ) ;
 	}
 }
 
 /*==============================================================*/
-static int com_tame_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int chg_ck_shot( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c, sw ;
 
@@ -1103,7 +1103,7 @@ static int com_tame_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 static int com_tame2_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_tame2_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
-		com_tame_start, com_tame_hold, com_tame_release, com_tame2_lever, com_tame2_sw,
+		chg_ck_init, chg_ck_move, chg_ck_wait, com_tame2_lever, com_tame2_sw,
 	} ;
 
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
@@ -1157,16 +1157,16 @@ static int com_tame2_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 static int com_rot_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_rot_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
-		com_rot_start, com_rot_dir, com_rot_turn, com_rot_last, com_rot_sw,
+		rnd_ck_init, rnd_ck_lev0, rnd_ck_lev1, com_rot_last, com_rot_sw,
 	} ;
 
-	if( w->com_clear_flag ) com_clear( cw ) ;
+	if( w->com_clear_flag ) pl_com_clr( cw ) ;
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
 	return com_rot_jmp[cw->step]( w, cw, com ) ;
 }
 
 /*==============================================================*/
-static int com_rot_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int rnd_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 lever ;
 
@@ -1185,7 +1185,7 @@ static int com_rot_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_rot_dir( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int rnd_ck_lev0( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 lever ;
 
@@ -1212,7 +1212,7 @@ static int com_rot_dir( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_rot_turn( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int rnd_ck_lev1( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 lever ;
 	Sint16 i ;
@@ -1272,16 +1272,16 @@ static int com_rot_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 static int com_st_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_st_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
-		com_nml_start, com_st_lever, com_st_sw,
+		com_nml_start, cmd_st_ck_move, cmd_st_ck_shot,
 	} ;
 
-	if( w->com_clear_flag ) com_clear( cw ) ;
+	if( w->com_clear_flag ) pl_com_clr( cw ) ;
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
 	return com_st_jmp[cw->step]( w, cw, com ) ;
 }
 
 /*==============================================================*/
-static int com_st_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int cmd_st_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c, lever ;
 
@@ -1294,12 +1294,12 @@ static int com_st_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 	else {
 		cw->step ++ ;
 		com_next( cw ) ;
-		return com_st_sw( w, cw, com ) ;
+		return cmd_st_ck_shot( w, cw, com ) ;
 	}
 }
 
 /*==============================================================*/
-static int com_st_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int cmd_st_ck_shot( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 sw ;
 
@@ -1323,7 +1323,7 @@ static int com_st_sw( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 static int com_dash_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 {
 	static int ( *com_dash_jmp[] )() = {
-		com_dash_start, com_dash_lever, com_dash_neutral, com_dash_last,
+		dash_ck_init, dash_ck_move, dash_ck_move2, dash_ck_exit,
 	} ;
 
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
@@ -1331,14 +1331,14 @@ static int com_dash_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 }
 
 /*==============================================================*/
-static int com_dash_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
+static int dash_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 {
 	if( !( w->rl_sw.now & KEY_LEVER ) ) return com_step_next( cw ) ;
 	return com_reset( cw ) ;
 }
 
 /*==============================================================*/
-static int com_dash_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
+static int dash_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 {
 	if( w->rl_sw.now & KEY_LEVER ){
 		if( ( w->rl_sw.now & KEY_LEVER ) == sw ) return com_step_next( cw ) ;
@@ -1348,7 +1348,7 @@ static int com_dash_lever( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 }
 
 /*==============================================================*/
-static int com_dash_neutral( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
+static int dash_ck_move2( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 {
 	if( -- cw->timer == 0 ) return com_reset( cw ) ;
 	if( !( w->rl_sw.now & KEY_LEVER ) ) return com_step_next( cw ) ;
@@ -1356,7 +1356,7 @@ static int com_dash_neutral( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 }
 
 /*==============================================================*/
-static int com_dash_last( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
+static int dash_ck_exit( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 {
 	if( -- cw->timer == 0 ) return com_reset( cw ) ;
 	else if( w->rl_sw.now & KEY_LEVER ){
@@ -1369,30 +1369,30 @@ static int com_dash_last( PLAYER_WORK *w, COM_WORK *cw, Uint16 sw )
 /****************************************************************/
 /*			Mashing: a heavy or a light button pressed fast		*/
 /****************************************************************/
-static int com_renda_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int rapid_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_renda_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
-		com_renda_start, com_renda_count,
+		rapid_ck_init, rapid_ck_move,
 	} ;
 
-	if( w->com_clear_flag ) com_clear( cw ) ;
+	if( w->com_clear_flag ) pl_com_clr( cw ) ;
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
 	return com_renda_jmp[cw->step]( w, cw, com ) ;
 }
 
 /*==============================================================*/
-static int com_renda_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int rapid_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	cw->step ++ ;
 	cw->cnt = 1 ;
 	cw->dir = 0 ;
 	cw->timer = 1 ;
 	cw->face_flag = 0 ;
-	return com_renda_count( w, cw, com ) ;
+	return rapid_ck_move( w, cw, com ) ;
 }
 
 /*==============================================================*/
-static int com_renda_count( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int rapid_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Sint16 sw ;
 
@@ -1403,19 +1403,19 @@ static int com_renda_count( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 	renda_w[w->pl_index][0].max = com[4] ;
 	renda_w[w->pl_index][0].timer = &cw->timer ;
 	renda_w[w->pl_index][0].cnt = &cw->face_flag ;
-	if( ( com[0] & ( KEY_HP | KEY_HK ) ) && renda_ck( &renda_w[w->pl_index][0] ) == 1 ) return com_ok( cw, sw ) ;
+	if( ( com[0] & ( KEY_HP | KEY_HK ) ) && rapid_ck_sub( &renda_w[w->pl_index][0] ) == 1 ) return com_ok( cw, sw ) ;
 	renda_w[w->pl_index][1].sw = w->pl_sw.on ;
 	renda_w[w->pl_index][1].mask = com[0] ;
 	renda_w[w->pl_index][1].time = com[1] ;
 	renda_w[w->pl_index][1].max = com[2] ;
 	renda_w[w->pl_index][1].timer = &cw->cnt ;
 	renda_w[w->pl_index][1].cnt = &cw->dir ;
-	if( ( com[0] & ( KEY_LP | KEY_LK ) ) && renda_ck( &renda_w[w->pl_index][1] ) == 1 ) return com_ok( cw, sw ) ;
+	if( ( com[0] & ( KEY_LP | KEY_LK ) ) && rapid_ck_sub( &renda_w[w->pl_index][1] ) == 1 ) return com_ok( cw, sw ) ;
 	return 0 ;
 }
 
 /*==============================================================*/
-static int renda_ck( RENDA_WORK *rw )
+static int rapid_ck_sub( RENDA_WORK *rw )
 {
 	if( rw->sw & rw->mask ){
 		*rw->timer = rw->time ;
@@ -1439,10 +1439,10 @@ static int renda_ck( RENDA_WORK *rw )
 /*			The super jump: the stick's ways with the buttons	*/
 /*			pressed												*/
 /****************************************************************/
-static int com_sjump_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int button0_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_sjump_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
-		com_sjump_start, com_sjump_next,
+		button0_ck_init, button0_ck_move,
 	} ;
 
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
@@ -1450,7 +1450,7 @@ static int com_sjump_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_sjump_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int button0_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c ;
 
@@ -1475,7 +1475,7 @@ static int com_sw_next( COM_WORK *cw, Uint16 c )
 }
 
 /*==============================================================*/
-static int com_sjump_next( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int button0_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c ;
 
@@ -1494,19 +1494,19 @@ static int com_sjump_next( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 /****************************************************************/
 /*			Sequences: the stick and buttons pressed in turn	*/
 /****************************************************************/
-static int com_seq_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int button1_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_seq_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
-		com_seq_start, com_seq_next,
+		button1_ck_init, button1_ck_move,
 	} ;
 
-	if( w->com_clear_flag ) com_clear( cw ) ;
+	if( w->com_clear_flag ) pl_com_clr( cw ) ;
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
 	return com_seq_jmp[cw->step]( w, cw, com ) ;
 }
 
 /*==============================================================*/
-static int com_seq_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int button1_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c ;
 
@@ -1520,7 +1520,7 @@ static int com_seq_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_seq_next( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int button1_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	Uint16 c ;
 	Uint16 sw ;
@@ -1535,10 +1535,10 @@ static int com_seq_next( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 /****************************************************************/
 /*			Buttons held: the level by the frames held			*/
 /****************************************************************/
-static int com_hold_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int shotchg_check( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	static int ( *com_hold_jmp[] )( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com ) = {
-		com_hold_start, com_hold_wait, com_hold_release,
+		schg_ck_init, schg_ck_move, schg_ck_exit,
 	} ;
 
 	if( cw->ok_flag && w->routine_2 != 13 && -- cw->ok_flag ) return 1 ;
@@ -1546,7 +1546,7 @@ static int com_hold_ck( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_hold_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int schg_ck_init( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	if( ( w->rl_sw.now & com[0] & KEY_BUTTON ) != com[0] ){
 		com_reset( cw ) ;
@@ -1562,7 +1562,7 @@ static int com_hold_start( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_hold_wait( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int schg_ck_move( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	if( ( w->rl_sw.now & com[0] & KEY_BUTTON ) != com[0] ) com_reset( cw ) ;
 	else {
@@ -1574,7 +1574,7 @@ static int com_hold_wait( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 }
 
 /*==============================================================*/
-static int com_hold_release( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
+static int schg_ck_exit( PLAYER_WORK *w, COM_WORK *cw, Uint16 *com )
 {
 	if( ( w->rl_sw.now & com[0] & KEY_BUTTON ) != com[0] ) return com_hold_end( w, cw ) ;
 	if( cw->sw != 0x8000 ) cw->sw ++ ;

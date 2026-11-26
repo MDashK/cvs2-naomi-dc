@@ -5,47 +5,47 @@
 #include "player.h"
 #include "key.h"
 
-void opt_side( void ) ;
+void extra_option_move( void ) ;
 static void opt_side_set( void ) ;
 static void opt_side_val_set( void ) ;
 static Sint8 opt_side_no_46( Sint8 val ) ;
 static Sint8 opt_side_no_4a( Sint8 val ) ;
 static Sint8 opt_side_no_44( Sint8 val ) ;
 static void opt_side_obj_main( PLAYER_WORK *w ) ;
-static void opt_side_obj_0( PLAYER_WORK *w ) ;
-static void opt_side_obj_1( PLAYER_WORK *w ) ;
-static void opt_side_obj_2( PLAYER_WORK *w ) ;
-static void opt_side_obj_3( PLAYER_WORK *w ) ;
+static void ex_model_000( PLAYER_WORK *w ) ;
+static void ex_model_001( PLAYER_WORK *w ) ;
+static void ex_model_002( PLAYER_WORK *w ) ;
+static void ex_model_003( PLAYER_WORK *w ) ;
 static void opt_side_obj_4_disp( PLAYER_WORK *w ) ;
-static void opt_side_obj_4( PLAYER_WORK *w ) ;
+static void ex_model_004( PLAYER_WORK *w ) ;
 static void opt_side_obj_5_pos( PLAYER_WORK *w ) ;
-static void opt_side_obj_5( PLAYER_WORK *w ) ;
-static void opt_side_obj_set( void ) ;
+static void ex_model_005( PLAYER_WORK *w ) ;
+static void extra_op_set00( void ) ;
 
 /* each choice's count */
 static Sint8 opt_side_max[12] = { 3, 3, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1 } ;
 
 static Sint8 opt_side_w[10] ;	/* the settings as edited: each one's choice */
 
-void opt_side( void )
+void extra_option_move( void )
 {
 	Uint16 sw ;
 
 	switch( Sys->routine_3 ){
 	case 0:
 		Sys->routine_3 ++ ;
-		opt_scene_init() ;
+		cs_option_init_sub() ;
 		scene_file_set( SCENE_OPT_SIDE ) ;
 		scene_file_set( SCENE_COMMON ) ;
 		break ;
 	case 1:
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		Sys->routine_3 ++ ;
 		Sys->timer4 = 20 ;
 		Sys->timer3 = 0 ;
 		Sys->timer1 = 0 ;
-		opt_disp_set() ;
-		opt_side_obj_set() ;
+		option_set_common() ;
+		extra_op_set00() ;
 		opt_side_w[0] = opt_side_no_44( option_w.vital_mode_1p ) ;
 		opt_side_w[1] = opt_side_no_44( option_w.vital_mode_2p ) ;
 		opt_side_w[2] = opt_side_no_46( option_w.dummy_guard_1p ) ;
@@ -222,14 +222,14 @@ static Sint8 opt_side_no_44( Sint8 val )
 static void opt_side_obj_main( PLAYER_WORK *w )
 {
 	static void ( *opt_side_obj_jmp[] )( PLAYER_WORK *w ) = {
-		opt_side_obj_0, opt_side_obj_1, opt_side_obj_2, opt_side_obj_3, opt_side_obj_4, opt_side_obj_5,
+		ex_model_000, ex_model_001, ex_model_002, ex_model_003, ex_model_004, ex_model_005,
 	} ;
 
 	opt_side_obj_jmp[MENU_WK( w )->type]( w ) ;
 }
 
 /* the panel */
-static void opt_side_obj_0( PLAYER_WORK *w )
+static void ex_model_000( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -239,13 +239,13 @@ static void opt_side_obj_0( PLAYER_WORK *w )
 		opt_obj_end_ck( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the cursor: it moves to its row after six frames */
-static void opt_side_obj_1( PLAYER_WORK *w )
+static void ex_model_001( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -268,13 +268,13 @@ static void opt_side_obj_1( PLAYER_WORK *w )
 		w->pos.y = -( Sys->timer2 * 80.2f ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the cursor's mark: it turns in to its row, then spins there */
-static void opt_side_obj_2( PLAYER_WORK *w )
+static void ex_model_002( PLAYER_WORK *w )
 {
 	static Float pos_y[12] = {
 		411.0f, 338.0f, 263.0f, 184.0f, 110.0f, 32.0f, -42.0f, -116.0f, -197.0f, -272.0f, -346.0f, -423.0f,
@@ -325,13 +325,13 @@ static void opt_side_obj_2( PLAYER_WORK *w )
 		w->pos.y = pos_y[Sys->timer2] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a setting's name, lit while the cursor is on it */
-static void opt_side_obj_3( PLAYER_WORK *w )
+static void ex_model_003( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -356,7 +356,7 @@ static void opt_side_obj_3( PLAYER_WORK *w )
 		else w->col = menu_col_tbl[5] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -378,7 +378,7 @@ static void opt_side_obj_4_disp( PLAYER_WORK *w )
 }
 
 /* a setting's choice, on its row */
-static void opt_side_obj_4( PLAYER_WORK *w )
+static void ex_model_004( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -406,7 +406,7 @@ static void opt_side_obj_4( PLAYER_WORK *w )
 		opt_side_obj_4_disp( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -428,7 +428,7 @@ static void opt_side_obj_5_pos( PLAYER_WORK *w )
 }
 
 /* the arrows: one lit for six frames as its way is pressed */
-static void opt_side_obj_5( PLAYER_WORK *w )
+static void ex_model_005( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -452,12 +452,12 @@ static void opt_side_obj_5( PLAYER_WORK *w )
 		opt_side_obj_5_pos( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
-static void opt_side_obj_set( void )
+static void extra_op_set00( void )
 {
 	/* the model, the kind and the colour */
 	static struct {
@@ -486,7 +486,7 @@ static void opt_side_obj_set( void )
 	int j ;
 
 	for( i = 0 ; i < sizeof( side_tbl ) / sizeof( side_tbl[0] ) ; i ++ ){
-		if( ( cur_w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( cur_w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		cur_w->work_func = opt_side_obj_main ;
 		cur_w->obj_flag = OBJ_POS ;
 		cur_w->disp_flag = 0 ;
@@ -504,7 +504,7 @@ static void opt_side_obj_set( void )
 		MENU_WK( cur_w )->item = 0 ;
 	}
 	for( i = 0 ; i < sizeof( side_name_tbl ) / sizeof( side_name_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_side_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -521,7 +521,7 @@ static void opt_side_obj_set( void )
 		w->timer1 = 0 ;
 	}
 	for( i = 0 ; i < sizeof( side_val_tbl ) / sizeof( side_val_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_side_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -539,7 +539,7 @@ static void opt_side_obj_set( void )
 		w->timer1 = 0 ;
 	}
 	for( j = 0 ; j < 2 ; j ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_side_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -553,5 +553,5 @@ static void opt_side_obj_set( void )
 		w->col = menu_col_tbl[7] ;
 		w->master_w = cur_w ;
 	}
-	opt_panel_set( 27 ) ;
+	option_bg_set( 27 ) ;
 }

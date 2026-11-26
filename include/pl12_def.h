@@ -1,4 +1,4 @@
-/* Cammy's own work (character 12). */
+/* Terry's own work (character 18). */
 #ifndef PL12_DEF_H
 #define PL12_DEF_H
 
@@ -6,17 +6,9 @@
 
 /* the character's own work, in tlocal */
 typedef struct {
-	Uint8	move_timer ;	/* 3c4: the time a Cannon Spike or a press goes on */
-	Uint8	drill_flag ;	/* 3c5: set for the Spiral Arrow from the air (the Cannon Drill) */
-	Uint8	unk_3c6[0x3ca - 0x3c6] ;
-	Sint8	arrow_timer ;	/* 3ca: the time a Spiral Arrow goes on */
-	Sint8	hooligan_step ;	/* 3cb: the step of a Hooligan Combination's end */
-	Sint16	catch_y ;	/* 3cc: how far above the opponent the Hooligan Combination can catch it */
-	Sint16	entry_timer ;	/* 3ce: an entrance's frames left */
-	Uint8	strike_flag ;	/* 3d0: set when a kick asks for the Cannon Strike out of the Hooligan Combination */
-	Uint8	strike_level ;	/* 3d1: and its strength */
-	Uint8	unk_3d2[0x3d4 - 0x3d2] ;
+	Uint8	geyser_cnt ;	/* 3c4: the Power Geyser's blasts made */
+	Uint8	wolf_cnt ;	/* 3c5: the Buster Wolf's blasts made */
 } PL12_LOCAL ;
-#define	PL12_LW( w )	( ( PL12_LOCAL * )( w )->tlocal )
+#define	PL12_LW( w )	( ( PL12_LOCAL * )&( w )->tlocal[0] )
 
 #endif

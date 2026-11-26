@@ -25,7 +25,7 @@ void pict_main( void )
 	} ;
 
 	pict_jmp[Sys->routine_0]() ;
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
@@ -36,14 +36,14 @@ static void pict_0( void )
 {
 	PLAYER_WORK *ew ;
 
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_0 ++ ;
 	Sys->routine_1 = Sys->routine_2 = Sys->routine_3 = Sys->timer0 = Sys->timer1 = Sys->timer2 = Sys->timer3 = Sys->timer4 = Sys->timer5 = Sys->timer6 = Sys->timer7 = 0 ;
 	Sys->entry_stop = 1 ;
 	Sys->name_stop = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 #ifdef CVS2_REV2
 	if( Sys->low_mem ){
@@ -53,12 +53,12 @@ static void pict_0( void )
 #endif
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
-	fade_init() ;
+	screen_init() ;
 	scene_file_set( SCENE_PICT ) ;
 	Sys->timer0 = 300 ;
-	if( ( ew = work_get( 0, 5, 0 ) ) != 0 ) ew->work_func = pict_ef ;
+	if( ( ew = Pull_work( 0, 5, 0 ) ) != 0 ) ew->work_func = pict_ef ;
 }
 
 /*==============================================================*/
@@ -77,7 +77,7 @@ static void pict_1( void )
 static void pict_2( void )
 {
 	if( fade_cnt() ) return ;
-	work_init() ;
+	Work_init_all() ;
 	Sys->scene_no = 5 ;
 	Sys->routine_0 = 0 ;
 	Sys->routine_1 = 0 ;

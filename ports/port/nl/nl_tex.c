@@ -233,8 +233,9 @@ int nl_tex_sync;
 int nl_tex_fresh;
 
 /* The 3DS tiles a PAL4 texture straight from its source, kept after the texels. A VQ square keeps only its source,
-   unpacked when its GPU texture is made. Elsewhere, with nl_tex_sources, a PAL4 or VQ texture keeps only its source,
-   unpacked when the renderer wants it. */
+   unpacked when its GPU texture is made. Elsewhere, with nl_tex_sources, a PAL4 or VQ texture, or a 16-bit twiddled
+   square of 512 or less, keeps only its source, unpacked when the renderer wants it (the PSP's converts PAL4 and
+   twiddled squares straight from it) */
 static size_t source_kept(int type, int w, int h) {
 #ifdef __3DS__
     int kind = type >> 8 & 0xff;
@@ -248,7 +249,8 @@ static size_t source_kept(int type, int w, int h) {
 #endif
 #else
     int kind = type >> 8 & 0xff;
-    if (nl_tex_sources && (kind == KM_PAL4 || kind == KM_PAL4_MM || kind == KM_VQ || kind == KM_VQ_MM)) {
+    if (nl_tex_sources && (kind == KM_PAL4 || kind == KM_PAL4_MM || kind == KM_VQ || kind == KM_VQ_MM ||
+                           (kind == KM_TWIDDLED && w == h && w >= 8 && w <= 512 && (w & (w - 1)) == 0))) {
         return source_size(kind, w, h);
     }
 #endif
@@ -331,7 +333,7 @@ static void keep_source(NL_TEX* t, const void* src, size_t bytes) {
                       : NULL;
     HOST_WRITTEN(HOST_W_KEEP, at != NULL ? (c != 0 && c < n ? c : n) : 0);
     t->kept_from = at != NULL && (c == 0 || c >= n) ? src : NULL;
-    t->tex.twiddled = (t->type >> 8 & 0xff) == KM_PAL4 ? at : NULL;
+    t->tex.twiddled = (t->type >> 8 & 0xff) == KM_PAL4 || (t->type >> 8 & 0xff) == KM_TWIDDLED ? at : NULL;
 }
 
 static void retire(void* texels);
@@ -472,8 +474,8 @@ uint64_t nl_hash64(const void* src, size_t n) {
     return source_hash64(src, n);
 }
 
-static uint64_t loaded_hash[NL_MAX_TEX];    /* nl_tex[i]'s source when it was loaded, while hash_ok */
-static uint8_t hash_ok[NL_MAX_TEX];
+static uint64_t loaded_hash[NL_MAX_TEX];    /* nl_tex[i]'s source when it was loaded, while hash_ok is 1 */
+static uint8_t hash_ok[NL_MAX_TEX];         /* 2: its texels as loaded, from a source not hashed (HASH_FIRST) */
 
 uint32_t host_fills;
 
@@ -510,6 +512,7 @@ static size_t texel_bytes(int type, int w, int h, size_t* texel) {
 #define KEEP_MOST (1u << 20)
 static int keep_on = -1;
 static uint8_t kept_freed[NL_MAX_TEX];
+static uint32_t kept_at[NL_MAX_TEX];        /* drawn when the game freed it */
 static size_t kept_bytes;
 static uint32_t kept_back;
 
@@ -524,11 +527,17 @@ static int keep_freed(void) {
     return keep_on;
 }
 
+/* given back at once when no frame in flight can still read it, as one freed RETIRE_FRAMES ago: a texture
+   that wants the memory now (kept_let_go_all) gets it */
 static void kept_let_go(NL_TEX* t) {
     kept_freed[t - nl_tex] = 0;
     kept_bytes -= t->bytes;
     hash_ok[t - nl_tex] = 0;
-    retire(t->tex.texels);
+    if (drawn - kept_at[t - nl_tex] >= RETIRE_FRAMES) {
+        free(t->tex.texels);
+    } else {
+        retire(t->tex.texels);
+    }
     t->tex.texels = NULL;
     t->tex.levels = 0;
     t->bytes = 0;
@@ -581,9 +590,19 @@ void nl_tex_use(NL_TEX* t) {
     }
 }
 
+/* A source of this many bytes or more isn't hashed when it is loaded into a slot that held another shape: such a
+   load, at a screen's start, is seldom made again from the same source, and its hash costs as much as half its
+   unpack. A load of the same shape after it is unpacked and hashed, as one from another source would be. Not on
+   the 3DS, whose freed textures are kept by their hashes (CVS2_TEX_KEEP_FREED). */
+#ifdef __3DS__
+#define HASH_FIRST SIZE_MAX
+#else
+#define HASH_FIRST 16384
+#endif
+
 /* the texels are copied, so the game may reuse the memory */
 static int tex_load(NL_TEX* t, const NLthd* thd) {
-    int w = thd->width, h = thd->height, kind = thd->type >> 8 & 0xff, levels = 0;
+    int w = thd->width, h = thd->height, kind = thd->type >> 8 & 0xff, levels = 0, same;
     size_t texel, bytes, room, n;
     uint64_t hash;
     int wait;
@@ -611,7 +630,8 @@ static int tex_load(NL_TEX* t, const NLthd* thd) {
     last_load[t - nl_tex].src = thd->address;
     last_load[t - nl_tex].frame = host_frame();
     last_load[t - nl_tex].fills = host_fills;
-    hash = n != 0 ? source_hash64(thd->address, n) : 0;
+    same = t->loaded && t->type == thd->type && t->tex.width == w && t->tex.height == h && t->tex.levels == levels;
+    hash = n != 0 && (same || n < HASH_FIRST) ? source_hash64(thd->address, n) : 0;
 #ifdef __3DS__
     if (kept_freed[t - nl_tex]) {
         if (t->type == thd->type && t->tex.width == w && t->tex.height == h && t->tex.levels == levels && n != 0 &&
@@ -625,8 +645,8 @@ static int tex_load(NL_TEX* t, const NLthd* thd) {
         kept_let_go(t);
     }
 #endif
-    if (t->loaded && t->type == thd->type && t->tex.width == w && t->tex.height == h && t->tex.levels == levels) {
-        if (n != 0 && hash_ok[t - nl_tex] && loaded_hash[t - nl_tex] == hash) {
+    if (same) {
+        if (n != 0 && hash_ok[t - nl_tex] == 1 && loaded_hash[t - nl_tex] == hash) {
             return 1;                                   /* the same source: the same texels and serial */
         }
         room = source_at(thd->type, w, h, bytes) + source_kept(thd->type, w, h);
@@ -656,7 +676,13 @@ static int tex_load(NL_TEX* t, const NLthd* thd) {
 #ifdef __3DS__
         if (t->tex.texels == NULL && kept_bytes != 0) {
             kept_let_go_all();
-            t->tex.texels = host_try_malloc(room);
+            t->tex.texels = host_try_malloc(room + (wait ? n : 0));
+        }
+        /* the arcade's ROM cache made smaller for it, or once it leaves the heap short */
+        if (t->tex.texels == NULL) {
+            t->tex.texels = naomi_rom_room(room + (wait ? n : 0));
+        } else {
+            naomi_rom_trim();
         }
 #endif
         t->bytes = room + (wait ? n : 0);
@@ -688,7 +714,7 @@ static int tex_load(NL_TEX* t, const NLthd* thd) {
     keep_source(t, thd->address, bytes);
     t->tex.serial = ++serials;
     loaded_hash[t - nl_tex] = hash;
-    hash_ok[t - nl_tex] = n != 0 && t->loaded;
+    hash_ok[t - nl_tex] = n == 0 || !t->loaded ? 0 : n < HASH_FIRST ? 1 : 2;
     return t->loaded;
 }
 
@@ -788,7 +814,7 @@ static int reload_cached(NL_TEX* t, const uint8_t* src, size_t bytes, size_t dra
         return 0;
     }
     h = keyed_hash(src, drawn < n ? drawn : n);
-    if (hash_ok[at] && loaded_hash[at] == h) {
+    if (hash_ok[at] == 1 && loaded_hash[at] == h) {
         return 1;       /* the source it has */
     }
     sn = made ? h % TEXEL_SETS : h % CACHE_SETS;
@@ -972,6 +998,7 @@ void nl_tex_free(NL_TEX* t) {
 #ifdef __3DS__
     if (t->loaded && hash_ok[t - nl_tex] && t->bytes <= KEEP_ONE && kept_bytes + t->bytes <= KEEP_MOST && keep_freed()) {
         kept_freed[t - nl_tex] = 1;
+        kept_at[t - nl_tex] = drawn;
         kept_bytes += t->bytes;
         t->loaded = 0;
         return;

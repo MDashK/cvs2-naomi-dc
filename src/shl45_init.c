@@ -2,9 +2,9 @@
    him, following him each frame, set back by its width while he faces the other way. */
 #include "player.h"
 
-static void shl45_main( PLAYER_WORK *ew ) ;
+static void efct2d_move( PLAYER_WORK *ew ) ;
 static void shl45_init( PLAYER_WORK *ew ) ;
-static void shl45_move( PLAYER_WORK *ew ) ;
+static void efct2d_mov( PLAYER_WORK *ew ) ;
 static void shl45_die( PLAYER_WORK *ew ) ;
 static void shl45_free( PLAYER_WORK *ew ) ;
 static void shl45_char( PLAYER_WORK *ew ) ;
@@ -12,12 +12,12 @@ static void shl45_char( PLAYER_WORK *ew ) ;
 /****************************************************************/
 /*			His part set up when he comes in, its work returned	*/
 /****************************************************************/
-PLAYER_WORK *shl45_ef_init( PLAYER_WORK *w )
+PLAYER_WORK *efct2d_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = shl45_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = efct2d_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -31,11 +31,11 @@ PLAYER_WORK *shl45_ef_init( PLAYER_WORK *w )
 /*			Each frame: drawn as he is, just behind him, and	*/
 /*			its step run unless a super stops the screen		*/
 /*==============================================================*/
-static void shl45_main( PLAYER_WORK *ew )
+static void efct2d_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		shl45_init,
-		shl45_move,
+		efct2d_mov,
 		shl45_die,
 		shl45_free
 	} ;
@@ -74,12 +74,12 @@ static void shl45_init( PLAYER_WORK *ew )
 /*			Following him, set back while he faces the other	*/
 /*			way; gone once his work is another fighter's		*/
 /*==============================================================*/
-static void shl45_move( PLAYER_WORK *ew )
+static void efct2d_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	shl45_char( ew ) ;
@@ -98,7 +98,7 @@ static void shl45_die( PLAYER_WORK *ew )
 
 static void shl45_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -115,7 +115,7 @@ static void shl45_char( PLAYER_WORK *ew )
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
 	if( w->cg_adrs->back_char ){
 		ew->disp_flag = 1 ;
-		ef_char_set2( ew, tbl, w->cg_adrs->back_char ) ;
+		ef_char_set( ew, tbl, w->cg_adrs->back_char ) ;
 	}
 	else {
 		ew->disp_flag = 0 ;

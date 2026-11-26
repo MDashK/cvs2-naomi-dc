@@ -166,6 +166,10 @@ jobs:
           tar -xzf sdl3.tar.gz -C "$dir" --strip-components=1
           rm sdl3.tar.gz
 
+      # MSYS2's packages aren't pinned: their versions, so that a cvs2.exe unlike another build's can be explained
+      - name: The toolchain's versions
+        run: pacman -Q | grep -E '^mingw-w64-i686-(gcc|gcc-libs|binutils|crt|headers|winpthreads|libwinpthread|cmake|ninja)(-git)? ' || pacman -Q
+
       - name: Build
         run: |
           cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCMAKE_PREFIX_PATH="$(cygpath -m "$RUNNER_TEMP")/sdl3/i686-w64-mingw32"

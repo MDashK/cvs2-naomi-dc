@@ -45,10 +45,10 @@ typedef struct {
 	Sint8	member ;	/* 003 */
 } END_NA_MSG ;
 
-extern void staff_na_init( void ) ;
-extern void staff_na_fade_set( Sint8 in, Uint8 no, Sint16 time ) ;
-extern void staff_na_fade( void ) ;
-extern void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col ) ;
+extern void ending_sl_vo_work_init( void ) ;
+extern void ending_sl_vo_init( Sint8 in, Uint8 no, Sint16 time ) ;
+extern void ending_sl_vo_move( void ) ;
+extern void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col ) ;
 
 static void end_na_init( void ) ;
 static void end_na_init2( void ) ;
@@ -126,8 +126,8 @@ Sint32 end_na_main( void )
 
 	end_na_jmp[Sys->exit_flag]() ;
 	if( Sys->exit_flag == 0 ) return 1 ;
-	work_list_move( 3 ) ;
-	work_list_move( 6 ) ;
+	Work_move( 3 ) ;
+	Work_move( 6 ) ;
 	SysTransSet( scene_disp_c ) ;
 	return 0 ;
 }
@@ -135,21 +135,21 @@ Sint32 end_na_main( void )
 /* once the files before are in: the set of models, the camera, the lines and the scene's files */
 static void end_na_init( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->exit_flag ++ ;
 	Sys->timer6 = Sys->timer5 = Sys->timer4 = Sys->timer3 = Sys->timer2 = 0 ;
-	Sys->timer4 = ( random() & 1 ) + 1 ;
+	Sys->timer4 = ( Rnd() & 1 ) + 1 ;
 	Sys->entry_stop = 1 ;
 	Sys->name_stop = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
-	staff_na_init() ;
+	ending_sl_vo_work_init() ;
 	end_na_cam_init() ;
 	end_na_msg_init() ;
 	scene_file_set( SCENE_END_NA ) ;
@@ -159,13 +159,13 @@ static void end_na_init( void )
 /* once they are in: the models, the fade in, the first key's line and the music faded out */
 static void end_na_init2( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->exit_flag ++ ;
 	end_na_obj_set() ;
 	fade_set( -1, 20, 0 ) ;
-	if( end_na_cam_key[Sys->timer5].na >= 0 ) na_req( end_na_cam_key[Sys->timer5].na, 8, 0 ) ;
-	s3l_fade_out_set( 480 ) ;
-	staff_na_fade_set( 0, 0, 480 ) ;
+	if( end_na_cam_key[Sys->timer5].na >= 0 ) CpSnd_sl_vo_Req( end_na_cam_key[Sys->timer5].na, 8, 0 ) ;
+	sdStreamFadeOutN( 480 ) ;
+	ending_sl_vo_init( 0, 0, 480 ) ;
 }
 
 /* the camera's keys, to the last */
@@ -176,15 +176,15 @@ static void end_na_move( void )
 		Sys->timer6 = end_na_cam_key[Sys->timer5].time ;
 		if( end_na_cam_key[Sys->timer5].fade != 0 ){
 			fade_set( -1, 20, 1 ) ;
-			staff_na_fade_set( 0, 2, 20 ) ;
+			ending_sl_vo_init( 0, 2, 20 ) ;
 		}
-		if( end_na_cam_key[Sys->timer5].na >= 0 ) na_req( end_na_cam_key[Sys->timer5].na, 8, 0 ) ;
+		if( end_na_cam_key[Sys->timer5].na >= 0 ) CpSnd_sl_vo_Req( end_na_cam_key[Sys->timer5].na, 8, 0 ) ;
 		if( Sys->timer6 == -1 ){
 			Sys->exit_flag ++ ;
 			return ;
 		}
 	}
-	staff_na_fade() ;
+	ending_sl_vo_move() ;
 	end_na_cam_move() ;
 	end_na_msg_move() ;
 }
@@ -195,9 +195,9 @@ static void end_na_end( void )
 	if( fade_cnt() ) return ;
 	Sys->exit_flag = 0 ;
 	Sys->timer6 = Sys->timer5 = Sys->timer4 = Sys->timer3 = Sys->timer2 = 0 ;
-	na_req( 3, 8, 0 ) ;
-	work_list_kill( 6 ) ;
-	work_list_kill( 3 ) ;
+	CpSnd_sl_vo_Req( 3, 8, 0 ) ;
+	Work_chain_init( 6 ) ;
+	Work_chain_init( 3 ) ;
 }
 
 /****************************************************************/
@@ -254,7 +254,7 @@ static void end_na_msg_init( void )
 {
 	Sys->timer3 = 0 ;
 	Sys->timer2 = end_na_msg[Sys->timer3].time ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 }
 
 static void end_na_msg_move( void )
@@ -269,7 +269,7 @@ static void end_na_msg_move( void )
 	}
 	if( end_na_msg[Sys->timer3].member >= 0 ){
 		line = end_na_msg[Sys->timer3].no ;
-		mes_pos_put( line, 1, 0 ) ;
+		dm_mes_put00( line, 1, 0 ) ;
 	}
 }
 
@@ -286,9 +286,9 @@ static void end_na_obj_set( void )
 		if( end_na_obj[i].obj < 0 ) break ;
 		if( Sys->timer4 & end_na_obj[i].set ){
 			if( end_na_obj[i].obj == 0 ){
-				if( ( ew = work_get( 0, 6, 1 ) ) == 0 ) return ;
+				if( ( ew = Pull_work( 0, 6, 1 ) ) == 0 ) return ;
 			} else {
-				if( ( ew = work_get( 0, 3, 1 ) ) == 0 ) return ;
+				if( ( ew = Pull_work( 0, 3, 1 ) ) == 0 ) return ;
 			}
 			ew->work_func = end_na_obj_move ;
 			/* sub_no: its row of end_na_obj */
@@ -354,7 +354,7 @@ static void end_na_obj_disp( PLAYER_WORK *ew )
 
 static void end_na_obj_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /* the place t frames of n from one place to another */

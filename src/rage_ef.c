@@ -53,7 +53,7 @@ static void rage_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	ew->work_func = rage_ef_main ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
@@ -108,14 +108,14 @@ static void rage0_move( PLAYER_WORK *ew )
 		ew->disp_flag = 1 ;
 		ew->routine_0 ++ ;
 	case 2 :
-		ew->scale.x = tbl_line_get( rage_sx_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
-		ew->scale.y = tbl_line_get( rage_sy_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
-		ew->col.r = ew->col.g = ew->col.b = tbl_line_get( rage_col_tbl[ew->type], ew->timer0, rage_col_cnt[ew->type] ) / 16.0f ;
+		ew->scale.x = motion_float_liner( rage_sx_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
+		ew->scale.y = motion_float_liner( rage_sy_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
+		ew->col.r = ew->col.g = ew->col.b = motion_float_liner( rage_col_tbl[ew->type], ew->timer0, rage_col_cnt[ew->type] ) / 16.0f ;
 		ew->timer0 ++ ;
 		if( ew->timer0 > rage_end[ew->type] ) ew->routine_0 = 3 ;
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -139,14 +139,14 @@ static void rage1_move( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 	case 2 :
 		if( ew->timer2 != 9 ) ew->timer2 ++ ;
-		ew->scale.x = tbl_line_get( rage_sx_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
-		ew->scale.y = tbl_line_get( rage_sy_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
-		ew->col.r = ew->col.g = ew->col.b = tbl_line_get( rage_col_tbl[ew->type], ew->timer0, rage_col_cnt[ew->type] ) / 16.0f ;
+		ew->scale.x = motion_float_liner( rage_sx_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
+		ew->scale.y = motion_float_liner( rage_sy_tbl[ew->type], ew->timer0, rage_s_cnt[ew->type] ) / 16.0f ;
+		ew->col.r = ew->col.g = ew->col.b = motion_float_liner( rage_col_tbl[ew->type], ew->timer0, rage_col_cnt[ew->type] ) / 16.0f ;
 		ew->timer0 ++ ;
 		if( ew->timer0 > rage_end[ew->type] ) ew->routine_0 = 3 ;
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }

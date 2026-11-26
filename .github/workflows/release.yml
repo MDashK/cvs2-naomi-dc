@@ -208,7 +208,9 @@ jobs:
           cp PSP.md "$dir/README.md"
           cp ../LICENSE "$dir/LICENSE.txt"
           cp NOTICE.md "$dir/NOTICE.md"
-          (cd ../dist && find "$name" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} + &&
+          # the same modes wherever it builds: nothing here runs on a PC
+          (cd ../dist && find "$name" -type d -exec chmod 755 {} + && find "$name" -type f -exec chmod 644 {} + &&
+            find "$name" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} + &&
             find "$name" | LC_ALL=C sort | TZ=UTC zip -X -9 -@ "$name.zip")
           (cd ../dist && sha256sum "$name.zip" > "$name.zip.sha256")
           echo "name=$name" >> "$GITHUB_OUTPUT"
@@ -263,6 +265,10 @@ jobs:
           mkdir -p "$dir"
           tar -xzf sdl3.tar.gz -C "$dir" --strip-components=1
           rm sdl3.tar.gz
+
+      # MSYS2's packages aren't pinned: their versions, so that a cvs2.exe unlike another build's can be explained
+      - name: The toolchain's versions
+        run: pacman -Q | grep -E '^mingw-w64-i686-(gcc|gcc-libs|binutils|crt|headers|winpthreads|libwinpthread|cmake|ninja)(-git)? ' || pacman -Q
 
       - name: Build
         env:

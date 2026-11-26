@@ -1,4 +1,4 @@
-pl23	pl23_sp5_3	ef_blow_set( w, ( random() & 15 ) - 59, ( random() & 15 ) + 77 ) ;	{ Uint32 rnd = random() ; ef_blow_set( w, ( random() & 15 ) - 59, ( rnd & 15 ) + 77 ) ; }	1
-pl23	pl23_sp5_3	ef_blow_set( w, ( random() & 15 ) - 59, 77 - ( random() & 15 ) ) ;	{ Uint32 rnd = random() ; ef_blow_set( w, ( random() & 15 ) - 59, 77 - ( rnd & 15 ) ) ; }	1
-pl23	pl23_sp5_3	ef_blow_set( w, -59 - ( random() & 15 ), ( random() & 15 ) + 77 ) ;	{ Uint32 rnd = random() ; ef_blow_set( w, -59 - ( random() & 15 ), ( rnd & 15 ) + 77 ) ; }	1
-pl23	pl23_sp5_3	ef_blow_set( w, -59 - ( random() & 15 ), 77 - ( random() & 15 ) ) ;	{ Uint32 rnd = random() ; ef_blow_set( w, -59 - ( random() & 15 ), 77 - ( rnd & 15 ) ) ; }	1
+pl17	pl17_sp53	ef_bomb_set( w, ( Rnd() & 15 ) - 59, ( Rnd() & 15 ) + 77 ) ;	{ Uint32 rnd = Rnd() ; ef_bomb_set( w, ( Rnd() & 15 ) - 59, ( rnd & 15 ) + 77 ) ; }	1
+pl17	pl17_sp53	ef_bomb_set( w, ( Rnd() & 15 ) - 59, 77 - ( Rnd() & 15 ) ) ;	{ Uint32 rnd = Rnd() ; ef_bomb_set( w, ( Rnd() & 15 ) - 59, 77 - ( rnd & 15 ) ) ; }	1
+pl17	pl17_sp53	ef_bomb_set( w, -59 - ( Rnd() & 15 ), ( Rnd() & 15 ) + 77 ) ;	{ Uint32 rnd = Rnd() ; ef_bomb_set( w, -59 - ( Rnd() & 15 ), ( rnd & 15 ) + 77 ) ; }	1
+pl17	pl17_sp53	ef_bomb_set( w, -59 - ( Rnd() & 15 ), 77 - ( Rnd() & 15 ) ) ;	{ Uint32 rnd = Rnd() ; ef_bomb_set( w, -59 - ( Rnd() & 15 ), 77 - ( rnd & 15 ) ) ; }	1

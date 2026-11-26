@@ -14,6 +14,7 @@
 
 #define CHANNELS 2
 #define TARGET 3.0                  /* frames kept queued */
+#define FADE 128                    /* samples to silence where the queue runs dry, and back after */
 
 #ifdef CVS2_SDL3
 static SDL_AudioStream* dev;        /* converts to the device's own rate */
@@ -28,6 +29,8 @@ static int dropped, dry, waited, played;  /* CVS2_SNDDBG: counted, and shown at 
 static double lo = 99, hi;          /* the queue's least and most, in frames, before each frame's samples */
 static FILE* wav;                   /* CVS2_WAV: every frame's sound, the same in a test run as when played */
 static uint32_t wav_samples;
+static int16_t out_last[2];         /* the last sample queued */
+static int faded;                   /* the queue ran dry, its last sample brought down to silence: the next fades in */
 
 static void put32(uint8_t* p, uint32_t v) {
     p[0] = (uint8_t)v;
@@ -62,6 +65,27 @@ static void wav_write(const int16_t* s, int n) {
     }
 }
 
+#ifdef CVS2_SDL3
+/* on the device's thread, under the stream's lock, as the device asks for more than is queued (a frame late): what
+   is left plays, then its last sample brought down to silence, not cut off */
+static void SDLCALL on_get(void* user, SDL_AudioStream* stream, int additional, int total) {
+    int16_t tail[FADE * CHANNELS];
+    int i, c;
+    (void)user;
+    (void)total;
+    if (additional <= 0 || faded) {
+        return;
+    }
+    for (i = 0; i < FADE; i++) {
+        for (c = 0; c < CHANNELS; c++) {
+            tail[i * CHANNELS + c] = (int16_t)(out_last[c] * (FADE - 1 - i) / FADE);
+        }
+    }
+    SDL_PutAudioStreamData(stream, tail, sizeof tail);
+    faded = 1;
+}
+#endif
+
 void sdl_audio_open(void) {
     SDL_AudioSpec want;
     if (!snd_enabled() || !SDL_SUCCEEDED(SDL_InitSubSystem(SDL_INIT_AUDIO))) {
@@ -78,6 +102,7 @@ void sdl_audio_open(void) {
         return;
     }
     dev_rate = SND_RATE;
+    SDL_SetAudioStreamGetCallback(dev, on_get, NULL);
     SDL_ResumeAudioStreamDevice(dev);
 #else
     SDL_AudioSpec have;
@@ -130,16 +155,17 @@ static double queued_frames(void) {
     return bytes / (CHANNELS * 2.0) / (dev_rate / 59.94);
 }
 
-/* the frame's samples, at the device's rate times (1 + stretch) */
-static void queue(const int16_t* in, int n, double stretch) {
+/* the frame's samples, at the device's rate times (1 + stretch); after the queue has run dry, brought up from
+   silence */
+static void queue(const int16_t* in, int n, double stretch, int fade_in) {
     static int16_t out[2 * 4096];
     double step = (double)SND_RATE / (dev_rate * (1.0 + stretch));
-    int o = 0;
+    int o = 0, i, c;
     while (o < 4096) {
-        int i = (int)pos;
-        double f = pos - i;
+        double f;
         int16_t a[2], b[2];
-        int c;
+        i = (int)pos;
+        f = pos - i;
         if (i >= n) {
             break;
         }
@@ -154,6 +180,15 @@ static void queue(const int16_t* in, int n, double stretch) {
     pos -= n;
     in_last[0] = in[(n - 1) * CHANNELS];
     in_last[1] = in[(n - 1) * CHANNELS + 1];
+    for (i = 0; fade_in && i < FADE && i < o; i++) {
+        for (c = 0; c < CHANNELS; c++) {
+            out[i * CHANNELS + c] = (int16_t)(out[i * CHANNELS + c] * i / FADE);
+        }
+    }
+    if (o > 0) {
+        out_last[0] = out[(o - 1) * CHANNELS];
+        out_last[1] = out[(o - 1) * CHANNELS + 1];
+    }
     put(out, o);
 }
 
@@ -177,7 +212,7 @@ static double backstop(double frames) {
 void sdl_audio_frame(void) {
     static const int16_t quiet[2 * 4096];
     const int16_t* s;
-    int n = snd_frame(&s);
+    int n = snd_frame(&s), fade = 0;
     double frames, stretch;
     if (n > 0 && snd_enabled()) {
         wav_write(s, n);
@@ -186,17 +221,25 @@ void sdl_audio_frame(void) {
         return;
     }
     frames = backstop(queued_frames());
-    if (frames < 0.25) {
-        /* ran dry: silence ahead to fill the queue again, then this frame */
+#ifdef CVS2_SDL3
+    SDL_LockAudioStream(dev);       /* against on_get */
+#endif
+    if (frames < 0.25 || faded) {
+        /* ran dry: silence ahead to fill the queue again, then this frame, brought up from it */
         int q = (int)((TARGET - 1) * dev_rate / 59.94);
         put(quiet, q < 4096 ? q : 4096);
         frames = level = queued_frames();
+        fade = 1;
+        faded = 0;
         if (dry++ > 0 && getenv("CVS2_SNDDBG") != NULL) {
             fprintf(stderr, "audio: ran dry after %d frames\n", played);
         }
     } else if (frames > 4 * TARGET) {
         level = TARGET;
         dropped++;
+#ifdef CVS2_SDL3
+        SDL_UnlockAudioStream(dev);
+#endif
         return;     /* far too far ahead: this one is dropped */
     }
     if (played >= 120) {    /* past the start */
@@ -206,6 +249,9 @@ void sdl_audio_frame(void) {
     level = level < 0 ? frames : level + (frames - level) * 0.05;
     stretch = (TARGET - level) * 0.0025;
     stretch = stretch > 0.005 ? 0.005 : stretch < -0.005 ? -0.005 : stretch;
-    queue(s, n, stretch);
+    queue(s, n, stretch, fade);
+#ifdef CVS2_SDL3
+    SDL_UnlockAudioStream(dev);
+#endif
     played++;
 }

@@ -31,7 +31,7 @@ static void flame_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = flame_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -59,7 +59,7 @@ static void flame_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -84,7 +84,7 @@ static void flame_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type ) ;
+	ef_char_set( ew, tbl, ew->type ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -108,7 +108,7 @@ static void flame_move( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 	}
-	else ef_char_move2( ew ) ;
+	else ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
@@ -122,5 +122,5 @@ static void flame_die( PLAYER_WORK *ew )
 
 static void flame_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

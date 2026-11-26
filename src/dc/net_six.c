@@ -7,20 +7,20 @@
 extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
 extern void *memset( void *s, int c, unsigned long n ) ;
 
-extern PLAYER_WORK *net_wk_set2( Sint16 no, void ( *func )( PLAYER_WORK *w ) ) ;
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern PLAYER_WORK *tk_eff_set2( Sint16 no, void ( *func )( PLAYER_WORK *w ) ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
-extern Sint32 net_start_exit_ck( void ) ;
+extern Sint32 Task_bar_ck( void ) ;
 extern void net_mdm_mark_set( void ) ;
-extern void net_bg_set( void ) ;
-extern Sint16 net_decide_ck( void ) ;
+extern void tk_bg_set( void ) ;
+extern Sint16 tk_sw_OK_ck( void ) ;
 extern Sint16 net_cancel_ck( void ) ;
 extern void net_wk_kill( void ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void kb_open( int x, int y, char *str, int max, int kind ) ;
 extern Sint32 kb_main( void ) ;
-extern void net_word_cover( char *str ) ;
+extern void check_kinsi( char *str ) ;
 extern void font_zoom_set( Float x, Float y ) ;
 
 extern Uint8 net_routine_0 ;
@@ -45,7 +45,7 @@ void net_six_texts_disp( PLAYER_WORK *w ) ;
 void net_six_cursor( PLAYER_WORK *w ) ;
 
 /* the settings typed: 1 when kept, -2 when backed out of, -1 until then */
-Sint16 net_six_edit( NET_FILE *file )
+Sint16 nwSetMenu_BalloonMessage( NET_FILE *file )
 {
 	PLAYER_WORK *w ;
 	Sint32 ret ;
@@ -65,16 +65,16 @@ Sint16 net_six_edit( NET_FILE *file )
 			file->routine_0 ++ ;
 			file->routine_1 = 1 ;
 		}
-		net_bg_set() ;
+		tk_bg_set() ;
 		file->mes_no = 0 ;
 		file->routine_2 = 0 ;
 		file->routine_3 = 0 ;
 		net_six_row = 0 ;
 		net_six_col = 0 ;
-		net_wk_set2( 0, net_six_texts_disp ) ;
-		w = net_wk_set2( 1, net_wk_nop ) ;
+		tk_eff_set2( 0, net_six_texts_disp ) ;
+		w = tk_eff_set2( 1, tk_eff_dummy ) ;
 		w->pos.z = 0.1f ;
-		w = net_wk_set( 1, 26, net_six_cursor ) ;
+		w = tk_eff_set( 1, 26, net_six_cursor ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		net_mdm_mark_set() ;
 	case 1 :
@@ -85,16 +85,16 @@ Sint16 net_six_edit( NET_FILE *file )
 			file->routine_3 = 0 ;
 			file->routine_2 = 0 ;
 		case 1 :
-			if( !net_start_exit_ck() ){
+			if( !Task_bar_ck() ){
 				net_grid_move( &net_six_col, &net_six_row, 2, 4, net_six_shut ) ;
-				if( net_decide_ck() ){
+				if( tk_sw_OK_ck() ){
 					file->routine_1 ++ ;
 					file->routine_2 = 0 ;
 					file->mes_no = 1 ;
-					net_se_req( 0, NET_SE_DECIDE ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				}
 				else if( net_cancel_ck() ){
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 					file->routine_0 = 3 ;
 					file->routine_1 = 0 ;
 				}
@@ -132,7 +132,7 @@ Sint16 net_six_edit( NET_FILE *file )
 			case 1 :
 				ret = kb_main() ;
 				if( ret == 1 ){
-					net_word_cover( net_six_texts[net_six_row * 2 + net_six_col] ) ;
+					check_kinsi( net_six_texts[net_six_row * 2 + net_six_col] ) ;
 					file->routine_1 = 1 ;
 					file->routine_2 = 0 ;
 				}

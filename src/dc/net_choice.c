@@ -3,16 +3,16 @@
 #include "dc.h"
 #include "net_wk.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
 extern void net_sel_move_shut( Uint8 *p, int a, int b, Uint8 *tbl ) ;	/* a choice moved by the keys, past those shut */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void net_mdm_mark_set( void ) ;
-extern Sint32 net_start_exit_ck( void ) ;
+extern Sint32 Task_bar_ck( void ) ;
 
 extern Uint8 net_file_cnt ;	/* the files to take */
 
@@ -21,7 +21,7 @@ Uint8 net_choice_shut[8] = { 0, 0, 0, 0, 0, 0xff, 0, 0 } ;	/* the choices shut, 
 void net_choice_cursor( PLAYER_WORK *w ) ;
 
 /* the choice made: its number once made, -1 until then */
-Sint32 net_choice_menu( NET_FILE *file )
+Sint32 nwSetMenu_DataBase( NET_FILE *file )
 {
 	PLAYER_WORK *w ;
 	Uint8 *tbl ;
@@ -29,14 +29,14 @@ Sint32 net_choice_menu( NET_FILE *file )
 	switch( file->routine_0 ){
 	case 0 :
 		file->routine_0 ++ ;
-		net_bg_set() ;
-		net_wk_set( 1, 0x96, net_wk_nop ) ;
-		net_wk_set( 1, 0xb5, net_wk_nop ) ;
-		w = net_wk_set( 1, 26, net_choice_cursor ) ;
+		tk_bg_set() ;
+		tk_eff_set( 1, 0x96, tk_eff_dummy ) ;
+		tk_eff_set( 1, 0xb5, tk_eff_dummy ) ;
+		w = tk_eff_set( 1, 26, net_choice_cursor ) ;
 		w->type = 0 ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		if( !net_file_cnt ){
-			w = net_wk_set( 1, 28, net_wk_nop ) ;
+			w = tk_eff_set( 1, 28, tk_eff_dummy ) ;
 			w->obj_flag |= OBJ_SCALE ;
 			w->pos.x = -5.0f ;
 			w->pos.y = 67.0f ;
@@ -45,14 +45,14 @@ Sint32 net_choice_menu( NET_FILE *file )
 			w->scale.y = 1.1f ;
 		}
 		if( 0 ){	/* the player's place, money and players, left out: only their strings remain */
-			net_mes2_set( 20, "%6dˆÊ^%6dl’†" ) ;
-			net_mes2_set( 20, "%8d‰~" ) ;
-			net_mes2_set( 20, "%4dl" ) ;
+			nwSetEff_FreeDialog( 20, "%6dˆÊ^%6dl’†" ) ;
+			nwSetEff_FreeDialog( 20, "%8d‰~" ) ;
+			nwSetEff_FreeDialog( 20, "%4dl" ) ;
 		}
 		net_mdm_mark_set() ;
 		break ;
 	case 1 :
-		if( !net_start_exit_ck() ){
+		if( !Task_bar_ck() ){
 			tbl = net_choice_shut ;
 			if( !net_file_cnt ) net_sel_move_shut( &file->sel_no, 3, SEL_UD_STOP, tbl + 4 ) ;
 			else net_sel_move_shut( &file->sel_no, 3, SEL_UD_STOP, tbl ) ;
@@ -60,11 +60,11 @@ Sint32 net_choice_menu( NET_FILE *file )
 				file->routine_0 ++ ;
 				file->mes_no = 1 ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_trg_ck( KEY_MK ) && file->sel_no != 3 ){
 				file->sel_no = 3 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 		}
 		break ;

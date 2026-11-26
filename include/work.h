@@ -215,7 +215,7 @@ extern Uint8 patch_buf[0x800] ;	/* the patches: their length, version and change
 extern Uint8 patch_data[0x200] ;
 #endif
 extern FONT_WORK *font_w ;
-extern struct NET_CHAT *net_chat_p ;	/* the DC lobby's chat (dc.h), in memory set by font_mode_set */
+extern struct NET_CHAT *net_chat_p ;	/* the DC lobby's chat (dc.h), in memory set by nfInit */
 extern Uint8 unk_0C259700[2] ;
 extern Sint8 dbg_flag[56] ;	/* the debug switches, row * 4 + column */
 extern Uint8 unk_0C25973A[0x2a] ;

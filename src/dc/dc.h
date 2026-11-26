@@ -57,7 +57,7 @@ extern char **home_help[16] ;	/* its help, each mode's two lines, then the choic
 extern VEC3 menu_vec_tbl[4] ;	/* 0, 0, 0; then 1, 1, 1 */
 extern NLCOLOR menu_col_tbl[14] ;	/* white, then the menu's colours */
 extern void option_menu( void ) ;
-extern void opt_scene_init( void ) ;	/* the scene emptied for a page */
+extern void cs_option_init_sub( void ) ;	/* the scene emptied for a page */
 extern void opt_return( void ) ;	/* a page left: back to the menu of pages */
 extern int menu_decide_se( void ) ;	/* decide pressed, with its sound */
 extern int menu_decide( void ) ;	/* decide pressed */
@@ -74,11 +74,11 @@ extern void menu_se_ng( int side ) ;
 extern void menu_se_cancel( int side ) ;
 extern void opt_obj_main( PLAYER_WORK *w ) ;
 extern int opt_obj_end_ck( PLAYER_WORK *w ) ;	/* 1, with the work ended, once a page is left */
-extern void opt_disp_set( void ) ;
-extern void opt_obj_set( void ) ;
-extern void opt_panel_set( Sint32 model ) ;	/* the pages' works (option.c): a page's panel */
-extern void opt_game_obj_set( void ) ;
-extern void opt_sel_obj_set( void ) ;
+extern void option_set_common( void ) ;
+extern void option_set_common_sub( void ) ;
+extern void option_bg_set( Sint32 model ) ;	/* the pages' works (option.c): a page's panel */
+extern void option_set00( void ) ;
+extern void op_menu_set00( void ) ;
 extern OPTION_WORK opt_old_w ;	/* the options as the menu opened */
 extern Sint8 opt_game_w[11] ;	/* the game settings as edited */
 extern Sint8 opt_chg_flag ;	/* set when the ranking was cleared */
@@ -90,10 +90,10 @@ extern void font_col_print( Float x, Float y, Uint32 col, char *str ) ;
 extern void obj_col_blink( PLAYER_WORK *w ) ;	/* the choice under the cursor */
 extern void obj_slide_y( PLAYER_WORK *w, Sint8 dir ) ;	/* a work sliding as it fades, again and again */
 extern void obj_slide_x( PLAYER_WORK *w, Sint8 dir ) ;
-extern void opt_side( void ) ;	/* the page of each side's settings (opt_side.c) */
-extern void opt_snd( void ) ;	/* the sound page and the music test (opt_snd.c) */
-extern void opt_adj( void ) ;	/* the screen position page (opt_adj.c) */
-extern void opt_rank( void ) ;	/* the ranking page (opt_rank.c) */
+extern void extra_option_move( void ) ;	/* the page of each side's settings (opt_side.c) */
+extern void sound_option_move( void ) ;	/* the sound page and the music test (opt_snd.c) */
+extern void display_adjust_move( void ) ;	/* the screen position page (opt_adj.c) */
+extern void history_option_move( void ) ;	/* the ranking page (opt_rank.c) */
 extern void opt_rank_disp_set( void ) ;	/* the groove's ranking chosen, shown from its top */
 extern void opt_rank_disp( void ) ;	/* and drawn, scrolled with up and down */
 extern Sint8 opt_rank_scroll_ck( Sint8 dir ) ;	/* 1 if the ranking can scroll up (0) or down */
@@ -103,7 +103,7 @@ extern Sint16 opt_rank_w ;	/* the SNK groove chosen on the ranking page */
 typedef struct CARD_WORK {
 	Sint8	slot;		/* 000: the socket chosen, 0 or 1 */
 	Sint8	port;		/* 001: the port chosen, 0 to 3 */
-	Sint8	mode;		/* 002: the file and the step, as card_main's */
+	Sint8	mode;		/* 002: the file and the step, as memory_card_move's */
 	Sint8	result;		/* 003: 1 done, 2 a file written over, -1 left, -2 no card */
 } CARD_WORK;
 
@@ -121,8 +121,8 @@ extern char *card_mes[84] ;	/* the card's messages, two lines each */
 extern char *card_info_mes[34] ;	/* the auto save's messages and the secrets' */
 extern char **card_info_tbl[13] ;
 extern Sint8 card_info_lines[13] ;
-extern void opt_card( void ) ;	/* the memory card page */
-/* card_main's mode: the file in its high four bits, the step in its low four */
+extern void memorycard_option_move( void ) ;	/* the memory card page */
+/* memory_card_move's mode: the file in its high four bits, the step in its low four */
 #define CARD_FILE	0xf0
 #define CARD_SYS	0x00	/* the system file */
 #define CARD_REPLAY	0x10	/* the replays */
@@ -133,9 +133,9 @@ extern void opt_card( void ) ;	/* the memory card page */
 #define CARD_STEP	15
 #define CARD_LOAD	0
 #define CARD_SAVE	1
-#define CARD_SAVE2	2	/* the replay's save as a task of its own (replay_save) */
-extern int card_main( Sint8 mode ) ;	/* the card's work, run each frame: 1 once done */
-extern void card_init( void ) ;	/* the card's work started */
+#define CARD_SAVE2	2	/* the replay's save as a task of its own (replay_copy_move) */
+extern int memory_card_move( Sint8 mode ) ;	/* the card's work, run each frame: 1 once done */
+extern void memory_card_move_init( void ) ;	/* the card's work started */
 extern void card_init2( void ) ;	/* and the auto save's */
 extern int card_net_auto( Sint8 slot, Sint8 port ) ;	/* the auto saves, run each frame */
 extern int card_sys_auto( Sint8 slot, Sint8 port ) ;
@@ -159,10 +159,10 @@ typedef struct NET_ASK {
 	Sint8	fade_timer ;	/* 004: the fade's frames left */
 	Uint8	unk_05[3] ;
 	Sint16	timer ;		/* 008 */
-	Uint8	sel ;	/* 00a: the menu's choice; net_4's question's answer, 0 yes */
+	Uint8	sel ;	/* 00a: the menu's choice; network_rules_and_regulation's question's answer, 0 yes */
 	Uint8	decided ;	/* 00b: set once a choice is made, for the cursor */
 	Uint8	yes_no ;	/* 00c: the question's answer, 0 yes */
-	Uint8	sel2 ;	/* 00d: net_4's choice */
+	Uint8	sel2 ;	/* 00d: network_rules_and_regulation's choice */
 	Uint8	unk_0e[0x20 - 0x0e] ;
 } NET_ASK ;
 
@@ -183,30 +183,30 @@ extern Sint32 net_grid_move( Uint8 *x, Uint8 *y, Uint8 cols, Uint8 rows, Sint8 *
 extern Sint32 net_winner_get( void ) ;
 
 /* the network's windows (net_win.c) */
-extern void net_win_init( void ) ;	/* the windows set going for a screen */
+extern void fight_appear( void ) ;	/* the windows set going for a screen */
 extern Sint16 net_win_ck( int no ) ;	/* the window's answers are up */
-extern void net_banner_set( Uint8 flag ) ;	/* the server's message's page set going */
-extern void net_menu3_set( void ) ;	/* the menu of three */
-extern void net_mes_set( Sint8 no ) ;	/* a message window, message no */
-extern void net_mes_set_pict( Sint8 no, void *p ) ;	/* and its picture, the number in the byte at p */
+extern void disp_1line_set( Uint8 flag ) ;	/* the server's message's page set going */
+extern void tk_taskbar_disp( void ) ;	/* the menu of three */
+extern void tk_disp_dialog( Sint8 no ) ;	/* a message window, message no */
+extern void tk_disp_dialog2( Sint8 no, void *p ) ;	/* and its picture, the number in the byte at p */
 extern void net_mes16_set( void ) ;	/* the window of message 16 */
 extern void net_mes_set_num( Sint8 no, Uint8 a, Uint8 b, Uint8 c ) ;	/* with three numbers */
 extern void net_mes_set_rec( Sint8 no, void *p, NET_REC *rec ) ;	/* for a rival, with its picture */
-extern void net_mes2_set( Sint8 no, char *str ) ;	/* the second kind, with a text */
-extern void net_mes2_set_pict( Sint8 no, char *str, void *p ) ;	/* and its picture */
+extern void nwSetEff_FreeDialog( Sint8 no, char *str ) ;	/* the second kind, with a text */
+extern void nwSetEff_FreeDialog2( Sint8 no, char *str, void *p ) ;	/* and its picture */
 extern void net_mes_anim_set( Uint8 no ) ;	/* the message's own picture */
 extern void net_mes_answer( int answer ) ;	/* the answer to the windows */
 
 extern Sint16 net_user_edit( NET_FILE *file ) ;
 extern Sint16 help_main( NET_FILE *file ) ;
-extern Sint16 net_six_edit( NET_FILE *file ) ;
-extern Sint32 net_card_entry_sel( NET_FILE *file ) ;
+extern Sint16 nwSetMenu_BalloonMessage( NET_FILE *file ) ;
+extern Sint32 nwSetMenu_SelectHandleName( NET_FILE *file ) ;
 extern Sint32 net_name_sel( NET_FILE *file ) ;
-extern Sint32 net_page_sel_main( NET_FILE *file ) ;
+extern Sint32 nwSetMenu_LobbyTop( NET_FILE *file ) ;
 extern Sint32 net_news_kind_sel( NET_FILE *file ) ;
-extern Sint32 net_choice_menu( NET_FILE *file ) ;
-extern Sint32 net_rank_main( NET_FILE *file ) ;
-extern Sint32 net_file_save( NET_FILE *file ) ;
+extern Sint32 nwSetMenu_DataBase( NET_FILE *file ) ;
+extern Sint32 nwSetMenu_DbRanking( NET_FILE *file ) ;
+extern Sint32 nwSetMenu_DbDownLoad( NET_FILE *file ) ;
 
 extern NET_ROOM net_room_list[10] ;
 
@@ -347,10 +347,10 @@ extern Sint32 net_finish( void ) ;
 extern Sint32 pad_kind( void ) ;
 
 /* the network game's keys and its end (net_mdm.c) */
-extern Sint32 net_key_trans( void ) ;	/* the keys sent and read: 1 both sides' frame is here, 0 waited for, -1 the line lost */
-extern void net_key_set( void ) ;	/* both sides' keys of the frame given to the players */
+extern Sint32 match_IO_read( void ) ;	/* the keys sent and read: 1 both sides' frame is here, 0 waited for, -1 the line lost */
+extern void match_IO_get( void ) ;	/* both sides' keys of the frame given to the players */
 extern void net_flag_set( Sint32 flag ) ;
-extern void net_game_end( Sint32 a ) ;
+extern void ret_lobby_init( Sint32 a ) ;
 
 /* the play scene's ends (s_play.c) */
 extern void play_exit( void ) ;	/* back to the title */

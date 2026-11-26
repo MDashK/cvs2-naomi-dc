@@ -22,7 +22,7 @@ void net_msg_init( void )
 	pl_work[1].quick_msg_no = 0 ;
 	pl_work[0].quick_msg_timer = 180 ;
 	pl_work[1].quick_msg_timer = 180 ;
-	font_mode_set( 1 ) ;
+	nfInit( 1 ) ;
 }
 
 /****************************************************************/

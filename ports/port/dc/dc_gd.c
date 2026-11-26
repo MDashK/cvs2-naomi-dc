@@ -4,7 +4,8 @@
  * and the MiSTer with CVS2_GD_ASYNC=1, gdFsReqRd32's reads are done on another thread, and complete after as many
  * frames as a drive would take (CVS2_GD_SEEK, GD_RATE), waited for then if need be: the same frames on every run,
  * whatever the card does. With CVS2_GD_AHEAD=1 too, a ...POL.BIN file so read has its ...TEX.BIN read ahead, for the
- * game's gdFsRead.
+ * game's gdFsRead. With CVS2_GD_LOADS=1, the game's queued loads (ADXF) are read on that thread the same
+ * way (dc_gd_load).
  */
 
 #include <errno.h>
@@ -33,6 +34,7 @@ struct GDS_FS_HANDLE {
     Sint32 stat;
 #ifdef GD_READER
     char name[32];
+    int small;          /* opened as the reader left it, read whole (host_small_open) */
 #endif
 };
 
@@ -156,6 +158,8 @@ static int async_on = -1;
 static GDFS async_gd;       /* the handle whose read is on the reader */
 static unsigned async_due;  /* the game's frame it is complete in */
 static int async_job;       /* 0: taken from the read-ahead at once */
+static int async_sync;      /* a load waited for in the frame it was asked for: read as gdFsRead would */
+static unsigned async_asked;   /* the frame it was asked for */
 static long async_pos;      /* the read on the reader: from where, into what, how many bytes */
 static void* async_buf;
 static uint32_t async_bytes;
@@ -182,9 +186,20 @@ static void async_end(void) {
     uint64_t fe = fl_now();
     PROF_START(t0);
     float ms = 0.0f;
-    int waited = async_job && host_read_busy();
-    size_t got = async_job ? host_read_end(&ms) : 0;
-    if (async_job && got < async_bytes) {
+    int waited = async_job == 1 && host_read_busy();
+    size_t got = async_job == 1 ? host_read_end(&ms) : 0;
+    if (async_job == 2) {
+        /* a load read ahead: taken now, else read here */
+        size_t want = (async_bytes + GDD_SCT_SIZE - 1) / GDD_SCT_SIZE * GDD_SCT_SIZE;
+        const char* path = dc_gd_path(async_gd->name);
+        if (!(host_ahead_has(path) && host_ahead_take((size_t)async_pos, async_buf, want, &ms)) &&
+            !host_small_take(path, (size_t)async_pos, async_buf, want)) {
+            size_t n = dc_file_read(async_gd->f, async_pos, async_buf, async_bytes);
+            memset((char*)async_buf + n, 0, want - n);
+        }
+        async_gd->pos = async_pos + (long)want;
+    }
+    if (async_job == 1 && got < async_bytes) {
         /* never the game's data cleared for a read that failed: it is read here instead */
         size_t again = dc_file_read(async_gd->f, async_pos, async_buf, async_bytes);
         host_log("gd %s: the reader read %u of %u bytes at %ld; read here instead: %u (frame %u)", async_gd->name,
@@ -193,13 +208,19 @@ static void async_end(void) {
     host_fills++;
     async_gd->stat = GDD_STAT_COMPLETE;
     if (trace) {
-        if (async_job) {
+        if (async_job == 1) {
             host_log("gd read %u KB in %.1f ms on the reader (frame %u%s)", (unsigned)(got >> 10), (double)ms,
                      host_frame(), waited ? ", waited for" : "");
+        } else if (async_job == 2) {
+            host_log("gd %s taken as read ahead at its end (frame %u)", async_gd->name, host_frame());
         }
     }
-    ahead_after(async_gd->name);
-    next_after(async_gd->name, 0);
+    if (async_sync) {
+        next_after(async_gd->name, async_job == 1);   /* what gdFsRead reads ahead after it */
+    } else {
+        ahead_after(async_gd->name);
+        next_after(async_gd->name, 0);
+    }
     team_after_read(async_gd->name, (Sint32)(async_bytes / GDD_SCT_SIZE));
     async_gd = NULL;
     PROF_STOP(PZ_GD_READ, t0);
@@ -238,6 +259,9 @@ static void ahead_after(const char* name) {
             return;                     /* read lately already */
         }
     }
+    if (!host_ahead_idle()) {
+        return;                         /* another file read ahead, still to be taken */
+    }
     if (host_ahead_start(dc_gd_path(tex), AHEAD_MOST) && trace) {
         host_log("gd %s read ahead (frame %u)", tex, host_frame());
     }
@@ -249,7 +273,9 @@ static void ahead_after(const char* name) {
    And the main menu's again once the opening's music is read, in place of anything read ahead: the title follows.
    On the PSP, the small files read in the same frame as those are read whole on the reader after any read (the main
    menu's sounds, read at the title and again at the menu, its models, the select's models and memory card screen),
-   and the select's faces (1680 KB) are read ahead after the mode select's textures, in place of anything read ahead */
+   and the select's faces (1680 KB) are read ahead after the mode select's textures, in place of anything read ahead,
+   with the files the select reads at once as it starts (its models, textures, small faces and sounds) read whole;
+   the opening's sounds after the ranking's last textures. A small one only with NEXT_SPARE free in the heap besides */
 static const struct {
     const char *after, *next;
     int first;          /* in place of what is read ahead, after a read here too */
@@ -261,9 +287,13 @@ static const struct {
     { "SE_SYUK.BIN", "SE_SYUK.BIN", 0, 1 }, { "SE_SYUK.BIN", "DM07POL.BIN", 0, 1 },
     { "DM07TEX.BIN", "DM0CPOL.BIN", 0, 1 }, { "DM01POL.BIN", "SELVMU.BIN", 0, 1 },
     { "DC10TEX.BIN", "DM01FAC.BIN", 1, 0 },
+    { "DC10TEX.BIN", "DM00POL.BIN", 0, 1 }, { "DC10TEX.BIN", "DM00TEX.BIN", 0, 1 },
+    { "DC10TEX.BIN", "DM00FAC.BIN", 0, 1 }, { "DC10TEX.BIN", "SND_SELE.BIN", 0, 1 },
+    { "DM14TEX.BIN", "SND_OPEN.BIN", 0, 1 },
 #endif
 };
 #define NEXT_SMALL_MOST (256 << 10)
+#define NEXT_SPARE (5u << 20)       /* what the heap keeps free for the game besides a small one */
 static int next_on = -1;
 
 /* after name is read: on the reader or from the read-ahead, else here (sync) */
@@ -280,8 +310,19 @@ static void next_after(const char* name, int sync) {
     }
     for (i = 0; i < sizeof next_files / sizeof next_files[0]; i++) {
         if (next_files[i].small) {
-            if (strcmp(name, next_files[i].after) == 0 && host_small_start(dc_gd_path(next_files[i].next),
-                                                                           NEXT_SMALL_MOST) && trace) {
+            if (strcmp(name, next_files[i].after) != 0) {
+                continue;
+            }
+#if defined(__PSP__)
+            if (psp_mem_free() < host_small_pending() + NEXT_SMALL_MOST + NEXT_SPARE) {
+                if (trace) {
+                    host_log("gd %s not read whole after %s: %u KB free (frame %u)", next_files[i].next, name,
+                             (unsigned)(psp_mem_free() >> 10), host_frame());
+                }
+                continue;
+            }
+#endif
+            if (host_small_start(dc_gd_path(next_files[i].next), NEXT_SMALL_MOST) && trace) {
                 host_log("gd %s read whole after %s (frame %u)", next_files[i].next, name, host_frame());
             }
             continue;
@@ -294,6 +335,18 @@ static void next_after(const char* name, int sync) {
             host_log("gd %s read ahead after %s (frame %u)", next_files[i].next, name, host_frame());
         }
     }
+#if defined(__PSP__)
+    /* the stage the select shows (STGxxTEX) is the one fought on: its sounds (SND_STxx), read as the VS screen
+       starts, read whole */
+    if (strlen(name) == 12 && strncmp(name, "STG", 3) == 0 && name[3] != 'E' && strcmp(name + 5, "TEX.BIN") == 0 &&
+        psp_mem_free() >= host_small_pending() + NEXT_SMALL_MOST + NEXT_SPARE) {
+        char snd[16];
+        snprintf(snd, sizeof snd, "SND_ST%.2s.BIN", name + 3);
+        if (host_small_start(dc_gd_path(snd), NEXT_SMALL_MOST) && trace) {
+            host_log("gd %s read whole after %s (frame %u)", snd, name, host_frame());
+        }
+    }
+#endif
 }
 
 /* a file read on the music's reader, as if read here: what is read ahead after it */
@@ -521,20 +574,31 @@ static void progs_after_open(const char* name) {
     }
 }
 
-#if defined(__PSP__)
 /* CVS2_GD_TEAM=1: the fighters' files that the game reads whole as they come in, its frames stopped for them on the
-   memory stick, read ahead on the reader in the team's order, which the game gives (dc_team.c): their packs
+   memory stick or SD card, read ahead on the reader in the team's order, which the game gives (dc_team.c): their packs
    (PLxxPAK.BIN, about 1 MB) and their sounds (SND_PLxx.BIN, about 450 KB, both sides' read again as each round
    starts). Once the stage's sounds (SND_STxx) are read, each side's first pack; once a pack is read, the other
    side's, if it is still to be read, and both sides' sounds; once the round has started, each side's next member's
-   pack, the one that comes in after a KO. A big read of another file (a menu's, a stage's) lets them go, as the fight
+   pack, the one that comes in after a KO. A big read of another file (a menu's, a stage's, but the effects' that the
+   attract's fights read after the packs) lets them go, as the fight
    is over. Only how long a read takes changes, not what the game finds.
    The heap is what limits them: on a 64 MB PSP the game's own use rises by 4.7 MB at a match's first round start
    (the fighters' textures, 2.2 MB of it for a moment) and hardly moves after. So one is started only when the heap
    has its size free besides what those queued will take and what the game may still want while it is held:
    ROUND_SPARE for the sounds held over a match's first round start, TEAM_SPARE for the rest. None is started in a
    match after an allocation of the game's has failed and let them all go (psp_mem.c). One that didn't fit is tried
-   again each half second (dc_gd_frame) */
+   again each half second (dc_gd_frame). The 3DS's heap is what it has never taken and the free space at its top
+   (ctr_heap_free); the MiSTer's Linux has room for them all */
+#if defined(__PSP__)
+#define heap_free() psp_mem_free()
+#define heap_lets_go() psp_mem_lets_go()
+#elif defined(__3DS__)
+#define heap_free() ctr_heap_free()
+#define heap_lets_go() 0u
+#else
+#define heap_free() (64u << 20)
+#define heap_lets_go() 0u
+#endif
 #define TEAM_MOST 4
 #define PAK_MOST 0x140000           /* the biggest pack is 1210 KB */
 #define SND_MOST 0x80000            /* the biggest sounds 507 KB */
@@ -546,7 +610,7 @@ static char team_have[TEAM_MOST][16];   /* those read ahead */
 static char side_read[2][16];           /* each side's pack the game read last */
 static char side_snd[2][16];            /* and its sounds since */
 static int round_first;                 /* the match's first round start still to come */
-static unsigned team_lets;              /* psp_mem_lets_go() as the match began */
+static unsigned team_lets;              /* heap_lets_go() as the match began */
 static int team_retry;                  /* one wanted didn't fit, in a match */
 
 static int is_pak(const char* name) {
@@ -618,7 +682,7 @@ static void team_ahead(int quiet) {
             team_let_go(k, "");
         }
     }
-    if (psp_mem_lets_go() != team_lets) {
+    if (heap_lets_go() != team_lets) {
         static unsigned told = ~0u;
         if (told != team_lets) {
             told = team_lets;
@@ -629,7 +693,7 @@ static void team_ahead(int quiet) {
     }
     for (k = 0; k < n; k++) {
         size_t most = is_snd(want[k]) ? SND_MOST : PAK_MOST;
-        uint32_t free_now = psp_mem_free(), to_come = (uint32_t)host_small_pending();
+        uint32_t free_now = heap_free(), to_come = (uint32_t)host_small_pending();
         int at;
         if (spare[k] == 0 || team_wanted(team_have, TEAM_MOST, want[k])) {
             continue;
@@ -697,10 +761,10 @@ static void team_after_read(const char* name, Sint32 nsct) {
         /* the stage's sounds, read as the match's VS screen starts: both sides' first packs then */
         side_read[0][0] = side_read[1][0] = side_snd[0][0] = side_snd[1][0] = 0;
         round_first = 1;
-        team_lets = psp_mem_lets_go();
+        team_lets = heap_lets_go();
         team_ahead(0);
     } else if ((uint32_t)nsct * GDD_SCT_SIZE >= TEAM_BIG && strncmp(name, "PL", 2) != 0 &&
-               strncmp(name, "EM", 2) != 0 && strncmp(name, "S_PL", 4) != 0) {
+               strncmp(name, "EM", 2) != 0 && strncmp(name, "S_PL", 4) != 0 && strncmp(name, "EFCT", 4) != 0) {
         for (k = 0; k < TEAM_MOST; k++) {
             if (team_have[k][0] != 0) {
                 team_let_go(k, name);
@@ -710,11 +774,6 @@ static void team_after_read(const char* name, Sint32 nsct) {
         team_retry = 0;     /* the match over */
     }
 }
-#else
-static void team_after_read(const char* name, Sint32 nsct) {
-    (void)name, (void)nsct;
-}
-#endif
 
 static void keep_close_all(void) {
     unsigned i;
@@ -734,7 +793,7 @@ static void keep_close_all(void) {
 
 /* once a frame (pdExecPeripheralServer) */
 void dc_gd_frame(void) {
-#if defined(__PSP__)
+#ifdef GD_READER
     static unsigned n;
     if (team_on > 0 && team_retry && ++n % 30 == 0) {
         team_retry = 0;
@@ -817,10 +876,14 @@ static int by_listed_name(const void* a, const void* b) {
     return strcasecmp(((const LISTED*)a)->name, ((const LISTED*)b)->name);
 }
 
-static void list_folder(void) {
+static void list_forget(void) {
     free(listed);
     listed = NULL;
     n_listed = max_listed = 0;
+}
+
+static void list_folder(void) {
+    list_forget();
     if (host_dir_list(root, list_add)) {
         qsort(listed, n_listed, sizeof *listed, by_listed_name);
         host_log("gd: %d files listed in %s, each opened at its first read", n_listed, root);
@@ -1120,6 +1183,14 @@ void gdFsFinish(void) {
     }
 }
 
+/* the board's stop, before a restart forgets what the layer holds; the game's own gdFsFinish keeps the list */
+void dc_gd_stop(void) {
+    gdFsFinish();
+#ifdef GD_READER
+    list_forget();
+#endif
+}
+
 static GDFS gdFsOpen_body(const char* fname, void* dirrec);
 GDFS gdFsOpen(const char* fname, void* dirrec) {
     uint64_t t = fl_now();
@@ -1151,8 +1222,8 @@ static GDFS gdFsOpen_body(const char* fname, void* dirrec) {
 #ifdef GD_READER
             PROF_START(t0);
             long n = 0;
-            if ((gd->f = host_small_open(dc_gd_path(fname), &n)) != NULL ||
-                (keep_on > 0 && (gd->f = host_ahead_file(dc_gd_path(fname), &n)) != NULL)) {
+            gd->small = (gd->f = host_small_open(dc_gd_path(fname), &n)) != NULL;
+            if (gd->f != NULL || (keep_on > 0 && (gd->f = host_ahead_file(dc_gd_path(fname), &n)) != NULL)) {
                 gd->size = (Sint32)n;
             } else if ((gd->f = keep_take(fname, &gd->size)) == NULL) {
                 gd->f = open_file(fname, &gd->size);
@@ -1315,6 +1386,7 @@ Sint32 gdFsReqRd32(GDFS gd, Sint32 nsct, void* buf) {
             gd->pos += (long)want;
         }
         async_due = due;
+        async_sync = 0;
         gd->stat = GDD_STAT_READ;
         async_gd = gd;
         return nsct;
@@ -1322,6 +1394,76 @@ Sint32 gdFsReqRd32(GDFS gd, Sint32 nsct, void* buf) {
 #endif
     read_sectors(gd, nsct, buf);
     return nsct;
+}
+
+/* CVS2_GD_LOADS=1 (with CVS2_GD_ASYNC): the game's queued loads (dc_adx.c's ADXF_ReadNw32, which system.c's
+   load_main looks at once a frame) read on the reader straight into the game's memory, its frames going on; complete
+   LOAD_SEEK frames after they are asked for and the rest at CVS2_GD_LOAD_KB a second (GD_RATE), as gdFsReqRd32's, so
+   on the same frames on every run, whether the file was read ahead or not. One read ahead, or still being read
+   ahead, is taken at the end. 1 when the read is on its way, 0 when it can't be (the caller reads it itself) */
+#define LOAD_SEEK 1
+int dc_gd_load(GDFS gd, Sint32 nsct, void* buf) {
+#ifdef GD_READER
+    static int loads_on = -1;
+    static uint32_t rate = GD_RATE;
+    size_t want = (size_t)nsct * GDD_SCT_SIZE;
+    uint32_t bytes;
+    if (loads_on < 0) {
+        const char* e = getenv("CVS2_GD_LOAD_KB");
+        loads_on = gd_async() && getenv("CVS2_GD_LOADS") != NULL && atoi(getenv("CVS2_GD_LOADS")) != 0;
+        rate = e != NULL && atoi(e) >= 64 ? (uint32_t)atoi(e) << 10 : GD_RATE;
+        if (loads_on) {
+            host_log("gd: the game's queued loads read on another thread, complete %u frames after they are asked for "
+                     "and the rest at %u KB a second (CVS2_GD_LOADS, CVS2_GD_LOAD_KB)", LOAD_SEEK,
+                     (unsigned)(rate >> 10));
+        }
+    }
+    if (!loads_on || gd == NULL || gd->f == NULL || gd->pos >= gd->size) {
+        return 0;
+    }
+    if (async_gd != NULL) {
+        async_end();                    /* one read at a time: the one before is in now */
+    }
+    bytes = (uint32_t)(gd->size - gd->pos) < want ? (uint32_t)(gd->size - gd->pos) : (uint32_t)want;
+    async_sync = 0;
+    async_asked = host_frame();
+    async_due = host_frame() + LOAD_SEEK + (unsigned)((bytes * 60ull + rate - 1) / rate);
+    async_pos = gd->pos;
+    async_buf = buf;
+    async_bytes = bytes;
+    memset((char*)buf + bytes, 0, want - bytes);
+    if (gd->small || host_ahead_has(dc_gd_path(gd->name))) {
+        async_job = 2;                  /* taken at the end */
+    } else {
+        if (!host_read_start(gd->f, gd->pos, buf, bytes)) {
+            return 0;
+        }
+        async_job = 1;
+        gd->pos += (long)want;
+    }
+    gd->stat = GDD_STAT_READ;
+    async_gd = gd;
+    fl.gd_req++;
+    fl.gd_bytes += (uint32_t)want;
+    if (trace) {
+        host_log("gd %s loaded on the reader%s, %u KB, complete in frame %u (frame %u)", gd->name,
+                 async_job == 2 ? " from the read-ahead" : "", (unsigned)(bytes >> 10), async_due, host_frame());
+    }
+    return 1;
+#else
+    (void)gd, (void)nsct, (void)buf;
+    return 0;
+#endif
+}
+
+/* the load on its way waited for, now */
+void dc_gd_load_wait(GDFS gd) {
+#ifdef GD_READER
+    if (gd == async_gd && host_frame() == async_asked) {
+        async_sync = 1;
+    }
+#endif
+    async_wait(gd);
 }
 
 /* the handle's file and its size, for a read on another thread (the ADX player's read-ahead) */

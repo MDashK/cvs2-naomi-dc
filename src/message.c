@@ -90,7 +90,7 @@ void mes_font_end( void )
 /*			A line in the polygon font at depth pz; type 0 is	*/
 /*			the system font's									*/
 /****************************************************************/
-void mes_font_disp( const MES_WORK *mw, Float pz )
+void FontPut( const MES_WORK *mw, Float pz )
 {
 	NLVERTEX03 vt[4] ;
 	NLVERTEX03 *vp ;

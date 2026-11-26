@@ -2,7 +2,7 @@
    the Dreamcast; PL_ADRS's cpu_yoke_adrs points here.
 
    em06_yoke_tbl         a picker for each of the opponent's frames, by its frame_act's yoke_no
-                         (cpu_script_2_set)
+                         (yoke_reset)
    em06_yoke_pick_NN     a picker (CPU_PICK): three rows of 32 numbers, a row for each em_pick_top
                          (0, 32 or 64, by the difficulty and the round), of which one is taken at
                          random

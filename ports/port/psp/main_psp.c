@@ -209,6 +209,13 @@ int psp_card_free_mb(void) {
     return (int)((uint64_t)info.free_clusters * info.cluster_sectors * info.sector_bytes >> 20);
 }
 
+void psp_pause(int ms) {
+    for (; ms > 0 && !quit_req; ms -= 50) {
+        sceKernelDelayThread(50000);
+        psp_crumb("a message shown", 0);    /* the watchdog's: waiting on the player */
+    }
+}
+
 void psp_unpack_progress(uint32_t done, uint32_t total) {
     static uint32_t shown_pct = ~0u, shown_s = ~0u;
     uint32_t us = (uint32_t)(sceKernelGetSystemTimeWide() - unpack_t0), s = us / 1000000;
@@ -807,17 +814,46 @@ static void stall_test(unsigned frame) {
     }
 }
 
+/* once a frame: the threads found with FPU modes not the SH-4's since the last, and where */
+static void fpu_log(void) {
+    const char* where;
+    uint32_t fcr;
+    int th;
+    unsigned frame, lost;
+    while (coro_psp_fpu_take(&where, &fcr, &th, &frame, &lost)) {
+        SceKernelThreadInfo ti;
+        ti.size = sizeof ti;
+        host_log("FPU: FCR31 %08lX on thread %s, seen at %s (frame %u): the SH-4's modes set again%s",
+                 (unsigned long)fcr, sceKernelReferThreadStatus(th, &ti) == 0 ? ti.name : "?", where, frame,
+                 lost != 0 ? " (some before it not kept)" : "");
+    }
+}
+
 void host_present(void) {
     uint64_t t0 = now_us(), t1, t2;
     char name[32];
+    coro_psp_fpu_keep("the game's frame");
     stall_test(presented + 1);
     psp_audio_due();       /* made as the frame's list goes to the ME, which makes it after the list; else below */
+    coro_psp_fpu_keep("psp_audio_due");
     presented++;
+    coro_psp_fpu_frame = presented;
     scePowerTick(PSP_POWER_TICK_ALL);   /* no auto-sleep or screen-off while the game runs, buttons or none */
     psp_crumb_frame(presented);
     psp_crash_test(presented);
+    psp_crash_fpe_log();
+    fpu_log();
     psp_prof_frame(presented);
     ram_sums(presented);
+    if (presented == 2 || presented == 300) {
+        uint32_t fcr;
+        SceKernelThreadInfo ti;
+        ti.size = sizeof ti;
+        __asm__ volatile("cfc1 %0, $31" : "=r"(fcr));
+        host_log("FCR31 %08lX on thread %s at frame %u (its creator's %08lX)", (unsigned long)fcr,
+                 sceKernelReferThreadStatus(0, &ti) == 0 ? ti.name : "?", presented,
+                 (unsigned long)coro_psp_creator_fcr31);
+    }
     if (presented == 300 && !feel) {
         host_log("CPU %.0f MHz by its cycle counter (scePower says %d), bus %d MHz at frame 300", counted_mhz(20000),
                  scePowerGetCpuClockFrequencyInt(), scePowerGetBusClockFrequencyInt());
@@ -836,6 +872,7 @@ void host_present(void) {
         use_ge = 0;
         host_log("drawn by rd_soft from now on");
     }
+    coro_psp_fpu_keep("psp_render_frame");
     if (!use_ge) {
         if (!soft_frame()) {
             host_out_of_memory("the picture", RD_WIDTH * 512 * sizeof *frame);
@@ -858,7 +895,9 @@ void host_present(void) {
         t1 = now_us();
     }
     psp_audio_frame();
+    coro_psp_fpu_keep("psp_audio_frame");
     pace();
+    coro_psp_fpu_keep("pace");
     t2 = now_us();
     stats(t0, t1, t2);
     decide_next();
@@ -893,6 +932,7 @@ static void set_defaults(void) {
                                          { "CVS2_GD_AHEAD", "1" }, { "CVS2_GD_NEXT", "1" }, { "CVS2_GD_NOBUF", "1" },
                                          { "CVS2_GD_KEEP", "1" }, { "CVS2_GD_PROGS", "1" },  /* fewer opens, as on the 3DS */
                                          { "CVS2_GD_TEAM", "1" },     /* the next fighters' packs read ahead */
+                                         { "CVS2_GD_LOADS", "1" },    /* the game's queued loads read on the reader */
                                          { "CVS2_TEX_SKIP", "1" },    /* a texture loaded again in a frame not read again */
                                          { "CVS2_ME", "1" } };        /* the GE's lists made on the Media Engine */
     static const char* const feel_on[][2] = { { "CVS2_LOG_SYNC", "0" }, { "CVS2_VMU_LATER", "1" },

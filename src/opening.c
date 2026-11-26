@@ -4,22 +4,22 @@
 #include "scr.h"
 #include "op.h"
 
-static void op_init( void ) ;
-static void op_wait( void ) ;
-static void op_start( void ) ;
-static void op_move( void ) ;
-static void op1_init( void ) ;
-static void op1_move( void ) ;
-static void op2_init( void ) ;
-static void op2_move( void ) ;
-static void op3_init( void ) ;
-static void op3_move( void ) ;
-static void op4_init( void ) ;
-static void op4_move( void ) ;
-static void op5_init( void ) ;
-static void op5_move( void ) ;
-static void op_end( void ) ;
-static void op_cam_move( int no ) ;
+static void ad_demo_init( void ) ;
+static void ad_demo_init_wait( void ) ;
+static void ad_demo_move00( void ) ;
+static void ad_demo_move01( void ) ;
+static void ad_demo_move02( void ) ;
+static void ad_demo_move03( void ) ;
+static void ad_demo_move04( void ) ;
+static void ad_demo_move05( void ) ;
+static void ad_demo_move06( void ) ;
+static void ad_demo_move07( void ) ;
+static void ad_demo_move08( void ) ;
+static void ad_demo_move09( void ) ;
+static void ad_demo_move0a( void ) ;
+static void ad_demo_move0b( void ) ;
+static void ad_demo_exit( void ) ;
+static void ad_cam_set( int no ) ;
 static void cam_key_set( CAM_WORK *cw, const VEC3 *eye, const VEC3 *target, Uint32 *time, Sint8 no ) ;
 static void cam_key_move( CAM_WORK *cw, const VEC3 *eye, const VEC3 *target, Uint32 *time, Sint8 no ) ;
 
@@ -498,24 +498,24 @@ static const Sint32 op5_frame1[12] = {
 /*			The opening: the time since the music started,		*/
 /*			and the scene										*/
 /****************************************************************/
-void opening( void )
+void AdDemoMain( void )
 {
 	static void ( *opening_jmp[] )( void ) = {
-		op_init,
-		op_wait,
-		op_start,
-		op_move,
-		op1_init,
-		op1_move,
-		op2_init,
-		op2_move,
-		op3_init,
-		op3_move,
-		op4_init,
-		op4_move,
-		op5_init,
-		op5_move,
-		op_end,
+		ad_demo_init,
+		ad_demo_init_wait,
+		ad_demo_move00,
+		ad_demo_move01,
+		ad_demo_move02,
+		ad_demo_move03,
+		ad_demo_move04,
+		ad_demo_move05,
+		ad_demo_move06,
+		ad_demo_move07,
+		ad_demo_move08,
+		ad_demo_move09,
+		ad_demo_move0a,
+		ad_demo_move0b,
+		ad_demo_exit,
 	} ;
 #ifndef TARGET_DC
 	RTC_TIME tm ;
@@ -536,18 +536,18 @@ void opening( void )
 /*==============================================================*/
 /*	The first part: set up once the loads are done				*/
 /*==============================================================*/
-static void op_init( void )
+static void ad_demo_init( void )
 {
 	RTC_TIME tm ;
 
 	rtc_time_get( &tm ) ;
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_0 = Sys->routine_1 = Sys->routine_2 = Sys->routine_3 = Sys->exit_flag = 0 ;
 	Sys->timer2 = 0 ;
-	fade_init() ;
+	screen_init() ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	op_rtc_sec = 0 ;
 	op_rtc_usec = 0 ;
 	unk_0C1C4610 = 0 ;
@@ -555,9 +555,9 @@ static void op_init( void )
 	op_rtc_time = 0 ;
 	op_time = 0 ;
 	cam_init( 0 ) ;
-	op_cam_move( 0 ) ;
+	ad_cam_set( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	op_sound_load() ;
 	Sys->scene_no ++ ;
 #ifdef TARGET_DC
@@ -570,7 +570,7 @@ static void op_init( void )
 /*==============================================================*/
 /*	Its scene's data, then four frames							*/
 /*==============================================================*/
-static void op_wait( void )
+static void ad_demo_init_wait( void )
 {
 	RTC_TIME tm ;
 
@@ -593,16 +593,16 @@ static void op_wait( void )
 /*==============================================================*/
 /*	The music, and the time it starts							*/
 /*==============================================================*/
-static void op_start( void )
+static void ad_demo_move00( void )
 {
 	RTC_TIME tm ;
 
 	rtc_time_get( &tm ) ;
-	op0_set0() ;
-	op0_set1() ;
-	op0_set2() ;
+	ad_demo_set00() ;
+	ad_demo_set01() ;
+	ad_demo_set02() ;
 #ifdef TARGET_DC
-	op0_set3() ;
+	ad_demo_set03() ;
 #endif
 	Sys->timer0 = 1400 ;
 #ifdef TARGET_DC
@@ -621,13 +621,13 @@ static void op_start( void )
 }
 
 /*==============================================================*/
-static void op_move( void )
+static void ad_demo_move01( void )
 {
 	Sys->timer2 ++ ;
 	switch( Sys->routine_3 ){
 	case 0:
 		if( op_time >= 3083578 ){
-			na_req( 0, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 0, 8, 0 ) ;
 			Sys->routine_3 ++ ;
 		}
 		break ;
@@ -642,12 +642,12 @@ static void op_move( void )
 		if( -- Sys->timer0 < 0 ) Sys->scene_no ++ ;
 		break ;
 	}
-	op_cam_move( 1 ) ;
-	work_list_move( 0 ) ;
-	work_list_move( 1 ) ;
-	work_list_move( 3 ) ;
+	ad_cam_set( 1 ) ;
+	Work_move( 0 ) ;
+	Work_move( 1 ) ;
+	Work_move( 3 ) ;
 #ifdef TARGET_DC
-	work_list_move( 4 ) ;
+	Work_move( 4 ) ;
 #endif
 	SysTransSet( scene_disp ) ;
 }
@@ -655,19 +655,19 @@ static void op_move( void )
 /*==============================================================*/
 /*	The second part												*/
 /*==============================================================*/
-static void op1_init( void )
+static void ad_demo_move02( void )
 {
 	Sys->timer2 = 0 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	cam_init( 0 ) ;
-	op_cam_move( 2 ) ;
+	ad_cam_set( 2 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 2 ) ;
+	fog_init( 2 ) ;
 	scene_load( SCENE_OPENING_2 ) ;
-	op1_set0() ;
-	op1_set1() ;
+	ad_demo_set10() ;
+	ad_demo_set11() ;
 	Sys->timer0 = 750 ;
 	Sys->scene_no ++ ;
 	Sys->routine_3 = 0 ;
@@ -675,7 +675,7 @@ static void op1_init( void )
 }
 
 /*==============================================================*/
-static void op1_move( void )
+static void ad_demo_move03( void )
 {
 	Sys->timer2 ++ ;
 	switch( Sys->routine_3 ){
@@ -690,9 +690,9 @@ static void op1_move( void )
 		if( -- Sys->timer0 < 0 ) Sys->scene_no ++ ;
 		break ;
 	}
-	op_cam_move( 3 ) ;
-	work_list_move( 0 ) ;
-	work_list_move( 1 ) ;
+	ad_cam_set( 3 ) ;
+	Work_move( 0 ) ;
+	Work_move( 1 ) ;
 	dbg_disp() ;
 	SysTransSet( scene_disp ) ;
 }
@@ -700,19 +700,19 @@ static void op1_move( void )
 /*==============================================================*/
 /*	The third part: its cuts between two pairs of cameras		*/
 /*==============================================================*/
-static void op2_init( void )
+static void ad_demo_move04( void )
 {
 	Sys->timer2 = 0 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	cam_init( 0 ) ;
-	op_cam_move( 4 ) ;
+	ad_cam_set( 4 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 2 ) ;
+	fog_init( 2 ) ;
 	scene_load( SCENE_OPENING_3 ) ;
-	op2_set0() ;
-	op2_set1() ;
+	ad_demo_set20() ;
+	ad_demo_set21() ;
 	Sys->timer0 = 490 ;
 	Sys->scene_no ++ ;
 	Sys->exit_flag = 0 ;
@@ -721,7 +721,7 @@ static void op2_init( void )
 }
 
 /*==============================================================*/
-static void op2_move( void )
+static void ad_demo_move05( void )
 {
 	Sys->timer2 ++ ;
 	switch( Sys->routine_3 ){
@@ -736,10 +736,10 @@ static void op2_move( void )
 		if( -- Sys->timer0 < 0 ) Sys->scene_no ++ ;
 		break ;
 	}
-	op_cam_move( 5 ) ;
-	work_list_move( 0 ) ;
-	work_list_move( 1 ) ;
-	work_list_move( 4 ) ;
+	ad_cam_set( 5 ) ;
+	Work_move( 0 ) ;
+	Work_move( 1 ) ;
+	Work_move( 4 ) ;
 	dbg_disp() ;
 	switch( Sys->exit_flag ){
 	case 0:
@@ -795,20 +795,20 @@ static void op2_move( void )
 /*==============================================================*/
 /*	The fourth part												*/
 /*==============================================================*/
-static void op3_init( void )
+static void ad_demo_move06( void )
 {
 	Sys->timer2 = 0 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	cam_init( 0 ) ;
-	op_cam_move( 6 ) ;
+	ad_cam_set( 6 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 2 ) ;
+	fog_init( 2 ) ;
 	scene_load( SCENE_OPENING_4 ) ;
-	op3_set0() ;
-	op3_set1() ;
-	op3_set2() ;
+	ad_demo_set30() ;
+	ad_demo_set31() ;
+	ad_demo_set32() ;
 	Sys->timer0 = 190 ;
 	Sys->scene_no ++ ;
 	Sys->routine_3 = 0 ;
@@ -816,7 +816,7 @@ static void op3_init( void )
 }
 
 /*==============================================================*/
-static void op3_move( void )
+static void ad_demo_move07( void )
 {
 	Sys->timer2 ++ ;
 	switch( Sys->routine_3 ){
@@ -831,10 +831,10 @@ static void op3_move( void )
 		if( -- Sys->timer0 < 0 ) Sys->scene_no ++ ;
 		break ;
 	}
-	op_cam_move( 7 ) ;
-	work_list_move( 0 ) ;
-	work_list_move( 1 ) ;
-	work_list_move( 3 ) ;
+	ad_cam_set( 7 ) ;
+	Work_move( 0 ) ;
+	Work_move( 1 ) ;
+	Work_move( 3 ) ;
 	dbg_disp() ;
 #ifdef TARGET_DC
 	SysTransSet( scene_disp_k ) ;
@@ -846,20 +846,20 @@ static void op3_move( void )
 /*==============================================================*/
 /*	The fifth part												*/
 /*==============================================================*/
-static void op4_init( void )
+static void ad_demo_move08( void )
 {
 	Sys->timer2 = 0 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	cam_init( 0 ) ;
-	op_cam_move( 8 ) ;
+	ad_cam_set( 8 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 1 ) ;
+	fog_init( 1 ) ;
 	scene_load( SCENE_OPENING_5 ) ;
 	op4_set0() ;
 #ifdef TARGET_DC
-	op4_set1() ;
+	ad_demo_set41() ;
 #endif
 	Sys->timer0 = 220 ;
 	Sys->scene_no ++ ;
@@ -868,7 +868,7 @@ static void op4_init( void )
 }
 
 /*==============================================================*/
-static void op4_move( void )
+static void ad_demo_move09( void )
 {
 	Sys->timer2 ++ ;
 	switch( Sys->routine_3 ){
@@ -883,9 +883,9 @@ static void op4_move( void )
 		if( -- Sys->timer0 < 0 ) Sys->scene_no ++ ;
 		break ;
 	}
-	op_cam_move( 9 ) ;
-	work_list_move( 0 ) ;
-	work_list_move( 1 ) ;
+	ad_cam_set( 9 ) ;
+	Work_move( 0 ) ;
+	Work_move( 1 ) ;
 	dbg_disp() ;
 #ifdef TARGET_DC
 	SysTransSet( scene_disp_j ) ;
@@ -898,19 +898,19 @@ static void op4_move( void )
 /*	The last part: the narrator, and after a second the			*/
 /*	attract's messages											*/
 /*==============================================================*/
-static void op5_init( void )
+static void ad_demo_move0a( void )
 {
 	Sys->timer2 = 0 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	cam_init( 0 ) ;
-	op_cam_move( 10 ) ;
+	ad_cam_set( 10 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 1 ) ;
+	fog_init( 1 ) ;
 	scene_load( SCENE_OPENING_6 ) ;
-	op5_set0() ;
-	op5_set1() ;
+	ad_demo_set50() ;
+	ad_demo_set51() ;
 	Sys->timer0 = 590 ;
 	Sys->scene_no ++ ;
 	Sys->routine_3 = 0 ;
@@ -918,31 +918,31 @@ static void op5_init( void )
 }
 
 /*==============================================================*/
-static void op5_move( void )
+static void ad_demo_move0b( void )
 {
 	if( ++ Sys->timer2 > 60 ){
-		attract_mes_disp() ;
+		copyright_disp() ;
 		SysTransSet( attract_disp ) ;
-		coin_disp() ;
+		demo_insert_disp() ;
 		credit_disp() ;
 	}
 	switch( Sys->routine_3 ){
 	case 0:
 		if( op_time >= 42500000 ){
-			na_req( 4, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 4, 8, 0 ) ;
 			Sys->routine_3 ++ ;
 		}
 		break ;
 	case 1:
 		if( op_time >= 46016923 ){
-			na_req( 1, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 1, 8, 0 ) ;
 			Sys->routine_3 ++ ;
 		}
 		break ;
 	case 2:
 		if( op_time >= 49500000 ){
-			if( Sys->country == 0 ) na_req( 2, 8, 0 ) ;
-			else na_req( 3, 8, 0 ) ;
+			if( Sys->country == 0 ) CpSnd_sl_vo_Req( 2, 8, 0 ) ;
+			else CpSnd_sl_vo_Req( 3, 8, 0 ) ;
 			Sys->routine_3 ++ ;
 		}
 		break ;
@@ -957,10 +957,10 @@ static void op5_move( void )
 		if( -- Sys->timer0 < 0 ) Sys->scene_no ++ ;
 		break ;
 	}
-	op_cam_move( 11 ) ;
-	work_list_move( 0 ) ;
-	work_list_move( 1 ) ;
-	work_list_move( 5 ) ;
+	ad_cam_set( 11 ) ;
+	Work_move( 0 ) ;
+	Work_move( 1 ) ;
+	Work_move( 5 ) ;
 	dbg_disp() ;
 	SysTransSet( scene_disp ) ;
 }
@@ -968,11 +968,11 @@ static void op5_move( void )
 /*==============================================================*/
 /*	The end: the task's next step								*/
 /*==============================================================*/
-static void op_end( void )
+static void ad_demo_exit( void )
 {
 	Sys->task_step ++ ;
 	Sys->scene_no = Sys->routine_0 = Sys->routine_1 = Sys->routine_2 = Sys->routine_3 = Sys->exit_flag = 0 ;
-	fade_init() ;
+	screen_init() ;
 }
 
 /*==============================================================*/
@@ -984,7 +984,7 @@ static void op_end( void )
 /*	no code; SHC still counts what they use when it hands out	*/
 /*	the registers, so each program has its own					*/
 /*==============================================================*/
-static void op_cam_move( int no )
+static void ad_cam_set( int no )
 {
 	CAM_WORK *cw ;
 	int n ;		/* the dead statements alone use n and f */

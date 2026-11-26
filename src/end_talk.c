@@ -48,10 +48,10 @@ typedef struct {
 	Sint8	member ;	/* 003 */
 } END_TALK_MSG ;
 
-extern Sint32 talk_skip_ck( Sint32 mode ) ;
-extern void staff_na_init( void ) ;
-extern void staff_na_fade( void ) ;
-extern void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col ) ;
+extern Sint32 CheckDemoCut( Sint32 mode ) ;
+extern void ending_sl_vo_work_init( void ) ;
+extern void ending_sl_vo_move( void ) ;
+extern void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col ) ;
 extern void name_chr_set( PLAYER_WORK *w, int no ) ;
 
 static void end_talk_init( void ) ;
@@ -651,10 +651,10 @@ Sint32 end_talk_main( void )
 
 	end_talk_jmp[Sys->exit_flag]() ;
 	if( Sys->exit_flag == 0 ) return 1 ;
-	if( Sys->timer3 == 1 && talk_skip_ck( 2 ) ) Sys->exit_flag = 3 ;
+	if( Sys->timer3 == 1 && CheckDemoCut( 2 ) ) Sys->exit_flag = 3 ;
 	if( !Sys->talk_skip ){
-		work_list_move( 3 ) ;
-		work_list_move( 6 ) ;
+		Work_move( 3 ) ;
+		Work_move( 6 ) ;
 	}
 	dbg_disp() ;
 	SysTransSet( scene_disp_c ) ;
@@ -674,15 +674,15 @@ static void end_talk_init( void )
 	else Sys->timer3 = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 3 ) ;
+	fog_init( 3 ) ;
 	light_set( 0 ) ;
 	end_talk_cam_init() ;
 	end_talk_msg_init() ;
-	staff_na_init() ;
+	ending_sl_vo_work_init() ;
 	scene_file_set( SCENE_END_TALK ) ;
 	country_file2_load() ;
 	scene_sound_load( 0 ) ;
@@ -690,7 +690,7 @@ static void end_talk_init( void )
 	if( Sys->low_mem ){
 		scene_file_req( SCENE_VS ) ;
 		scene_file_req( SCENE_STAGE ) ;
-		pl_file_req( 1 << ( 1 - Sys->winner ) ) ;
+		load_req_player_face( 1 << ( 1 - Sys->winner ) ) ;
 	}
 #endif
 }
@@ -698,19 +698,19 @@ static void end_talk_init( void )
 /* once the files are in: the models, the fade in, the song and the first key's line */
 static void end_talk_init2( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->exit_flag ++ ;
 	end_talk_obj_set() ;
-	fade_init() ;
+	screen_init() ;
 	fade_set( -1, 20, 0 ) ;
-	stream_stop() ;
+	sdStreamStopN() ;
 #ifdef TARGET_DC
 	bgm_load( BGM_END1 ) ;
 #else
 	bgm_req( BGM_END1 ) ;
 #endif
 	if( end_talk_cam_key[Sys->timer3][Sys->timer5].na >= 0 ) {
-		na_req( end_talk_cam_key[Sys->timer3][Sys->timer5].na, 8, 0 ) ;
+		CpSnd_sl_vo_Req( end_talk_cam_key[Sys->timer3][Sys->timer5].na, 8, 0 ) ;
 	}
 }
 
@@ -732,15 +732,15 @@ static void end_talk_move( void )
 		Sys->timer4 = keys[Sys->timer5].time ;
 		if( keys[Sys->timer5].fade ) fade_set( -1, 20, 1 ) ;
 		if( end_talk_cam_key[Sys->timer3][Sys->timer5].na >= 0 ) {
-			na_req( end_talk_cam_key[Sys->timer3][Sys->timer5].na, 8, 0 ) ;
+			CpSnd_sl_vo_Req( end_talk_cam_key[Sys->timer3][Sys->timer5].na, 8, 0 ) ;
 		}
-		if( Sys->timer3 == 1 && Sys->timer5 == 7 ) s3l_fade_out_set( 60 ) ;
+		if( Sys->timer3 == 1 && Sys->timer5 == 7 ) sdStreamFadeOutN( 60 ) ;
 		if( Sys->timer4 == -1 ){
 			Sys->exit_flag ++ ;
 			return ;
 		}
 	}
-	staff_na_fade() ;
+	ending_sl_vo_move() ;
 	end_talk_cam_move() ;
 	end_talk_msg_move() ;
 }
@@ -751,11 +751,11 @@ static void end_talk_end( void )
 	if( fade_cnt() ) return ;
 	Sys->exit_flag = 0 ;
 	Sys->timer2 = Sys->timer1 = Sys->timer3 = Sys->timer4 = Sys->timer5 = Sys->timer6 = 0 ;
-	work_list_kill( 5 ) ;
-	work_list_kill( 3 ) ;
+	Work_chain_init( 5 ) ;
+	Work_chain_init( 3 ) ;
 	if( Sys->timer3 == 1 && Sys->talk_skip ){
-		stream_stop() ;
-		na_req( 1, 8, 0 ) ;
+		sdStreamStopN() ;
+		CpSnd_sl_vo_Req( 1, 8, 0 ) ;
 	}
 }
 
@@ -823,7 +823,7 @@ static void end_talk_msg_init( void )
 	Sys->timer2 = 0 ;
 	Sys->timer1 = end_talk_msg_tbl[no][Sys->timer2].time ;
 	Sys->pic_no = pl_work[Sys->winner].pl_index * 3 ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 }
 
 /* each line in its turn, and the picture of the member that says it */
@@ -852,7 +852,7 @@ static void end_talk_msg_move( void )
 	}
 	if( end_talk_msg_tbl[no][Sys->timer2].member >= 0 ){
 		line = end_talk_msg_tbl[no][Sys->timer2].no ;
-		mes_pos_put( line, 1, 0 ) ;
+		dm_mes_put00( line, 1, 0 ) ;
 	}
 }
 
@@ -867,9 +867,9 @@ static void end_talk_obj_set( void )
 	for( i = 0 ; ; i ++ ){
 		if( end_talk_obj_tbl[Sys->timer3][i].obj < 0 ) return ;
 		if( end_talk_obj_tbl[Sys->timer3][i].obj == 54 ){
-			if( ( ew = work_get( 0, 6, 0 ) ) == 0 ) return ;
+			if( ( ew = Pull_work( 0, 6, 0 ) ) == 0 ) return ;
 		} else {
-			if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+			if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		}
 		ew->work_func = end_talk_obj_move ;
 		ew->rate_gy = i ;
@@ -1243,7 +1243,7 @@ static void end_talk_kind6( PLAYER_WORK *ew )
 
 static void end_talk_obj_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /* the place t frames of n from one place to another */

@@ -8,10 +8,10 @@ typedef struct SHL12_APPEAR_WORK {
 } SHL12_APPEAR_WORK ;
 #define APPEAR_WK( w )	( ( SHL12_APPEAR_WORK * )&( w )->obj_mtx )
 
-static void appear_main( PLAYER_WORK *ew ) ;
+static void pl0c_eff_main( PLAYER_WORK *ew ) ;
 static void appear_init( PLAYER_WORK *ew ) ;
 static void appear_move( PLAYER_WORK *ew ) ;
-static void appear_0( PLAYER_WORK *ew ) ;
+static void type_0000( PLAYER_WORK *ew ) ;
 static void appear_die( PLAYER_WORK *ew ) ;
 static void appear_free( PLAYER_WORK *ew ) ;
 
@@ -19,12 +19,12 @@ static void appear_free( PLAYER_WORK *ew ) ;
 /*			Her entrance effect of type type set, its work		*/
 /*			returned											*/
 /****************************************************************/
-PLAYER_WORK *shl12_appear_set( PLAYER_WORK *w, Uint8 type )
+PLAYER_WORK *pl0c_eff_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = appear_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = pl0c_eff_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -40,7 +40,7 @@ PLAYER_WORK *shl12_appear_set( PLAYER_WORK *w, Uint8 type )
 /*			fighter's; else her size taken, just behind her,	*/
 /*			and its step run unless a super stops the screen	*/
 /*==============================================================*/
-static void appear_main( PLAYER_WORK *ew )
+static void pl0c_eff_main( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		appear_init,
@@ -51,7 +51,7 @@ static void appear_main( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -88,8 +88,8 @@ static void appear_init( PLAYER_WORK *ew )
 static void appear_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		appear_0,
-		appear_0
+		type_0000,
+		type_0000
 	} ;
 
 	tbl[ew->type]( ew ) ;
@@ -99,7 +99,7 @@ static void appear_move( PLAYER_WORK *ew )
 /*			Put on the floor below her; once she has landed it	*/
 /*			jumps up and away from her way, then fades out		*/
 /*==============================================================*/
-static void appear_0( PLAYER_WORK *ew )
+static void type_0000( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -107,7 +107,7 @@ static void appear_0( PLAYER_WORK *ew )
 	case 0 :
 		ew->routine_1 ++ ;
 		ew->obj_flag = 0 ;
-		ef_char_set2( ew, APPEAR_WK( ew )->tbl, 1 ) ;
+		ef_char_set( ew, APPEAR_WK( ew )->tbl, 1 ) ;
 		ew->rl_flag = w->rl_flag ;
 		ew->xyz.x.w.h = w->xyz.x.w.h ;
 		ew->xyz.y.w.h = w->ground_y ;
@@ -132,8 +132,8 @@ static void appear_0( PLAYER_WORK *ew )
 			ew->timer0 = 32 ;
 			ew->col.a = 1.0f ;
 		}
-		pl_jump_move( ew ) ;
-		ef_char_move2( ew ) ;
+		pl_jump_sub( ew ) ;
+		ef_char_move( ew ) ;
 		break ;
 	case 3 :
 		ew->obj_flag = OBJ_TRNSL ;
@@ -143,8 +143,8 @@ static void appear_0( PLAYER_WORK *ew )
 			ew->routine_0 ++ ;
 			break ;
 		}
-		pl_jump_move( ew ) ;
-		ef_char_move2( ew ) ;
+		pl_jump_sub( ew ) ;
+		ef_char_move( ew ) ;
 		break ;
 	}
 }
@@ -160,5 +160,5 @@ static void appear_die( PLAYER_WORK *ew )
 
 static void appear_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

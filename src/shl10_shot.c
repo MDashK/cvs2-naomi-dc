@@ -2,7 +2,7 @@
 #include "player.h"
 #include "ef_char.h"
 
-static void psycho_main( PLAYER_WORK *ew ) ;
+static void pshl0a_move( PLAYER_WORK *ew ) ;
 static void psycho_init( PLAYER_WORK *ew ) ;
 static void psycho_move( PLAYER_WORK *ew ) ;
 static void psycho_end( PLAYER_WORK *ew ) ;
@@ -11,12 +11,12 @@ static void psycho_free( PLAYER_WORK *ew ) ;
 /****************************************************************/
 /*			The Psycho Shot's shot set							*/
 /****************************************************************/
-PLAYER_WORK *shl10_shot_set( PLAYER_WORK *w )
+PLAYER_WORK *pshl0a_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
-		ew->work_func = psycho_main ;
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		ew->work_func = pshl0a_move ;
 		ew->type = 0 ;
 		ew->sub_type = 0 ;
 		ew->atck_level = w->atck_level ;
@@ -37,7 +37,7 @@ PLAYER_WORK *shl10_shot_set( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Each frame; gone once his work is another fighter's	*/
 /*==============================================================*/
-static void psycho_main( PLAYER_WORK *ew )
+static void pshl0a_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		psycho_init,
@@ -47,7 +47,7 @@ static void psycho_main( PLAYER_WORK *ew )
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->routine_0]( ew ) ;
 }
 
@@ -63,13 +63,13 @@ static void psycho_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, 0 ) ;
+	shell_char_set( ew, tbl, 0 ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->rl_flag = w->rl_flag ;
@@ -116,5 +116,5 @@ static void psycho_end( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 static void psycho_free( PLAYER_WORK *ew )
 {
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }

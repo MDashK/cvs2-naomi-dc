@@ -2,22 +2,22 @@
    him, following him each frame. */
 #include "player.h"
 
-static void shl09_main( PLAYER_WORK *ew ) ;
+static void efct09_move( PLAYER_WORK *ew ) ;
 static void shl09_init( PLAYER_WORK *ew ) ;
-static void shl09_move( PLAYER_WORK *ew ) ;
+static void efct09_mov( PLAYER_WORK *ew ) ;
 static void shl09_die( PLAYER_WORK *ew ) ;
 static void shl09_free( PLAYER_WORK *ew ) ;
-static void shl09_char( PLAYER_WORK *ew ) ;
+static void efct09_char_set( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			His part set up when he comes in, its work returned	*/
 /****************************************************************/
-PLAYER_WORK *shl09_ef_init( PLAYER_WORK *w )
+PLAYER_WORK *efct09_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = shl09_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = efct09_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -31,11 +31,11 @@ PLAYER_WORK *shl09_ef_init( PLAYER_WORK *w )
 /*			Each frame: drawn as he is, just behind him, and	*/
 /*			its step run unless a super stops the screen		*/
 /*==============================================================*/
-static void shl09_main( PLAYER_WORK *ew )
+static void efct09_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		shl09_init,
-		shl09_move,
+		efct09_mov,
 		shl09_die,
 		shl09_free
 	} ;
@@ -60,7 +60,7 @@ static void shl09_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->dir = 0 ;
-	shl09_char( ew ) ;
+	efct09_char_set( ew ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -75,15 +75,15 @@ static void shl09_init( PLAYER_WORK *ew )
 /*			Following him; gone once his work is another		*/
 /*			fighter's											*/
 /*==============================================================*/
-static void shl09_move( PLAYER_WORK *ew )
+static void efct09_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
-	shl09_char( ew ) ;
+	efct09_char_set( ew ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->xyz = w->xyz ;
 }
@@ -99,7 +99,7 @@ static void shl09_die( PLAYER_WORK *ew )
 
 static void shl09_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -107,7 +107,7 @@ static void shl09_free( PLAYER_WORK *ew )
 /*			started when it changes, run on while it doesn't,	*/
 /*			hidden for none; trnsl_dst is 5 for picture 17		*/
 /*==============================================================*/
-static void shl09_char( PLAYER_WORK *ew )
+static void efct09_char_set( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -120,11 +120,11 @@ static void shl09_char( PLAYER_WORK *ew )
 		if( w->cg_adrs->back_char != 17 ) ew->trnsl_dst = 1 ;
 		else ew->trnsl_dst = 5 ;
 		if( ew->dir == w->cg_adrs->back_char ){
-			if( w->hit_stop2 == 0 ) ef_char_move2( ew ) ;
+			if( w->hit_stop2 == 0 ) ef_char_move( ew ) ;
 		}
 		else {
 			ew->dir = w->cg_adrs->back_char ;
-			ef_char_set2( ew, tbl, w->cg_adrs->back_char ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->back_char ) ;
 		}
 	}
 	else {

@@ -5,9 +5,8 @@ the CIA, the original 3DS and 2DS too (a New 3DS also gets its faster CPU). No g
 MAME's `cvs2mf` set (the arcade's GDL-0007A, Japan) or its `cvs2` set (GDL-0008, the US disc), the Japanese
 Dreamcast disc, or any of them together.
 
-So far it has run only in the Azahar emulator, as a New 3DS and as an Old 3DS, not yet on a real 3DS: how fast it
-runs there is not known yet. Azahar starts only the CIA, so `cvs2.3dsx` has not been tried at all yet; if it fails
-on your 3DS, use the CIA.
+It runs on a New 3DS and an Old 3DS. A New 3DS plays both versions at full speed, and an Old 3DS plays both
+well. It has been tried mostly as the CIA; if `cvs2.3dsx` fails on your 3DS, use the CIA.
 
 For speed, each frame's drawing lists are made on the second core while the game runs its next frame, so the
 picture is shown one frame later than on the PC: the game itself reads the same presses on the same frames.
@@ -17,6 +16,13 @@ picture is shown one frame later than on the PC: the game itself reads the same 
 Copy the zip's `sd` folder to the root of the SD card, then install `cvs2.cia` with FBI, or start `cvs2.3dsx`
 from the Homebrew Launcher. On an Old 3DS or 2DS use the CIA: there the 3dsx has the memory for the Dreamcast
 version only.
+
+Or install the latest release's CIA straight from FBI: Remote Install, Scan QR Code, and scan this. Then make
+the folders below for the game's data.
+
+![FBI QR code for the latest cvs2.cia](port/ctr/cia/install-qr.png)
+
+    https://github.com/gibletto/cvs2-naomi-dc/releases/latest/download/cvs2.cia
 
 Sound needs the usual `sdmc:/3ds/dspfirm.cdc`.
 
@@ -39,8 +45,17 @@ files are there, or the arcade's image once it is decrypted. Until one is there,
 
 For the Dreamcast, put an image of the disc in `disc/` (a `.gdi` with its tracks, a `.cue` with its `.bin`s, a
 `.chd`, or track 3 as an `.iso`; so far tried with a `.gdi`), or the disc's files themselves (`1ST_READ.BIN` and
-the rest). The first start unpacks an image's files into `disc/` (210 MB); the image can be deleted after. Leave
-room on the SD card for both the image and the files while it unpacks.
+the rest). The first start unpacks an image's files into one file, `disc/CVS2DISC.PAK` (220 MB), which the game
+opens once: an Old 3DS's SD card takes 50-130 ms to open each of the disc's files. The image can be deleted after.
+Leave room on the SD card for both the image and the pack while it unpacks.
+
+The disc's files already in `disc/` (from an older version, or copied there) are packed the same way once, then
+read back and checked: a "ONE-TIME DISC PACK" screen, a few minutes on an Old 3DS. It needs 230 MB free on the
+SD card; with less, that start says so and reads the files as they are, and the pack is made at a later start
+once there is room. The loose files are kept, and once the pack is made the game reads only it: everything in
+`disc/` but `CVS2DISC.PAK` may then be deleted, to free its 210 MB. `CVS2_DISC_PACK=0` in `env.txt` reads the
+loose files as they are. If a pack fails for another reason, `disc/CVS2DISC.NO` says why, and it isn't tried
+again until that file is deleted.
 
 With both versions there it asks which to play (touch NAOMI or DREAMCAST, or choose with left, right and A) and
 keeps the answer in `cvs2.cfg` as `mode =`. With both arcade discs there, GDL-0007A plays; the bottom screen's

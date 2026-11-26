@@ -16,6 +16,7 @@
 #include "naomi_host.h"
 #include "dc_sdk.h"
 #include "snd.h"
+#include "aica.h"
 
 #ifdef __3DS__
 #include <3ds.h>
@@ -35,6 +36,14 @@
 #define ADX_SECTORS 16
 #define ADX_BUF (ADX_SECTORS * GDD_SCT_SIZE)
 #define ADX_BLOCK 18            /* a channel's 32 samples: a 16-bit scale and 16 bytes of 4-bit deltas */
+#define TAIL_MOST 512           /* a stop's release: RR 31 is about 160 samples */
+#if defined(__3DS__)
+#define TAIL_READY(p) (!(p)->head)                      /* the header read */
+#elif defined(__PSP__)
+#define TAIL_READY(p) (!(p)->first)
+#else
+#define TAIL_READY(p) 1
+#endif
 
 Sint32 gdFsSeek(GDFS gd, Sint32 offset, Sint32 origin);    /* dc_gd.c */
 
@@ -51,7 +60,7 @@ struct _adx_talk {
     uint32_t loop_start, loop_end;
     uint32_t data;              /* the first block */
     int32_t coef1, coef2;
-    int32_t hist[2][2];
+    float hist[2][2];          /* the last two samples as CRI's decoder keeps them: 65536 to a step, unrounded */
     int16_t dec[2][32];
     uint32_t sample;            /* the next sample to decode */
     int dec_left;
@@ -66,6 +75,11 @@ struct _adx_talk {
     uint32_t next_off;
     int next_on;
 #endif
+#ifdef __PSP__
+    int first;                  /* the first piece still on the reader, waited for before the game's frame's sound */
+#endif
+    int16_t tail[TAIL_MOST][2]; /* after a stop: the song's next samples as the two channels play them released */
+    int tail_n, tail_at;
 };
 
 static struct _adx_talk player;
@@ -299,7 +313,28 @@ static void music_stop(ADXT p) {
         host_music_wait();
         p->next_on = 0;
     }
+#ifdef __PSP__
+    p->first = 0;
+#endif
 }
+
+#ifdef __PSP__
+/* a song's first piece, its header with it, read on the reader from the file's start; the game's thread waits for it
+   and reads the header before its frame's sound (dc_adx_before_frame), where the fill isn't held up */
+static int music_first(ADXT p) {
+    long size;
+    DC_FILE* f;
+    if (getenv("CVS2_ADX_AHEAD") != NULL && atoi(getenv("CVS2_ADX_AHEAD")) == 0) {
+        return 0;
+    }
+    if ((f = dc_gd_file(p->gd, &size)) == NULL || !host_music_start(f, 0, p->next, ADX_BUF)) {
+        return 0;
+    }
+    p->next_off = 0;
+    p->next_on = 1;
+    return 1;
+}
+#endif
 
 /* the piece read ahead taken, if it has the bytes */
 static int music_take(ADXT p, uint32_t off, uint32_t n) {
@@ -418,41 +453,41 @@ static void end_file(ADXT p) {
     p->stat = ADXT_STAT_PLAYEND;
 }
 
+/* one sample as CRI's ADX_DecodeSteFloat makes it: in floats 65536 to a step, the history kept unrounded and
+   unclipped, the sample its top 16 bits (ftrc stops past the int's range, so a loud one clips) */
+static inline float adx_step(float k1, float k2, float scale, int n, float h1, float h2) {
+    float acc = k2 * h2;
+    acc = k1 * h1 + acc;
+    return scale * (float)(n * 65536) + acc;
+}
+
+static inline int16_t adx_out(float v) {
+    int32_t i = v >= 2147483648.0f ? 0x7FFFFFFF : v < -2147483648.0f ? (int32_t)0x80000000u : (int32_t)v;
+    return (int16_t)((uint32_t)i >> 16);
+}
+
 /* decodes the 32 samples from sample on (a multiple of 32) */
 static void decode_block(ADXT p) {
     uint32_t block = p->sample / 32;
     const uint8_t* b = bytes_at(p, p->data + block * ADX_BLOCK * (uint32_t)p->ch, ADX_BLOCK * (uint32_t)p->ch);
+    const float k1 = (float)p->coef1 / 4096.0f, k2 = (float)p->coef2 / 4096.0f;
     int c, i;
     for (c = 0; c < p->ch; c++, b += ADX_BLOCK) {
-        int32_t scale = (int32_t)(be16(b) & 0x1FFF) + 1;
-        int32_t h1 = p->hist[c][0], h2 = p->hist[c][1];
-#ifndef ADX_RUNS
-        for (i = 0; i < 32; i++) {
-            int n = b[2 + i / 2] >> (i & 1 ? 0 : 4) & 15;
-            int32_t s = (n >= 8 ? n - 16 : n) * scale + (p->coef1 * h1 >> 12) + (p->coef2 * h2 >> 12);
-            s = s > 32767 ? 32767 : s < -32768 ? -32768 : s;
-            p->dec[c][i] = (int16_t)s;
-            h2 = h1;
-            h1 = s;
-        }
-#else
-        /* a byte's two samples a pass */
-        const int32_t c1 = p->coef1, c2 = p->coef2;
+        float scale = (float)((be16(b) & 0x1FFF) + 1);
+        float h1 = p->hist[c][0], h2 = p->hist[c][1];
         int16_t* d = p->dec[c];
+        /* a byte's two samples a pass */
         for (i = 0; i < 16; i++) {
             uint32_t v = b[2 + i];
-            int32_t s = ((int32_t)(v << 24) >> 28) * scale + (c1 * h1 >> 12) + (c2 * h2 >> 12);
-            s = s > 32767 ? 32767 : s < -32768 ? -32768 : s;
-            d[i * 2] = (int16_t)s;
+            float s = adx_step(k1, k2, scale, (int32_t)(v << 24) >> 28, h1, h2);
+            d[i * 2] = adx_out(s);
             h2 = h1;
             h1 = s;
-            s = ((int32_t)(v << 28) >> 28) * scale + (c1 * h1 >> 12) + (c2 * h2 >> 12);
-            s = s > 32767 ? 32767 : s < -32768 ? -32768 : s;
-            d[i * 2 + 1] = (int16_t)s;
+            s = adx_step(k1, k2, scale, (int32_t)(v << 28) >> 28, h1, h2);
+            d[i * 2 + 1] = adx_out(s);
             h2 = h1;
             h1 = s;
         }
-#endif
         p->hist[c][0] = h1;
         p->hist[c][1] = h2;
     }
@@ -484,11 +519,88 @@ static int next_sample(ADXT p) {
     return 1;
 }
 
-#ifdef ADX_RUNS
-static int16_t gain(int32_t s, int32_t g) {
-    s = s * g >> 15;
+/* The two AICA channels CRI's renderer streams the music through, as the game's sound driver keys them for a song
+   at OutVol 0 (the registers seen in Flycast): 16-bit PCM looped at 44100 Hz; AR 31, D1R 31, DL 0, D2R 0, no key
+   scaling; direct level 15 (mwlNmSetDrctLev's for 0), pans -15 and +15 (left and right); TL 1, the driver's level
+   for the stream volume 127 that mwNmSetVol makes of OutVol 0. A quieter OutVol is the song's own gain on top */
+static const uint16_t stream_regs[2][5] = {
+    /* 0x10    0x14    0x18    0x24    0x28 */
+    { 0x07DF, 0x3C1F, 0x0000, 0x0F1F, 0x0120 },
+    { 0x07DF, 0x3C1F, 0x0000, 0x0F0F, 0x0120 },
+};
+static AICA_HELD held[2];
+
+static int16_t clamp16(int32_t s) {
     return (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
 }
+
+/* a pair of samples at the song's gain g, as the AICA plays them on the two channels */
+static inline void put(int16_t* o, int32_t l, int32_t r, int32_t g) {
+    int32_t sl = (l * g >> 15) * held[0].g >> 15, sr = (r * g >> 15) * held[1].g >> 15;
+    o[0] = clamp16((sl * held[0].gl >> 15) + (sr * held[1].gl >> 15));
+    o[1] = clamp16((sl * held[0].gr >> 15) + (sr * held[1].gr >> 15));
+}
+
+/* The song stopped as CRI's player stops it: the two channels keyed off, so they go on playing the stream after the
+   last sample mixed while their envelopes release. Made at the stop, while the file is open, and played after it */
+/* the next sample's block in memory already: no read for a stop's release */
+static int tail_has(ADXT p) {
+    uint32_t s = p->sample, off, len = ADX_BLOCK * (uint32_t)p->ch;
+    int fresh = p->dec_left == 0;
+    if (p->loop && s >= p->loop_end) {
+        s = p->loop_start;
+        fresh = 1;
+    }
+    if (s >= p->total) {
+        return 0;
+    }
+    if (!fresh) {
+        return 1;
+    }
+    off = p->data + s / 32 * len;
+#ifdef __3DS__
+    if (ah.on) {
+        return ah.cur >= 0 && off >= ah.off && off + len <= ah.off + ADX_BUF;
+    }
+#endif
+    return off >= p->buf_off && off + len <= p->buf_off + p->buf_len;     /* not the piece read ahead: taking it reads on */
+}
+
+static void tail_make(ADXT p, int32_t g) {
+    int i;
+    p->tail_n = p->tail_at = 0;
+    for (i = 0; i < TAIL_MOST; i++) {
+        int32_t g0 = aica_held_release(&held[0], i), g1 = aica_held_release(&held[1], i), sl, sr;
+        if (g0 == 0 && g1 == 0) {
+            break;
+        }
+        p->frac += p->step;
+        while (p->frac >= 0x10000) {
+            p->frac -= 0x10000;
+            if (!tail_has(p)) {
+                return;
+            }
+            next_sample(p);
+        }
+        sl = (p->out[0] * g >> 15) * g0 >> 15;
+        sr = (p->out[1] * g >> 15) * g1 >> 15;
+        p->tail[i][0] = clamp16((sl * held[0].gl >> 15) + (sr * held[1].gl >> 15));
+        p->tail[i][1] = clamp16((sl * held[0].gr >> 15) + (sr * held[1].gr >> 15));
+        p->tail_n = i + 1;
+    }
+}
+
+/* what is left of a stop's release, into buf's first samples */
+static void tail_mix(ADXT p, int16_t* buf, int n) {
+    int k = p->tail_n - p->tail_at;
+    k = k < n ? k : n;
+    if (k > 0) {
+        memcpy(buf, p->tail[p->tail_at], (size_t)k * 4);
+        p->tail_at += k;
+    }
+}
+
+#ifdef ADX_RUNS
 
 /* one run of samples from a block, at most left of them, into buf: next_sample's; 0 when the file has ended */
 static uint32_t mix_run(ADXT p, int16_t* buf, uint32_t left, int32_t g) {
@@ -523,16 +635,8 @@ static uint32_t mix_run(ADXT p, int16_t* buf, uint32_t left, int32_t g) {
     p->out[1] = r[k - 1];
     p->sample += k;
     p->dec_left -= (int)k;
-    if (g == 32768) {
-        for (i = 0; i < k; i++) {
-            buf[i * 2] = l[i];
-            buf[i * 2 + 1] = r[i];
-        }
-    } else {
-        for (i = 0; i < k; i++) {
-            buf[i * 2] = gain(l[i], g);
-            buf[i * 2 + 1] = gain(r[i], g);
-        }
+    for (i = 0; i < k; i++) {
+        put(buf + i * 2, l[i], r[i], g);
     }
     return k;
 }
@@ -554,8 +658,9 @@ static void adx_mix(int16_t* buf, int n) {
     static Sint32 g_vol = 0;
     static int32_t g = 32768;
     ADXT p = &player;
-    int i, c;
+    int i;
     if (p->stat != ADXT_STAT_PLAYING || p->pause) {
+        tail_mix(p, buf, n);
         return;
     }
 #ifdef __3DS__
@@ -581,10 +686,7 @@ static void adx_mix(int16_t* buf, int n) {
                 return;
             }
         }
-        for (c = 0; c < 2; c++) {
-            int32_t s = p->out[c] * g >> 15;
-            buf[i * 2 + c] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
-        }
+        put(buf + i * 2, p->out[0], p->out[1], g);
     }
 }
 
@@ -635,7 +737,9 @@ static int adx_extra(int16_t* buf, int n) {
         __atomic_fetch_add(&fill.busy, 1, __ATOMIC_RELAXED);
         return 0;
     }
-    if (p->stat == ADXT_STAT_PLAYING && !p->pause) {
+    if (p->stat != ADXT_STAT_PLAYING) {
+        tail_mix(p, buf, n);
+    } else if (!p->pause) {
         if (p->head || !ah.on || p->step != 0x10000 || p->frac != 0 || !ahead_ready(p, (uint32_t)n)) {
             fill.unready++;
             ok = 0;
@@ -661,6 +765,9 @@ static int adx_extra(int16_t* buf, int n) {
 static int music_ready(const struct _adx_talk* p, uint32_t n) {
     uint32_t s = p->sample, end = n, b, last = 0xFFFFFFFFu;
     int took = 0;
+    if (p->first) {
+        return 0;       /* the header still on the reader */
+    }
     while (end > 0) {
         uint32_t off, len = ADX_BLOCK * (uint32_t)p->ch;
         if (p->loop && s >= p->loop_end) {
@@ -692,10 +799,19 @@ static int adx_extra(int16_t* buf, int n) {
     static Sint32 x_vol = 0;
     static int32_t x_g = 32768;
     ADXT p = &player;
-    if (p->stat != ADXT_STAT_PLAYING || p->pause) {
-        return 1;
+    if (p->stat != ADXT_STAT_PLAYING || p->pause || p->first) {
+        tail_mix(p, buf, n);
+        return 1;       /* no music in it; a song whose first piece is still on the reader starts at the game's frame */
     }
     if (p->step != 0x10000 || p->frac != 0 || !music_ready(p, (uint32_t)n)) {
+        static unsigned told, at = ~0u;
+        if (host_frame() != at && told < 40) {
+            /* the first of a stop's frames between not made: the sound out thread's queue may run dry */
+            at = host_frame();
+            told++;
+            host_log("adx: no frame between the game's at frame %u: the music %s", at,
+                     p->step != 0x10000 || p->frac != 0 ? "not at the output's rate" : "not read yet");
+        }
         return 0;
     }
     if (p->vol != x_vol) {
@@ -723,8 +839,9 @@ static int parse_header(ADXT p, const uint8_t* h) {
     a = M_SQRT2 - z;
     b = M_SQRT2 - 1.0;
     c = (a - sqrt((a + b) * (a - b))) / b;
-    p->coef1 = (int32_t)floor(c * 8192.0);
-    p->coef2 = (int32_t)floor(c * c * -4096.0);
+    /* both cut toward zero, as CRI's ADX_GetCoefficient does (ftrc) */
+    p->coef1 = (int32_t)(c * 8192.0);
+    p->coef2 = -(int32_t)(c * c * 4096.0);
     p->loop = h[0x12] == 3 && be32(h + 0x18) != 0;
     p->loop_start = be32(h + 0x1C);
     p->loop_end = be32(h + 0x24);
@@ -738,6 +855,40 @@ static int parse_header(ADXT p, const uint8_t* h) {
 static int open_header(ADXT p) {
     return parse_header(p, bytes_at(p, 0, GDD_SCT_SIZE));
 }
+
+static void start_log(ADXT p);
+
+#ifdef __PSP__
+/* the game's thread's, before its frame's sound takes the fill's lock: a song's first piece waited for and its header
+   read, as ADXT_StartFname's own read would have */
+void dc_adx_before_frame(void) {
+    ADXT p = &player;
+    uint64_t t;
+    int ok;
+    if (!p->first) {
+        return;
+    }
+    t = fl_now();
+    host_music_wait();
+    FILL_LOCK();
+    memcpy(p->buf, p->next, ADX_BUF);
+    p->buf_off = 0;
+    p->buf_len = ADX_BUF;
+    p->next_on = 0;
+    p->first = 0;
+    if ((ok = parse_header(p, p->buf)) != 0) {
+        music_ahead(p);
+    }
+    FILL_UNLOCK();
+    if (ok) {
+        start_log(p);
+    } else {
+        host_log("adx: %s is not a 4-bit ADX file", p->name);
+        halt(p);
+    }
+    fl.adx_ns += fl_now() - t;
+}
+#endif
 
 static void start_log(ADXT p) {
     if (getenv("CVS2_SNDLOG")) {
@@ -777,6 +928,11 @@ static int head_ready(ADXT p) {
 #endif
 
 void ADXT_Init(void) {
+    int c;
+    for (c = 0; c < 2; c++) {
+        aica_held(stream_regs[c][0], stream_regs[c][1], stream_regs[c][2], stream_regs[c][3], stream_regs[c][4],
+                  &held[c]);
+    }
 #ifdef __3DS__
     static int once;
     if (!once) {
@@ -882,6 +1038,7 @@ static void ADXT_StartFname_body(ADXT adxt, char* fname) {
         ah.next = NO_PIECE;
         FILL_LOCK();
         adxt->stat = ADXT_STAT_PLAYING;
+        adxt->tail_n = adxt->tail_at = 0;      /* a stop's release left over, never played after */
         fill.threaded = 1;
         FILL_UNLOCK();
         dc_gd_read_elsewhere(fname);
@@ -893,6 +1050,10 @@ static void ADXT_StartFname_body(ADXT adxt, char* fname) {
     if ((adxt->gd = gdFsOpen(fname, NULL)) == NULL) {
         return;
     }
+#ifdef __PSP__
+    adxt->first = music_first(adxt);
+    if (!adxt->first)
+#endif
     if (!open_header(adxt)) {
         host_log("adx: %s is not a 4-bit ADX file", fname);
         halt(adxt);
@@ -909,10 +1070,16 @@ static void ADXT_StartFname_body(ADXT adxt, char* fname) {
 #endif
     FILL_LOCK();
     adxt->stat = ADXT_STAT_PLAYING;
+    adxt->tail_n = adxt->tail_at = 0;      /* a stop's release left over, never played after */
 #ifdef __3DS__
     fill.threaded = fill.thread && ah.on;
 #endif
     FILL_UNLOCK();
+#ifdef __PSP__
+    if (adxt->first) {
+        return;     /* the header not read yet: logged once it is */
+    }
+#endif
     start_log(adxt);
 }
 
@@ -921,7 +1088,12 @@ void ADXT_Stop(ADXT adxt) {
     if (adxt != NULL) {
         FILL_LOCK();
         if (adxt->stat == ADXT_STAT_PLAYING && getenv("CVS2_SNDLOG")) {
-            host_log("adx: stopped at sample %u (frame %u)", adxt->sample, host_frame());
+            host_log("adx: stopped at sample %u (frame %u), the volume %d, its last samples %d %d", adxt->sample,
+                     host_frame(), (int)adxt->vol, adxt->out[0], adxt->out[1]);
+        }
+        if (adxt->stat == ADXT_STAT_PLAYING && !adxt->pause && TAIL_READY(adxt)) {
+            tail_make(adxt, (int32_t)(32768.0 * pow(10.0, adxt->vol / 200.0)));
+            adxt->stat = ADXT_STAT_STOP;    /* in the same hold: no thread mixes the samples the release has */
         }
         FILL_UNLOCK();
         halt(adxt);
@@ -948,7 +1120,9 @@ Sint32 ADXT_GetErrCode(ADXT adxt) {
 }
 
 /* ---- the file reader (ADXF): the game loads its files through it, whole, from the disc's files (dc_gd.c). A read
-   is done by the time it is asked for, as the game then waits on it without a frame in between ---- */
+   is done by the time it is asked for, but with CVS2_GD_LOADS, where dc_gd_load reads the game's queued loads on
+   another thread: one is complete when dc_gd.c says, and waited for when the game asks about it twice in a frame,
+   as system.c's file_read does, which waits on it without a frame in between ---- */
 
 #define ADXF_STAT_STOP 1
 #define ADXF_STAT_READING 2
@@ -957,6 +1131,7 @@ Sint32 ADXT_GetErrCode(ADXT adxt) {
 struct _adx_fs {
     GDFS gd;
     Sint32 stat;
+    unsigned asked;     /* the frame it was last asked about, while READING, plus 1 */
 };
 
 static struct _adx_fs adxfs[ADXF_MAX];
@@ -991,17 +1166,33 @@ Sint32 ADXF_GetFsizeSct(ADXF adxf) {
 }
 
 Sint32 ADXF_ReadNw32(ADXF adxf, Sint32 nsct, void* buf) {
+    if (dc_gd_load(adxf->gd, nsct, buf)) {
+        adxf->stat = ADXF_STAT_READING;
+        adxf->asked = 0;
+        return nsct;
+    }
     adxf->stat = gdFsRead(adxf->gd, nsct, buf) == GDD_ERR_OK ? ADXF_STAT_READEND : ADXF_STAT_ERROR;
     return nsct;
 }
 
 void ADXF_Stop(ADXF adxf) {
     if (adxf->stat == ADXF_STAT_READING) {
+        dc_gd_load_wait(adxf->gd);
         adxf->stat = ADXF_STAT_STOP;
     }
 }
 
 Sint32 ADXF_GetStat(ADXF adxf) {
+    if (adxf->stat == ADXF_STAT_READING) {
+        unsigned now = host_frame() + 1;
+        if (adxf->asked == now) {
+            dc_gd_load_wait(adxf->gd);      /* waited on in a frame */
+        }
+        adxf->asked = now;
+        if (gdFsGetStat(adxf->gd) == GDD_STAT_COMPLETE) {
+            adxf->stat = ADXF_STAT_READEND;
+        }
+    }
     return adxf->stat;
 }
 

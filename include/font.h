@@ -45,7 +45,7 @@ typedef struct FONT_WORK {
 
 
 /* font.c */
-extern void font_mode_set( int mode ) ;	/* 0 and 1 with 320 or 64 textures a bank, 2 larger, 3 without textures */
+extern void nfInit( int mode ) ;	/* 0 and 1 with 320 or 64 textures a bank, 2 larger, 3 without textures */
 extern Uint16 font_code_no( Uint16 code ) ;	/* a letter's number in the font file */
 extern Uint16 sjis_to_jis( Uint16 code ) ;
 extern void font_tex_send( void ) ;	/* the letters wanted drawn into their textures, and the banks swapped */

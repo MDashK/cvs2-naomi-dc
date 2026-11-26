@@ -1,7 +1,7 @@
 /* The Darkness Illusion's double: Morrigan's mirror image on the opponent's other side, drawn
    with her frames, which fades in and out while her move holds the opponent. */
 #include "player.h"
-#include "pl14_def.h"
+#include "pl0e_def.h"
 
 static void illusion_main( PLAYER_WORK *ew ) ;
 static void illusion_init( PLAYER_WORK *ew ) ;
@@ -17,7 +17,7 @@ void shl14_illusion_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
 		ew->work_func = illusion_main ;
 		ew->master_w = w ;
 		ew->master_id = w->master_id ;
@@ -46,7 +46,7 @@ static void illusion_main( PLAYER_WORK *ew )
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type || w->routine_2 != 8 || w->pl_sp_kind != 6 ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type || w->routine_2 != 8 || w->pl_sp_kind != 6 ) Push_hitck( ew ) ;
 	else {
 		tbl[ew->routine_0]( ew ) ;
 		ew->frame_box = ew->frame_box_tbl ;
@@ -65,7 +65,7 @@ static void illusion_init( PLAYER_WORK *ew )
 	ew->pl_adrs = w->pl_adrs ;
 	ew->cg_adrs = w->cg_adrs ;
 	ew->spr_no = w->spr_no ;
-	pl_box_change( ew, 1 ) ;
+	pshl_tbl_set( ew, 1 ) ;
 	ew->dir = ew->cg_adrs->atck_no ;
 	illusion_pos( ew ) ;
 	ew->obj_flag = 0 ;
@@ -91,7 +91,7 @@ static void illusion_init( PLAYER_WORK *ew )
 static void illusion_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
-	PL14_LOCAL *lw = PL14_LW( w ) ;
+	PL0E_LOCAL *lw = PL0E_LW( w ) ;
 
 	ew->hit_end_flag = 0 ;
 	switch( ew->routine_2 ){
@@ -109,8 +109,8 @@ static void illusion_move( PLAYER_WORK *ew )
 	case 2 :
 		if( w->cg_prm ){
 			ew->routine_2 ++ ;
-			if( lw->illusion_char == 29 ) shl14_ef2_set( ew, w, 0 ) ;
-			else shl14_ef2_set( ew, w, 1 ) ;
+			if( lw->illusion_char == 29 ) darkness_eff_set( ew, w, 0 ) ;
+			else darkness_eff_set( ew, w, 1 ) ;
 		}
 		break ;
 	case 3 :
@@ -164,5 +164,5 @@ static void illusion_end( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 static void illusion_free( PLAYER_WORK *ew )
 {
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }

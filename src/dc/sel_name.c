@@ -5,15 +5,15 @@
 #include "player.h"
 
 
-void sel_obj_7( PLAYER_WORK *w ) ;
-void sel_obj_8( PLAYER_WORK *w ) ;
-void sel_obj_9( PLAYER_WORK *w ) ;
-void sel_obj_9_0( PLAYER_WORK *w ) ;
-extern void sel_obj_9_1( PLAYER_WORK *w ) ;
-extern void sel_obj_9_2( PLAYER_WORK *w ) ;
+void esel_work_mov07( PLAYER_WORK *w ) ;
+void esel_work_mov08( PLAYER_WORK *w ) ;
+void esel_work_mov09( PLAYER_WORK *w ) ;
+void esel_work_mov09_00( PLAYER_WORK *w ) ;
+extern void esel_work_mov09_01( PLAYER_WORK *w ) ;
+extern void esel_work_mov09_02( PLAYER_WORK *w ) ;
 
 /* the name of a member of a side's team (sub_no: the side by three, and the member) */
-void sel_obj_7( PLAYER_WORK *w )
+void esel_work_mov07( PLAYER_WORK *w )
 {
 	Sint8 side, no, pl_no ;
 
@@ -59,7 +59,7 @@ void sel_obj_7( PLAYER_WORK *w )
 
 /* a step's frame of a side (sub_no: the side by sixteen, and the step), shown in that step; the
    stage's, step 3, for either side */
-void sel_obj_8( PLAYER_WORK *w )
+void esel_work_mov08( PLAYER_WORK *w )
 {
 	Sint8 side, step ;
 
@@ -83,10 +83,10 @@ void sel_obj_8( PLAYER_WORK *w )
 }
 
 /* the order's pieces (sub_no: the piece by sixteen, and the side), shown in the order's step */
-void sel_obj_9( PLAYER_WORK *w )
+void esel_work_mov09( PLAYER_WORK *w )
 {
 	static void ( *sel_obj_9_jmp[] )( PLAYER_WORK *w ) = {
-		sel_obj_9_0, sel_obj_9_1, sel_obj_9_2,
+		esel_work_mov09_00, esel_work_mov09_01, esel_work_mov09_02,
 	} ;
 	Sint8 no, side ;
 
@@ -98,7 +98,7 @@ void sel_obj_9( PLAYER_WORK *w )
 }
 
 /* the order's frame of a side, faded in, and flashed once the side is done */
-void sel_obj_9_0( PLAYER_WORK *w )
+void esel_work_mov09_00( PLAYER_WORK *w )
 {
 	int side ;
 

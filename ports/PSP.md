@@ -4,9 +4,10 @@ The Dreamcast version (*Millionaire Fighting 2001*), drawn by the PSP's graphics
 32 MB of game RAM, more than the PSP has to spare, so the PSP plays the Dreamcast version only. No game data comes
 with it: you need the Japanese Dreamcast disc.
 
-It is made for a PSP-2000, PSP-3000 or PSP Go (all 64 MB) with custom firmware. It runs on a PSP and in the PPSSPP
-emulator (set Settings, System, PSP model to PSP-2000/3000), through to the fights; at 222 MHz the fights don't yet
-keep full speed.
+It is made for a PSP-2000, PSP-3000 or PSP Go (all 64 MB) with custom firmware. It plays on a PSP and in the PPSSPP
+emulator (set Settings, System, PSP model to PSP-2000/3000). At 222 MHz, the default, the fights run below full
+speed; set the CPU clock to 333 in the options (below) and they run at 58-59 fps on a PSP-3000. The game's loads
+run in the background while it plays, but the VS screen still pauses on its fade as it starts.
 
 ## The game's data
 
@@ -23,9 +24,11 @@ file:
 
 - An image (GDI, CUE, ISO) is read where it is.
 - Loose files are copied once, at the first start, into `disc/CVS2DISC.PAK` (about 220 MB, roughly a minute, on a
-  "ONE-TIME DISC PACK" screen). It needs 230 MB free on the memory stick; with less, the loose files are read as
-  they are. The loose files are kept. If the copy fails, it leaves `disc/CVS2DISC.NO` saying why, and isn't
-  tried again until that file is deleted.
+  "ONE-TIME DISC PACK" screen), then read back and checked. It needs 230 MB free on the memory stick; with less,
+  that start says so and reads the loose files as they are, and the pack is made at a later start once there is
+  room. The loose files are kept; once the pack is made, everything in `disc/` but `CVS2DISC.PAK` may be deleted.
+  If the copy fails for another reason, it leaves `disc/CVS2DISC.NO` saying why, and isn't tried again until that
+  file is deleted.
 - A CHD is unpacked once, at the first start, into that pack.
 
 `CVS2_DISC_PACK=0` in `env.txt` turns the pack off: the game reads the loose files again and ignores a pack that is

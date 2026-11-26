@@ -288,18 +288,7 @@ const char* pick_message(void) {
 
 /* -1 to quit */
 static int ask(const char* const path[MODES]) {
-#if !defined(__3DS__) && !defined(__PSP__) && !defined(CVS2_MISTER)
-    static const SDL_MessageBoxButtonData buttons[] = {
-        { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, ARCADE, "Arcade" },
-        { 0, DC, "Dreamcast" },
-        { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, -1, "Quit" },
-    };
     char text[3000];
-    SDL_MessageBoxData box = { SDL_MESSAGEBOX_INFORMATION, NULL, "Capcom vs. SNK 2", text, 3, buttons, NULL };
-    int chosen = -1;
-#else
-    char text[3000];
-#endif
     snprintf(text, sizeof text,
              "Both are here: the arcade's GD-ROM in %s and the Dreamcast's disc in %s.\n\n"
              "Which do you want to play? " CONFIG " keeps the choice (mode=); --arcade or --dc picks one for a run.",
@@ -315,10 +304,7 @@ static int ask(const char* const path[MODES]) {
 #elif defined(CVS2_MISTER)
     return DC;      /* no menu yet: mode = arcade in cvs2.cfg for the other */
 #else
-    if (!SDL_SUCCEEDED(SDL_ShowMessageBox(&box, &chosen))) {
-        return -1;
-    }
-    return chosen;
+    return sdl_ask(text);  /* 0 ARCADE, 1 DC, -1 */
 #endif
 }
 
@@ -438,12 +424,31 @@ static void unpack_progress(uint32_t done, uint32_t total) {
 }
 #endif
 
-#ifdef __PSP__
-/* the disc's files packed into one file when the memory stick has the room for it, but with CVS2_DISC_PACK=0, in a
-   test run (CVS2_FRAMES) without CVS2_DISC_PACK=1, or once a pack has failed there (PACK_NO, deleted to try again) */
+#if defined(__PSP__) || defined(__3DS__)
+#ifdef __3DS__
+#define CARD "SD card"
+#define unpack_screen ctr_unpack_screen
+#define unpack_progress ctr_unpack_progress
+#define card_free_mb ctr_card_free_mb
+#define card_pause ctr_pause
+#define CARD_ON_IMAGE 1
+#else
+#define CARD_ON_IMAGE 0
+#define CARD "memory stick"
+#define unpack_screen psp_unpack_screen
+#define unpack_progress psp_unpack_progress
+#define card_free_mb psp_card_free_mb
+#define card_pause psp_pause
+#endif
+
+/* the disc's files packed into one file when the card has the room for it, but with CVS2_DISC_PACK=0, in a test run
+   (CVS2_FRAMES) without CVS2_DISC_PACK=1, or once a pack has failed there (PACK_NO, deleted to try again). Without
+   the room it is said for a few seconds, and tried again at the next start; from an image (from_image) it is left
+   to the caller, as there are no files to read meanwhile */
 #define PACK_MB 230
 #define PACK_NO "CVS2DISC.NO"
-static int psp_pack_on(const char* dir) {
+static int pack_room_mb = -1;       /* the card's free MB where the pack had no room, else -1 */
+static int pack_on(const char* dir, int from_image) {
     const char* e = getenv("CVS2_DISC_PACK");
     char no[1100];
     FILE* f;
@@ -457,17 +462,35 @@ static int psp_pack_on(const char* dir) {
         host_log("disc: no pack made: one failed before (%s)", no);
         return 0;
     }
-    if ((free_mb = psp_card_free_mb()) >= 0 && free_mb < PACK_MB) {
-        host_log("disc: no pack made: %d MB free on the memory stick, %d MB wanted", free_mb, PACK_MB);
+    dc_pack_clear(dir);     /* its room is the new pack's */
+    if ((free_mb = card_free_mb()) >= 0 && free_mb < PACK_MB) {
+        static char text[600];
+        host_log("disc: no pack made: %d MB free on the " CARD ", %d MB wanted", free_mb, PACK_MB);
+        pack_room_mb = free_mb;
+        if (getenv("CVS2_FRAMES") == NULL && !from_image) {
+            snprintf(text, sizeof text,
+                     "Capcom vs. SNK 2\n\nNO ROOM FOR THE DISC PACK\n\nThe disc's files are packed into one\nfile, "
+                     "%s, so the game can\nopen them quickly. That needs %d MB\nfree on the " CARD ", and it "
+                     "has %d MB.\n\nThis start reads the files as they\nare. The pack is made at a later start\nonce "
+                     "there is room.\n",
+                     dc_pack_name, PACK_MB, free_mb);
+            unpack_screen(text);
+            card_pause(6000);
+            unpack_screen(NULL);
+        }
         return 0;
     }
     return 1;
 }
 
-/* a pack that failed, and why, in PACK_NO */
+/* a pack that failed, and why, in PACK_NO; not one that failed writing, as the card may only have been full */
 static void pack_failed(const char* dir, const char* why) {
     char no[1100];
     FILE* f;
+    if (dc_pack_full) {
+        host_log("disc: the pack is tried again at the next start");
+        return;
+    }
     snprintf(no, sizeof no, "%s/%s", dir, PACK_NO);
     if ((f = fopen(no, "w")) != NULL) {
         fprintf(f, "The disc's pack could not be made: %s\nDelete this file to try again.\n", why);
@@ -475,24 +498,73 @@ static void pack_failed(const char* dir, const char* why) {
     }
 }
 
-/* the folder's files packed once into one file, which the PSP opens once: its memory stick takes about 23 ms to open
-   each of them. The folder's files are kept, and read as before if the pack can't be made */
+/* the folder's files packed once into one file, which is opened once: the PSP's memory stick takes about 23 ms to
+   open each of them, an Old 3DS's SD card 50-130 ms. The folder's files are kept, and read as before if the pack
+   can't be made; once it is made, the player is told they can be deleted */
 static void pack_disc(const char* dir) {
     static char text[1500];
     const char* err;
+#ifdef __3DS__
+    snprintf(text, sizeof text,
+             "Capcom vs. SNK 2\n\nONE-TIME DISC PACK\n\nThe disc's files in\n%.36s\nare copied into one file there,\n"
+             "%s (220 MB), so the game\ncan open them quickly, and checked.\n\nIt takes a few minutes, and happens\n"
+             "only once. Please don't turn off the\n3DS or take out the SD card.\n",
+             dir, dc_pack_name);
+#else
     snprintf(text, sizeof text,
              "ONE-TIME DISC PACK\n\nThe disc's files in %.50s are copied\ninto one file there, %s (220 MB),\n"
-             "so the game can open them quickly.\n\nThis happens only once. Please don't turn off the PSP\n"
-             "or take out the Memory Stick.\n",
+             "so the game can open them quickly, and checked.\n\nIt takes a few minutes and happens only once. Please\n"
+             "don't turn off the PSP or take out the Memory Stick.\n",
              dir, dc_pack_name);
-    psp_unpack_screen(text);
-    err = dc_image_pack(dir, psp_unpack_progress);
-    psp_unpack_screen(NULL);
+#endif
+    unpack_screen(text);
+    err = dc_image_pack(dir, unpack_progress);
+    unpack_screen(NULL);
     if (err != NULL || !dc_gd_mount(dir)) {
         err = err != NULL ? err : "it could not be read";
         host_log("disc: no pack made (%s): the folder's files read as they are", err);
         pack_failed(dir, err);
+        return;
     }
+    host_log("disc: the files in %s but %s may now be deleted", dir, dc_pack_name);
+    if (getenv("CVS2_FRAMES") == NULL) {
+        snprintf(text, sizeof text,
+                 "The disc's files are now in one file,\n%s/%s.\n\nThe game reads only that file now. To\nfree "
+                 "210 MB, delete everything else\nin %s (all but %s).",
+                 dir, dc_pack_name, dir, dc_pack_name);
+#ifdef __3DS__
+        ctr_tell("Capcom vs. SNK 2", text);
+#else
+        psp_tell("Capcom vs. SNK 2", text);
+#endif
+    }
+}
+#endif
+
+#if defined(__3DS__) || defined(__PSP__)
+/* no room for the pack, nor so for the image's files unpacked: said, and the start ends */
+static int no_room(const char* dir, int free_mb) {
+    static char text[600];
+#ifdef __3DS__
+    snprintf(text, sizeof text,
+             "NO ROOM FOR THE DISC'S FILES\n\nThe disc's image is unpacked once\ninto one file, %.22s/%s,\n"
+             "which needs about %d MB free on the\nSD card. It has %d MB.\n\nPlease free some space and start\nagain.",
+             dir, dc_pack_name, PACK_MB, free_mb);
+#else
+    snprintf(text, sizeof text,
+             "NO ROOM FOR THE DISC'S FILES\n\nThe disc's image is unpacked once into one file,\n%.40s/%s, which needs "
+             "about %d MB free\non the memory stick, and it has %d MB.\n\nPlease free some space and start again.",
+             dir, dc_pack_name, PACK_MB, free_mb);
+#endif
+    host_log("disc: no room for the image's files either (%d MB free, about %d MB wanted): the start ends", free_mb,
+             PACK_MB);
+    why = PICK_NO_ROOM;
+#ifdef __3DS__
+    ctr_rom_error = text;
+#else
+    psp_tell("Capcom vs. SNK 2", text);
+#endif
+    return 0;
 }
 #endif
 
@@ -503,6 +575,25 @@ static int unpack_disc(const char* dir) {
     const char* missing;
     static char text[1500];
 #ifdef __3DS__
+    if (pack_on(dir, 1)) {
+        /* into one file, which the 3DS opens once (dc_image.c) */
+        snprintf(text, sizeof text,
+                 "Capcom vs. SNK 2\n\nONE-TIME DISC UNPACK\n\nThe disc's files are unpacked from\n%.36s\ninto %.22s/%s\n"
+                 "(220 MB), so the game can read them\nquickly.\n\nIt takes a few minutes, and happens\n"
+                 "only once. Please don't turn off the\n3DS or take out the SD card.\n",
+                 image != NULL ? image : "", dir, dc_pack_name);
+        ctr_unpack_screen(text);
+        err = dc_image_pack(dir, ctr_unpack_progress);
+        ctr_unpack_screen(NULL);
+        if (err == NULL && dc_gd_mount(dir)) {
+            return 1;
+        }
+        err = err != NULL ? err : "it could not be read";
+        host_log("disc: no pack made (%s): its files unpacked instead", err);
+        pack_failed(dir, err);
+    } else if (pack_room_mb >= 0) {
+        return no_room(dir, pack_room_mb);
+    }
     snprintf(text, sizeof text,
              "Capcom vs. SNK 2\n\nONE-TIME DISC UNPACK\n\nThe disc's files are unpacked from\n%.36s\ninto %.30s\n"
              "(220 MB), so the game can read them\nquickly.\n\nThis happens only once. Please don't\nturn off the 3DS "
@@ -512,12 +603,12 @@ static int unpack_disc(const char* dir) {
     err = dc_image_unpack(dir, ctr_unpack_progress);
     ctr_unpack_screen(NULL);
 #elif defined(__PSP__)
-    if (psp_pack_on(dir)) {
+    if (pack_on(dir, 1)) {
         /* into one file, which the PSP opens once (dc_image.c) */
         snprintf(text, sizeof text,
                  "ONE-TIME DISC UNPACK\n\nThe disc's files are unpacked from %.40s\ninto %.50s/%s (220 MB),\n"
-                 "so the game can read them quickly.\n\nThis happens only once. Please don't turn off the PSP\n"
-                 "or take out the Memory Stick.\n",
+                 "so the game can read them quickly.\n\nIt takes a few minutes and happens only once. Please\n"
+                 "don't turn off the PSP or take out the Memory Stick.\n",
                  image != NULL ? image : "", dir, dc_pack_name);
         psp_unpack_screen(text);
         err = dc_image_pack(dir, psp_unpack_progress);
@@ -528,6 +619,8 @@ static int unpack_disc(const char* dir) {
         err = err != NULL ? err : "it could not be read";
         host_log("disc: no pack made (%s): its files unpacked instead", err);
         pack_failed(dir, err);
+    } else if (pack_room_mb >= 0) {
+        return no_room(dir, pack_room_mb);
     }
     snprintf(text, sizeof text,
              "ONE-TIME DISC UNPACK\n\nThe disc's files are unpacked from %.40s\ninto %.50s (220 MB),\n"
@@ -565,9 +658,7 @@ static int unpack_disc(const char* dir) {
 #elif defined(__PSP__)
     psp_tell("Capcom vs. SNK 2", text);
 #elif !defined(CVS2_MISTER)
-    if (getenv("CVS2_FRAMES") == NULL) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Capcom vs. SNK 2", text, NULL);
-    }
+    sdl_stop(text);     /* in the window */
 #endif
     return 0;
 }
@@ -725,8 +816,9 @@ int start_game(void) {
         if (!dc_gd_mount(path[mode]) && (again || dc_disc_missing(path[mode]) != NULL) && !unpack_disc(path[mode])) {
             return 0;
         }
-#ifdef __PSP__
-        if (!dc_image_mounted() && dc_image_find(path[mode]) == NULL && psp_pack_on(path[mode])) {
+#if defined(__PSP__) || defined(__3DS__)
+        /* the folder's files packed, from them or from an image beside them (which the PSP reads in place) */
+        if (!dc_image_mounted() && (CARD_ON_IMAGE || dc_image_find(path[mode]) == NULL) && pack_on(path[mode], 0)) {
             pack_disc(path[mode]);
         }
 #endif

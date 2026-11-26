@@ -12,13 +12,13 @@
     }
 
 WRAP(System_Main, GZ_SYSTEM_MAIN)
-WRAP(SysTrans, GZ_SYS_TRANS)
+WRAP(GameTrans, GZ_SYS_TRANS)
 WRAP(SysTrans2, GZ_SYS_TRANS2)
 WRAP(load_main, GZ_LOAD_MAIN)
 WRAP(sound_vsync, GZ_SOUND_VSYNC)
 WRAP(vms_check, GZ_VMS_CHECK)
 WRAP(col_send, GZ_COL_SEND)
-WRAP(game_main, GZ_GAME_MAIN)
+WRAP(GameMainMove, GZ_GAME_MAIN)
 WRAP(all_work_move, GZ_ALL_WORK_MOVE)
 WRAP(pl_work_move, GZ_PL_WORK_MOVE)
 WRAP(scr_move, GZ_SCR_MOVE)
@@ -33,10 +33,10 @@ WRAP(pl_work_disp, GZ_PL_WORK_DISP)
 WRAP(game_disp, GZ_GAME_DISP)
 
 /* its fog's number passed on: as WRAP's, it had what gamez_in left in r0, and read its table anywhere */
-void __real_fog_set(int no);
-void __wrap_fog_set(int no) {
+void __real_fog_init(int no);
+void __wrap_fog_init(int no) {
     gamez_in(GZ_FOG_SET);
-    __real_fog_set(no);
+    __real_fog_init(no);
     gamez_out();
 }
 
@@ -74,10 +74,10 @@ int __wrap_lz_unpack(signed char* src, int size, unsigned char* dst) {
     return n;
 }
 
-void __real_work_list_move(unsigned char list);
-void __wrap_work_list_move(unsigned char list) {
+void __real_Work_move(unsigned char list);
+void __wrap_Work_move(unsigned char list) {
     gamez_in(GZ_MOVE_LIST + (list & (GZ_LISTS - 1)));
-    __real_work_list_move(list);
+    __real_Work_move(list);
     gamez_out();
 }
 

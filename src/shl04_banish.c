@@ -3,7 +3,7 @@
 #include "player.h"
 #include "ef_char.h"
 
-static void banish_main( PLAYER_WORK *ew ) ;
+static void pshl04_move( PLAYER_WORK *ew ) ;
 static void banish0_main( PLAYER_WORK *ew ) ;
 static void banish_init( PLAYER_WORK *ew ) ;
 static void banish_move( PLAYER_WORK *ew ) ;
@@ -13,12 +13,12 @@ static void banish_free( PLAYER_WORK *ew ) ;
 /****************************************************************/
 /*			The Banishing Flat's shot set						*/
 /****************************************************************/
-PLAYER_WORK *shl04_banish_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
+PLAYER_WORK *pshl04_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
-		ew->work_func = banish_main ;
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		ew->work_func = pshl04_move ;
 		ew->type = type ;
 		ew->sub_type = no ;
 		ew->atck_level = w->atck_level ;
@@ -40,14 +40,14 @@ PLAYER_WORK *shl04_banish_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 /*			Each frame, by type; gone once his work is another	*/
 /*			fighter's											*/
 /*==============================================================*/
-static void banish_main( PLAYER_WORK *ew )
+static void pshl04_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		banish0_main
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->type]( ew ) ;
 }
 
@@ -76,13 +76,13 @@ static void banish_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level ) ;
+	shell_char_set( ew, tbl, ew->atck_level ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->rl_flag = w->rl_flag ;
@@ -131,5 +131,5 @@ static void banish_end( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 static void banish_free( PLAYER_WORK *ew )
 {
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }

@@ -3,9 +3,9 @@
    Nakoruru's own, move 10's slash (slash). */
 #include "player.h"
 #include "ef_char.h"
-#include "pl30_def.h"
+#include "pl1e_def.h"
 
-static void nako_main( PLAYER_WORK *ew ) ;
+static void pshl1e_move( PLAYER_WORK *ew ) ;
 static void fly_main( PLAYER_WORK *ew ) ;
 static void fly_init( PLAYER_WORK *ew ) ;
 static void fly_move( PLAYER_WORK *ew ) ;
@@ -17,13 +17,13 @@ static void shoot_hit( PLAYER_WORK *ew ) ;
 static void dive_main( PLAYER_WORK *ew ) ;
 static void dive_init( PLAYER_WORK *ew ) ;
 static void dive_move( PLAYER_WORK *ew ) ;
-static void dive_hit( PLAYER_WORK *ew ) ;
+static void type02_die( PLAYER_WORK *ew ) ;
 static void slash_main( PLAYER_WORK *ew ) ;
 static void slash_init( PLAYER_WORK *ew ) ;
 static void slash_move( PLAYER_WORK *ew ) ;
 static void slash_hit( PLAYER_WORK *ew ) ;
 static void slash_pos( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
-static void sc9_main( PLAYER_WORK *ew ) ;
+static void type04_move( PLAYER_WORK *ew ) ;
 static void sc9_init( PLAYER_WORK *ew ) ;
 static void sc9_move( PLAYER_WORK *ew ) ;
 static void nako_hit( PLAYER_WORK *ew ) ;
@@ -32,13 +32,13 @@ static void nako_free( PLAYER_WORK *ew ) ;
 /****************************************************************/
 /*			A shot of Mamahaha's set, by what she does			*/
 /****************************************************************/
-PLAYER_WORK *shl30_hawk_shot_set( PLAYER_WORK *ew, Uint8 kind, Uint8 no )
+PLAYER_WORK *pshl1e_set( PLAYER_WORK *ew, Uint8 kind, Uint8 no )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *sw ;
 
-	if( ( sw = shot_get( 0, W_SHOT, 0 ) ) ){
-		sw->work_func = nako_main ;
+	if( ( sw = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		sw->work_func = pshl1e_move ;
 		sw->master_w = w ;
 		sw->pl_type = w->pl_type ;
 		sw->char_side = w->pl_index ;
@@ -62,12 +62,12 @@ PLAYER_WORK *shl30_hawk_shot_set( PLAYER_WORK *ew, Uint8 kind, Uint8 no )
 /****************************************************************/
 /*			A shot of Nakoruru's own set, by the move			*/
 /****************************************************************/
-PLAYER_WORK *shl30_shot_set( PLAYER_WORK *w, Uint8 no, Uint8 kind )
+PLAYER_WORK *pshl1e_set2( PLAYER_WORK *w, Uint8 no, Uint8 kind )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
-		ew->work_func = nako_main ;
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		ew->work_func = pshl1e_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -92,18 +92,18 @@ PLAYER_WORK *shl30_shot_set( PLAYER_WORK *w, Uint8 no, Uint8 kind )
 /*			A shot, by its kind; gone once her work is another	*/
 /*			fighter's											*/
 /*==============================================================*/
-static void nako_main( PLAYER_WORK *ew )
+static void pshl1e_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		fly_main,
 		shoot_main,
 		dive_main,
 		slash_main,
-		sc9_main
+		type04_move
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->type]( ew ) ;
 }
 
@@ -138,10 +138,10 @@ static void fly_init( PLAYER_WORK *ew )
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level ) ;
+	shell_char_set( ew, tbl, ew->atck_level ) ;
 	ew->obj_flag = 0 ;
 	ew->col.a = ew->col.r = ew->col.g = ew->col.b = 1.0f ;
 	ew->scale = w->scale ;
@@ -169,8 +169,8 @@ static void fly_move( PLAYER_WORK *ew )
 	PLAYER_WORK *hk = ew->ef_w ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
-	ef_char_move( ew ) ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	shell_char_move( ew ) ;
 	ew->xyz = hk->xyz ;
 	ew->xyz.x.l += hk->rate_x ;
 	ew->xyz.y.l += hk->rate_y ;
@@ -222,11 +222,11 @@ static void shoot_init( PLAYER_WORK *ew )
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	if( !ew->sub_type ) ef_char_set( ew, tbl, 10 ) ;
-	else ef_char_set( ew, tbl, 11 ) ;
+	if( !ew->sub_type ) shell_char_set( ew, tbl, 10 ) ;
+	else shell_char_set( ew, tbl, 11 ) ;
 	ew->obj_flag = 0 ;
 	ew->col.a = ew->col.r = ew->col.g = ew->col.b = 1.0f ;
 	ew->scale = w->scale ;
@@ -250,13 +250,13 @@ static void shoot_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *hk = ew->ef_w ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
 	if( hk->routine_1 != 3 ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 		ew->be_flag = 2 ;
 	}
-	else ef_char_move( ew ) ;
+	else shell_char_move( ew ) ;
 	ew->xyz = hk->xyz ;
 }
 
@@ -274,7 +274,7 @@ static void dive_main( PLAYER_WORK *ew )
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		dive_init,
 		dive_move,
-		dive_hit,
+		type02_die,
 		nako_free
 	} ;
 
@@ -300,10 +300,10 @@ static void dive_init( PLAYER_WORK *ew )
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
 	ew->vitality = ew->vital_old = ew->atck_level + 2 ;
-	pl_box_change( ew, ew->atck_level + 3 ) ;
+	pshl_tbl_set( ew, ew->atck_level + 3 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level + 4 ) ;
+	shell_char_set( ew, tbl, ew->atck_level + 4 ) ;
 	ew->obj_flag = 0 ;
 	ew->col.a = ew->col.r = ew->col.g = ew->col.b = 1.0f ;
 	ew->scale = w->scale ;
@@ -333,7 +333,7 @@ static void dive_move( PLAYER_WORK *ew )
 		hk->timer2 = 4 ;
 		ew->dir = 1 ;
 	}
-	if( pl_hitstop_ck( ew ) ) return ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
 	if( hk->routine_1 != 5 ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
@@ -347,7 +347,7 @@ static void dive_move( PLAYER_WORK *ew )
 		if( ew->routine_2 == 0 ){
 			ew->routine_2 ++ ;
 			ew->timer2 = 2 ;
-			ef_char_move( ew ) ;
+			shell_char_move( ew ) ;
 			ew->hit_stop = 0 ;
 			ew->att_hit_ok = 0 ;
 			ew->dir = 0 ;
@@ -358,18 +358,18 @@ static void dive_move( PLAYER_WORK *ew )
 			ew->routine_1 = 0 ;
 			ew->routine_2 = 0 ;
 			ew->routine_3 = 0 ;
-			pl_box_change( ew, ew->atck_level + 3 ) ;
+			pshl_tbl_set( ew, ew->atck_level + 3 ) ;
 		}
 		return ;
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			Its hit: its burst, if it hit, till its animation	*/
 /*			ends												*/
 /*--------------------------------------------------------------*/
-static void dive_hit( PLAYER_WORK *ew )
+static void type02_die( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *hk = ew->ef_w ;
@@ -382,12 +382,12 @@ static void dive_hit( PLAYER_WORK *ew )
 			ew->routine_1 ++ ;
 			hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 			tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-			ef_char_set( ew, tbl, ew->atck_level + 7 ) ;
+			shell_char_set( ew, tbl, ew->atck_level + 7 ) ;
 		}
 		else nako_hit( ew ) ;
 	}
 	else {
-		ef_char_move( ew ) ;
+		shell_char_move( ew ) ;
 		if( ew->cg_end_flag < 0 ) nako_hit( ew ) ;
 	}
 }
@@ -419,17 +419,17 @@ static void slash_init( PLAYER_WORK *ew )
 
 	ew->routine_0 ++ ;
 	ew->routine_1 = 0 ;
-	PL30_LW( w )->slash_w = ew ;
+	PL1E_LW( w )->slash_w = ew ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->shell_vs_refrect = -1 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	if( ew->sub_type ) ef_char_set( ew, tbl, 15 ) ;
-	else ef_char_set( ew, tbl, ew->atck_level + 12 ) ;
+	if( ew->sub_type ) shell_char_set( ew, tbl, 15 ) ;
+	else shell_char_set( ew, tbl, ew->atck_level + 12 ) ;
 	ew->obj_flag = w->obj_flag ;
 	ew->col = w->col ;
 	ew->scale = w->scale ;
@@ -463,7 +463,7 @@ static void slash_move( PLAYER_WORK *ew )
 		return ;
 	}
 	slash_pos( ew, w ) ;
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
@@ -475,7 +475,7 @@ static void slash_hit( PLAYER_WORK *ew )
 
 	ew->routine_0 ++ ;
 	if( w->shot_w == ew ) w->shot_w = 0 ;
-	PL30_LW( w )->slash_w = 0 ;
+	PL1E_LW( w )->slash_w = 0 ;
 	w->shot_out_cnt -- ;
 }
 
@@ -492,7 +492,7 @@ static void slash_pos( PLAYER_WORK *ew, PLAYER_WORK *w )
 /*==============================================================*/
 /*			Mamahaha's from super combo 9, by step				*/
 /*==============================================================*/
-static void sc9_main( PLAYER_WORK *ew )
+static void type04_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		sc9_init,
@@ -525,10 +525,10 @@ static void sc9_init( PLAYER_WORK *ew )
 	ew->repel_ok = 0 ;
 	ew->vitality = ( ew->atck_level == 2 ) ? 6 : 2 ;
 	ew->vital_old = ew->vitality ;
-	pl_box_change( ew, ew->atck_level ) ;
+	pshl_tbl_set( ew, ew->atck_level ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, 0 ) ;
+	shell_char_set( ew, tbl, 0 ) ;
 	ew->obj_flag = w->obj_flag ;
 	ew->col.a = ew->col.r = ew->col.g = ew->col.b = 1.0f ;
 	ew->scale = w->scale ;
@@ -556,7 +556,7 @@ static void sc9_move( PLAYER_WORK *ew )
 		hk->timer2 = 4 ;
 		ew->dir = 1 ;
 	}
-	if( pl_hitstop_ck( ew ) ) return ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
 	if( hk->routine_0 >= 2 || hk->routine_1 != 11 ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
@@ -582,10 +582,10 @@ static void sc9_move( PLAYER_WORK *ew )
 			ew->routine_1 = 0 ;
 			ew->routine_2 = 0 ;
 			ew->routine_3 = 0 ;
-			pl_box_change( ew, ew->atck_level ) ;
+			pshl_tbl_set( ew, ew->atck_level ) ;
 		}
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
@@ -604,5 +604,5 @@ static void nako_hit( PLAYER_WORK *ew )
 static void nako_free( PLAYER_WORK *ew )
 {
 	ew->disp_flag = 0 ;
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }

@@ -24,7 +24,7 @@ extern char pl_name_etc[][8] ;
 /*			A name's text from its codes: its length, without	*/
 /*			the blanks at its end								*/
 /****************************************************************/
-int name_decode( Sint8 *code, char *str )
+int no2code( Sint8 *code, char *str )
 {
 	Uint8 buf[8] ;
 	Sint8 i ;
@@ -146,7 +146,7 @@ void name_chr_set( PLAYER_WORK *w, int no )
 	c = w->master_w->team_pl_type[no] ;
 	if( w->master_w->pl_color > 7 ) code = col_edit_name[c] ;
 	else code = pl_name_code[c] ;
-	len = name_decode( code, name ) ;
+	len = no2code( code, name ) ;
 	p = name ;
 #else
 	mw = w->master_w ;
@@ -189,7 +189,7 @@ void name_chr_set( PLAYER_WORK *w, int no )
 /*			out, and with nothing left or a word it may not be,	*/
 /*			character chr's own name again						*/
 /****************************************************************/
-void name_ng_ck( Sint8 *code, Sint8 chr )
+void EditNameSlangCheck( Sint8 *code, Sint8 chr )
 {
 	char str[24] ;
 	char **p ;

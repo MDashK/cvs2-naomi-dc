@@ -7,13 +7,13 @@
 #include "nl.h"
 
 extern Sint8 net_my_side ;	/* in a network game, the side that is this console's */
-extern void net_wk_nop( PLAYER_WORK *w ) ;
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern Sint8 net_flash( PLAYER_WORK *w ) ;
-extern void net_bg_set( void ) ;
-extern void net_tex_load( Uint8 no ) ;
+extern void tk_bg_set( void ) ;
+extern void net_char_load( Uint8 no ) ;
 extern void font_zoom_set( Float x, Float y ) ;	/* the letters' scale, times the font's own */
 extern int sprintf( char *s, const char *format, ... ) ;
 extern unsigned long strlen( const char *s ) ;
@@ -56,17 +56,17 @@ Float net_side_lines_pos[2][10] = {	/* each side's lines, x and y: the title, th
 Float net_side_cursor_x[2][2] = { { -224.0f, -95.0f }, { 95.0f, 224.0f } } ;	/* each side's cursor on each choice */
 
 void net_result_cursor( PLAYER_WORK *w ) ;
-void net_side_rec_disp( PLAYER_WORK *w ) ;
+void tk_plate_re( PLAYER_WORK *w ) ;
 
 /* the choice put up */
-void net_result_sel_set( Sint8 *p )
+void tk_disp_dialog5( Sint8 *p )
 {
 	PLAYER_WORK *w ;
 
-	net_bg_set() ;
-	net_wk_set( 1, 65, net_wk_nop ) ;
-	net_wk_set( 1, 0xae, net_wk_nop ) ;
-	w = net_wk_set( 1, 27, net_result_cursor ) ;
+	tk_bg_set() ;
+	tk_eff_set( 1, 65, tk_eff_dummy ) ;
+	tk_eff_set( 1, 0xae, tk_eff_dummy ) ;
+	w = tk_eff_set( 1, 27, net_result_cursor ) ;
 	w->ef_w = ( PLAYER_WORK * )p ;
 }
 
@@ -98,12 +98,12 @@ void net_result_cursor( PLAYER_WORK *w )
 	case 3 :
 		if( net_flash( w ) ) w->routine_0 ++ ;
 		if( net_mes_ans != w->char_side ) break ;	/* char_side: here the work's own number */
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		return ;
 	default :
 		net_flash( w ) ;
 		if( net_mes_ans != w->char_side ) break ;
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		return ;
 	}
 	if( w->char_side == 0 && w->routine_0 < 3 ){
@@ -117,7 +117,7 @@ void net_result_cursor( PLAYER_WORK *w )
 }
 
 /* the note that the match can be saved */
-void net_save_note( PLAYER_WORK *w )
+void tk_disp_user03( PLAYER_WORK *w )
 {
 	font_col_set( FONT_WHITE ) ;
 	font_print( 30.0f, 402.0f, 2.0f, "「対戦終了」で今の試合データがセーブ可能！！" ) ;
@@ -141,7 +141,7 @@ void net_my_side_mark( PLAYER_WORK *w )
 }
 
 /* a side's rank on the page of the game's result */
-void net_result_rank_disp( Sint8 side )
+void vs_rank_set( Sint8 side )
 {
 	PLAYER_WORK *w ;
 	Sint8 n ;
@@ -150,7 +150,7 @@ void net_result_rank_disp( Sint8 side )
 	if( !net_my_side ? !!side : side == 0 ) n = net_riv_rank ;
 	else n = net_my_rank ;
 	if( n >= 20 ) n = 19 ;
-	w = net_wk_set( 2, net_mode_name_no[n], net_wk_nop ) ;
+	w = tk_eff_set( 2, net_mode_name_no[n], tk_eff_dummy ) ;
 	w->pos.x = net_result_pos[2][side][0] ;
 	w->pos.y = net_result_pos[2][side][1] ;
 	w->char_side = side ;
@@ -158,7 +158,7 @@ void net_result_rank_disp( Sint8 side )
 }
 
 /* a side's rank on the page after the match */
-void net_after_rank_disp( Sint8 side )
+void re_rank_set( Sint8 side )
 {
 	PLAYER_WORK *w ;
 	Sint8 n ;
@@ -167,7 +167,7 @@ void net_after_rank_disp( Sint8 side )
 	if( !net_my_side ? !!side : side == 0 ) n = net_riv_rank ;
 	else n = net_my_rank ;
 	if( n >= 20 ) n = 19 ;
-	w = net_wk_set( 2, net_mode_name_no[n], net_wk_nop ) ;
+	w = tk_eff_set( 2, net_mode_name_no[n], tk_eff_dummy ) ;
 	w->pos.x = net_result_pos[3][side][0] ;
 	w->pos.y = net_result_pos[3][side][1] ;
 	w->char_side = side ;
@@ -175,29 +175,29 @@ void net_after_rank_disp( Sint8 side )
 }
 
 /* the page of the game's result put up */
-void net_result_page_set( void )
+void vs_char_set( void )
 {
 	PLAYER_WORK *w ;
 
-	net_tex_load( 2 ) ;
-	net_bg_set() ;
-	net_wk_set( 2, net_cont_sent + 4, net_wk_nop ) ;
-	net_wk_set( 2, 12, net_wk_nop ) ;
-	w = net_wk_set( 2, 0, net_side_rec_disp ) ;
+	net_char_load( 2 ) ;
+	tk_bg_set() ;
+	tk_eff_set( 2, net_cont_sent + 4, tk_eff_dummy ) ;
+	tk_eff_set( 2, 12, tk_eff_dummy ) ;
+	w = tk_eff_set( 2, 0, tk_plate_re ) ;
 	w->char_side = 0 ;
 	w->type = 0 ;
 	w->disp_flag = 0 ;
-	w = net_wk_set( 2, 0, net_side_rec_disp ) ;
+	w = tk_eff_set( 2, 0, tk_plate_re ) ;
 	w->char_side = 1 ;
 	w->type = 0 ;
 	w->disp_flag = 0 ;
-	net_result_rank_disp( 0 ) ;
-	net_result_rank_disp( 1 ) ;
-	net_wk_set( 2, 11, net_my_side_mark ) ;
+	vs_rank_set( 0 ) ;
+	vs_rank_set( 1 ) ;
+	tk_eff_set( 2, 11, net_my_side_mark ) ;
 }
 
 /* the mark of the game's winner or loser on a side */
-void net_win_lose_mark( PLAYER_WORK *w )
+void tk_WinLose_re( PLAYER_WORK *w )
 {
 	static const Float pos_tbl[2][2] = { { -160.0f, -75.0f }, { 160.0f, -75.0f } } ;
 
@@ -213,7 +213,7 @@ void net_win_lose_mark( PLAYER_WORK *w )
 }
 
 /* a side's cursor on playing again or ending, and the seconds left to choose */
-void net_side_cursor( PLAYER_WORK *w )
+void tk_cursor_re( PLAYER_WORK *w )
 {
 	char zen[8] ;
 	char str[8] ;
@@ -258,7 +258,7 @@ void net_side_cursor( PLAYER_WORK *w )
 }
 
 /* a side's name, title and records: this match's and in all, or in all before it */
-void net_side_rec_disp( PLAYER_WORK *w )
+void tk_plate_re( PLAYER_WORK *w )
 {
 	char *name[2] ;
 	char *title[2] ;
@@ -321,7 +321,7 @@ void net_side_rec_disp( PLAYER_WORK *w )
 			winner = net_winner_get() ;
 			if( w->char_side == winner ) no = 13 ;
 			else no = 14 ;
-			mark = net_wk_set( 2, no, net_win_lose_mark ) ;
+			mark = tk_eff_set( 2, no, tk_WinLose_re ) ;
 			mark->char_side = w->char_side ;
 			mark->type = no ;
 		}
@@ -357,22 +357,22 @@ void net_side_rec_disp( PLAYER_WORK *w )
 }
 
 /* the page after the match put up */
-void net_after_page_set( void )
+void result_char_set( void )
 {
 	PLAYER_WORK *w ;
 
-	net_bg_set() ;
-	net_wk_set( 2, 15, net_save_note ) ;
-	net_wk_set( 2, 16, net_wk_nop ) ;
+	tk_bg_set() ;
+	tk_eff_set( 2, 15, tk_disp_user03 ) ;
+	tk_eff_set( 2, 16, tk_eff_dummy ) ;
 	if( net_game_cnt >= net_match_games || net_cont_sent ){
-		w = net_wk_set( 2, 28, net_wk_nop ) ;
+		w = tk_eff_set( 2, 28, tk_eff_dummy ) ;
 		w->obj_flag |= OBJ_SCALE ;
 		w->scale.x = 1.0f ;
 		w->scale.y = 1.05f ;
 		w->scale.z = 1.0f ;
 		w->pos.x = net_side_cursor_x[0][0] ;
 		w->pos.y = -120.0f ;
-		w = net_wk_set( 2, 28, net_wk_nop ) ;
+		w = tk_eff_set( 2, 28, tk_eff_dummy ) ;
 		w->obj_flag |= OBJ_SCALE ;
 		w->scale.x = 1.0f ;
 		w->scale.y = 1.05f ;
@@ -380,21 +380,21 @@ void net_after_page_set( void )
 		w->pos.x = net_side_cursor_x[1][0] ;
 		w->pos.y = -120.0f ;
 	}
-	net_wk_set( 2, 11, net_my_side_mark ) ;
-	w = net_wk_set( 2, 0, net_side_rec_disp ) ;
+	tk_eff_set( 2, 11, net_my_side_mark ) ;
+	w = tk_eff_set( 2, 0, tk_plate_re ) ;
 	w->char_side = 0 ;
 	w->type = 1 ;
 	w->disp_flag = 0 ;
-	w = net_wk_set( 2, 0, net_side_rec_disp ) ;
+	w = tk_eff_set( 2, 0, tk_plate_re ) ;
 	w->char_side = 1 ;
 	w->type = 1 ;
 	w->disp_flag = 0 ;
-	net_after_rank_disp( 0 ) ;
-	net_after_rank_disp( 1 ) ;
-	w = net_wk_set( 2, 27, net_side_cursor ) ;
+	re_rank_set( 0 ) ;
+	re_rank_set( 1 ) ;
+	w = tk_eff_set( 2, 27, tk_cursor_re ) ;
 	w->char_side = 0 ;
 	w->type = 0 ;
-	w = net_wk_set( 2, 27, net_side_cursor ) ;
+	w = tk_eff_set( 2, 27, tk_cursor_re ) ;
 	w->char_side = 1 ;
 	w->type = 1 ;
 }

@@ -4,12 +4,12 @@
 #include "net_wk.h"
 #include "font.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_mode_name_set( Sint8 no, Float x, Float y ) ;	/* the mode's name put up */
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern void net_mdm_mark_set( void ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
 extern unsigned long strlen( const char *s ) ;
@@ -27,22 +27,22 @@ extern Uint32 net_ranked_cnt ;	/* the players ranked */
 extern Uint16 net_my_win, net_my_lose, net_my_draw ;
 extern Sint8 net_menu3_state ;
 
-void net_prof_lines( PLAYER_WORK *w ) ;
+void tk_status_mv( PLAYER_WORK *w ) ;
 void net_prof_cursor( PLAYER_WORK *w ) ;
 
 /* the page put up */
-void net_prof_set( void )
+void Set_DispPrivateStatus( void )
 {
-	net_bg_set() ;
-	net_wk_set( 1, 19, net_prof_lines ) ;
-	net_wk_set( 1, 0xa3, net_wk_nop ) ;
-	net_wk_set( 1, 26, net_prof_cursor ) ;
+	tk_bg_set() ;
+	tk_eff_set( 1, 19, tk_status_mv ) ;
+	tk_eff_set( 1, 0xa3, tk_eff_dummy ) ;
+	tk_eff_set( 1, 26, net_prof_cursor ) ;
 	net_mode_name_set( net_my_rank, 200.0f, 45.0f ) ;
 	net_mdm_mark_set() ;
 }
 
 /* the page's lines */
-void net_prof_lines( PLAYER_WORK *w )
+void tk_status_mv( PLAYER_WORK *w )
 {
 	char zen[32] ;
 	char str[32] ;

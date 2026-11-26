@@ -3,11 +3,11 @@
 #include "player.h"
 #include "ef_char.h"
 
-static void fire_main( PLAYER_WORK *ew ) ;
+static void pshl05_move( PLAYER_WORK *ew ) ;
 static void fire0_main( PLAYER_WORK *ew ) ;
-static void fire0_init( PLAYER_WORK *ew ) ;
-static void fire0_move( PLAYER_WORK *ew ) ;
-static void fire1_main( PLAYER_WORK *ew ) ;
+static void type00_int( PLAYER_WORK *ew ) ;
+static void type00_mov( PLAYER_WORK *ew ) ;
+static void type01_move( PLAYER_WORK *ew ) ;
 static void fire1_init( PLAYER_WORK *ew ) ;
 static void fire1_move( PLAYER_WORK *ew ) ;
 static void fire2_main( PLAYER_WORK *ew ) ;
@@ -16,18 +16,18 @@ static void fire2_move( PLAYER_WORK *ew ) ;
 static void fire3_main( PLAYER_WORK *ew ) ;
 static void fire3_init( PLAYER_WORK *ew ) ;
 static void fire3_move( PLAYER_WORK *ew ) ;
-static void fire4_main( PLAYER_WORK *ew ) ;
+static void type04_move( PLAYER_WORK *ew ) ;
 static void fire4_init( PLAYER_WORK *ew ) ;
 static void fire4_move( PLAYER_WORK *ew ) ;
-static void fire5_main( PLAYER_WORK *ew ) ;
+static void type05_move( PLAYER_WORK *ew ) ;
 static void fire5_init( PLAYER_WORK *ew ) ;
 static void fire5_move( PLAYER_WORK *ew ) ;
-static void fire_hit( PLAYER_WORK *ew ) ;
-static void fire_hit_0( PLAYER_WORK *ew ) ;
-static void fire_hit_1( PLAYER_WORK *ew ) ;
+static void pshl05_die( PLAYER_WORK *ew ) ;
+static void pshl05_die_int( PLAYER_WORK *ew ) ;
+static void pshl05_die_mov( PLAYER_WORK *ew ) ;
 static void fire1_hit( PLAYER_WORK *ew ) ;
-static void fire1_hit_0( PLAYER_WORK *ew ) ;
-static void fire_free( PLAYER_WORK *ew ) ;
+static void type01_die_int( PLAYER_WORK *ew ) ;
+static void pshl05_ers( PLAYER_WORK *ew ) ;
 static void fire1_pos( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
 static void fire2_pos( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
 static void fire3_pos( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
@@ -37,12 +37,12 @@ static void fire5_pos( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
 /****************************************************************/
 /*			A shot of Dhalsim's set, by type					*/
 /****************************************************************/
-PLAYER_WORK *shl05_fire_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
+PLAYER_WORK *pshl05_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
-		ew->work_func = fire_main ;
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		ew->work_func = pshl05_move ;
 		ew->type = type ;
 		ew->sub_type = no ;
 		ew->atck_level = w->atck_level ;
@@ -66,19 +66,19 @@ PLAYER_WORK *shl05_fire_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 /*			Each frame, by type; gone once his work is another	*/
 /*			fighter's											*/
 /*==============================================================*/
-static void fire_main( PLAYER_WORK *ew )
+static void pshl05_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		fire0_main,
-		fire1_main,
+		type01_move,
 		fire2_main,
 		fire3_main,
-		fire4_main,
-		fire5_main
+		type04_move,
+		type05_move
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->type]( ew ) ;
 }
 
@@ -88,10 +88,10 @@ static void fire_main( PLAYER_WORK *ew )
 static void fire0_main( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		fire0_init,
-		fire0_move,
-		fire_hit,
-		fire_free
+		type00_int,
+		type00_mov,
+		pshl05_die,
+		pshl05_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -101,7 +101,7 @@ static void fire0_main( PLAYER_WORK *ew )
 /*			Its boxes, its picture, its speed by strength, and	*/
 /*			its place before his mouth, flattened				*/
 /*--------------------------------------------------------------*/
-static void fire0_init( PLAYER_WORK *ew )
+static void type00_int( PLAYER_WORK *ew )
 {
 	static const Sint32 spd_tbl[3] = { -0x30000, -0x40000, -0x50000 } ;
 	PLAYER_WORK *w = ew->master_w ;
@@ -110,13 +110,13 @@ static void fire0_init( PLAYER_WORK *ew )
 
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	ew->shell_vs_refrect = 1 ;
 	ew->baigaeshi_ok = 1 ;
 	ew->repel_ok = 1 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level ) ;
+	shell_char_set( ew, tbl, ew->atck_level ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->rl_flag = w->rl_flag ;
@@ -141,11 +141,11 @@ static void fire0_init( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			Its flight, till it leaves the screen				*/
 /*--------------------------------------------------------------*/
-static void fire0_move( PLAYER_WORK *ew )
+static void type00_mov( PLAYER_WORK *ew )
 {
-	ef_char_move( ew ) ;
-	pl_move_x( ew ) ;
-	if( !scr_in_x_ck( ew ) ){
+	shell_char_move( ew ) ;
+	pl_rate_add_x( ew ) ;
+	if( !screen_lr_ck( ew ) ){
 		ew->disp_flag = 0 ;
 		ew->routine_0 ++ ;
 		ew->routine_1 = 0 ;
@@ -156,13 +156,13 @@ static void fire0_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The Yoga Flame										*/
 /*==============================================================*/
-static void fire1_main( PLAYER_WORK *ew )
+static void type01_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		fire1_init,
 		fire1_move,
 		fire1_hit,
-		fire_free
+		pshl05_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -180,10 +180,10 @@ static void fire1_init( PLAYER_WORK *ew )
 
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level + 4 ) ;
+	shell_char_set( ew, tbl, ew->atck_level + 4 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
@@ -211,7 +211,7 @@ static void fire1_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 	fire1_pos( ew, w ) ;
 	/* out of his move, or damage_flag set: the shot stops */
 	if( w->routine_0 != 1 || w->routine_1 != 0 || w->routine_2 != 7 ) goto stop ;
@@ -239,8 +239,8 @@ static void fire2_main( PLAYER_WORK *ew )
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		fire2_init,
 		fire2_move,
-		fire_hit,
-		fire_free
+		pshl05_die,
+		pshl05_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -256,10 +256,10 @@ static void fire2_init( PLAYER_WORK *ew )
 
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level + 8 ) ;
+	shell_char_set( ew, tbl, ew->atck_level + 8 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
@@ -284,7 +284,7 @@ static void fire2_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 	fire2_pos( ew, w ) ;
 	if( w->routine_0 != 1 || w->routine_1 != 0 || w->routine_2 != 7 ){
 		ew->routine_0 ++ ;
@@ -316,8 +316,8 @@ static void fire3_main( PLAYER_WORK *ew )
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		fire3_init,
 		fire3_move,
-		fire_hit,
-		fire_free
+		pshl05_die,
+		pshl05_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -338,10 +338,10 @@ static void fire3_init( PLAYER_WORK *ew )
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = vital_tbl[ew->atck_level] ;
 	ew->vital_old = ew->vitality ;
-	pl_box_change( ew, ew->atck_level + 1 ) ;
+	pshl_tbl_set( ew, ew->atck_level + 1 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level + 12 ) ;
+	shell_char_set( ew, tbl, ew->atck_level + 12 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
@@ -370,8 +370,8 @@ static void fire3_move( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	fire3_pos( ew, w ) ;
-	if( pl_hitstop_ck( ew ) ) return ;
-	ef_char_move( ew ) ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	shell_char_move( ew ) ;
 	if( w->routine_0 != 1 || w->routine_1 != 0 || w->routine_2 != 8 ){
 		ew->routine_0 ++ ;
 		ew->be_flag = 2 ;
@@ -401,19 +401,19 @@ static void fire3_move( PLAYER_WORK *ew )
 			ew->be_flag = 1 ;
 			ew->routine_1 = 0 ;
 			ew->routine_2 = 0 ;
-			pl_box_change( ew, ew->atck_level + 1 ) ;
+			pshl_tbl_set( ew, ew->atck_level + 1 ) ;
 		}
 	}
 }
 
 /*==============================================================*/
-static void fire4_main( PLAYER_WORK *ew )
+static void type04_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		fire4_init,
 		fire4_move,
-		fire_hit,
-		fire_free
+		pshl05_die,
+		pshl05_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -432,10 +432,10 @@ static void fire4_init( PLAYER_WORK *ew )
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = vital_tbl[ew->atck_level] ;
 	ew->vital_old = ew->vitality ;
-	pl_box_change( ew, ew->atck_level + 1 ) ;
+	pshl_tbl_set( ew, ew->atck_level + 1 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level + 16 ) ;
+	shell_char_set( ew, tbl, ew->atck_level + 16 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
@@ -461,8 +461,8 @@ static void fire4_move( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	fire4_pos( ew, w ) ;
-	if( pl_hitstop_ck( ew ) ) return ;
-	ef_char_move( ew ) ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	shell_char_move( ew ) ;
 	if( w->routine_0 != 1 || w->routine_1 != 0 || w->routine_2 != 8 ){
 		ew->routine_0 ++ ;
 		ew->be_flag = 2 ;
@@ -492,19 +492,19 @@ static void fire4_move( PLAYER_WORK *ew )
 			ew->be_flag = 1 ;
 			ew->routine_1 = 0 ;
 			ew->routine_2 = 0 ;
-			pl_box_change( ew, ew->atck_level + 1 ) ;
+			pshl_tbl_set( ew, ew->atck_level + 1 ) ;
 		}
 	}
 }
 
 /*==============================================================*/
-static void fire5_main( PLAYER_WORK *ew )
+static void type05_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		fire5_init,
 		fire5_move,
-		fire_hit,
-		fire_free
+		pshl05_die,
+		pshl05_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -523,10 +523,10 @@ static void fire5_init( PLAYER_WORK *ew )
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = vital_tbl[ew->atck_level] ;
 	ew->vital_old = ew->vitality ;
-	pl_box_change( ew, ew->atck_level + 1 ) ;
+	pshl_tbl_set( ew, ew->atck_level + 1 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level + 20 ) ;
+	shell_char_set( ew, tbl, ew->atck_level + 20 ) ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
@@ -552,8 +552,8 @@ static void fire5_move( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	fire5_pos( ew, w ) ;
-	if( pl_hitstop_ck( ew ) ) return ;
-	ef_char_move( ew ) ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	shell_char_move( ew ) ;
 	if( w->damage_flag == 0 ){
 		if( ew->routine_1 ){
 			if( ew->routine_2 == 0 ){
@@ -564,7 +564,7 @@ static void fire5_move( PLAYER_WORK *ew )
 				ew->be_flag = 1 ;
 				ew->routine_1 = 0 ;
 				ew->routine_2 = 0 ;
-				pl_box_change( ew, ew->atck_level + 1 ) ;
+				pshl_tbl_set( ew, ew->atck_level + 1 ) ;
 			}
 			return ;
 		}
@@ -585,11 +585,11 @@ time :
 /*==============================================================*/
 /*			Its hit, or its end, by step						*/
 /*==============================================================*/
-static void fire_hit( PLAYER_WORK *ew )
+static void pshl05_die( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		fire_hit_0,
-		fire_hit_1
+		pshl05_die_int,
+		pshl05_die_mov
 	} ;
 
 	tbl[ew->routine_3]( ew ) ;
@@ -599,7 +599,7 @@ static void fire_hit( PLAYER_WORK *ew )
 /*			Its shot no longer out, and its burst, by type and	*/
 /*			whether its time ran out							*/
 /*--------------------------------------------------------------*/
-static void fire_hit_0( PLAYER_WORK *ew )
+static void pshl05_die_int( PLAYER_WORK *ew )
 {
 	static Uint8 char_tbl[6 * 2] = { 24, 3, 7, 7, 11, 11, 15, 15, 19, 19, 23, 23 } ;
 	PLAYER_WORK *w = ew->master_w ;
@@ -618,13 +618,13 @@ static void fire_hit_0( PLAYER_WORK *ew )
 	}
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, char_tbl[ew->type * 2 + ew->timer1] ) ;
+	shell_char_set( ew, tbl, char_tbl[ew->type * 2 + ew->timer1] ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			The burst, till its animation ends					*/
 /*--------------------------------------------------------------*/
-static void fire_hit_1( PLAYER_WORK *ew )
+static void pshl05_die_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -633,7 +633,7 @@ static void fire_hit_1( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 		if( ew == w->ef_w ) w->ef_w = 0 ;
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 }
 
 /*==============================================================*/
@@ -642,15 +642,15 @@ static void fire_hit_1( PLAYER_WORK *ew )
 static void fire1_hit( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		fire1_hit_0,
-		fire_hit_1
+		type01_die_int,
+		pshl05_die_mov
 	} ;
 
 	tbl[ew->routine_3]( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
-static void fire1_hit_0( PLAYER_WORK *ew )
+static void type01_die_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
@@ -668,14 +668,14 @@ static void fire1_hit_0( PLAYER_WORK *ew )
 	}
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, 7 ) ;
+	shell_char_set( ew, tbl, 7 ) ;
 }
 
 /*--------------------------------------------------------------*/
-static void fire_free( PLAYER_WORK *ew )
+static void pshl05_ers( PLAYER_WORK *ew )
 {
 	ew->disp_flag = 0 ;
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }
 
 /*==============================================================*/

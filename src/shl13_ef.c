@@ -7,31 +7,31 @@
 static void ef13_set( PLAYER_WORK *w, Uint8 type ) ;
 static void ten_set( PLAYER_WORK *w, Uint8 type ) ;
 static void mark_set( PLAYER_WORK *w, Uint8 type ) ;
-static void out_main( PLAYER_WORK *ew ) ;
-static void in_main( PLAYER_WORK *ew ) ;
+static void pls0d_fr1_move( PLAYER_WORK *ew ) ;
+static void pls0d_fr2_move( PLAYER_WORK *ew ) ;
 #ifdef CVS2_REV2
-static void still_main( PLAYER_WORK *ew ) ;
+static void pls0d_fr5_move( PLAYER_WORK *ew ) ;
 #endif
-static void follow_main( PLAYER_WORK *ew ) ;
-static void ten_main( PLAYER_WORK *ew ) ;
+static void pls0d_fr3_move( PLAYER_WORK *ew ) ;
+static void pls0d_fr4_move( PLAYER_WORK *ew ) ;
 static void ten_init( PLAYER_WORK *ew ) ;
 static void ten_move( PLAYER_WORK *ew ) ;
 static void mark_main( PLAYER_WORK *ew ) ;
-static void out_init( PLAYER_WORK *ew ) ;
-static void in_init( PLAYER_WORK *ew ) ;
+static void pls0d_fr1_int( PLAYER_WORK *ew ) ;
+static void pls0d_fr2_int( PLAYER_WORK *ew ) ;
 #ifdef CVS2_REV2
-static void still_init( PLAYER_WORK *ew ) ;
+static void pls0d_fr5_int( PLAYER_WORK *ew ) ;
 #endif
-static void follow_init( PLAYER_WORK *ew ) ;
-static void mark_init( PLAYER_WORK *ew ) ;
-static void out_move( PLAYER_WORK *ew ) ;
-static void in_move( PLAYER_WORK *ew ) ;
+static void pls0d_fr3_int( PLAYER_WORK *ew ) ;
+static void pls0d_int( PLAYER_WORK *ew ) ;
+static void pls0d_fr1_mov( PLAYER_WORK *ew ) ;
+static void pls0d_fr2_mov( PLAYER_WORK *ew ) ;
 #ifdef CVS2_REV2
-static void still_move( PLAYER_WORK *ew ) ;
+static void pls0d_fr5_mov( PLAYER_WORK *ew ) ;
 #endif
-static void mark_move( PLAYER_WORK *ew ) ;
-static void follow_move( PLAYER_WORK *ew ) ;
-static void ef13_die( PLAYER_WORK *ew ) ;
+static void pls0d_mov( PLAYER_WORK *ew ) ;
+static void pls0d_fr3_mov( PLAYER_WORK *ew ) ;
+static void pls0d_die( PLAYER_WORK *ew ) ;
 static void ef13_free( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
@@ -69,18 +69,18 @@ void shl13_ef_set( PLAYER_WORK *w, Uint8 type )
 static void ef13_set( PLAYER_WORK *w, Uint8 type )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		out_main,
-		in_main,
-		in_main,
-		follow_main,
-		ten_main
+		pls0d_fr1_move,
+		pls0d_fr2_move,
+		pls0d_fr2_move,
+		pls0d_fr3_move,
+		pls0d_fr4_move
 #ifdef CVS2_REV2
-		, still_main
+		, pls0d_fr5_move
 #endif
 	} ;
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = tbl[type] ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -95,8 +95,8 @@ static void ten_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 2, 0 ) ) ){
-		ew->work_func = ten_main ;
+	if( ( ew = Pull_work( 0, 2, 0 ) ) ){
+		ew->work_func = pls0d_fr4_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -110,7 +110,7 @@ static void mark_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = mark_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -126,19 +126,19 @@ static void mark_set( PLAYER_WORK *w, Uint8 type )
 /*			run unless his opponent's sa_stop_flag is set; gone	*/
 /*			once his work is another fighter's					*/
 /*==============================================================*/
-static void out_main( PLAYER_WORK *ew )
+static void pls0d_fr1_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		out_init,
-		out_move,
-		ef13_die,
+		pls0d_fr1_int,
+		pls0d_fr1_mov,
+		pls0d_die,
 		ef13_free
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -147,19 +147,19 @@ static void out_main( PLAYER_WORK *ew )
 	if( em->sa_stop_flag == 0 ) tbl[ew->routine_0]( ew ) ;
 }
 
-static void in_main( PLAYER_WORK *ew )
+static void pls0d_fr2_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		in_init,
-		in_move,
-		ef13_die,
+		pls0d_fr2_int,
+		pls0d_fr2_mov,
+		pls0d_die,
 		ef13_free
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -170,19 +170,19 @@ static void in_main( PLAYER_WORK *ew )
 
 #ifdef CVS2_REV2
 /* in his colour */
-static void still_main( PLAYER_WORK *ew )
+static void pls0d_fr5_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		still_init,
-		still_move,
-		ef13_die,
+		pls0d_fr5_int,
+		pls0d_fr5_mov,
+		pls0d_die,
 		ef13_free
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -194,19 +194,19 @@ static void still_main( PLAYER_WORK *ew )
 #endif
 
 /* drawn as he is */
-static void follow_main( PLAYER_WORK *ew )
+static void pls0d_fr3_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		follow_init,
-		follow_move,
-		ef13_die,
+		pls0d_fr3_int,
+		pls0d_fr3_mov,
+		pls0d_die,
 		ef13_free
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -222,18 +222,18 @@ static void follow_main( PLAYER_WORK *ew )
 /*			on its own layer, 88 over his floor and with the	*/
 /*			screen's shake; its step run every frame			*/
 /*==============================================================*/
-static void ten_main( PLAYER_WORK *ew )
+static void pls0d_fr4_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		ten_init,
 		ten_move,
-		ef13_die,
+		pls0d_die,
 		ef13_free
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = 7 ;
@@ -258,7 +258,7 @@ static void ten_init( PLAYER_WORK *ew )
 	ew->rl_flag = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 0 ) ;
+	ef_char_set( ew, tbl, 0 ) ;
 	ew->xyz.x.w.h = scr_work.center_x.w.h ;
 	ew->xyz.y.w.h = w->ground_y + 88 ;
 	ew->col_flag = 1 ;
@@ -291,16 +291,16 @@ static void ten_move( PLAYER_WORK *ew )
 static void mark_main( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		mark_init,
-		mark_move,
-		ef13_die,
+		pls0d_int,
+		pls0d_mov,
+		pls0d_die,
 		ef13_free
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -315,7 +315,7 @@ static void mark_main( PLAYER_WORK *ew )
 /*			The first steps										*/
 /*==============================================================*/
 /* picture 1, solid, 21 to the side he faces */
-static void out_init( PLAYER_WORK *ew )
+static void pls0d_fr1_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -326,7 +326,7 @@ static void out_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 1 ) ;
+	ef_char_set( ew, tbl, 1 ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -342,7 +342,7 @@ static void out_init( PLAYER_WORK *ew )
 }
 
 /* picture 1, 21 to the side he faces; on the Dreamcast, from clear */
-static void in_init( PLAYER_WORK *ew )
+static void pls0d_fr2_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -353,7 +353,7 @@ static void in_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 1 ) ;
+	ef_char_set( ew, tbl, 1 ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -371,15 +371,15 @@ static void in_init( PLAYER_WORK *ew )
 
 #ifdef CVS2_REV2
 /* as the one that fades in, but solid from the start */
-static void still_init( PLAYER_WORK *ew )
+static void pls0d_fr5_int( PLAYER_WORK *ew )
 {
-	in_init( ew ) ;
+	pls0d_fr2_int( ew ) ;
 	ew->col.a = ew->col.r = ew->col.g = ew->col.b = 1.0f ;
 }
 #endif
 
 /* picture 17, its dir his way */
-static void follow_init( PLAYER_WORK *ew )
+static void pls0d_fr3_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -390,7 +390,7 @@ static void follow_init( PLAYER_WORK *ew )
 	ew->dir = w->rl_flag ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 17 ) ;
+	ef_char_set( ew, tbl, 17 ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -402,7 +402,7 @@ static void follow_init( PLAYER_WORK *ew )
 }
 
 /* the picture of its type, hidden until a frame of his asks for it */
-static void mark_init( PLAYER_WORK *ew )
+static void pls0d_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -413,7 +413,7 @@ static void mark_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type ) ;
+	ef_char_set( ew, tbl, ew->type ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -429,7 +429,7 @@ static void mark_init( PLAYER_WORK *ew )
 /*			The moves											*/
 /*==============================================================*/
 /* beside him; fading out once his frame's cg_type is clear, hidden when gone */
-static void out_move( PLAYER_WORK *ew )
+static void pls0d_fr1_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -447,7 +447,7 @@ static void out_move( PLAYER_WORK *ew )
 }
 
 /* beside him, fading in */
-static void in_move( PLAYER_WORK *ew )
+static void pls0d_fr2_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -459,7 +459,7 @@ static void in_move( PLAYER_WORK *ew )
 
 #ifdef CVS2_REV2
 /* beside him */
-static void still_move( PLAYER_WORK *ew )
+static void pls0d_fr5_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -470,7 +470,7 @@ static void still_move( PLAYER_WORK *ew )
 #endif
 
 /* shown at his place on the frames whose own_prm is set */
-static void mark_move( PLAYER_WORK *ew )
+static void pls0d_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -479,12 +479,12 @@ static void mark_move( PLAYER_WORK *ew )
 		ew->disp_flag = 1 ;
 		ew->xyz = w->xyz ;
 		ew->rl_flag = w->rl_flag ;
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 	}
 }
 
 /* at his place until his picture runs out */
-static void follow_move( PLAYER_WORK *ew )
+static void pls0d_fr3_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -496,19 +496,19 @@ static void follow_move( PLAYER_WORK *ew )
 		ew->disp_flag = 1 ;
 		ew->xyz = w->xyz ;
 		ew->rl_flag = w->rl_flag ;
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 	}
 }
 
 /*==============================================================*/
 /*			The end												*/
 /*==============================================================*/
-static void ef13_die( PLAYER_WORK *ew )
+static void pls0d_die( PLAYER_WORK *ew )
 {
 	ew->routine_0 ++ ;
 }
 
 static void ef13_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

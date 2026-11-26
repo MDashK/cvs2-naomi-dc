@@ -13,11 +13,11 @@ extern void net_wk_obj_set( PLAYER_WORK *w, Sint16 no ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
 extern Sint8 net_sel_move( Uint8 *p, Uint8 a, int b ) ;	/* a choice moved by the keys */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
 extern void net_kbd_read( void ) ;
 extern void net_wk_kill( void ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void kb_open( int x, int y, char *str, int max, int kind ) ;
 extern Sint32 kb_main( void ) ;
 extern void net_sw_read( void ) ;
@@ -36,10 +36,10 @@ extern Uint8 net_sys_port, net_sys_slot ;	/* the port and the place of the syste
 
 void net_wk_stand( PLAYER_WORK *w ) ;
 void net_tel_value( PLAYER_WORK *w ) ;
-void net_tel_cursor( PLAYER_WORK *w ) ;
+void tk_eff_cursor( PLAYER_WORK *w ) ;
 
 /* the modem's settings: 0 when set, -2 when left, -1 until then */
-Sint16 net_tel_edit( NET_FILE *file )
+Sint16 nwSetMenu_ModemSetting( NET_FILE *file )
 {
 	static char *help_str[3][2] = {
 		{ "使用されている電話の種類を設定します。", "　" },
@@ -64,23 +64,23 @@ Sint16 net_tel_edit( NET_FILE *file )
 		file->outside_ans = ( net_outside_flag + 1 ) & 1 ;
 		file->timer = 20 ;
 		fade_set( -1, 20, 0 ) ;
-		net_bg_set() ;
-		net_wk_set( 3, 22, net_wk_stand ) ;
-		w = net_wk_set( 5, 23, net_wk_stand ) ;
+		tk_bg_set() ;
+		tk_eff_set( 3, 22, net_wk_stand ) ;
+		w = tk_eff_set( 5, 23, net_wk_stand ) ;
 		w->pos.z = 0.1f ;
-		w = net_wk_set( 3, 26, net_tel_cursor ) ;
+		w = tk_eff_set( 3, 26, tk_eff_cursor ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->type = 0 ;
-		w = net_wk_set( 3, 28, net_tel_cursor ) ;
+		w = tk_eff_set( 3, 28, tk_eff_cursor ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->type = 1 ;
 		w->pos.z = 0.5f ;
-		w = net_wk_set( 3, file->ans_no + 30, net_tel_value ) ;
+		w = tk_eff_set( 3, file->ans_no + 30, net_tel_value ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->type = 0 ;
 		w->timer0 = file->ans_no ;
 		w->pos.z = 0.2f ;
-		w = net_wk_set( 3, file->outside_ans + 32, net_tel_value ) ;
+		w = tk_eff_set( 3, file->outside_ans + 32, net_tel_value ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->type = 1 ;
 		w->timer0 = file->outside_ans ;
@@ -99,13 +99,13 @@ Sint16 net_tel_edit( NET_FILE *file )
 			case 0 :
 				net_sel_move( &file->list_no, 2, SEL_UD_STOP ) ;
 				if( net_trg_ck( 0x1010 ) ){
-					net_se_req( 0, NET_SE_DECIDE ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 					file->routine_2 ++ ;
 					file->timer = 16 ;
 					file->mes_no = 1 ;
 				}
 				else if( net_trg_ck( KEY_MK ) ){
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 					file->routine_0 = 3 ;
 					file->routine_1 = 0 ;
 					file->routine_2 = 0 ;
@@ -146,13 +146,13 @@ Sint16 net_tel_edit( NET_FILE *file )
 			case 0 :
 				net_sel_move( &file->sel_no, 1, SEL_LR_STOP ) ;
 				if( net_trg_ck( 0x1010 ) ){
-					net_se_req( 0, NET_SE_DECIDE ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 					file->routine_2 ++ ;
 					file->timer = 16 ;
 					file->disp_kind = 1 ;
 				}
 				else if( net_trg_ck( KEY_MK ) ){
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 					file->disp_page = 0 ;
 					file->routine_0 = 1 ;
 					file->routine_1 = 1 ;
@@ -301,7 +301,7 @@ void net_tel_value( PLAYER_WORK *w )
 }
 
 /* the cursors: the list's (type 0) and a setting's choice (1) */
-void net_tel_cursor( PLAYER_WORK *w )
+void tk_eff_cursor( PLAYER_WORK *w )
 {
 	static const Float list_pos[6] = { -195.0f, 110.0f, -195.0f, 51.0f, 145.0f, -129.0f } ;	/* x and y by setting */
 	static const Float choice_pos[6] = { -40.0f, 60.0f, -52.0f, 16.0f, 113.0f, 53.0f } ;	/* x by setting and choice, then y by setting */

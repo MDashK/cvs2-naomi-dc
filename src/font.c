@@ -111,7 +111,7 @@ static void font_data_set( Uint8 *adrs, int type, int no )
 /*			The font started in a mode: 0 and 1 with 320 or 64	*/
 /*			textures a bank, 2 larger, 3 without its textures	*/
 /****************************************************************/
-void font_mode_set( int mode )
+void nfInit( int mode )
 {
 	sprite_keep_flag = 1 ;
 	switch( mode ){

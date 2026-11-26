@@ -151,15 +151,15 @@ typedef struct SYSTEM_WORK {
 	Sint8	speed_timer;	/* 119: the frames to the next extra one */
 	Sint8	speed_wait;	/* 11a: the frames between extra ones */
 	Sint8	finish_type;	/* 11b: the round's finishing hit, the kind of its finish effect */
-	Sint16	finish_timer;	/* 11c: the frames left of the round's finish, 110 from its finishing blow (round_end_se), its effects shown; -1 while the fighters are hidden (pl_disp_off) */
-	Sint8	boss_flag;	/* 11e: the next match is against a hidden fighter (boss_ck) */
+	Sint16	finish_timer;	/* 11c: the frames left of the round's finish, 110 from its finishing blow (akebono_pull), its effects shown; -1 while the fighters are hidden (gouki_mp_on) */
+	Sint8	boss_flag;	/* 11e: the next match is against a hidden fighter (CpuHereCheck) */
 	Sint8	talk_no;	/* 11f: the boss talk, by the boss: 0 to 3 for characters 13, 25, 45 and 46; under 2, one skipped fades to red */
 	Uint32	play_timer;	/* 120: the fight's frames, from the round's start, up to 0xfffffff0 */
 	Uint8	pl_stop;	/* 124: while set the fighters don't move */
 	Uint8	slow_cnt;	/* 125: a heavy hit's slow motion: the fighters' frames left to run slowly */
 	Sint8	slow_timer;	/* 126: the frames the fighters hold before the next */
 	Uint8	slow_wait;	/* 127: and between the rest */
-	Uint8	home_select;	/* 128: on the Dreamcast, the game's select is the home one (select_main), not the arcade's (task_select): in every mode but the arcade, where the option sets it */
+	Uint8	home_select;	/* 128: on the Dreamcast, the game's select is the home one (EasySelectMainMove), not the arcade's (task_select): in every mode but the arcade, where the option sets it */
 	Uint8	cont_select;	/* 129: on the Dreamcast, a side continuing goes back to the character select, not straight to the fight */
 	Sint8	round_win_max;	/* 12a: the rounds that win a single match: 2, or on the Dreamcast the option's; 0 in a team match */
 	Sint8	member_num;	/* 12b: the members of a team: 1 a single match, 3 3 on 3, 0 as many as the ratio gives */
@@ -176,7 +176,7 @@ typedef struct SYSTEM_WORK {
 	Uint8	no_disp_flag;	/* 13a: the fight's gauges, names and 2D lists are not shown: in the attract's demo, and on the Dreamcast by an option */
 	Sint8	time_over;	/* 13b: the clock ran out */
 	Uint8	unk_13c;
-	Uint8	no_appear;	/* 13d: the fighters start standing, without their entrances (pl_nml_set): in the attract's demo and the Dreamcast's training */
+	Uint8	no_appear;	/* 13d: the fighters start standing, without their entrances (pl_to_normal): in the attract's demo and the Dreamcast's training */
 	Uint8	fight_stop;	/* 13e: no fighting: before the round's call to fight, and once a fighter is beaten */
 	Sint8	ending_side;	/* 13f: the match's winner as the game ends: whose team the credits show, and on the DC whose score the game over shows */
 	Sint8	pose_end;	/* 140: set as each side's win pose ends, 1 the first side, 2 the second */
@@ -194,7 +194,7 @@ typedef struct SYSTEM_WORK {
 	Sint8	counter_mode[2];	/* 14e: on the Dreamcast, each side's counter hit setting (the training dummy's): 1 every hit, 2 at random */
 	Sint16	hit_se_timer;	/* 150: the frames before another of the fight's sounds 0x8c to 0x8f (a slow start, an early special, a quarter of the vitality, a long combo) may be made, 300 each */
 	Uint8	quick_msg_flag;	/* 152: on the Dreamcast, the network rule's quick messages (net_msg_ck) */
-	Uint8	net_next_game;	/* 153: on the Dreamcast, the network match has more games to come (net_result_next) */
+	Uint8	net_next_game;	/* 153: on the Dreamcast, the network match has more games to come (ReBattle_Rule_Check) */
 	Uint8	unk_154[0x158 - 0x154];
 	Sint8	guard_gauge_mode[2];	/* 158: each side's guard gauge setting (the training's): 1 kept empty, 2 never broken */
 	Sint8	talk_req;	/* 15a: bit 0 sends the next fight to the talk */
@@ -208,7 +208,7 @@ typedef struct SYSTEM_WORK {
 	Sint8	groove_enable;	/* 174: on the Dreamcast, the grooves that may be chosen, a bit each, or 0 for all */
 	Sint8	member_ratio;	/* 175: on the Dreamcast, each member's ratio plus one where member_num fixes the team; 0 gives 1 too */
 	Sint8	new_open;	/* 176: on the Dreamcast, the secrets newly opened, a bit each, to be told and saved (8 by an ending passed over); 0x10 once the mode menu has its ninth mode */
-	Uint8	talk_skip;	/* 177: the talk was skipped with start (talk_skip_ck) */
+	Uint8	talk_skip;	/* 177: the talk was skipped with start (CheckDemoCut) */
 	Sint8	name_side;	/* 178: the sides in the name entry, a bit each */
 #ifdef CVS2_REV2
 	Sint8	stage_enable;	/* 179: on the Dreamcast, the hidden stages that may be chosen, a bit each (stages 8 and 9) */
@@ -224,7 +224,7 @@ typedef struct SYSTEM_WORK {
 	Sint8	talk_bgm_flag;	/* 181: the talk's music plays on into the fight, which doesn't start its own; cleared as a talk is skipped with its music faded */
 	Sint8	safe_fall[2];	/* 182: each side's safe fall, on the Dreamcast */
 	Uint16	edit_pal[2][16];	/* 184: each side's palette line, a fighter's first from colour 8 on */
-	Sint8	col_name[2][8];	/* 1c4: each side's edited colour's name, coded (name_decode), on the Dreamcast */
+	Sint8	col_name[2][8];	/* 1c4: each side's edited colour's name, coded (no2code), on the Dreamcast */
 #ifdef CVS2_REV2
 	Sint16	ed_ability[2][2];	/* 1d4: each side's edited grooves' abilities, a bit each */
 	Sint8	ed_gauge[2][2];	/* 1dc: and gauges, as a groove's number; 6 for none */
@@ -358,9 +358,9 @@ typedef struct OPTION_WORK {
 	Sint8	guard_gauge_mode_2p;		/* 04b: and side 2's */
 	Sint8	same_char;		/* 04c: Sys->same_char as a game starts */
 	Uint8	no_disp_flag;		/* 04d: Sys->no_disp_flag as a game starts */
-	Uint8	side_open;		/* 04e: opened: the options' page of each side's settings (opt_side); on the Dreamcast the ending opens it (staff_0, new_open 8), as does secret_all_open */
+	Uint8	side_open;		/* 04e: opened: the options' page of each side's settings (extra_option_move); on the Dreamcast the ending opens it (ending_init, new_open 8), as does secret_all_open */
 	Sint8	point_free;		/* 04f: opened: an edited groove may cost more than 4000 points */
-	Uint8	code_open;		/* 050: opened: light and medium punch held as a side starts set its code_flag (pl_code_ck; the arcade's is pass_open 3); the ending's new_open 4 */
+	Uint8	code_open;		/* 050: opened: light and medium punch held as a side starts set its code_flag (BossModeCk; the arcade's is pass_open 3); the ending's new_open 4 */
 	Uint8	unk_51[0x80 - 0x51];
 } OPTION_WORK;
 
@@ -428,7 +428,7 @@ typedef struct NET_RULE {
 	Sint8	groove_enable;		/* 00b: Sys->groove_enable */
 	Sint8	member_ratio;		/* 00c: Sys->member_ratio */
 	Uint8	unk_0d[0x10 - 0x0d];
-	Sint8	game_max;		/* 010: the games of a match: 0 or above 10 one (net_result_next); Sys->vs_cnt */
+	Sint8	game_max;		/* 010: the games of a match: 0 or above 10 one (ReBattle_Rule_Check); Sys->vs_cnt */
 	Sint8	net_single;		/* 011: a single game; Sys->net_single */
 	Sint8	net_no_record;		/* 012: the results are not kept; Sys->net_no_record */
 	Uint8	unk_13[0x1a - 0x13];
@@ -595,7 +595,7 @@ extern const FILE_DATA stream_tbl[] ;	/* every file in the ROM, by number */
 #define FILE_ASK		0x205
 extern Uint32 file_load( Sint32 no, void *adrs, Sint32 a ) ;
 extern void load_req( Uint32 no, void *adrs ) ;
-extern Sint32 load_ck( void ) ;
+extern Sint32 LoadBusyCheck( void ) ;
 extern int load_req_ck( Uint32 no ) ;
 extern void load_init( void ) ;
 extern void load_main( void ) ;
@@ -605,7 +605,7 @@ extern void System_Init( void ) ;
 extern void sys_work_init( void ) ;	/* Sys cleared and started */
 extern void sys_conf_set( void ) ;	/* the settings copied into Sys */
 extern void vib_init( void ) ;
-extern void vib_req( int pl_no, int no ) ;	/* vibration no for side pl_no */
+extern void Vib_req( int pl_no, int no ) ;	/* vibration no for side pl_no */
 extern void vib_stop( void ) ;
 extern void vib_move( void ) ;
 extern void tex_req_send( void ) ;	/* the texture asked for sent, each vertical blank */
@@ -614,8 +614,8 @@ extern void sys_dummy( void ) ;	/* does nothing */
 extern void stage_file_load( void ) ;	/* the stage's file, by pic_no */
 extern void option_init( void ) ;	/* the home options' defaults, and the console's sound mode */
 extern void key_config_init( void ) ;	/* each side's buttons from their defaults */
-extern void save_data_set( void ) ;	/* the save data's buffers set, and the settings from them */
-extern void home_work_init( void ) ;	/* the home game's work cleared */
+extern void CS_Network_init( void ) ;	/* the save data's buffers set, and the settings from them */
+extern void nwInit_WorkReset( void ) ;	/* the home game's work cleared */
 #endif
 extern void System_Main( void ) ;
 extern void task_init( void ) ;	/* the system tasks: the start, the attract and the game */
@@ -623,26 +623,26 @@ extern void task_attract( void ) ;
 extern void task_game( void ) ;
 extern void rnd_init( void ) ;
 extern void dbg_flag_init( void ) ;
-extern void rank_data_init( void ) ;	/* the ranking from its defaults */
-extern void work_all_init( void ) ;	/* every work and both fighters cleared */
-extern void pl_work_init( int no ) ;	/* a fighter cleared */
-extern void pl_work_clear( int no ) ;	/* a fighter cleared but for its side's entry (from entry_routine_1) */
+extern void Rank_work_init( void ) ;	/* the ranking from its defaults */
+extern void Work_init_all_all( void ) ;	/* every work and both fighters cleared */
+extern void Player_work_init_sys( int no ) ;	/* a fighter cleared */
+extern void Player_work_init( int no ) ;	/* a fighter cleared but for its side's entry (from entry_routine_1) */
 extern void match_conf_set( void ) ;	/* the match's settings as a game starts: the teams' sizes by its kind */
 
-/* a point of a table read by tbl_line_get and tbl_step_get: its value, and the key it starts at */
+/* a point of a table read by motion_float_liner and tbl_step_get: its value, and the key it starts at */
 typedef struct TBL_POINT {
 	Sint16	val ;
 	Sint16	key ;
 } TBL_POINT ;
-extern Float tbl_line_get( TBL_POINT *tbl, int x, int n ) ;	/* the value at key x, along the line between two points */
+extern Float motion_float_liner( TBL_POINT *tbl, int x, int n ) ;	/* the value at key x, along the line between two points */
 extern Sint16 tbl_step_get( TBL_POINT *tbl, int x, int n ) ;	/* the last point's at or before x */
 extern void col_send( void ) ;	/* col_work's changed lines sent */
 extern void font_tex_send( void ) ;	/* the font's new characters sent */
 extern void fade_move( void ) ;
 extern void SysTransReset( void ) ;
-extern void SysTrans( void ) ;
+extern void GameTrans( void ) ;
 extern void SysTransSet( void ( *func )( void ) ) ;	/* func draws this frame */
-extern void STrPrint( Sint16 x, Sint16 y, Sint32 col, const char *fmt, ... ) ;	/* a line of text this frame */
+extern void GTrPrint( Sint16 x, Sint16 y, Sint32 col, const char *fmt, ... ) ;	/* a line of text this frame */
 extern void SysTransReset2( void ) ;
 extern void SysTransSet2( void ( *func )( void ) ) ;	/* the same, on the second queue */
 extern void STrPrint2( Sint16 x, Sint16 y, Sint32 col, const char *fmt, ... ) ;
@@ -655,9 +655,9 @@ extern Uint32 file_load_reloc( Sint32 no, void *adrs ) ;	/* a file whose table o
 extern void obj_file_reloc( void *data, Uint8 *adrs ) ;	/* a file of models, its pointers moved to where it and its textures are */
 extern void com_data_init( void ) ;	/* the work at 0x0cdfe000, and file 4 */
 extern void vms_init( void ) ;
-extern void work_init( void ) ;	/* every work list emptied */
-extern void work_list_move( Uint8 list ) ;	/* each work of a list moved */
-extern int name_decode( Sint8 *code, char *str ) ;	/* a coded name written out; its length less the spaces at its end */
+extern void Work_init_all( void ) ;	/* every work list emptied */
+extern void Work_move( Uint8 list ) ;	/* each work of a list moved */
+extern int no2code( Sint8 *code, char *str ) ;	/* a coded name written out; its length less the spaces at its end */
 extern int name_decode2( Sint8 *code, char *str ) ;	/* the same, each code a letter */
 extern void scene_file_load( int no ) ;	/* the files of a scene, read now */
 extern void scene_file_req( int no ) ;	/* the files of a scene, asked for */
@@ -700,13 +700,13 @@ extern int rtc_time_get( RTC_TIME *tm ) ;
 /* the attract's messages */
 /* the game's scenes */
 extern void entry_main( void ) ;
-extern void pl_sw_copy( void ) ;	/* each side's switches copied for its fighter */
+extern void sw_set( void ) ;	/* each side's switches copied for its fighter */
 extern void task_select( void ) ;	/* the game's scenes: the select, the fight, the continue, the game over and the ending */
-extern void game_main( void ) ;
-extern void cont_main( void ) ;
-extern void cont_bg_set( void ) ;	/* the continue's and the game over's dark plane behind */
-extern void over_main( void ) ;
-extern void staff_main( void ) ;
+extern void GameMainMove( void ) ;
+extern void ContinueMainMove( void ) ;
+extern void continue_fade( void ) ;	/* the continue's and the game over's dark plane behind */
+extern void GameoverMainMove( void ) ;
+extern void EndingMainMove( void ) ;
 extern const Sint8 com_team_tbl[] ;	/* the teams the computer's start from, 15 for each of 8 */
 /* the scenes, scene_file_set's, scene_file_req's and scene_load's numbers, with their two files on the
    Dreamcast's disc (xxxxPOL and xxxxTEX); the arcade's 0 to 35 are the same scenes */
@@ -760,7 +760,7 @@ extern const Sint8 com_team_tbl[] ;	/* the teams the computer's start from, 15 f
 #define SCENE_SURVIVAL		49
 #define SCENE_GROOVE_EDIT	50
 #define SCENE_PLAY_END		51	/* 52 (DC16) and 53 to 55 (DC10's again) unused */
-#define SCENE_NET_1			56	/* DC20, net_tex_load's 0 */
+#define SCENE_NET_1			56	/* DC20, net_char_load's 0 */
 #define SCENE_NET_2			57	/* DC21, its 1 */
 #define SCENE_NET_RESULT	58	/* DC22, its 2 and 3: the results and the modem */
 #define SCENE_NET_HOME		59	/* DC23, its 5: the home game's network menu; 60 (DC24) unused */
@@ -779,17 +779,17 @@ extern void net_msg_ck( void ) ;	/* each side's asked for */
 extern void net_msg_disp( void ) ;	/* and shown */
 extern void ask_file_load( void ) ;	/* the network's question file, on the Dreamcast */
 extern void gauge_frame_set( void ) ;	/* the fight's frame of the gauges */
-extern void score_disp_set( void ) ;	/* the fight's score, time and marks */
-extern Sint16 time_tenth_get( void ) ;	/* the round's time's tenths of a second */
+extern void Pit02_set( void ) ;	/* the fight's score, time and marks */
+extern Sint16 round_timer_calc( void ) ;	/* the round's time's tenths of a second */
 extern void round_init( void ) ;	/* the fight's work cleared */
-extern void cpu_level_init( void ) ;	/* the computer's level of play, by the difficulty */
+extern void nando_init( void ) ;	/* the computer's level of play, by the difficulty */
 extern void fight_move( void ) ;	/* a frame of the fight */
-extern void ranking_main( void ) ;	/* the attract's ranking */
-extern void demo_pl_set( void ) ;	/* the stage and both fighters at random */
+extern void Ranking_demo( void ) ;	/* the attract's ranking */
+extern void play_demo_work_set( void ) ;	/* the stage and both fighters at random */
 
-extern void attract_mes_disp( void ) ;
+extern void copyright_disp( void ) ;
 extern void attract_disp( void ) ;
-extern void coin_disp( void ) ;
+extern void demo_insert_disp( void ) ;
 extern void credit_disp( void ) ;
 
 /* cache.src: the operand cache over a range dropped (cache_inv) or written back (cache_purge) */
@@ -799,14 +799,14 @@ extern void cache_purge( void *adrs, Uint32 size ) ;
 /* the sound */
 extern void sound_init( void ) ;	/* the sound driver and its data, from file 0 */
 extern void sound_vsync( void ) ;
-extern void stream_stop( void ) ;
+extern void sdStreamStopN( void ) ;
 extern void sound_all_off( void ) ;
 extern void se_all_off( void ) ;
 extern void pl_sound_load( void ) ;	/* the fighters' sound packs */
 extern void stg_sound_load( void ) ;	/* the stage's */
 extern void ex_sound_load2( void ) ;	/* the continue's pack in place of the players' */
 extern void scene_sound_load( Sint8 no ) ;	/* a scene's sound pack */
-extern void s3l_fade_out_set( Uint16 time ) ;	/* the music faded out over time frames */
+extern void sdStreamFadeOutN( Uint16 time ) ;	/* the music faded out over time frames */
 extern void sound_req( Uint32 code, Uint32 no, int pan, int side ) ;	/* sound no of a pack on a port */
 extern void song_req( Uint8 no ) ;
 extern void se_vol_req( int code, Uint32 no, Uint8 vol ) ;	/* a sound's volume */
@@ -875,13 +875,13 @@ extern void bgm_load( Uint8 no ) ;	/* song no, when the music is on */
 extern void bgm_req( Uint8 no ) ;	/* song no */
 #endif
 extern void bgm_dummy( void ) ;
-extern void stg_se_req( Uint8 no ) ;	/* the stage's sound no, from the middle */
-extern void sys_se_req( Uint8 no, Sint32 pan ) ;	/* a sound of the common pack, for the menus */
+extern void CpSnd_st_vo_Req( Uint8 no ) ;	/* the stage's sound no, from the middle */
+extern void CpSnd_cm_sd_Req( Uint8 no, Sint32 pan ) ;	/* a sound of the common pack, for the menus */
 #ifdef CVS2_REV2
 extern void sys_se_req2( Uint8 no, Sint32 pan ) ;	/* the same, with the sounds off */
 #endif
-extern void se_req( Uint8 no, Sint32 pan ) ;	/* a sound effect of the common pack */
-extern void na_req( Uint8 no, Sint32 pan, Sint32 unused ) ;	/* a narrator's line */
+extern void CpSnd_na_vo_Req( Uint8 no, Sint32 pan ) ;	/* a sound effect of the common pack */
+extern void CpSnd_sl_vo_Req( Uint8 no, Sint32 pan, Sint32 unused ) ;	/* a narrator's line */
 extern void na_vol_req( Uint8 no, Uint8 vol ) ;	/* its volume */
 extern void na_first_req( int no ) ;	/* the coin's sound, and the narrator's line for the first */
 

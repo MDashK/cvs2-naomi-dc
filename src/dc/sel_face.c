@@ -3,11 +3,11 @@
 #include "scr.h"
 #include "player.h"
 
-void sel_obj_17( PLAYER_WORK *w ) ;
+void esel_work_mov11( PLAYER_WORK *w ) ;
 
 /* the face of a member of a side's team (sub_no: the side by three, and the member), from the
    faces' textures, sixteen to a model; model 19 for none */
-void sel_obj_17( PLAYER_WORK *w )
+void esel_work_mov11( PLAYER_WORK *w )
 {
 	Sint8 side, k, flag, ofs, c ;
 	Sint16 no ;

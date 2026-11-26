@@ -495,6 +495,45 @@ static void pal4_from_twiddled(const uint16_t* src, int n, uint8_t* out, uint32_
     }
 }
 
+/* A 16-bit square's twiddled source straight to the GE's swizzled texels, red and blue swapped as in
+   convert16_swizzled. An 8x8 block of the source is its 64 texels in a row, and one of the GE's 16-byte by 8-row
+   blocks: of two words of it, texels (x, y), (x, y + 1) and (x + 1, y), (x + 1, y + 1), each of rows y and y + 1 has
+   a word. at: those pairs' first words in a block, by row pair and then by column pair */
+static void tw16_from_twiddled(int format, const uint32_t* src, int n, uint8_t* out, uint32_t rb) {
+    static const uint8_t at[16] = { 0, 4, 16, 20, 2, 6, 18, 22, 8, 12, 24, 28, 10, 14, 26, 30 };
+    static uint32_t sp[64];
+    static int made_m;
+    uint32_t keep = format == RD_RGB565 ? 0x07E007E0u : format == RD_ARGB1555 ? 0x83E083E0u : 0xF0F0F0F0u;
+    uint32_t lo = format == RD_ARGB4444 ? 0x000F000Fu : 0x001F001Fu;
+    int sh = format == RD_RGB565 ? 11 : format == RD_ARGB1555 ? 10 : 8, m = n / 8, bx, by, i;
+    if (made_m != m) {
+        made_m = m;
+        for (i = 0; i < m; i++) {
+            sp[i] = spread_bits((uint32_t)i);
+        }
+    }
+    for (by = 0; by < m; by++) {
+        for (bx = 0; bx < m; bx++) {
+            const uint32_t* s = src + (sp[bx] << 6 | sp[by] << 5);
+            uint32_t* o = (uint32_t*)(out + (uint32_t)by * rb * 8 + (uint32_t)bx * 128);
+            host_lines_new(o, 128, o + 32);
+            for (i = 0; i < 16; i++) {
+                uint32_t a = s[at[i]], b = s[at[i] + 1];
+                uint32_t r0 = (a & 0xFFFFu) | b << 16, r1 = a >> 16 | (b & 0xFFFF0000u);
+                o[(i >> 2) * 8 + (i & 3)] = (r0 & keep) | (r0 >> sh & lo) | (r0 & lo) << sh;
+                o[(i >> 2) * 8 + 4 + (i & 3)] = (r1 & keep) | (r1 >> sh & lo) | (r1 & lo) << sh;
+            }
+        }
+    }
+}
+
+/* t is a 16-bit square kept as its twiddled source (nl_tex.c), at most 512, whole and with no mip levels */
+static int tw16_square(const RD_TEXTURE* t) {
+    return t->format <= RD_ARGB4444 && t->unpack != NULL && t->twiddled != NULL && t->twiddled == t->texels &&
+           t->width == t->height && t->width >= 8 && t->width <= 512 && t->levels == 0 && t->corner == 0 &&
+           ((uintptr_t)t->texels & 3) == 0;
+}
+
 /* t is a PAL4 square kept as its twiddled source, at most 512 and with no mip levels, made at 8 or more */
 static int pal4_square(const RD_TEXTURE* t) {
     return t->format == RD_PAL4 && t->unpack != NULL && t->width == t->height && t->width >= 8 && t->width <= 512 &&
@@ -1034,7 +1073,7 @@ static GTEX* texture(const RD_TEXTURE* t) {
         log_once(&big_said, "a texture over 512 texels drawn from every other texel");
     }
     t0 = sceKernelGetSystemTimeLow();
-    src = pal4_square(t) ? t : unpacked(t, &ut);
+    src = pal4_square(t) || tw16_square(t) ? t : unpacked(t, &ut);
     if (src == NULL) {
         log_once(&unpack_said, "no memory to unpack a texture in");
         return NULL;
@@ -1073,8 +1112,10 @@ static GTEX* texture(const RD_TEXTURE* t) {
         w = w < 1 ? 1 : w;
         h = h < 1 ? 1 : h;
         made.lv[j] = mem + at;
-        if (src == t && t->unpack != NULL) {
+        if (src == t && t->unpack != NULL && t->format == RD_PAL4) {
             pal4_from_twiddled(texels, t->width, made.lv[0], row_bytes(made.psm, made.tbw[0]));
+        } else if (src == t && t->unpack != NULL) {
+            tw16_from_twiddled(t->format, texels, t->width, made.lv[0], row_bytes(made.psm, made.tbw[0]));
         } else {
             convert(t, k == 0 ? texels : src->mip[k], sw < 1 ? 1 : sw, step, made.lv[j], w, h, made.tbw[j],
                     made.swizzled);

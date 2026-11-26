@@ -5,7 +5,7 @@
 
 #include "types.h"
 
-extern void opening( void ) ;
+extern void AdDemoMain( void ) ;
 extern Uint32 op_time ;	/* the microseconds since the music started */
 
 /* a key of the effects' tables: a time, and the value reached then (two in OP_KEY2, three in
@@ -73,28 +73,28 @@ typedef struct OP_TKEYASP {
 #define OP_KEY_END	999999999
 
 /* each part's effects set up */
-extern void op0_set0( void ) ;
-extern void op0_set1( void ) ;
-extern void op0_set2( void ) ;
+extern void ad_demo_set00( void ) ;
+extern void ad_demo_set01( void ) ;
+extern void ad_demo_set02( void ) ;
 #ifdef TARGET_DC
-extern void op0_set3( void ) ;
+extern void ad_demo_set03( void ) ;
 #endif
-extern void op1_set0( void ) ;
-extern void op1_set1( void ) ;
-extern void op2_set0( void ) ;
-extern void op2_set1( void ) ;
-extern void op3_set0( void ) ;
-extern void op3_set1( void ) ;
-extern void op3_set2( void ) ;
+extern void ad_demo_set10( void ) ;
+extern void ad_demo_set11( void ) ;
+extern void ad_demo_set20( void ) ;
+extern void ad_demo_set21( void ) ;
+extern void ad_demo_set30( void ) ;
+extern void ad_demo_set31( void ) ;
+extern void ad_demo_set32( void ) ;
 extern void op4_set0( void ) ;
 #ifdef TARGET_DC
-extern void op4_set1( void ) ;
+extern void ad_demo_set41( void ) ;
 #endif
-extern void op5_set0( void ) ;
-extern void op5_set1( void ) ;
+extern void ad_demo_set50( void ) ;
+extern void ad_demo_set51( void ) ;
 
 /* the title (title.c): the opening's last scene again, under the attract's title */
-extern void title_init( void ) ;
-extern void title_cam_move( void ) ;
+extern void TitleLogoDispInit( void ) ;
+extern void TitleLogoCamMove( void ) ;
 
 #endif

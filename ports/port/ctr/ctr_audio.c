@@ -1,6 +1,7 @@
 /*
  * ctr_audio.c  The 3DS's sound out: each frame's sound made on the second core beside the next frame, so it is the
- * PC's sample for sample, and queued to NDSP about three frames ahead, as on the PC.
+ * PC's sample for sample, and queued to NDSP about three frames ahead, as on the PC. CVS2_SNDJUMP=n logs, n times at
+ * most, where what goes to NDSP jumps, with what made it.
  */
 
 #include <stdio.h>
@@ -27,7 +28,9 @@
 #define FRAME_SAMPLES (SND_RATE / 59.94)
 #define REPORT 600
 #define FRAME_US 16683
-#define FILL_WAIT_NS 4000000        /* how often the idle thread looks at the queue, with CVS2_SNDFILL */
+#define FILL_WAIT_NS 4000000        /* how often the idle thread looks at the queue */
+#define FADE 128                    /* samples to silence and back where the queue runs dry */
+#define TAIL_AT 0.5                 /* frames left when, with none come, the sound is brought down */
 
 static int on, threaded;
 static Thread thread;
@@ -69,7 +72,7 @@ static u64 own_ticks;               /* for the log */
 
 /* for the log, over each REPORT frames */
 static u64 make_ticks, wait_ticks;
-static int dry, dropped;
+static int dry, dropped, no_buf, fades;
 static double lo = 99, hi;
 
 #ifdef CVS2_PROF
@@ -218,30 +221,160 @@ static double ms(u64 ticks) {
 
 static double queued_frames(void) {
     double n = 0;
-    int i;
+    int i, playing = 0;
     for (i = 0; i < BUFS; i++) {
         if (wave[i].status == NDSP_WBUF_QUEUED || wave[i].status == NDSP_WBUF_PLAYING) {
             n += wave[i].nsamples;
         }
+        playing |= wave[i].status == NDSP_WBUF_PLAYING;
     }
-    if (n > 0) {
+    /* NDSP's place in the one it plays; with none begun, as when put after it ran dry, the place is still the end of
+       the last one played, which would take the queue below nothing */
+    if (playing) {
         n -= ndspChnGetSamplePos(CHANNEL);
     }
     return n / FRAME_SAMPLES;
 }
 
-static void put(const int16_t* s, int n) {
-    ndspWaveBuf* w = &wave[next_buf];
-    if (w->status == NDSP_WBUF_QUEUED || w->status == NDSP_WBUF_PLAYING) {
-        dropped++;
+/* CVS2_SNDJUMP=n (n lines at most, 40 by default; 0 none): a sample more than JUMP from the one before in what goes
+   to NDSP, all counted; where two pieces meet (or with CVS2_SNDJUMP_IN=1 anywhere), kept by the thread that put it
+   and logged by the game's after its frame */
+#define JUMP 12000
+#define JUMPS_SEEN 16
+enum { BY_GAME, BY_FILL, BY_QUIET, BY_DRY, BY_TAIL };
+static struct {
+    unsigned frame, into, more, lost;
+    int d, ch, by, by_before;
+} jump_seen[JUMPS_SEEN];
+static volatile unsigned jump_put, jumps, edges;
+static unsigned jump_got, jump_left = 40, jumps_was, edges_was, lost;   /* lost: frames dropped since the last one put */
+static int jump_in;                 /* CVS2_SNDJUMP_IN=1: the lines for jumps inside a frame too */
+static int ran_out;                 /* the queue ran dry: NDSP played silence since the last one put */
+
+static void jump_check(const int16_t* s, int n, int by) {
+    static int16_t last[2];
+    static int last_by = BY_QUIET;
+    int i, c, first = -1, ch = 0, d_first = 0, cut = 0, before = last_by;
+    unsigned more = 0;
+    if (ran_out) {
+        /* the last sample played, then NDSP's silence */
+        for (c = 0; c < 2; c++) {
+            if (last[c] > JUMP || last[c] < -JUMP) {
+                jumps++;
+                edges++;
+                if (first < 0) {
+                    first = 0;
+                    ch = c;
+                    d_first = -last[c];
+                    cut = 1;
+                } else {
+                    more++;
+                }
+            }
+            last[c] = 0;
+        }
+        before = cut ? last_by : BY_DRY;
+        ran_out = 0;
+    }
+    for (i = 0; i < n; i++) {
+        for (c = 0; c < 2; c++) {
+            int d = s[i * 2 + c] - last[c];
+            last[c] = s[i * 2 + c];
+            if (d > JUMP || d < -JUMP) {
+                jumps++;
+                edges += i == 0;
+                if (first < 0 && (i == 0 || jump_in)) {
+                    first = i;
+                    ch = c;
+                    d_first = d;
+                } else {
+                    more++;
+                }
+            }
+        }
+    }
+    if (first >= 0 && jump_left > 0) {
+        unsigned k = jump_put % JUMPS_SEEN;
+        jump_seen[k].frame = host_frame();
+        jump_seen[k].into = (unsigned)first;
+        jump_seen[k].more = more;
+        jump_seen[k].lost = lost;
+        jump_seen[k].d = d_first;
+        jump_seen[k].ch = ch;
+        jump_seen[k].by = cut ? BY_DRY : by;
+        jump_seen[k].by_before = before;
+        __sync_synchronize();   /* logged from the other core */
+        jump_put++;
+    }
+    last_by = by;
+    lost = 0;
+}
+
+static void jump_log(void) {
+    static const char* const by[] = { "the game's frame", "a frame between the game's", "the silence put ahead",
+                                      "the silence where it ran dry", "the fade out" };
+    unsigned put = jump_put;
+    __sync_synchronize();
+    if (put - jump_got > JUMPS_SEEN) {
+        jump_got = put - JUMPS_SEEN;
+    }
+    while (jump_got != put && jump_left > 0) {
+        unsigned i = jump_got++ % JUMPS_SEEN;
+        char where[96];
+        jump_left--;
+        if (jump_seen[i].into == 0) {
+            snprintf(where, sizeof where, "from %s into %s", by[jump_seen[i].by_before], by[jump_seen[i].by]);
+        } else {
+            snprintf(where, sizeof where, "%u samples into %s", jump_seen[i].into, by[jump_seen[i].by]);
+        }
+        host_log("audio: a jump of %+d on the %s at frame %u, %s%s; %u more in it", jump_seen[i].d,
+                 jump_seen[i].ch ? "right" : "left", jump_seen[i].frame, where,
+                 jump_seen[i].lost ? ", frames dropped before it" : "", jump_seen[i].more);
+    }
+    jump_got = put;
+}
+
+/* where the queue runs dry: the last sample put brought down to silence, not cut, and the next frame brought up */
+static int16_t last_put[2];
+static int faded;                   /* the queue ends in silence: a fade, the silence put ahead, or NDSP's own */
+static LightLock put_lock;          /* what is put, between the thread that makes the sound and NDSP's */
+
+static void put(const int16_t* s, int n, int by) {
+    ndspWaveBuf* w;
+    int16_t* d;
+    int i;
+    for (i = 0; i < BUFS; i++) {
+        /* any that is free: NDSP plays them in the order they were added */
+        w = &wave[(next_buf + i) % BUFS];
+        if (w->status != NDSP_WBUF_QUEUED && w->status != NDSP_WBUF_PLAYING) {
+            break;
+        }
+    }
+    if (i == BUFS) {
+        no_buf++;
+        lost++;
         return;
     }
+    next_buf = (next_buf + i) % BUFS;
+    d = w->data_pcm16;
     n = n < BUF_SAMPLES ? n : BUF_SAMPLES;
     if (s != NULL) {
-        memcpy(w->data_pcm16, s, (size_t)n * 4);
+        memcpy(d, s, (size_t)n * 4);
     } else {
-        memset(w->data_pcm16, 0, (size_t)n * 4);
+        memset(d, 0, (size_t)n * 4);
     }
+    if (s == NULL || by == BY_TAIL) {
+        faded = 1;
+    } else if (faded) {
+        for (i = 0; i < FADE && i < n; i++) {
+            d[i * 2] = (int16_t)(d[i * 2] * i / FADE);
+            d[i * 2 + 1] = (int16_t)(d[i * 2 + 1] * i / FADE);
+        }
+        faded = 0;
+    }
+    last_put[0] = d[(n - 1) * 2];
+    last_put[1] = d[(n - 1) * 2 + 1];
+    jump_check(d, n, by);
     w->nsamples = (u32)n;
     if (direct_flush && R_FAILED(svcFlushProcessDataCache(CUR_PROCESS_HANDLE, (u32)w->data_pcm16, (u32)n * 4))) {
         direct_flush = 0;
@@ -254,15 +387,56 @@ static void put(const int16_t* s, int n) {
     next_buf = (next_buf + 1) % BUFS;
 }
 
+static void fade_out(void) {
+    static int16_t t[FADE * 2];
+    int i, c;
+    if (faded) {
+        return;
+    }
+    for (i = 0; i < FADE; i++) {
+        for (c = 0; c < 2; c++) {
+            t[i * 2 + c] = (int16_t)(last_put[c] * (FADE - 1 - i) / FADE);
+        }
+    }
+    put(t, FADE, BY_TAIL);
+    fades++;
+}
+
+/* NDSP's thread after each of its frames (5 ms), on the game's core above the game: with little left, what is left
+   is let play out into silence. Not the sound thread's job: core 1's lists and the system's own work there can hold
+   it up past the queue's end. With the sound thread putting, it is putting more */
+static void ndsp_frame(void* data) {
+    double q;
+    (void)data;
+    if (LightLock_TryLock(&put_lock) != 0) {
+        return;
+    }
+    q = queued_frames();
+    if (q <= 0) {
+        faded = 1;      /* NDSP ran out already */
+    } else if (q < TAIL_AT) {
+        fade_out();
+    }
+    LightLock_Unlock(&put_lock);
+}
+
 /* the frame's samples to NDSP, at a rate that holds the queue near TARGET */
-static void output(const int16_t* s, int n) {
-    double q = queued_frames(), stretch;
+static void output(const int16_t* s, int n, int by) {
+    double q, stretch;
+    LightLock_Lock(&put_lock);
+    q = queued_frames();
     if (q < 0.25) {
         /* ran dry: after a stall, silence ahead to fill the queue again; when the game keeps falling behind,
            only the frame (more silence would only cut its sound up) */
+        ran_out = q <= 0;  /* NDSP played all it had */
+        if (ran_out) {
+            faded = 1;
+        } else {
+            fade_out();     /* what is left plays first */
+        }
         if (frames - last_dry > 120) {
-            put(NULL, (int)FRAME_SAMPLES);
-            put(NULL, (int)FRAME_SAMPLES);
+            put(NULL, (int)FRAME_SAMPLES, BY_QUIET);
+            put(NULL, (int)FRAME_SAMPLES, BY_QUIET);
         }
         last_dry = frames;
         q = level = queued_frames();
@@ -270,6 +444,8 @@ static void output(const int16_t* s, int n) {
     } else if (q > BUFS - 2) {
         level = TARGET;
         dropped++;
+        lost++;
+        LightLock_Unlock(&put_lock);
         return;
     }
     lo = q < lo ? q : lo;
@@ -278,7 +454,8 @@ static void output(const int16_t* s, int n) {
     stretch = (level - TARGET) * 0.0025;     /* a faster rate takes the queue down */
     stretch = stretch > 0.005 ? 0.005 : stretch < -0.005 ? -0.005 : stretch;
     ndspChnSetRate(CHANNEL, (float)(SND_RATE * (1.0 + stretch)));
-    put(s, n);
+    put(s, n, by);
+    LightLock_Unlock(&put_lock);
 }
 
 static void note_cost(u64 ticks, int n) {
@@ -333,7 +510,7 @@ static void make(void) {
 #endif
     if (n > 0) {
         PROF_START(t);
-        output(s, n);
+        output(s, n, BY_GAME);
         PROF_STOP(PZ_SND_OUT, t);
     }
 }
@@ -345,13 +522,13 @@ static void make_extra(void) {
     make_ticks += svcGetSystemTick() - t0;
     if (n > 0) {
         note_cost(svcGetSystemTick() - t0, n);
-        output(s, n);
+        output(s, n, BY_FILL);
         extra++;
         extra_made++;
     }
 }
 
-/* with CVS2_SNDFILL: waits for the game's frame; meanwhile, while the game hasn't used the sound, a frame made
+/* waits for the game's frame; meanwhile, with CVS2_SNDFILL, while the game hasn't used the sound, a frame made
    whenever the queue runs low. 1: an extra frame is to be made */
 static int wait_go(void) {
     int take = 0;
@@ -498,8 +675,10 @@ static void report(void) {
         return;
     }
     host_log("audio: %.2f ms a frame (%.0f%% of one) on core %d, %.2f of its own; the game waited %.2f ms a frame; "
-             "queue %.2f to %.2f frames, %d ran dry, %d dropped%s", ms(make_ticks) / REPORT, ms(make_ticks) / REPORT * 5.994,
-             threaded ? 1 : 0, ms(own_ticks) / REPORT, ms(wait_ticks) / REPORT, lo, hi, dry, dropped, sweep_name);
+             "queue %.2f to %.2f frames, %d ran dry, %d faded out, %d dropped (%d more with no buffer free), %u jumps over %d (%u where two pieces met)%s", ms(make_ticks) / REPORT, ms(make_ticks) / REPORT * 5.994,
+             threaded ? 1 : 0, ms(own_ticks) / REPORT, ms(wait_ticks) / REPORT, lo, hi, dry, fades, dropped, no_buf, jumps - jumps_was, JUMP, edges - edges_was, sweep_name);
+    jumps_was = jumps;
+    edges_was = edges;
 #ifdef CVS2_PROF
     if (sweep && frames >= 6 * REPORT) {
         static const char* const names[] = { "; sweep: the defaults", "; sweep: chunk 128", "; sweep: ARMDEC8=0",
@@ -563,7 +742,7 @@ static void report(void) {
     }
     longer = extra = 0;
     make_ticks = wait_ticks = own_ticks = 0;
-    dry = dropped = 0;
+    dry = dropped = no_buf = fades = 0;
     lo = 99;
     hi = 0;
 }
@@ -579,6 +758,12 @@ void ctr_audio_init(void) {
 #ifdef CVS2_PROF
     ab = getenv("CVS2_ARMJIT") != NULL && atoi(getenv("CVS2_ARMJIT")) == 2;
     sweep = getenv("CVS2_SNDSWEEP") != NULL && atoi(getenv("CVS2_SNDSWEEP")) != 0;
+    if (getenv("CVS2_SNDJUMP") != NULL) {
+        jump_left = (unsigned)atoi(getenv("CVS2_SNDJUMP"));
+    }
+    if (getenv("CVS2_SNDJUMP_IN") != NULL) {
+        jump_in = atoi(getenv("CVS2_SNDJUMP_IN")) != 0;
+    }
     probe = getenv("CVS2_SNDPROBE") != NULL && atoi(getenv("CVS2_SNDPROBE")) != 0;
     if (probe) {
         for (i = 0; i < (int)PROBE_LINES; i++) {
@@ -660,6 +845,8 @@ void ctr_audio_init(void) {
         wave[i].status = NDSP_WBUF_DONE;
     }
     on = 1;
+    LightLock_Init(&put_lock);
+    ndspSetCallback(ndsp_frame, NULL);
     LightLock_Init(&lock);
     LightEvent_Init(&go, RESET_ONESHOT);
     LightEvent_Init(&done, RESET_STICKY);
@@ -707,7 +894,11 @@ void ctr_audio_frame(void) {
         owed -= (int32_t)(made - extra_paid) * FRAME_US;
         extra_paid = made;
         owed = owed < -FRAME_US ? -FRAME_US : owed > 4 * FRAME_US ? 4 * FRAME_US : owed;
-        if (level > TARGET + 1.5) {
+        /* the queue itself too: refilled after running dry, the smoothed level lags behind it. As it will be when
+           this frame is put: with the frame still being made, and the silence put ahead where it has run dry */
+        double q = queued_frames() + (making ? 1.0 + go_more / (double)FRAME_US : 0.0);
+        q += q < 0.25 && frames - last_dry > 120 ? 2.0 : 0.0;
+        if (level > TARGET + 1.5 || q > TARGET + 1.5) {
             owed = owed < 0 ? owed : 0;
         } else if (owed > FRAME_US / 4) {
             int32_t room = cost > 0 ? (int32_t)(game_us * 0.85f / cost) - FRAME_US : FRAME_US;
@@ -722,6 +913,10 @@ void ctr_audio_frame(void) {
             }
             more = owed < FRAME_US ? owed : FRAME_US;
             more = more < room ? more : room > 0 ? room : 0;
+            /* and the queue, with this frame in, no higher than TARGET + 1.5: a frame made twice as long on top
+               of it took it past what the buffers hold, and a frame was dropped */
+            room = (int32_t)((TARGET + 0.5 - q) * FRAME_US);
+            more = more < room ? more : room > 0 ? room : 0;
             owed -= more;
             longer += more > 0;
         }
@@ -734,6 +929,7 @@ void ctr_audio_frame(void) {
         wait_done(PZ_SND_SYNC);
         snd_prepare();
         report();
+        jump_log();
         snd_set_sync(wait_mid);    /* again after a switch, which puts the sound's state back */
         snd_set_defer(defer);
         snd_set_calls(call_begin, call_end);
@@ -749,6 +945,7 @@ void ctr_audio_frame(void) {
     } else {
         make();
         report();
+        jump_log();
     }
 }
 
@@ -821,6 +1018,9 @@ void ctr_audio_exit(void) {
         snd_set_calls(NULL, NULL);
     }
     snd_close();
+    LightLock_Lock(&put_lock);
+    ndspSetCallback(NULL, NULL);
+    LightLock_Unlock(&put_lock);
     ndspChnReset(CHANNEL);
     ndspExit();
     linearFree(pcm);

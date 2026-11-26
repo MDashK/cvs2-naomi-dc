@@ -38,7 +38,8 @@ typedef struct rd_texture {
     uint32_t serial;    /* changes when its texels do */
     int levels;         /* mip[k], k from 1 to levels, is width >> k by height >> k */
     const void* mip[11];
-    const void* twiddled;   /* on the 3DS, a PAL4 texture's source, which it converts from */
+    const void* twiddled;   /* a PAL4 texture's source, which the 3DS converts from; on the PSP a 16-bit twiddled
+                               square's too */
     /* on the 3DS, a VQ square whose texels aren't kept (texels is its source): unpack makes them, and its mip levels
        after, in the unpacked bytes at out->texels, and sets out's mip[] */
     void (*unpack)(const struct rd_texture* t, struct rd_texture* out);

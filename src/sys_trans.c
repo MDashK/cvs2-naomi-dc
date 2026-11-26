@@ -1,5 +1,5 @@
 /* The frame's late work: routines queued to run after the scene is drawn, and lines of text
-   queued with STrPrint and printed then. A second pair of queues works the same way. */
+   queued with GTrPrint and printed then. A second pair of queues works the same way. */
 #include "player.h"
 #include "scr.h"
 
@@ -48,7 +48,7 @@ void SysTransSet( void ( *func )( void ) )
 /****************************************************************/
 /*			Queue a line of text								*/
 /****************************************************************/
-void STrPrint( Sint16 x, Sint16 y, Sint32 col, const char *fmt, ... )
+void GTrPrint( Sint16 x, Sint16 y, Sint32 col, const char *fmt, ... )
 {
 	va_list ap ;
 	MES_WORK *mes ;
@@ -70,7 +70,7 @@ void STrPrint( Sint16 x, Sint16 y, Sint32 col, const char *fmt, ... )
 /*			Run the queued routines, then print the queued		*/
 /*			text												*/
 /****************************************************************/
-void SysTrans( void )
+void GameTrans( void )
 {
 	int i ;
 	MES_WORK *mes ;
@@ -87,7 +87,7 @@ void SysTrans( void )
 	i = str_cnt ;
 	mes = str_buf ;
 	while( i ){
-		mes_font_disp( mes, 0.9f ) ;
+		FontPut( mes, 0.9f ) ;
 		i -- ;
 		mes ++ ;
 	}
@@ -154,7 +154,7 @@ void SysTrans2( void )
 	i = str2_cnt ;
 	mes = str2_buf ;
 	while( i ){
-		mes_font_disp( mes, 0.9f ) ;
+		FontPut( mes, 0.9f ) ;
 		i -- ;
 		mes ++ ;
 	}

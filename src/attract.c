@@ -15,7 +15,7 @@ extern unsigned long strlen( const char *s ) ;
 
 extern int soft_reset_ck( int game ) ;
 extern void pause_init( void ) ;
-extern void vms_boot_load( void ) ;	/* the save data read from the memory card */
+extern void auto_load( void ) ;	/* the save data read from the memory card */
 extern void ngp_link_start( void ) ;	/* the link to the Neo Geo Pocket's Card Fighters 2 started */
 extern int ngp_link_ck( void ) ;	/* 1 once it is linked, 0 while it waits, else an error */
 extern void secret_all_open( void ) ;	/* every secret of the options opened */
@@ -27,19 +27,19 @@ extern int groove_snk_ck( int side, int groove ) ;	/* 1 for the S, N and K groov
 static Sint8 coin_blink ;	/* the coin messages blink: 1 shown */
 static Sint8 coin_timer ;	/* and the frames to the next blink */
 
-static void attract_init( void ) ;
+static void demo_init( void ) ;
 static void attract_ranking( void ) ;
-static void attract_opening( void ) ;
+static void demo_demo( void ) ;
 static void attract_demo( void ) ;
 static void attract_coin( void ) ;
-static void attract_demo_init( void ) ;
+static void demo_play00( void ) ;
 static void attract_demo_move( void ) ;
-static void attract_coin_init( void ) ;
-static void attract_coin_move( void ) ;
-static void attract_obj_set( int no ) ;
+static void demo_wait00( void ) ;
+static void demo_wait01( void ) ;
+static void demo_spr_work_pull( int no ) ;
 static void attract_obj_move( PLAYER_WORK *w ) ;
 #ifdef TARGET_DC
-static void attract_vms_load( void ) ;
+static void demo_auto( void ) ;
 static void attract_link( void ) ;
 static void attract_link_init( void ) ;
 static void attract_link_wait( void ) ;
@@ -48,14 +48,14 @@ static void attract_link_end( void ) ;
 static void attract_logo( void ) ;
 static void attract_logo_init( void ) ;
 static void attract_logo_move( void ) ;
-static void attract_logo_next( void ) ;
+static void demo_acc( void ) ;
 static void attract_adx( void ) ;
-static void attract_adx_init( void ) ;
-static void attract_adx_move( void ) ;
-static void attract_vms_next( void ) ;
-static void attract_coin_end( void ) ;
+static void demo_adx00( void ) ;
+static void demo_adx01( void ) ;
+static void demo_pal( void ) ;
+static void demo_wait02( void ) ;
 extern void game_start( int side ) ;	/* the home menu's and the network's too */
-extern void ver_disp( void ) ;
+extern void patch_version_disp( void ) ;
 #else
 static void start_ck( void ) ;
 static void game_start( int side ) ;
@@ -68,24 +68,24 @@ static void game_start( int side ) ;
 void task_attract( void )
 {
 	static void ( *attract_jmp[] )( void ) = {
-		attract_init,
+		demo_init,
 		attract_ranking,
-		attract_opening,
+		demo_demo,
 		attract_ranking,
 		attract_demo,
 		attract_coin,
 #ifdef TARGET_DC
-		attract_vms_load,
+		demo_auto,
 		attract_logo,
-		attract_logo_next,
+		demo_acc,
 		attract_adx,
-		attract_vms_next,
+		demo_pal,
 		attract_link,
 #endif
 	} ;
 
 	attract_jmp[Sys->task_step]() ;
-	random() ;
+	Rnd() ;
 #ifdef TARGET_DC
 	if( soft_reset_ck( 0 ) ) return ;
 	if( Sys->play_mode == PLAY_DEMO ){
@@ -114,7 +114,7 @@ void task_attract( void )
 /*==============================================================*/
 /*			The attract's set-up								*/
 /*==============================================================*/
-static void attract_init( void )
+static void demo_init( void )
 {
 	Sys->task_step ++ ;
 	Sys->scene_no = 0 ;
@@ -137,7 +137,7 @@ static void attract_init( void )
 		Sys->attract_step = 0 ;
 	}
 	memset( &sys_work.stage_cnt, 0, SYS_HALF ) ;
-	work_init() ;
+	Work_init_all() ;
 #ifdef TARGET_DC
 	unk_8C29B8E0 = 0 ;
 	sys_conf_set() ;
@@ -147,21 +147,21 @@ static void attract_init( void )
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
 	light_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 #ifndef TARGET_DC
 	nlaChangeCreditSequence( 0, NLA_SEQUENCE_START ) ;
 	nlaChangeCreditSequence( 1, NLA_SEQUENCE_START ) ;
 #endif
 	Palette_Init() ;
 	Texture_Init() ;
-	fade_init() ;
+	screen_init() ;
 	load_init() ;
 }
 
 /*==============================================================*/
-static void attract_opening( void )
+static void demo_demo( void )
 {
-	opening() ;
+	AdDemoMain() ;
 }
 
 /*==============================================================*/
@@ -170,7 +170,7 @@ static void attract_opening( void )
 static void attract_demo( void )
 {
 	static void ( *attract_demo_jmp[] )( void ) = {
-		attract_demo_init,
+		demo_play00,
 		attract_demo_move,
 	} ;
 
@@ -178,22 +178,22 @@ static void attract_demo( void )
 }
 
 /*==============================================================*/
-static void attract_demo_init( void )
+static void demo_play00( void )
 {
 	PLAYER_WORK *pl ;
 	int i ;
 
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	match_conf_set() ;
 #ifdef TARGET_DC
 	pause_init() ;
 #endif
-	work_init() ;
+	Work_init_all() ;
 	Palette_Init() ;
 	Texture_Init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	scene_load( SCENE_EFFECT ) ;
 	scene_load( SCENE_STAGE ) ;
 	scene_load( SCENE_TITLE_SPR ) ;
@@ -201,18 +201,18 @@ static void attract_demo_init( void )
 	for( i = 0 ; i < 2 ; i ++ ){
 		pl = &pl_work[i] ;
 #ifdef CVS2_REV2
-		pl_work_clear( i ) ;
+		Player_work_init( i ) ;
 #endif
 		pl->team_no = 0 ;
 		pl->round_win_cnt = 0 ;
 		pl->gauge_keep = 0 ;
 		pl->pl_index = i ;
-		pl->groove_no = pl->groove = random() % 6 ;
+		pl->groove_no = pl->groove = Rnd() % 6 ;
 		if( pl->groove_no == 1 ) pl->groove_no = pl->groove = 3 ;
 #ifdef CVS2_REV2
 		pl->snk_groove = groove_snk_ck( pl->pl_index, pl->groove ) ;
 #else
-		pl_work_clear( i ) ;
+		Player_work_init( i ) ;
 #endif
 		pl_data_set( pl ) ;
 		char_init( &char_data[pl->pl_index] ) ;
@@ -229,15 +229,15 @@ static void attract_demo_init( void )
 	Sys->no_appear = 1 ;
 	Sys->cpu_difficulty = 7 ;
 	Sys->round_time = 0 ;
-	cpu_level_init() ;
+	nando_init() ;
 	stg_sound_load() ;
 	pl_sound_load() ;
 	cam_init( 1 ) ;
 	back_color_set( stage_no + 8 ) ;
 	stg_fog_set() ;
 	stg_light_set() ;
-	stg_ef_set() ;
-	attract_obj_set( 4 ) ;
+	stage_set_init() ;
+	demo_spr_work_pull( 4 ) ;
 	Sys->scene_no ++ ;
 	Sys->routine_0 = Sys->routine_1 = Sys->routine_2 = Sys->routine_3 = Sys->exit_flag = 0 ;
 	Sys->timer0 = 1800 ;
@@ -247,7 +247,7 @@ static void attract_demo_init( void )
 /*==============================================================*/
 static void attract_demo_move( void )
 {
-	coin_disp() ;
+	demo_insert_disp() ;
 	credit_disp() ;
 	fight_move() ;
 	SysTransSet( scene_disp_e ) ;
@@ -255,7 +255,7 @@ static void attract_demo_move( void )
 	if( -- Sys->timer0 == 0 ){
 		Sys->task_step = Sys->scene_no = Sys->routine_0 = Sys->routine_1 = Sys->routine_2
 			= Sys->routine_3 = Sys->exit_flag = 0 ;
-		stream_stop() ;
+		sdStreamStopN() ;
 		se_all_off() ;
 	}
 }
@@ -265,18 +265,18 @@ static void attract_demo_move( void )
 /*==============================================================*/
 static void attract_ranking( void )
 {
-	coin_disp() ;
+	demo_insert_disp() ;
 	credit_disp() ;
-	ranking_main() ;
+	Ranking_demo() ;
 }
 
 #ifdef TARGET_DC
 /*==============================================================*/
 /*			The save data read from the memory card				*/
 /*==============================================================*/
-static void attract_vms_load( void )
+static void demo_auto( void )
 {
-	vms_boot_load() ;
+	auto_load() ;
 }
 
 /*==============================================================*/
@@ -361,18 +361,18 @@ static void attract_logo_init( void )
 	Sys->timer0 = 300 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	back_color_set( 0 ) ;
-	fade_init() ;
+	screen_init() ;
 	fade_set( 0xff000000, 30, 0 ) ;
 	scene_file_set( SCENE_LOGO ) ;
-	attract_obj_set( 2 ) ;
+	demo_spr_work_pull( 2 ) ;
 }
 
 /*==============================================================*/
 static void attract_logo_move( void )
 {
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 	if( Sys->timer0 == 40 ) fade_set( -1, 30, 1 ) ;
 	if( -- Sys->timer0 == 0 ){
@@ -383,7 +383,7 @@ static void attract_logo_move( void )
 }
 
 /*==============================================================*/
-static void attract_logo_next( void )
+static void demo_acc( void )
 {
 	Sys->task_step = 9 ;
 	Sys->scene_no = 0 ;
@@ -396,33 +396,33 @@ static void attract_logo_next( void )
 static void attract_adx( void )
 {
 	static void ( *attract_adx_jmp[] )( void ) = {
-		attract_adx_init,
-		attract_adx_move,
+		demo_adx00,
+		demo_adx01,
 	} ;
 
 	attract_adx_jmp[Sys->scene_no]() ;
 }
 
 /*==============================================================*/
-static void attract_adx_init( void )
+static void demo_adx00( void )
 {
 	Sys->scene_no ++ ;
 	Sys->routine_0 = Sys->routine_1 = Sys->routine_2 = Sys->routine_3 = Sys->exit_flag = 0 ;
 	Sys->timer0 = 300 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	back_color_set( 0 ) ;
-	fade_init() ;
+	screen_init() ;
 	fade_set( -1, 30, 0 ) ;
 	scene_file_set( SCENE_ADX_LOGO ) ;
-	attract_obj_set( 3 ) ;
+	demo_spr_work_pull( 3 ) ;
 }
 
 /*==============================================================*/
-static void attract_adx_move( void )
+static void demo_adx01( void )
 {
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 	if( Sys->timer0 == 40 ) fade_set( 0xff000000, 30, 1 ) ;
 	if( -- Sys->timer0 == 0 ){
@@ -433,7 +433,7 @@ static void attract_adx_move( void )
 }
 
 /*==============================================================*/
-static void attract_vms_next( void )
+static void demo_pal( void )
 {
 	Sys->task_step = 6 ;
 	Sys->scene_no = 0 ;
@@ -447,23 +447,23 @@ static void attract_vms_next( void )
 static void attract_coin( void )
 {
 	static void ( *attract_coin_jmp[] )( void ) = {
-		attract_coin_init,
-		attract_coin_move,
+		demo_wait00,
+		demo_wait01,
 #ifdef TARGET_DC
-		attract_coin_end,
+		demo_wait02,
 #endif
 	} ;
 
 	attract_coin_jmp[Sys->scene_no]() ;
-	coin_disp() ;
+	demo_insert_disp() ;
 	credit_disp() ;
 #ifdef TARGET_DC
-	ver_disp() ;
+	patch_version_disp() ;
 #endif
 }
 
 /*==============================================================*/
-static void attract_coin_init( void )
+static void demo_wait00( void )
 {
 	Sys->scene_no ++ ;
 #ifdef TARGET_DC
@@ -472,15 +472,15 @@ static void attract_coin_init( void )
 	unk_8C29B8E0 = 0 ;
 #endif
 	load_init() ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	se_all_off() ;
 	op_sound_load() ;
-	title_init() ;
+	TitleLogoDispInit() ;
 	fade_set( -1, 40, 0 ) ;
 }
 
 /*==============================================================*/
-static void attract_coin_move( void )
+static void demo_wait01( void )
 {
 #ifdef TARGET_DC
 	if( -- Sys->timer0 < 0 ){
@@ -489,13 +489,13 @@ static void attract_coin_move( void )
 		Sys->demo_no = 0 ;
 		Sys->rank_kind = 0 ;
 		Sys->rank_turn = 0 ;
-		work_init() ;
+		Work_init_all() ;
 		return ;
 	}
 	if( ( sw_work[0].on | sw_work[1].on ) & KEY_START ){
 		Sys->scene_no ++ ;
 		Sys->timer0 = 10 ;
-		stream_stop() ;
+		sdStreamStopN() ;
 		se_all_off() ;
 		na_first_req( 1 ) ;
 		fade_set( -1, 10, 1 ) ;
@@ -503,21 +503,21 @@ static void attract_coin_move( void )
 #else
 	start_ck() ;
 #endif
-	title_cam_move() ;
-	work_list_move( 0 ) ;
-	work_list_move( 1 ) ;
+	TitleLogoCamMove() ;
+	Work_move( 0 ) ;
+	Work_move( 1 ) ;
 	SysTransSet( scene_disp ) ;
 #ifndef TARGET_DC
 	SysTransSet( attract_disp ) ;
 #endif
-	attract_mes_disp() ;
+	copyright_disp() ;
 }
 
 #ifdef TARGET_DC
 /*==============================================================*/
 /*			Start pressed: the title fades, then the home menu	*/
 /*==============================================================*/
-static void attract_coin_end( void )
+static void demo_wait02( void )
 {
 	if( -- Sys->timer0 < 0 ){
 		Sys->play_mode = PLAY_TEST ;
@@ -525,21 +525,21 @@ static void attract_coin_end( void )
 		Sys->task_step = Sys->scene_no = Sys->routine_0 = Sys->routine_1 = Sys->routine_2 = Sys->routine_3
 			= Sys->exit_flag = Sys->timer0 = Sys->timer1 = Sys->timer2 = Sys->timer3 = 0 ;
 	}
-	work_list_move( 0 ) ;
-	work_list_move( 1 ) ;
+	Work_move( 0 ) ;
+	Work_move( 1 ) ;
 	SysTransSet( scene_disp ) ;
-	attract_mes_disp() ;
+	copyright_disp() ;
 }
 #endif
 
 /*==============================================================*/
 /*			A work of list 5 that does nothing					*/
 /*==============================================================*/
-static void attract_obj_set( int no )
+static void demo_spr_work_pull( int no )
 {
 	PLAYER_WORK *w ;
 
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	w->work_func = attract_obj_move ;
 	w->disp_flag = 1 ;
 	w->obj_flag = OBJ_SPR_TBL ;
@@ -556,16 +556,16 @@ static void attract_obj_move( PLAYER_WORK *w )
 /****************************************************************/
 /*			The copyright										*/
 /****************************************************************/
-void attract_mes_disp( void )
+void copyright_disp( void )
 {
 	if( Sys->country == NLA_COUNTRY_USA ){
-		STrPrint( 8, 0x180, 9, "^JCAPCOM CO., LTD. 2001," ) ;
-		STrPrint( 8, 0x190, 9, "^JCAPCOM U.S.A.,INC. 2001 ALL RIGHTS RESERVED." ) ;
-		STrPrint( 8, 0x1a0, 9, "^JSNK 2001" ) ;
+		GTrPrint( 8, 0x180, 9, "^JCAPCOM CO., LTD. 2001," ) ;
+		GTrPrint( 8, 0x190, 9, "^JCAPCOM U.S.A.,INC. 2001 ALL RIGHTS RESERVED." ) ;
+		GTrPrint( 8, 0x1a0, 9, "^JSNK 2001" ) ;
 	}
 	else {
-		STrPrint( 24, 0x190, 9, "^JCAPCOM CO., LTD. 2001 ALL RIGHTS RESERVED." ) ;
-		STrPrint( 24, 0x1a0, 9, "^JSNK 2001" ) ;
+		GTrPrint( 24, 0x190, 9, "^JCAPCOM CO., LTD. 2001 ALL RIGHTS RESERVED." ) ;
+		GTrPrint( 24, 0x1a0, 9, "^JSNK 2001" ) ;
 	}
 }
 
@@ -584,7 +584,7 @@ void attract_disp( void )
 	NLVERTEX01 vt[2] ;
 
 	if( Sys->pass_open ){
-		STrPrint( 0x1b8, 50, 16, match_str[Sys->battle_type] ) ;
+		GTrPrint( 0x1b8, 50, 16, match_str[Sys->battle_type] ) ;
 		vt[0].x = 426.0f ;
 		vt[1].x = 622.0f ;
 		vt[0].y = 36.0f ;
@@ -631,7 +631,7 @@ void game_start( int side )
 	Sys->entry_side = side ;
 	Sys->new_side = side ;
 	Sys->play_mode = PLAY_GAME ;
-	for( i = 0 ; i < 2 ; i ++ ) pl_work_init( i ) ;
+	for( i = 0 ; i < 2 ; i ++ ) Player_work_init_sys( i ) ;
 	if( Sys->entry_side & 1 ) pl_work[0].entry_routine_1 = ENTRY_PLAY ;
 	if( Sys->entry_side & 2 ) pl_work[1].entry_routine_1 = ENTRY_PLAY ;
 	pl_work[0].side_bit = 1 ;
@@ -645,13 +645,13 @@ void game_start( int side )
 /*==============================================================*/
 /*			The version, at the top right (none on the US disc)	*/
 /*==============================================================*/
-void ver_disp( void )
+void patch_version_disp( void )
 {
 #ifdef TARGET_DC
 	if( Sys->play_mode == PLAY_DEMO ){
-		if( Sys->patch_ver[0] ) STrPrint( 0x1ea, 60, 9, "VER.%d.%02d", Sys->patch_ver[0], Sys->patch_ver[1] ) ;
+		if( Sys->patch_ver[0] ) GTrPrint( 0x1ea, 60, 9, "VER.%d.%02d", Sys->patch_ver[0], Sys->patch_ver[1] ) ;
 	}
-	else if( Sys->patch_ver_use[0] ) STrPrint( 0x1ea, 110, 9, "VER.%d.%02d", Sys->patch_ver_use[0], Sys->patch_ver_use[1] ) ;
+	else if( Sys->patch_ver_use[0] ) GTrPrint( 0x1ea, 110, 9, "VER.%d.%02d", Sys->patch_ver_use[0], Sys->patch_ver_use[1] ) ;
 #endif
 }
 
@@ -663,9 +663,9 @@ void credit_disp( void )
 {
 #ifndef TARGET_DC
 	if( credit_conf->CoinFlag != NLA_FREEPLAY ){
-		STrPrint( 16, 0x1b4, 9, "%s", credit_str1 ) ;
+		GTrPrint( 16, 0x1b4, 9, "%s", credit_str1 ) ;
 		if( credit_conf->ChuteType ){
-			STrPrint( ( 44 - strlen( credit_str2 ) ) * 14, 0x1b4, 9, "%s", credit_str2 ) ;
+			GTrPrint( ( 44 - strlen( credit_str2 ) ) * 14, 0x1b4, 9, "%s", credit_str2 ) ;
 		}
 	}
 #endif
@@ -674,7 +674,7 @@ void credit_disp( void )
 /****************************************************************/
 /*			Insert a coin, or press start, blinking				*/
 /****************************************************************/
-void coin_disp( void )
+void demo_insert_disp( void )
 {
 	coin_timer -- ;
 	if( coin_timer == 0 ){
@@ -683,42 +683,42 @@ void coin_disp( void )
 		else coin_timer = 20 ;
 	}
 #ifdef TARGET_DC
-	if( coin_blink == 1 ) STrPrint( 0xc2, 0x160, 9, "PRESS START BUTTON" ) ;
+	if( coin_blink == 1 ) GTrPrint( 0xc2, 0x160, 9, "PRESS START BUTTON" ) ;
 #else
 	if( credit_conf->CoinFlag == NLA_FREEPLAY ){
-		if( coin_blink == 1 ) STrPrint( 0x101, 0x160, 9, "FREE PLAY" ) ;
+		if( coin_blink == 1 ) GTrPrint( 0x101, 0x160, 9, "FREE PLAY" ) ;
 		return ;
 	} else if( !credit_conf->ChuteType ){
 		if( credit_info.Player[0].Status == NLA_CREDIT_ENOUGH ){
-			if( coin_blink == 1 ) STrPrint( 0xc2, 0x160, 9, "PRESS START BUTTON" ) ;
+			if( coin_blink == 1 ) GTrPrint( 0xc2, 0x160, 9, "PRESS START BUTTON" ) ;
 		} else if( credit_info.Player[0].Status == NLA_CREDIT_MORE ){
-			if( coin_blink == 1 ) STrPrint( 0xbb, 0x160, 9, "INSERT MORE COIN(S)" ) ;
+			if( coin_blink == 1 ) GTrPrint( 0xbb, 0x160, 9, "INSERT MORE COIN(S)" ) ;
 			if( credit_info.Player[0].Credit ){
-				if( coin_blink == 1 ) STrPrint( 0xc2, 0x170, 9, "%d CREDITS TO START", credit_info.Sequence[0] ) ;
+				if( coin_blink == 1 ) GTrPrint( 0xc2, 0x170, 9, "%d CREDITS TO START", credit_info.Sequence[0] ) ;
 			}
 		} else {
-			if( coin_blink == 1 ) STrPrint( 0xde, 0x160, 9, "INSERT COIN(S)" ) ;
+			if( coin_blink == 1 ) GTrPrint( 0xde, 0x160, 9, "INSERT COIN(S)" ) ;
 		}
 	} else {
 		if( credit_info.Player[0].Status == NLA_CREDIT_ENOUGH ){
-			if( coin_blink == 1 ) STrPrint( 16, 0x160, 9, "PRESS START BUTTON" ) ;
+			if( coin_blink == 1 ) GTrPrint( 16, 0x160, 9, "PRESS START BUTTON" ) ;
 		} else if( credit_info.Player[0].Status == NLA_CREDIT_MORE ){
-			if( coin_blink == 1 ) STrPrint( 16, 0x160, 9, "INSERT MORE COIN(S)" ) ;
+			if( coin_blink == 1 ) GTrPrint( 16, 0x160, 9, "INSERT MORE COIN(S)" ) ;
 			if( credit_info.Player[0].Credit ){
-				if( coin_blink == 1 ) STrPrint( 16, 0x170, 9, "%d CREDITS TO START", credit_info.Sequence[0] ) ;
+				if( coin_blink == 1 ) GTrPrint( 16, 0x170, 9, "%d CREDITS TO START", credit_info.Sequence[0] ) ;
 			}
 		} else {
-			if( coin_blink == 1 ) STrPrint( 16, 0x160, 9, "INSERT COIN(S)" ) ;
+			if( coin_blink == 1 ) GTrPrint( 16, 0x160, 9, "INSERT COIN(S)" ) ;
 		}
 		if( credit_info.Player[1].Status == NLA_CREDIT_ENOUGH ){
-			if( coin_blink == 1 ) STrPrint( 0x17a, 0x160, 9, "PRESS START BUTTON" ) ;
+			if( coin_blink == 1 ) GTrPrint( 0x17a, 0x160, 9, "PRESS START BUTTON" ) ;
 		} else if( credit_info.Player[1].Status == NLA_CREDIT_MORE ){
-			if( coin_blink == 1 ) STrPrint( 0x16c, 0x160, 9, "INSERT MORE COIN(S)" ) ;
+			if( coin_blink == 1 ) GTrPrint( 0x16c, 0x160, 9, "INSERT MORE COIN(S)" ) ;
 			if( credit_info.Player[1].Credit ){
-				if( coin_blink == 1 ) STrPrint( 0x17a, 0x170, 9, "%d CREDITS TO START", credit_info.Sequence[0] ) ;
+				if( coin_blink == 1 ) GTrPrint( 0x17a, 0x170, 9, "%d CREDITS TO START", credit_info.Sequence[0] ) ;
 			}
 		} else {
-			if( coin_blink == 1 ) STrPrint( 0x1b2, 0x160, 9, "INSERT COIN(S)" ) ;
+			if( coin_blink == 1 ) GTrPrint( 0x1b2, 0x160, 9, "INSERT COIN(S)" ) ;
 		}
 	}
 #endif
@@ -728,7 +728,7 @@ void coin_disp( void )
 /*			The stage and the two fighters of the ranking's		*/
 /*			fight, at random									*/
 /****************************************************************/
-void demo_pl_set( void )
+void play_demo_work_set( void )
 {
 	static Uint8 demo_pl_tbl0[32] = {
 		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x20,
@@ -745,16 +745,16 @@ void demo_pl_set( void )
 	int i, j ;
 #endif
 
-	stage_no = random() % 6 ;
+	stage_no = Rnd() % 6 ;
 #ifdef TARGET_US
 	if( stage_no == 1 ) stage_no = 6 ;	/* the US disc's never picks stage 1 */
 #endif
-	pl_work_init( 0 ) ;
-	no = demo_pl_tbl0[random() & 31] ;
+	Player_work_init_sys( 0 ) ;
+	no = demo_pl_tbl0[Rnd() & 31] ;
 	if( no == 15 || no == 31 || no == 45 || no == 46 ) no = 0 ;
 	pl_work[0].load_pl_type = no ;
-	pl_work_init( 1 ) ;
-	no = demo_pl_tbl1[random() & 31] ;
+	Player_work_init_sys( 1 ) ;
+	no = demo_pl_tbl1[Rnd() & 31] ;
 	if( no == 15 || no == 31 || no == 45 || no == 46 ) no = 16 ;
 	pl_work[1].load_pl_type = no ;
 #ifdef CVS2_REV2

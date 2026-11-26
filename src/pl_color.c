@@ -23,22 +23,22 @@ static Sint32 pl_col_timer ;
 static PL_COL_WORK pl_col_w[2] ;
 
 static int pl_col_kind_get( PLAYER_WORK *w ) ;
-static void pl_col_on( PLAYER_WORK *w, int no ) ;
+static void plt_chg( PLAYER_WORK *w, int no ) ;
 static void pl_col_off( PLAYER_WORK *w ) ;
-static void pl_col_reset( PLAYER_WORK *w ) ;
-static Uint16 pl_col_fix( PLAYER_WORK *w, int no ) ;
-static Uint16 pl_col_pulse( PLAYER_WORK *w, int no ) ;
-static Uint16 pl_col_blink( PLAYER_WORK *w, int no ) ;
-static Uint16 pl_col_fade( PLAYER_WORK *w, int no ) ;
-static void pl_col_line_set( void *col, int no ) ;
-static void pl_col_line_mix( void *col, int no, int mix, Uint16 c ) ;
-static Uint16 col_light( Uint16 src, Uint16 col ) ;
-static Uint16 col_tint( Uint16 src, Uint16 col ) ;
-static Uint16 col_half( Uint16 src, Uint16 col ) ;
-static Uint16 col_mul( Uint16 src, Uint16 col ) ;
-static Uint16 col_screen( Uint16 src, Uint16 col ) ;
-static Uint16 col_rev( Uint16 src, Uint16 col ) ;
-static Uint16 col_contrast( Uint16 src, Uint16 col ) ;
+static void plt_sub_reset( PLAYER_WORK *w ) ;
+static Uint16 calc_col_00( PLAYER_WORK *w, int no ) ;
+static Uint16 calc_col_01( PLAYER_WORK *w, int no ) ;
+static Uint16 calc_col_02( PLAYER_WORK *w, int no ) ;
+static Uint16 calc_col_03( PLAYER_WORK *w, int no ) ;
+static void nml_col_set( void *col, int no ) ;
+static void fade_col_set( void *col, int no, int mix, Uint16 c ) ;
+static Uint16 set_col_00( Uint16 src, Uint16 col ) ;
+static Uint16 set_col_01( Uint16 src, Uint16 col ) ;
+static Uint16 set_col_02( Uint16 src, Uint16 col ) ;
+static Uint16 set_col_03( Uint16 src, Uint16 col ) ;
+static Uint16 set_col_04( Uint16 src, Uint16 col ) ;
+static Uint16 set_col_05( Uint16 src, Uint16 col ) ;
+static Uint16 set_col_06( Uint16 src, Uint16 col ) ;
 
 /* the kinds: 1-4, 11 and 12 by elem_disp, 5 by counter_hit, 6 and 7 by block_flag, 9 a K-groove's full
    gauge, 10 an N-groove's, 13 by gc_bonus */
@@ -51,12 +51,12 @@ static PL_COL_DATA pl_col_data[14] = {
 
 /* the ways a kind's colour is mixed with a line's */
 static Uint16 ( *pl_col_mix_tbl[] )( Uint16 src, Uint16 col ) = {
-	col_light, col_tint, col_half, col_mul, col_screen, col_rev, col_contrast,
+	set_col_00, set_col_01, set_col_02, set_col_03, set_col_04, set_col_05, set_col_06,
 } ;
 
 /* the ways a kind's colour changes with time */
 static Uint16 ( *pl_col_get_tbl[] )( PLAYER_WORK *w, int no ) = {
-	pl_col_fix, pl_col_pulse, pl_col_blink, pl_col_fade,
+	calc_col_00, calc_col_01, calc_col_02, calc_col_03,
 } ;
 
 /****************************************************************/
@@ -74,7 +74,7 @@ void pl_col_move( void )
 		if( w->disp_flag != 0 && w->em_w->sa_stop_flag == 0 ){
 			no = pl_col_kind_get( w ) ;
 			if( no == 0 ) pl_col_off( w ) ;
-			else pl_col_on( w, no ) ;
+			else plt_chg( w, no ) ;
 		}
 	}
 }
@@ -98,8 +98,8 @@ void pl_col_init( void )
 	cw->old = 0 ;
 	cw->timer = 0 ;
 	cw->req = 0 ;
-	pl_col_reset( &pl_work[0] ) ;
-	pl_col_reset( &pl_work[1] ) ;
+	plt_sub_reset( &pl_work[0] ) ;
+	plt_sub_reset( &pl_work[1] ) ;
 }
 
 /****************************************************************/
@@ -149,7 +149,7 @@ static int pl_col_kind_get( PLAYER_WORK *w )
 /*			A fighter's lines mixed with kind no's colour; some	*/
 /*			characters have a second line						*/
 /****************************************************************/
-static void pl_col_on( PLAYER_WORK *w, int no )
+static void plt_chg( PLAYER_WORK *w, int no )
 {
 	Uint8 *adrs ;
 	int mix ;
@@ -162,13 +162,13 @@ static void pl_col_on( PLAYER_WORK *w, int no )
 	col = pl_col_get_tbl[get]( w, no ) ;
 	if( w->pl_color > 7 ) adrs = ( Uint8 * )Sys->edit_pal[w->pl_index] ;
 	else adrs = w->pl_adrs->col_adrs + w->pl_color * 192 ;
-	pl_col_line_mix( adrs, w->col_no, mix, col ) ;
+	fade_col_set( adrs, w->col_no, mix, col ) ;
 	ch = w->pl_type ;
 	if( ch == PL_HIBIKI || ch == PL_CHANG || ch == PL_VEGA || ch == PL_HAOHMARU || ch == PL_IORI || ch == PL_OROCHI_IORI ){
 		if( w->pl_color > 7 ) adrs = w->pl_adrs->col_adrs ;
 		else adrs = w->pl_adrs->col_adrs + w->pl_color * 192 ;
 		adrs += 32 ;
-		pl_col_line_mix( adrs, w->col_no + 1, mix, col ) ;
+		fade_col_set( adrs, w->col_no + 1, mix, col ) ;
 	}
 }
 
@@ -177,33 +177,33 @@ static void pl_col_on( PLAYER_WORK *w, int no )
 /****************************************************************/
 static void pl_col_off( PLAYER_WORK *w )
 {
-	if( pl_col_w[w->pl_index].old != pl_col_w[w->pl_index].no ) pl_col_reset( w ) ;
+	if( pl_col_w[w->pl_index].old != pl_col_w[w->pl_index].no ) plt_sub_reset( w ) ;
 }
 
 /****************************************************************/
 /*			A fighter's lines put back							*/
 /****************************************************************/
-static void pl_col_reset( PLAYER_WORK *w )
+static void plt_sub_reset( PLAYER_WORK *w )
 {
 	Uint8 *adrs ;
 	int ch ;
 
 	if( w->pl_color > 7 ) adrs = ( Uint8 * )Sys->edit_pal[w->pl_index] ;
 	else adrs = w->pl_adrs->col_adrs + w->pl_color * 192 ;
-	pl_col_line_set( adrs, w->col_no ) ;
+	nml_col_set( adrs, w->col_no ) ;
 	ch = w->pl_type ;
 	if( ch == PL_HIBIKI || ch == PL_CHANG || ch == PL_VEGA || ch == PL_HAOHMARU || ch == PL_IORI || ch == PL_OROCHI_IORI ){
 		if( w->pl_color > 7 ) adrs = w->pl_adrs->col_adrs ;
 		else adrs = w->pl_adrs->col_adrs + w->pl_color * 192 ;
 		adrs += 32 ;
-		pl_col_line_set( adrs, w->col_no + 1 ) ;
+		nml_col_set( adrs, w->col_no + 1 ) ;
 	}
 }
 
 /****************************************************************/
 /*			The kind's colour as it is							*/
 /****************************************************************/
-static Uint16 pl_col_fix( PLAYER_WORK *w, int no )
+static Uint16 calc_col_00( PLAYER_WORK *w, int no )
 {
 	return pl_col_data[no].col ;
 }
@@ -212,7 +212,7 @@ static Uint16 pl_col_fix( PLAYER_WORK *w, int no )
 /*			A colour that swings between two reds every 40		*/
 /*			frames												*/
 /****************************************************************/
-static Uint16 pl_col_pulse( PLAYER_WORK *w, int no )
+static Uint16 calc_col_01( PLAYER_WORK *w, int no )
 {
 	const Uint8 sh[4] = { 10, 5, 0 } ;
 	int dir, t, i ;
@@ -236,7 +236,7 @@ static Uint16 pl_col_pulse( PLAYER_WORK *w, int no )
 /****************************************************************/
 /*			A colour that blinks every 8 frames					*/
 /****************************************************************/
-static Uint16 pl_col_blink( PLAYER_WORK *w, int no )
+static Uint16 calc_col_02( PLAYER_WORK *w, int no )
 {
 	const Uint16 col[2] = { 0xb184, 0x8000 } ;
 	int i ;
@@ -249,7 +249,7 @@ static Uint16 pl_col_blink( PLAYER_WORK *w, int no )
 /*			A grey that brightens as the kind's time runs out;	*/
 /*			black while a kind is asked for						*/
 /****************************************************************/
-static Uint16 pl_col_fade( PLAYER_WORK *w, int no )
+static Uint16 calc_col_03( PLAYER_WORK *w, int no )
 {
 	Sint16 t ;
 	Uint16 c ;
@@ -267,7 +267,7 @@ static Uint16 pl_col_fade( PLAYER_WORK *w, int no )
 /*			A line of 16 colours into col_work's line no, its	*/
 /*			first clear											*/
 /****************************************************************/
-static void pl_col_line_set( void *col, int no )
+static void nml_col_set( void *col, int no )
 {
 	COL_WORK *cw = &col_work[no] ;
 	Uint16 *adrs = col ;
@@ -287,7 +287,7 @@ static void pl_col_line_set( void *col, int no )
 /****************************************************************/
 /*			The same, each colour mixed with c					*/
 /****************************************************************/
-static void pl_col_line_mix( void *col, int no, int mix, Uint16 c )
+static void fade_col_set( void *col, int no, int mix, Uint16 c )
 {
 	COL_WORK *cw = &col_work[no] ;
 	Uint16 *adrs = col ;
@@ -309,7 +309,7 @@ static void pl_col_line_mix( void *col, int no, int mix, Uint16 c )
 /****************************************************************/
 /*			col lit by src's brightness							*/
 /****************************************************************/
-static Uint16 col_light( Uint16 src, Uint16 col )
+static Uint16 set_col_00( Uint16 src, Uint16 col )
 {
 	Uint8 a[3], b[3], c[3] ;
 	const Uint8 sh[4] = { 10, 5, 0 } ;
@@ -335,7 +335,7 @@ static Uint16 col_light( Uint16 src, Uint16 col )
 /****************************************************************/
 /*			col darkened by src's brightness					*/
 /****************************************************************/
-static Uint16 col_tint( Uint16 src, Uint16 col )
+static Uint16 set_col_01( Uint16 src, Uint16 col )
 {
 	Uint8 a[3], b[3], c[3] ;
 	const Uint8 sh[4] = { 10, 5, 0 } ;
@@ -358,9 +358,9 @@ static Uint16 col_tint( Uint16 src, Uint16 col )
 }
 
 /****************************************************************/
-/*			Halfway between col_light's and col_tint's			*/
+/*			Halfway between set_col_00's and set_col_01's			*/
 /****************************************************************/
-static Uint16 col_half( Uint16 src, Uint16 col )
+static Uint16 set_col_02( Uint16 src, Uint16 col )
 {
 	Uint8 a[3], b[3], c[3] ;
 	const Uint8 sh[4] = { 10, 5, 0 } ;
@@ -389,7 +389,7 @@ static Uint16 col_half( Uint16 src, Uint16 col )
 /****************************************************************/
 /*			src times col										*/
 /****************************************************************/
-static Uint16 col_mul( Uint16 src, Uint16 col )
+static Uint16 set_col_03( Uint16 src, Uint16 col )
 {
 	Uint8 a[3], b[3], c[3] ;
 	const Uint8 sh[4] = { 10, 5, 0 } ;
@@ -412,7 +412,7 @@ static Uint16 col_mul( Uint16 src, Uint16 col )
 /****************************************************************/
 /*			src screened with col								*/
 /****************************************************************/
-static Uint16 col_screen( Uint16 src, Uint16 col )
+static Uint16 set_col_04( Uint16 src, Uint16 col )
 {
 	Uint8 a[3], b[3], c[3] ;
 	const Uint8 sh[4] = { 10, 5, 0 } ;
@@ -436,7 +436,7 @@ static Uint16 col_screen( Uint16 src, Uint16 col )
 /****************************************************************/
 /*			src's negative										*/
 /****************************************************************/
-static Uint16 col_rev( Uint16 src, Uint16 col )
+static Uint16 set_col_05( Uint16 src, Uint16 col )
 {
 	const Uint8 sh[4] = { 10, 5, 0 } ;
 	Uint16 res ;
@@ -455,7 +455,7 @@ static Uint16 col_rev( Uint16 src, Uint16 col )
 /****************************************************************/
 /*			src's brightness, its colour scaled by col			*/
 /****************************************************************/
-static Uint16 col_contrast( Uint16 src, Uint16 col )
+static Uint16 set_col_06( Uint16 src, Uint16 col )
 {
 	Uint8 a[3], b[3], c[3] ;
 	const Uint8 sh[4] = { 10, 5, 0 } ;

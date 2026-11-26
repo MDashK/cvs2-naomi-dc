@@ -69,8 +69,10 @@ void nlSetFilterMode(int32_t mode) {
     (void)mode;
 }
 
+/* the blend of the see-through models and strips drawn after it (the TSP's source and destination instructions) */
 void nlSetTrnslMode(int32_t src, int32_t dst) {
     nlObjPutSetTrnslMode(src, dst);
+    nl_strip_trnsl_mode(src, dst);
 }
 
 /* the lights: light 0's direction and the ambient light are the models' one light */

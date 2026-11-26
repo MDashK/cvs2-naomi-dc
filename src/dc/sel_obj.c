@@ -5,14 +5,14 @@
 #include "player.h"
 
 
-void sel_obj_2_1( PLAYER_WORK *w ) ;
-void sel_obj_3( PLAYER_WORK *w ) ;
-void sel_obj_4( PLAYER_WORK *w ) ;
-void sel_obj_5( PLAYER_WORK *w ) ;
+void esel_work_mov02_01( PLAYER_WORK *w ) ;
+void esel_work_mov03( PLAYER_WORK *w ) ;
+void esel_work_mov04( PLAYER_WORK *w ) ;
+void esel_work_mov05( PLAYER_WORK *w ) ;
 static void sel_stage_uv( PLAYER_WORK *w ) ;
 
 /* the title's model, by the system's unk_12b, in the arcade's modes */
-void sel_obj_2_1( PLAYER_WORK *w )
+void esel_work_mov02_01( PLAYER_WORK *w )
 {
 	Sint8 tbl[4] = { 0, 1, -1, 2 } ;
 	Sint8 type, no ;
@@ -32,7 +32,7 @@ void sel_obj_2_1( PLAYER_WORK *w )
 }
 
 /* a side's piece by its character (sub_no: the side, and its kind) */
-void sel_obj_3( PLAYER_WORK *w )
+void esel_work_mov03( PLAYER_WORK *w )
 {
 	Sint8 side, n, no ;
 
@@ -75,7 +75,7 @@ void sel_obj_3( PLAYER_WORK *w )
 }
 
 /* a side's piece by its fighter's groove, flashing once the side is done */
-void sel_obj_4( PLAYER_WORK *w )
+void esel_work_mov04( PLAYER_WORK *w )
 {
 	register Sint8 no ;
 
@@ -118,7 +118,7 @@ void sel_obj_4( PLAYER_WORK *w )
 }
 
 /* the stage's picture and its frame, in the select's stage step */
-void sel_obj_5( PLAYER_WORK *w )
+void esel_work_mov05( PLAYER_WORK *w )
 {
 	if( pl_work[0].rate_y != 3 && pl_work[1].rate_y != 3 ){
 		w->obj_flag &= ~OBJ_UV_SCROLL ;

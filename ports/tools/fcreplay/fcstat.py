@@ -109,8 +109,8 @@ class Match:
 
 def read_matches(scrd_dir, want=None):
     """Each match (a run of rounds within one fight scene) and its rounds: from the frame the round's works
-    are made (routine_1 2, before fight_start) each game frame (sys_work's vblank count moved) until the
-    round's next step (fight_next, 7) or the scene's end."""
+    are made (routine_1 2, before body_sync) each game frame (sys_work's vblank count moved) until the
+    round's next step (body_exit, 7) or the scene's end."""
     ns = dict((n, SYMS.addr(n)) for n in ("pl_work", "sys_work", "sw_work", "rnd_hi", "stage_no"))
     matches, match, rnd, last, i = [], None, None, None, 0
     for path in sorted(glob.glob(os.path.join(scrd_dir, "game_*.scrd")), key=lambda p: int(re.findall(r"\d+", p)[-1])):

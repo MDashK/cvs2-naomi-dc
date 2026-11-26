@@ -15,7 +15,7 @@ static Uint8 net_tex_buf[0x8ca] ;	/* a texture as it is made */
 static Uint8 unk_8C269966 ;
 static Sint32 tex_src_ofs ;	/* the source pixel's place in the picture */
 
-extern void net_text_page_make( int no ) ;
+extern void nwChange_Html2CmString( int no ) ;
 
 static void tex_twiddle( Uint8 *src, Uint8 *dst, Uint16 size ) ;
 
@@ -78,7 +78,7 @@ void net_page_make( void )
 	nlCommonTextureReloadA( tex, data ) ;
 	if( 0 ) net_buf->list1[i] = no ;	/* left out of the build */
 	col_set2( net_buf->list2, no * 5 + 4, 1 ) ;
-	net_text_page_make( no ) ;
+	nwChange_Html2CmString( no ) ;
 	memset( net_buf->page_head[no], 0, sizeof( net_buf->page_head[no] ) ) ;
 	memcpy( net_buf->page_head[no], net_buf->text_head, sizeof( net_buf->page_head[no] ) ) ;
 	net_buf->page_frames[no][0] = 1 ;
@@ -104,7 +104,7 @@ void net_page_turn( void )
 			net_banner_pages ^= 1 << page ;
 			net_banner_page ^= 1 ;
 			net_banner_end = 0xff ;
-			net_banner_set( 1 ) ;
+			disp_1line_set( 1 ) ;
 		}
 		else net_banner_end = 0 ;
 	}

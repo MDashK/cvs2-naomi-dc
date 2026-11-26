@@ -62,7 +62,7 @@ void vib_init( void )
 #ifdef TARGET_DC
 /* The home game's: none in mode 7, in the training only the sides it is set to, in the network
    game only this console's pad, and no side whose packs are switched off. */
-void vib_req( int pl_no, int no )
+void Vib_req( int pl_no, int no )
 {
 	if( Sys->home_mode == HOME_REPLAY ) return ;
 	if( !pause_work.pause_flag ){
@@ -82,7 +82,7 @@ void vib_req( int pl_no, int no )
 	}
 }
 #else
-void vib_req( int pl_no, int no )
+void Vib_req( int pl_no, int no )
 {
 	if( !vib_w[pl_no].cnt || vib_w[pl_no].no >= no ){
 		vib_w[pl_no].cnt = -1 ;

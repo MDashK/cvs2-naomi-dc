@@ -15,7 +15,7 @@ extern unsigned long strlen( const char *s ) ;
 extern Sint32 end_talk_main( void ) ;	/* the endings' talks, each 0 until it is done */
 extern Sint32 end_na_main( void ) ;
 extern Sint32 talk3_main( void ) ;
-extern void credit_main( void ) ;	/* the staff roll (credit.c) */
+extern void StaffrollMain( void ) ;	/* the staff roll (credit.c) */
 extern char pl_name_jpn_mes[][12] ;	/* each character's name in Japan, for the lines */
 extern char pl_name_etc[][8] ;	/* and elsewhere */
 #ifdef TARGET_DC
@@ -32,7 +32,7 @@ extern const Uint8 pl_sex_tbl[] ;	/* by character: 1 a woman; picks the line's c
 #define MES_TBL	( ( Sint32 * )MES_ADRS )
 
 #ifdef TARGET_DC
-/* a message asked for at one of mes_pos_put's places */
+/* a message asked for at one of dm_mes_put00's places */
 typedef struct {
 	Uint8	no ;	/* the message */
 	Sint8	pos ;	/* its place */
@@ -55,68 +55,68 @@ typedef struct {
 #define END4_COL	2
 #endif
 
-void staff_main( void ) ;
-static void staff_0( void ) ;
-static void staff_1( void ) ;
-static void staff_end_0( void ) ;
-static void staff_end_1( void ) ;
-static void staff_end_3( void ) ;
-static void staff_end_4( void ) ;
-static int staff_roll( void ) ;
-static void staff_shake( void ) ;
-static void staff_shake_set( Sint16 no ) ;
-void staff_na_init( void ) ;
-void staff_na_fade_set( Sint8 in, Uint8 no, Sint16 time ) ;
-void staff_na_fade( void ) ;
-static void staff_skip( void ) ;
-static void staff_ef_main( PLAYER_WORK *ew ) ;
-static void staff_ef_0( PLAYER_WORK *ew ) ;
-static void staff_ef_1( PLAYER_WORK *ew ) ;
-static void staff_ef_2( PLAYER_WORK *ew ) ;
-static void staff_ef_3( PLAYER_WORK *ew ) ;
-static void staff_ef_scroll( PLAYER_WORK *ew ) ;
-static void staff_ef_4( PLAYER_WORK *ew ) ;
-static void staff_ef_5( PLAYER_WORK *ew ) ;
-static void staff_ef_6( PLAYER_WORK *ew ) ;
-static void staff_ef_7( PLAYER_WORK *ew ) ;
-static void staff_ef_8( PLAYER_WORK *ew ) ;
-static void staff_ef_9( PLAYER_WORK *ew ) ;
-static void staff_ef_10( PLAYER_WORK *ew ) ;
-static void staff_ef_11( PLAYER_WORK *ew ) ;
-static void staff_ef_12( PLAYER_WORK *ew ) ;
-static void staff_ef_13( PLAYER_WORK *ew ) ;
-static void staff_ef_14( PLAYER_WORK *ew ) ;
-static void staff_ef_15( PLAYER_WORK *ew ) ;
-static void staff_ef_16( PLAYER_WORK *ew ) ;
-static void staff_ef_17( PLAYER_WORK *ew ) ;
-static void staff_ef_18( PLAYER_WORK *ew ) ;
-static void staff_ef_19( PLAYER_WORK *ew ) ;
-static void staff_ef_glow( PLAYER_WORK *ew ) ;
-static void staff_ef_20( PLAYER_WORK *ew ) ;
-static Sint8 staff_ef_end( PLAYER_WORK *ew ) ;
-static void staff_ef_set3( Sint8 *p, int n ) ;
-static void staff_ef_set5( Sint8 *p, int n ) ;
-static void staff_ef_set6( Sint8 *p, int n ) ;
-static void staff_end3_set( void ) ;
+void EndingMainMove( void ) ;
+static void ending_init( void ) ;
+static void ending_move( void ) ;
+static void nmnm_ending( void ) ;
+static void nmbs_ending( void ) ;
+static void exbs_g_ending( void ) ;
+static void exbs_r_ending( void ) ;
+static int second_ending( void ) ;
+static void ending_camera_shake( void ) ;
+static void ending_camera_shake_set( Sint16 no ) ;
+void ending_sl_vo_work_init( void ) ;
+void ending_sl_vo_init( Sint8 in, Uint8 no, Sint16 time ) ;
+void ending_sl_vo_move( void ) ;
+static void ending_cut_sub( void ) ;
+static void exbs_set_move( PLAYER_WORK *ew ) ;
+static void end_comm00( PLAYER_WORK *ew ) ;
+static void exbs_set_move01( PLAYER_WORK *ew ) ;
+static void exbs_set_move02( PLAYER_WORK *ew ) ;
+static void exbs_set_move03( PLAYER_WORK *ew ) ;
+static void uvset04( PLAYER_WORK *ew ) ;
+static void exbs_set_move04( PLAYER_WORK *ew ) ;
+static void exbs_set_move05( PLAYER_WORK *ew ) ;
+static void exbs_set_move06( PLAYER_WORK *ew ) ;
+static void exbs_set_move07( PLAYER_WORK *ew ) ;
+static void exbs_set_move08( PLAYER_WORK *ew ) ;
+static void exbs_set_move09( PLAYER_WORK *ew ) ;
+static void exbs_set_move0a( PLAYER_WORK *ew ) ;
+static void exbs_set_move0b( PLAYER_WORK *ew ) ;
+static void exbs_set_move0c( PLAYER_WORK *ew ) ;
+static void exbs_set_move0d( PLAYER_WORK *ew ) ;
+static void exbs_set_move0e( PLAYER_WORK *ew ) ;
+static void exbs_set_move0f( PLAYER_WORK *ew ) ;
+static void exbs_set_move10( PLAYER_WORK *ew ) ;
+static void exbs_set_move11( PLAYER_WORK *ew ) ;
+static void exbs_set_move12( PLAYER_WORK *ew ) ;
+static void exbs_set_move13( PLAYER_WORK *ew ) ;
+static void exbs_set_move13_sub( PLAYER_WORK *ew ) ;
+static void exbs_set_move14( PLAYER_WORK *ew ) ;
+static Sint8 comn_dead_ck( PLAYER_WORK *ew ) ;
+static void ending_set_sub( Sint8 *p, int n ) ;
+static void ending_set_sub2( Sint8 *p, int n ) ;
+static void ending_set_sub3( Sint8 *p, int n ) ;
+static void exbs_set00( void ) ;
 static void staff_end3_set2( void ) ;
 static void staff_end3_set3( void ) ;
 static void staff_end3_set4( void ) ;
-static void staff_end3_pic_set( Sint16 no ) ;
-static void staff_end3_flash_set( void ) ;
+static void exbs_set05( Sint16 no ) ;
+static void exbs_set06( void ) ;
 static void staff_end3_set5( void ) ;
-static void staff_roll_set( void ) ;
-static void staff_end4_set( void ) ;
-static void staff_end4_set2( void ) ;
-static void staff_end4_set3( void ) ;
-static void staff_end4_set4( void ) ;
-static void staff_end4_set5( void ) ;
-static void staff_sys_clear( void ) ;
-static void staff_2( void ) ;
-static void staff_3( void ) ;
+static void bs2_set00( void ) ;
+static void exbs_set10( void ) ;
+static void exbs_set11( void ) ;
+static void exbs_set12( void ) ;
+static void exbs_set13( void ) ;
+static void exbs_set14( void ) ;
+static void to_staff_init( void ) ;
+static void ending_stuf( void ) ;
+static void ending_exit( void ) ;
 static void staff_mes_set( Sint32 no, Sint32 col, Sint8 pos ) ;
 static void staff_roll_mes( Sint8 page ) ;
-void mes_put( Sint32 no, Sint32 col, VEC3 *pos ) ;
-void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col ) ;
+void dm_mes_put( Sint32 no, Sint32 col, VEC3 *pos ) ;
+void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col ) ;
 #ifdef TARGET_DC
 void mes_req_clear( void ) ;
 void mes_req_set( Sint32 no, Sint32 pos, Sint32 col ) ;
@@ -155,10 +155,10 @@ static VEC3 staff_scale[1] = {
 /****************************************************************/
 /*			The ending's scene, run each frame					*/
 /****************************************************************/
-void staff_main( void )
+void EndingMainMove( void )
 {
 	static void ( *staff_jmp[4] )( void ) = {
-		staff_0, staff_1, staff_2, staff_3,
+		ending_init, ending_move, ending_stuf, ending_exit,
 	} ;
 
 	staff_jmp[Sys->routine_0]() ;
@@ -167,13 +167,13 @@ void staff_main( void )
 /*==============================================================*/
 /*			The start, with the ending's files					*/
 /*==============================================================*/
-static void staff_0( void )
+static void ending_init( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	if( Sys->code_flag ){
 		Sys->routine_0 = 2 ;
 		Sys->ending_type = 0 ;
-		staff_sys_clear() ;
+		to_staff_init() ;
 #ifdef TARGET_DC
 		if( !option_w.side_open ) Sys->new_open |= 8 ;
 #endif
@@ -186,11 +186,11 @@ static void staff_0( void )
 	Sys->name_stop = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
 	Sys->timer7 = Sys->ending_type % 5 ;
 	switch( Sys->ending_type ){
@@ -207,12 +207,12 @@ static void staff_0( void )
 	default :
 		break ;
 	}
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 	country_file2_load() ;
 	staff_mes_flag = 0 ;
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
-	work_list_move( 6 ) ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
+	Work_move( 6 ) ;
 	SysTransSet( scene_disp_c ) ;
 	staff_na_timer = 0 ;
 	staff_na_vol = 0 ;
@@ -224,10 +224,10 @@ static void staff_0( void )
 /*==============================================================*/
 /*			The ending, by the one reached						*/
 /*==============================================================*/
-static void staff_1( void )
+static void ending_move( void )
 {
 	static void ( *staff_end_jmp[5] )( void ) = {
-		staff_end_0, staff_end_1, staff_end_1, staff_end_3, staff_end_4,
+		nmnm_ending, nmbs_ending, nmbs_ending, exbs_g_ending, exbs_r_ending,
 	} ;
 
 	staff_end_jmp[Sys->timer7]() ;
@@ -236,9 +236,9 @@ static void staff_1( void )
 /*==============================================================*/
 /*			Ending 0: its two talks								*/
 /*==============================================================*/
-static void staff_end_0( void )
+static void nmnm_ending( void )
 {
-	if( start_sw_ck() ) staff_skip() ;
+	if( start_sw_ck() ) ending_cut_sub() ;
 	switch( Sys->routine_1 ){
 	case 0 :
 		Sys->routine_1 = 3 ;
@@ -247,7 +247,7 @@ static void staff_end_0( void )
 		Sys->routine_1 = 2 ;
 		Sys->timer0 = FADE_WAIT ;
 		fade_set( -1, 30, 1 ) ;
-		s3l_fade_out_set( 30 ) ;
+		sdStreamFadeOutN( 30 ) ;
 		sound_all_off() ;
 		break ;
 	case 2 :
@@ -262,7 +262,7 @@ static void staff_end_0( void )
 		break ;
 	case 5 :
 		Sys->routine_0 ++ ;
-		staff_sys_clear() ;
+		to_staff_init() ;
 		break ;
 	}
 }
@@ -270,9 +270,9 @@ static void staff_end_0( void )
 /*==============================================================*/
 /*			Endings 1 and 2: a talk								*/
 /*==============================================================*/
-static void staff_end_1( void )
+static void nmbs_ending( void )
 {
-	if( start_sw_ck() ) staff_skip() ;
+	if( start_sw_ck() ) ending_cut_sub() ;
 	switch( Sys->routine_1 ){
 	case 0 :
 		Sys->routine_1 = 3 ;
@@ -281,7 +281,7 @@ static void staff_end_1( void )
 		Sys->routine_1 = 2 ;
 		Sys->timer0 = FADE_WAIT ;
 		fade_set( -1, 30, 1 ) ;
-		s3l_fade_out_set( 30 ) ;
+		sdStreamFadeOutN( 30 ) ;
 		sound_all_off() ;
 		break ;
 	case 2 :
@@ -293,7 +293,7 @@ static void staff_end_1( void )
 		break ;
 	case 4 :
 		Sys->routine_0 ++ ;
-		staff_sys_clear() ;
+		to_staff_init() ;
 		break ;
 	}
 }
@@ -301,11 +301,11 @@ static void staff_end_1( void )
 /*==============================================================*/
 /*			Ending 3: the narrated pictures, then the roll		*/
 /*==============================================================*/
-static void staff_end_3( void )
+static void exbs_g_ending( void )
 {
 	static Sint16 staff_na_time[7] = { 80, 120, 200, 260, 340, 420, 600 } ;
 
-	if( start_sw_ck() ) staff_skip() ;
+	if( start_sw_ck() ) ending_cut_sub() ;
 	switch( Sys->routine_1 ){
 	case 0 :
 		Sys->routine_1 = 3 ;
@@ -313,28 +313,28 @@ static void staff_end_3( void )
 		Sys->timer0 = 0 ;
 		Sys->timer1 = 0 ;
 		Sys->timer6 = 0 ;
-		staff_end3_set() ;
+		exbs_set00() ;
 		staff_line = 0 ;
 #ifdef TARGET_DC
 		bgm_load( BGM_END2 ) ;
 #else
 		bgm_req( BGM_END2 ) ;
 #endif
-		na_req( 0, 8, 0 ) ;
+		CpSnd_sl_vo_Req( 0, 8, 0 ) ;
 		fade_set( 0xff000000, 10, 0 ) ;
 		break ;
 	case 1 :
 		Sys->routine_1 = 2 ;
 		Sys->timer0 = FADE_WAIT ;
 		fade_set( -1, 30, 1 ) ;
-		s3l_fade_out_set( 30 ) ;
+		sdStreamFadeOutN( 30 ) ;
 		sound_all_off() ;
 		break ;
 	case 2 :
 		Sys->timer0 -- ;
 		if( Sys->timer0 <= 0 ){
 			Sys->routine_0 ++ ;
-			staff_sys_clear() ;
+			to_staff_init() ;
 		}
 		break ;
 	case 3 :
@@ -344,15 +344,15 @@ static void staff_end_3( void )
 			Sys->timer6 = 0 ;
 			Sys->timer0 = 130 ;
 			staff_line = 1 ;
-			na_req( 2, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 2, 8, 0 ) ;
 			staff_end3_set5() ;
 		} else if( Sys->timer0 >= staff_na_time[Sys->timer6] ){
 			staff_line ^= 1 ;
 			if( staff_line ){
-				na_req( 2, 8, 0 ) ;
-				staff_end3_pic_set( Sys->timer6 ) ;
+				CpSnd_sl_vo_Req( 2, 8, 0 ) ;
+				exbs_set05( Sys->timer6 ) ;
 			} else {
-				na_req( 1, 8, 0 ) ;
+				CpSnd_sl_vo_Req( 1, 8, 0 ) ;
 			}
 			Sys->timer6 ++ ;
 		}
@@ -413,8 +413,8 @@ static void staff_end_3( void )
 			Sys->routine_1 = 12 ;
 			Sys->timer0 = 90 ;
 			staff_line = 1 ;
-			na_req( 2, 8, 0 ) ;
-			staff_end3_pic_set( -1 ) ;
+			CpSnd_sl_vo_Req( 2, 8, 0 ) ;
+			exbs_set05( -1 ) ;
 		}
 		staff_mes_set( -1, 2, 0 ) ;
 		break ;
@@ -424,10 +424,10 @@ static void staff_end_3( void )
 			Sys->routine_1 = 13 ;
 			Sys->timer0 = 300 ;
 			staff_end3_set3() ;
-			staff_shake_set( 2 ) ;
+			ending_camera_shake_set( 2 ) ;
 			Sys->timer4 = 2 ;
 			staff_line = 0 ;
-			na_req( 5, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 5, 8, 0 ) ;
 		}
 		staff_mes_set( -1, 2, 0 ) ;
 		break ;
@@ -437,7 +437,7 @@ static void staff_end_3( void )
 			Sys->routine_1 = 14 ;
 			Sys->timer0 = 300 ;
 			staff_end3_set4() ;
-			staff_shake_set( 1 ) ;
+			ending_camera_shake_set( 1 ) ;
 		}
 		Sys->timer4 = 2 ;
 		staff_mes_set( 23, 0, 1 ) ;
@@ -447,7 +447,7 @@ static void staff_end_3( void )
 		if( Sys->timer0 <= 0 ){
 			Sys->routine_1 = 15 ;
 			Sys->timer0 = 360 ;
-			staff_shake_set( 2 ) ;
+			ending_camera_shake_set( 2 ) ;
 		}
 		Sys->timer4 = 2 ;
 		staff_mes_set( 24, 0, 1 ) ;
@@ -475,41 +475,41 @@ static void staff_end_3( void )
 		Sys->timer0 -- ;
 		if( Sys->timer0 <= 0 ){
 			Sys->routine_1 = 18 ;
-			staff_na_fade_set( 0, 5, 120 ) ;
-			s3l_fade_out_set( 60 ) ;
+			ending_sl_vo_init( 0, 5, 120 ) ;
+			sdStreamFadeOutN( 60 ) ;
 		}
 		Sys->timer4 = 2 ;
 		break ;
 	case 18 :
 		Sys->routine_2 = 1 ;
-		if( staff_roll() ){
+		if( second_ending() ){
 			Sys->routine_0 ++ ;
-			staff_sys_clear() ;
+			to_staff_init() ;
 		}
 		break ;
 	}
-	staff_shake() ;
-	staff_na_fade() ;
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
-	work_list_move( 6 ) ;
+	ending_camera_shake() ;
+	ending_sl_vo_move() ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
+	Work_move( 6 ) ;
 	SysTransSet( scene_disp_c ) ;
 }
 
 /*==============================================================*/
 /*			Ending 4: the narrated pictures, then the roll		*/
 /*==============================================================*/
-static void staff_end_4( void )
+static void exbs_r_ending( void )
 {
-	if( start_sw_ck() ) staff_skip() ;
+	if( start_sw_ck() ) ending_cut_sub() ;
 	switch( Sys->routine_1 ){
 	case 0 :
 		Sys->routine_1 = 3 ;
 		Sys->routine_2 = 0 ;
 		Sys->timer0 = 0 ;
 		Sys->timer4 = 0 ;
-		staff_end4_set() ;
-		na_req( 0, 8, 0 ) ;
+		exbs_set10() ;
+		CpSnd_sl_vo_Req( 0, 8, 0 ) ;
 #ifdef TARGET_DC
 		bgm_load( BGM_END2 ) ;
 #else
@@ -521,14 +521,14 @@ static void staff_end_4( void )
 		Sys->routine_1 = 2 ;
 		Sys->timer0 = FADE_WAIT ;
 		fade_set( -1, 30, 1 ) ;
-		s3l_fade_out_set( 30 ) ;
+		sdStreamFadeOutN( 30 ) ;
 		sound_all_off() ;
 		break ;
 	case 2 :
 		Sys->timer0 -- ;
 		if( Sys->timer0 <= 0 ){
 			Sys->routine_0 ++ ;
-			staff_sys_clear() ;
+			to_staff_init() ;
 		}
 		break ;
 	case 3 :
@@ -536,9 +536,9 @@ static void staff_end_4( void )
 		if( Sys->timer0 >= 480 ){
 			Sys->routine_1 = 4 ;
 			Sys->timer0 = 600 ;
-			staff_end4_set2() ;
-			staff_shake_set( 3 ) ;
-			na_req( 2, 8, 0 ) ;
+			exbs_set11() ;
+			ending_camera_shake_set( 3 ) ;
+			CpSnd_sl_vo_Req( 2, 8, 0 ) ;
 		}
 		if( Sys->timer0 >= 240 ) staff_mes_set( 32, 3, 5 ) ;
 		else staff_mes_set( 31, 3, 5 ) ;
@@ -557,10 +557,10 @@ static void staff_end_4( void )
 		if( Sys->timer0 <= 0 ){
 			Sys->routine_1 ++ ;
 			Sys->timer0 = 60 ;
-			staff_end4_set3() ;
+			exbs_set12() ;
 			fade_set( 0xffff0000, Sys->timer0, 0 ) ;
 			Sys->timer4 = 0 ;
-			na_req( 4, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 4, 8, 0 ) ;
 			break ;
 		}
 		Sys->timer4 = 2 ;
@@ -586,8 +586,8 @@ static void staff_end_4( void )
 		if( Sys->timer0 <= 0 ){
 			Sys->routine_1 = 9 ;
 			Sys->timer0 = 30 ;
-			staff_end4_set4() ;
-			na_req( 5, 8, 0 ) ;
+			exbs_set13() ;
+			CpSnd_sl_vo_Req( 5, 8, 0 ) ;
 			fade_set( 0xffff0000, Sys->timer0, 0 ) ;
 		}
 		break ;
@@ -604,7 +604,7 @@ static void staff_end_4( void )
 		if( Sys->timer0 <= 0 ){
 			Sys->routine_1 = 11 ;
 			Sys->timer0 = 360 ;
-			staff_end4_set5() ;
+			exbs_set14() ;
 		}
 		staff_mes_set( -1, 2, 0 ) ;
 		break ;
@@ -629,48 +629,48 @@ static void staff_end_4( void )
 		Sys->timer0 -- ;
 		if( Sys->timer0 <= 0 ){
 			Sys->routine_1 = 14 ;
-			staff_na_fade_set( 0, 5, 120 ) ;
-			s3l_fade_out_set( 60 ) ;
+			ending_sl_vo_init( 0, 5, 120 ) ;
+			sdStreamFadeOutN( 60 ) ;
 		}
 		staff_mes_set( 37, END4_COL, 0 ) ;
 		break ;
 	case 14 :
 		Sys->routine_2 = 1 ;
-		if( staff_roll() ){
+		if( second_ending() ){
 			Sys->routine_0 ++ ;
-			staff_sys_clear() ;
+			to_staff_init() ;
 		}
 		break ;
 	}
-	staff_shake() ;
-	staff_na_fade() ;
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
-	work_list_move( 6 ) ;
+	ending_camera_shake() ;
+	ending_sl_vo_move() ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
+	Work_move( 6 ) ;
 	SysTransSet( scene_disp_c ) ;
 }
 
 /*==============================================================*/
 /*			The staff roll, a page at a time: 1 once it is done	*/
 /*==============================================================*/
-static int staff_roll( void )
+static int second_ending( void )
 {
 	static Sint16 staff_roll_time[5] = { 480, 480, 480, 600, 90 } ;
 	int ret = 0 ;
 
 	switch( Sys->routine_3 ){
 	case 0 :
-		if( load_ck() ) return 0 ;
+		if( LoadBusyCheck() ) return 0 ;
 		Sys->routine_3 ++ ;
 		Palette_Init() ;
 		Texture_Init() ;
-		work_init() ;
+		Work_init_all() ;
 		load_init() ;
 		cam_init( 0 ) ;
 		back_color_set( 0 ) ;
-		fog_set( 0 ) ;
+		fog_init( 0 ) ;
 		light_set( 0 ) ;
-		font_mode_set( 0 ) ;
+		nfInit( 0 ) ;
 		scene_file_set( SCENE_STAFF_3 ) ;
 		Sys->timer0 = 90 ;
 		fade_set( -1, Sys->timer0, 0 ) ;
@@ -680,7 +680,7 @@ static int staff_roll( void )
 		bgm_req( BGM_NEWS ) ;
 #endif
 		staff_line = 0 ;
-		staff_roll_set() ;
+		bs2_set00() ;
 	case 1 :
 		Sys->timer0 -- ;
 		if( Sys->timer0 <= 0 ){
@@ -707,7 +707,7 @@ static int staff_roll( void )
 			Sys->timer0 = FADE_WAIT ;
 			staff_line = 0 ;
 			fade_set( -1, 30, 1 ) ;
-			s3l_fade_out_set( 60 ) ;
+			sdStreamFadeOutN( 60 ) ;
 			break ;
 		}
 		staff_roll_mes( Sys->routine_3 - 2 ) ;
@@ -749,7 +749,7 @@ static STAFF_SHAKE staff_shake_3[2] = {
 	{ 3, { 0.0f, 0.01f, -1.0f } }, { 3, { 0.0f, -0.01f, -1.0f } },
 } ;
 
-static void staff_shake( void )
+static void ending_camera_shake( void )
 {
 	static STAFF_SHAKE *staff_shake_tbl[4] = {
 		staff_shake_0, staff_shake_1, staff_shake_2, staff_shake_3,
@@ -770,7 +770,7 @@ static void staff_shake( void )
 	}
 }
 
-static void staff_shake_set( Sint16 no )
+static void ending_camera_shake_set( Sint16 no )
 {
 	Sys->timer2 = 0 ;
 	Sys->timer3 = no ;
@@ -781,7 +781,7 @@ static void staff_shake_set( Sint16 no )
 /*==============================================================*/
 /*			The narrator's line faded in or out					*/
 /*==============================================================*/
-void staff_na_init( void )
+void ending_sl_vo_work_init( void )
 {
 	staff_na_timer = 0 ;
 	staff_na_vol = 0 ;
@@ -789,7 +789,7 @@ void staff_na_init( void )
 	staff_na_no = 0 ;
 }
 
-void staff_na_fade_set( Sint8 in, Uint8 no, Sint16 time )
+void ending_sl_vo_init( Sint8 in, Uint8 no, Sint16 time )
 {
 	staff_na_timer = time ;
 	if( !in ){
@@ -802,7 +802,7 @@ void staff_na_fade_set( Sint8 in, Uint8 no, Sint16 time )
 	staff_na_no = no ;
 }
 
-void staff_na_fade( void )
+void ending_sl_vo_move( void )
 {
 	Float vol ;
 
@@ -823,7 +823,7 @@ void staff_na_fade( void )
 /*==============================================================*/
 /*			Start pressed: the ending is cut short				*/
 /*==============================================================*/
-static void staff_skip( void )
+static void ending_cut_sub( void )
 {
 	if( fade_cnt() ) return ;
 	if( Sys->routine_1 != 1 && Sys->routine_1 != 2 ) Sys->routine_1 = 1 ;
@@ -832,12 +832,12 @@ static void staff_skip( void )
 /****************************************************************/
 /*			The ending's models, by their kinds					*/
 /****************************************************************/
-static void staff_ef_main( PLAYER_WORK *ew )
+static void exbs_set_move( PLAYER_WORK *ew )
 {
 	static void ( *staff_ef_tbl[21] )( PLAYER_WORK *ew ) = {
-		staff_ef_0, staff_ef_1, staff_ef_2, staff_ef_3, staff_ef_4, staff_ef_5, staff_ef_6,
-		staff_ef_7, staff_ef_8, staff_ef_9, staff_ef_10, staff_ef_11, staff_ef_12, staff_ef_13,
-		staff_ef_14, staff_ef_15, staff_ef_16, staff_ef_17, staff_ef_18, staff_ef_19, staff_ef_20,
+		end_comm00, exbs_set_move01, exbs_set_move02, exbs_set_move03, exbs_set_move04, exbs_set_move05, exbs_set_move06,
+		exbs_set_move07, exbs_set_move08, exbs_set_move09, exbs_set_move0a, exbs_set_move0b, exbs_set_move0c, exbs_set_move0d,
+		exbs_set_move0e, exbs_set_move0f, exbs_set_move10, exbs_set_move11, exbs_set_move12, exbs_set_move13, exbs_set_move14,
 	} ;
 
 	staff_ef_tbl[ew->sub_no]( ew ) ;
@@ -846,17 +846,17 @@ static void staff_ef_main( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 0: shown until its step						*/
 /*==============================================================*/
-static void staff_ef_0( PLAYER_WORK *ew )
+static void end_comm00( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
 		ew->routine_0 ++ ;
 		ew->disp_flag = 1 ;
 	case 1 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -865,7 +865,7 @@ static void staff_ef_0( PLAYER_WORK *ew )
 /*			Kind 1: turned, raised and grown while the narrator	*/
 /*			is quiet, then its pictures by the ending's step	*/
 /*==============================================================*/
-static void staff_ef_1( PLAYER_WORK *ew )
+static void exbs_set_move01( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -907,10 +907,10 @@ static void staff_ef_1( PLAYER_WORK *ew )
 		}
 		break ;
 	case 4 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -918,7 +918,7 @@ static void staff_ef_1( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 2: the flash that opens and shuts				*/
 /*==============================================================*/
-static void staff_ef_2( PLAYER_WORK *ew )
+static void exbs_set_move02( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -929,15 +929,15 @@ static void staff_ef_2( PLAYER_WORK *ew )
 		ew->scale.y = 0.0f ;
 		ew->timer0 = 6 ;
 		ew->spd.y = 1.0f / ew->timer0 ;
-		na_req( 4, 8, 0 ) ;
+		CpSnd_sl_vo_Req( 4, 8, 0 ) ;
 	case 1 :
 		ew->timer0 -- ;
 		if( ew->timer0 <= 0 ){
 			ew->routine_0 ++ ;
-			staff_shake_set( 0 ) ;
+			ending_camera_shake_set( 0 ) ;
 			Sys->timer4 = 30 ;
 			Sys->timer1 = 1 ;
-			staff_end3_flash_set() ;
+			exbs_set06() ;
 			ew->timer0 = 3 ;
 			ew->scale.y = 1.0f ;
 		} else {
@@ -982,7 +982,7 @@ static void staff_ef_2( PLAYER_WORK *ew )
 		}
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -990,7 +990,7 @@ static void staff_ef_2( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 3: kind 1 darkened, then brightened again		*/
 /*==============================================================*/
-static void staff_ef_3( PLAYER_WORK *ew )
+static void exbs_set_move03( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1058,10 +1058,10 @@ static void staff_ef_3( PLAYER_WORK *ew )
 		}
 		break ;
 	case 5 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1069,7 +1069,7 @@ static void staff_ef_3( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			A model's texture scrolled round its eight places	*/
 /*==============================================================*/
-static void staff_ef_scroll( PLAYER_WORK *ew )
+static void uvset04( PLAYER_WORK *ew )
 {
 	static const Float staff_scroll[8][2] = {
 		{ 0.015625f, 0.015625f }, { 0.03125f, 0.03125f }, { 0.046875f, 0.046875f },
@@ -1099,7 +1099,7 @@ static void staff_ef_scroll( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 4: the scrolled sea, fading in					*/
 /*==============================================================*/
-static void staff_ef_4( PLAYER_WORK *ew )
+static void exbs_set_move04( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1122,7 +1122,7 @@ static void staff_ef_4( PLAYER_WORK *ew )
 			if( Sys->timer1 ) ew->disp_flag = 0 ;
 			else ew->disp_flag = 1 ;
 		} else ew->disp_flag = 0 ;
-		staff_ef_scroll( ew ) ;
+		uvset04( ew ) ;
 		if( ew->timer1 ){
 			ew->timer1 -- ;
 			ew->col.a = ew->col.a + ew->acc.z ;
@@ -1137,7 +1137,7 @@ static void staff_ef_4( PLAYER_WORK *ew )
 		break ;
 	case 2 :
 		if( !staff_line ){
-			staff_ef_scroll( ew ) ;
+			uvset04( ew ) ;
 			if( Sys->timer1 ) ew->disp_flag = 0 ;
 			else ew->disp_flag = 1 ;
 			if( Sys->routine_1 >= 9 ){
@@ -1149,7 +1149,7 @@ static void staff_ef_4( PLAYER_WORK *ew )
 		} else ew->disp_flag = 0 ;
 		break ;
 	case 3 :
-		staff_ef_scroll( ew ) ;
+		uvset04( ew ) ;
 		ew->timer0 -- ;
 		if( ew->timer0 <= 0 ) ew->routine_0 ++ ;
 		else {
@@ -1159,11 +1159,11 @@ static void staff_ef_4( PLAYER_WORK *ew )
 		}
 		break ;
 	case 4 :
-		staff_ef_scroll( ew ) ;
-		staff_ef_end( ew ) ;
+		uvset04( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1172,7 +1172,7 @@ static void staff_ef_4( PLAYER_WORK *ew )
 /*			Kind 5: one of three models, shown while the		*/
 /*			narrator is quiet									*/
 /*==============================================================*/
-static void staff_ef_5( PLAYER_WORK *ew )
+static void exbs_set_move05( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1186,7 +1186,7 @@ static void staff_ef_5( PLAYER_WORK *ew )
 		}
 		break ;
 	case 2 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1194,7 +1194,7 @@ static void staff_ef_5( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 6: lowered from above, by the ending's steps	*/
 /*==============================================================*/
-static void staff_ef_6( PLAYER_WORK *ew )
+static void exbs_set_move06( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1219,10 +1219,10 @@ static void staff_ef_6( PLAYER_WORK *ew )
 		else ew->pos.y = ew->pos.y + ew->spd.y ;
 		break ;
 	case 4 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1230,7 +1230,7 @@ static void staff_ef_6( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 7: moved to its place after a wait				*/
 /*==============================================================*/
-static void staff_ef_7( PLAYER_WORK *ew )
+static void exbs_set_move07( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1251,10 +1251,10 @@ static void staff_ef_7( PLAYER_WORK *ew )
 		}
 		break ;
 	case 2 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1262,7 +1262,7 @@ static void staff_ef_7( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 8: an animation of its models, by the keys		*/
 /*==============================================================*/
-static void staff_ef_8( PLAYER_WORK *ew )
+static void exbs_set_move08( PLAYER_WORK *ew )
 {
 	static Sint16 staff_ef8_key[11] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 } ;
 	Sint16 no ;
@@ -1274,7 +1274,7 @@ static void staff_ef_8( PLAYER_WORK *ew )
 		ew->timer1 = ew->sub_type * ew->type ;
 		ew->timer0 = 0 ;
 	case 1 :
-		if( staff_ef_end( ew ) ) break ;
+		if( comn_dead_ck( ew ) ) break ;
 		if( ++ ew->timer0 >= ew->timer1 ) ew->timer0 = 0 ;
 		no = key_get( staff_ef8_key, ew->timer1, ew->timer0, ew->type ) ;
 		no = no + ew->rate_x ;
@@ -1282,7 +1282,7 @@ static void staff_ef_8( PLAYER_WORK *ew )
 		ew->obj = scene_head->obj[no] ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1291,7 +1291,7 @@ static void staff_ef_8( PLAYER_WORK *ew )
 /*			Kind 9: the narrator's lines, and a model that		*/
 /*			blinks faster and faster							*/
 /*==============================================================*/
-static void staff_ef_9( PLAYER_WORK *ew )
+static void exbs_set_move09( PLAYER_WORK *ew )
 {
 	ew->timer1 ++ ;
 	if( ew->timer1 >= 300 ) staff_mes_set( 35, END4_COL, 1 ) ;
@@ -1309,7 +1309,7 @@ static void staff_ef_9( PLAYER_WORK *ew )
 		ew->rate_gy = 0 ;
 		break ;
 	case 1 :
-		if( staff_ef_end( ew ) ) break ;
+		if( comn_dead_ck( ew ) ) break ;
 		ew->timer0 ++ ;
 		if( ew->timer0 >= ew->timer2 ){
 			ew->timer0 = 0 ;
@@ -1334,7 +1334,7 @@ static void staff_ef_9( PLAYER_WORK *ew )
 		ew->obj = scene_head->obj[ew->rate_x + ew->routine_2] ;
 		break ;
 	case 2 :
-		if( staff_ef_end( ew ) ) break ;
+		if( comn_dead_ck( ew ) ) break ;
 		ew->timer0 ++ ;
 		if( ew->timer0 >= ew->timer2 ){
 			ew->timer0 = 0 ;
@@ -1344,7 +1344,7 @@ static void staff_ef_9( PLAYER_WORK *ew )
 		ew->obj = scene_head->obj[ew->rate_x + ew->routine_1] ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1352,7 +1352,7 @@ static void staff_ef_9( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 10: kind 7, shown from its first wait			*/
 /*==============================================================*/
-static void staff_ef_10( PLAYER_WORK *ew )
+static void exbs_set_move0a( PLAYER_WORK *ew )
 {
 	if( !ew->routine_0 ){
 		ew->disp_flag = 1 ;
@@ -1363,19 +1363,19 @@ static void staff_ef_10( PLAYER_WORK *ew )
 			ew->spd.y = ( ew->acc.y - ew->pos.y ) / ew->timer0 ;
 			ew->spd.z = ( ew->acc.z - ew->pos.z ) / ew->timer0 ;
 		}
-	} else if( !staff_ef_end( ew ) ) staff_ef_7( ew ) ;
+	} else if( !comn_dead_ck( ew ) ) exbs_set_move07( ew ) ;
 }
 
 /*==============================================================*/
 /*			Kind 11: kind 7, then its picture changed by the	*/
 /*			ending's step										*/
 /*==============================================================*/
-static void staff_ef_11( PLAYER_WORK *ew )
+static void exbs_set_move0b( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
 	case 1 :
-		staff_ef_7( ew ) ;
+		exbs_set_move07( ew ) ;
 		break ;
 	case 2 :
 		if( Sys->routine_1 < 11 ) break ;
@@ -1385,10 +1385,10 @@ static void staff_ef_11( PLAYER_WORK *ew )
 		ew->obj = scene_head->obj[( Sint16 )ew->rate_x] ;
 		ew->pos.y = 0.0f ;
 	case 3 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1396,7 +1396,7 @@ static void staff_ef_11( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 12: grown up, then faded out					*/
 /*==============================================================*/
-static void staff_ef_12( PLAYER_WORK *ew )
+static void exbs_set_move0c( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1432,7 +1432,7 @@ static void staff_ef_12( PLAYER_WORK *ew )
 		}
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1440,7 +1440,7 @@ static void staff_ef_12( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 13: moved across								*/
 /*==============================================================*/
-static void staff_ef_13( PLAYER_WORK *ew )
+static void exbs_set_move0d( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1454,10 +1454,10 @@ static void staff_ef_13( PLAYER_WORK *ew )
 		else ew->pos.x = ew->pos.x + ew->spd.x ;
 		break ;
 	case 2 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1465,7 +1465,7 @@ static void staff_ef_13( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 14: one of four, moved across with its line	*/
 /*==============================================================*/
-static void staff_ef_14( PLAYER_WORK *ew )
+static void exbs_set_move0e( PLAYER_WORK *ew )
 {
 	static Sint16 staff_ef14_time[4][2] = {
 		{ 40, 22 }, { 60, 34 }, { 80, 48 }, { 45, 22 },
@@ -1488,10 +1488,10 @@ static void staff_ef_14( PLAYER_WORK *ew )
 		} else {
 			ew->pos.x = ew->pos.x + ew->spd.x ;
 		}
-		if( ew->timer1 == ew->timer0 ) na_req( staff_ef14_na[ew->dir], 8, 0 ) ;
+		if( ew->timer1 == ew->timer0 ) CpSnd_sl_vo_Req( staff_ef14_na[ew->dir], 8, 0 ) ;
 		break ;
 	case 2 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1499,7 +1499,7 @@ static void staff_ef_14( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 15: brightened from black, with a line			*/
 /*==============================================================*/
-static void staff_ef_15( PLAYER_WORK *ew )
+static void exbs_set_move0f( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1509,17 +1509,17 @@ static void staff_ef_15( PLAYER_WORK *ew )
 		ew->col.r = ew->col.g = ew->col.b = 0.0f ;
 		ew->timer0 = 60 ;
 	case 1 :
-		if( staff_ef_end( ew ) ) break ;
+		if( comn_dead_ck( ew ) ) break ;
 		ew->timer0 -- ;
 		if( ew->timer0 < 0 ){
 			ew->routine_0 ++ ;
 			ew->timer0 = 60 ;
 			ew->spd.x = 1.0f / ew->timer0 ;
-			na_req( 7, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 7, 8, 0 ) ;
 		}
 		break ;
 	case 2 :
-		if( staff_ef_end( ew ) ) break ;
+		if( comn_dead_ck( ew ) ) break ;
 		ew->timer0 -- ;
 		if( ew->timer0 <= 0 ){
 			ew->routine_0 ++ ;
@@ -1530,10 +1530,10 @@ static void staff_ef_15( PLAYER_WORK *ew )
 		}
 		break ;
 	case 3 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1541,7 +1541,7 @@ static void staff_ef_15( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 16: two flashes								*/
 /*==============================================================*/
-static void staff_ef_16( PLAYER_WORK *ew )
+static void exbs_set_move10( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1571,7 +1571,7 @@ static void staff_ef_16( PLAYER_WORK *ew )
 		break ;
 	case 2 :
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1579,14 +1579,14 @@ static void staff_ef_16( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 17: the ending 4's picture, by its lines		*/
 /*==============================================================*/
-static void staff_ef_17( PLAYER_WORK *ew )
+static void exbs_set_move11( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
 		ew->routine_0 ++ ;
 		ew->disp_flag = 1 ;
 	case 1 :
-		staff_ef_end( ew ) ;
+		comn_dead_ck( ew ) ;
 		if( staff_mes_flag ){
 			if( Sys->timer7 == 4 ){
 				ew->obj_no = 18 ;
@@ -1601,7 +1601,7 @@ static void staff_ef_17( PLAYER_WORK *ew )
 		ew->disp_flag = staff_mes_no >= 0 ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1610,7 +1610,7 @@ static void staff_ef_17( PLAYER_WORK *ew )
 /*			Kind 18: a page of the roll's picture, moved in,	*/
 /*			held for its step, and moved out					*/
 /*==============================================================*/
-static void staff_ef_18( PLAYER_WORK *ew )
+static void exbs_set_move12( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1648,7 +1648,7 @@ static void staff_ef_18( PLAYER_WORK *ew )
 		}
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1657,7 +1657,7 @@ static void staff_ef_18( PLAYER_WORK *ew )
 /*			Kind 19: the roll's title, moved and grown in, and	*/
 /*			glowing												*/
 /*==============================================================*/
-static void staff_ef_19( PLAYER_WORK *ew )
+static void exbs_set_move13( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1673,19 +1673,19 @@ static void staff_ef_19( PLAYER_WORK *ew )
 		ew->timer0 -- ;
 		if( ew->timer0 <= 0 ) ew->routine_0 ++ ;
 		else ew->pos.y = ew->pos.y + ew->spd.y ;
-		staff_ef_glow( ew ) ;
+		exbs_set_move13_sub( ew ) ;
 		break ;
 	case 2 :
-		if( !staff_ef_end( ew ) ) staff_ef_glow( ew ) ;
+		if( !comn_dead_ck( ew ) ) exbs_set_move13_sub( ew ) ;
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* turned, and its colour glowing up and down over timer2 frames */
-static void staff_ef_glow( PLAYER_WORK *ew )
+static void exbs_set_move13_sub( PLAYER_WORK *ew )
 {
 	ew->rot.x = ew->rot.x + ew->acc.z ;
 	ew->timer1 ++ ;
@@ -1698,13 +1698,13 @@ static void staff_ef_glow( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 20: the ending 3's picture, by its lines		*/
 /*==============================================================*/
-static void staff_ef_20( PLAYER_WORK *ew )
+static void exbs_set_move14( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
 		ew->routine_0 ++ ;
 	case 1 :
-		if( staff_ef_end( ew ) ) break ;
+		if( comn_dead_ck( ew ) ) break ;
 		switch( Sys->routine_1 ){
 		case 3 :
 			ew->disp_flag = 1 ;
@@ -1732,7 +1732,7 @@ static void staff_ef_20( PLAYER_WORK *ew )
 		}
 		break ;
 	case 99 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1740,7 +1740,7 @@ static void staff_ef_20( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Its step reached: 1 when it is ended				*/
 /*==============================================================*/
-static Sint8 staff_ef_end( PLAYER_WORK *ew )
+static Sint8 comn_dead_ck( PLAYER_WORK *ew )
 {
 	Sint8 n ;
 
@@ -1758,14 +1758,14 @@ static Sint8 staff_ef_end( PLAYER_WORK *ew )
 /*			Models set from records of six: kind, step,			*/
 /*			place, turn, size and model; into lists 3, 5 and 6	*/
 /*==============================================================*/
-static void staff_ef_set3( Sint8 *p, int n )
+static void ending_set_sub( Sint8 *p, int n )
 {
 	PLAYER_WORK *ew ;
 	int i ;
 
 	for( i = 0 ; i < n ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) != 0 ){
-			ew->work_func = staff_ef_main ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) != 0 ){
+			ew->work_func = exbs_set_move ;
 			ew->disp_flag = 0 ;
 			/* an effect's bytes: sub_no its routine (staff_ef_tbl), dir its number in the set; some routines keep a step's frames in type and a scroll's row in sub_type */
 			ew->dir = i ;
@@ -1789,14 +1789,14 @@ static void staff_ef_set3( Sint8 *p, int n )
 	}
 }
 
-static void staff_ef_set5( Sint8 *p, int n )
+static void ending_set_sub2( Sint8 *p, int n )
 {
 	PLAYER_WORK *ew ;
 	int i ;
 
 	for( i = 0 ; i < n ; i ++ ){
-		if( ( ew = work_get( 0, 5, 0 ) ) != 0 ){
-			ew->work_func = staff_ef_main ;
+		if( ( ew = Pull_work( 0, 5, 0 ) ) != 0 ){
+			ew->work_func = exbs_set_move ;
 			ew->disp_flag = 0 ;
 			ew->dir = i ;
 			ew->sub_no = *p ++ ;
@@ -1819,14 +1819,14 @@ static void staff_ef_set5( Sint8 *p, int n )
 	}
 }
 
-static void staff_ef_set6( Sint8 *p, int n )
+static void ending_set_sub3( Sint8 *p, int n )
 {
 	PLAYER_WORK *ew ;
 	int i ;
 
 	for( i = 0 ; i < n ; i ++ ){
-		if( ( ew = work_get( 0, 6, 0 ) ) != 0 ){
-			ew->work_func = staff_ef_main ;
+		if( ( ew = Pull_work( 0, 6, 0 ) ) != 0 ){
+			ew->work_func = exbs_set_move ;
 			ew->disp_flag = 0 ;
 			ew->dir = i ;
 			ew->sub_no = *p ++ ;
@@ -1852,7 +1852,7 @@ static void staff_ef_set6( Sint8 *p, int n )
 /*==============================================================*/
 /*			Ending 3's models, step by step						*/
 /*==============================================================*/
-static void staff_end3_set( void )
+static void exbs_set00( void )
 {
 	static Sint8 staff_end3_ef0[] = {
 		1, 11, 1, 1, 0, 3,
@@ -1863,8 +1863,8 @@ static void staff_end3_set( void )
 		17, 18, 0, 0, 0, 0,
 	} ;
 
-	staff_ef_set3( staff_end3_ef0, 3 ) ;
-	staff_ef_set6( staff_end3_ef1, 1 ) ;
+	ending_set_sub( staff_end3_ef0, 3 ) ;
+	ending_set_sub3( staff_end3_ef1, 1 ) ;
 }
 
 static void staff_end3_set2( void )
@@ -1873,7 +1873,7 @@ static void staff_end3_set2( void )
 		2, 9, 2, 0, 0, 8, 0,
 	} ;
 
-	staff_ef_set3( staff_end3_ef2, 1 ) ;
+	ending_set_sub( staff_end3_ef2, 1 ) ;
 }
 
 static void staff_end3_set3( void )
@@ -1882,7 +1882,7 @@ static void staff_end3_set3( void )
 		6, 18, 8, 0, 0, 6,
 	} ;
 
-	staff_ef_set3( staff_end3_ef3, 1 ) ;
+	ending_set_sub( staff_end3_ef3, 1 ) ;
 }
 
 static void staff_end3_set4( void )
@@ -1892,16 +1892,16 @@ static void staff_end3_set4( void )
 		15, 15, 9, 0, 0, 16,
 	} ;
 
-	staff_ef_set3( staff_end3_ef4, 2 ) ;
+	ending_set_sub( staff_end3_ef4, 2 ) ;
 }
 
 /* a picture of the narrated ones, and its frame: no -1 for the last */
-static void staff_end3_pic_set( Sint16 no )
+static void exbs_set05( Sint16 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	ew->work_func = staff_ef_main ;
+	if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	ew->work_func = exbs_set_move ;
 	ew->disp_flag = 0 ;
 	if( ew->dir < 0 ) ew->dir = no ;
 	else ew->dir = no / 2 ;
@@ -1915,8 +1915,8 @@ static void staff_end3_pic_set( Sint16 no )
 	ew->obj = scene_head->obj[( Sint16 )ew->rate_x] ;
 	ew->timer1 = ew->timer0 = 0 ;
 	ew->obj_flag = OBJ_POS ;
-	if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	ew->work_func = staff_ef_main ;
+	if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	ew->work_func = exbs_set_move ;
 	ew->disp_flag = 0 ;
 	ew->dir = no ;
 	ew->sub_no = 5 ;
@@ -1933,16 +1933,16 @@ static void staff_end3_pic_set( Sint16 no )
 }
 
 /* the flash's models, once it has shut */
-static void staff_end3_flash_set( void )
+static void exbs_set06( void )
 {
 	static Sint8 staff_end3_ef5[] = {
 		12, 7, 0, 0, 0, 11,
 	} ;
 	PLAYER_WORK *ew ;
 
-	staff_ef_set3( staff_end3_ef5, 1 ) ;
-	if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	ew->work_func = staff_ef_main ;
+	ending_set_sub( staff_end3_ef5, 1 ) ;
+	if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	ew->work_func = exbs_set_move ;
 	ew->disp_flag = 0 ;
 	ew->sub_no = 16 ;
 	ew->routine_3 = 9 ;
@@ -1965,13 +1965,13 @@ static void staff_end3_set5( void )
 		13, 5, 0, 0, 0, 9,
 	} ;
 
-	staff_ef_set3( staff_end3_ef6, 1 ) ;
+	ending_set_sub( staff_end3_ef6, 1 ) ;
 }
 
 /*==============================================================*/
 /*			The staff roll's pages and its picture				*/
 /*==============================================================*/
-static void staff_roll_set( void )
+static void bs2_set00( void )
 {
 	static Sint8 staff_roll_ef[] = {
 		0, 7, 0, 0, 0, 0,
@@ -1980,10 +1980,10 @@ static void staff_roll_set( void )
 	PLAYER_WORK *ew ;
 	Sint8 i ;
 
-	staff_ef_set6( staff_roll_ef, 1 ) ;
+	ending_set_sub3( staff_roll_ef, 1 ) ;
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		ew->work_func = staff_ef_main ;
+		if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		ew->work_func = exbs_set_move ;
 		ew->disp_flag = 0 ;
 		ew->dir = i ;
 		ew->sub_no = 18 ;
@@ -2001,8 +2001,8 @@ static void staff_roll_set( void )
 		ew->timer1 = i * 480 + 90 ;
 		ew->obj_flag = OBJ_POS ;
 	}
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = staff_ef_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = exbs_set_move ;
 	ew->disp_flag = 0 ;
 	ew->dir = 0 ;
 	ew->sub_no = 0 ;
@@ -2023,7 +2023,7 @@ static void staff_roll_set( void )
 /*==============================================================*/
 /*			Ending 4's models, step by step						*/
 /*==============================================================*/
-static void staff_end4_set( void )
+static void exbs_set10( void )
 {
 	static Sint8 staff_end4_ef0[] = {
 		17, 14, 0, 0, 0, 17,
@@ -2035,12 +2035,12 @@ static void staff_end4_set( void )
 	PLAYER_WORK *ew ;
 	int i ;
 
-	staff_ef_set6( staff_end4_ef0, 1 ) ;
-	if( 0 ) staff_ef_set6( staff_end4_ef0, 1 ) ;	/* left out of the build */
-	staff_ef_set5( staff_end4_ef1, 1 ) ;
+	ending_set_sub3( staff_end4_ef0, 1 ) ;
+	if( 0 ) ending_set_sub3( staff_end4_ef0, 1 ) ;	/* left out of the build */
+	ending_set_sub2( staff_end4_ef1, 1 ) ;
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-		ew->work_func = staff_ef_main ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+		ew->work_func = exbs_set_move ;
 		ew->disp_flag = 0 ;
 		ew->dir = i ;
 		ew->routine_3 = 4 ;
@@ -2083,21 +2083,21 @@ static void staff_end4_set( void )
 	}
 }
 
-static void staff_end4_set2( void )
+static void exbs_set11( void )
 {
 	static Sint8 staff_end4_ef2[] = {
 		9, 6, 0, 0, 0, 11,
 	} ;
 
-	staff_ef_set3( staff_end4_ef2, 1 ) ;
+	ending_set_sub( staff_end4_ef2, 1 ) ;
 }
 
-static void staff_end4_set3( void )
+static void exbs_set12( void )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = staff_ef_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = exbs_set_move ;
 	ew->disp_flag = 0 ;
 	ew->sub_no = 10 ;
 	ew->routine_3 = 9 ;
@@ -2114,12 +2114,12 @@ static void staff_end4_set3( void )
 	ew->obj_flag = OBJ_POS ;
 }
 
-static void staff_end4_set4( void )
+static void exbs_set13( void )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = staff_ef_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = exbs_set_move ;
 	ew->disp_flag = 0 ;
 	ew->sub_no = 11 ;
 	ew->routine_3 = 14 ;
@@ -2134,8 +2134,8 @@ static void staff_end4_set4( void )
 	ew->timer0 = 300 ;
 	ew->timer1 = 0 ;
 	ew->obj_flag = OBJ_POS ;
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = staff_ef_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = exbs_set_move ;
 	ew->disp_flag = 0 ;
 	ew->sub_no = 8 ;
 	ew->routine_3 = 11 ;
@@ -2151,12 +2151,12 @@ static void staff_end4_set4( void )
 	ew->obj_flag = OBJ_POS ;
 }
 
-static void staff_end4_set5( void )
+static void exbs_set14( void )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = staff_ef_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = exbs_set_move ;
 	ew->disp_flag = 0 ;
 	ew->sub_no = 8 ;
 	ew->routine_3 = 14 ;
@@ -2175,7 +2175,7 @@ static void staff_end4_set5( void )
 /*==============================================================*/
 /*			The scene's steps cleared							*/
 /*==============================================================*/
-static void staff_sys_clear( void )
+static void to_staff_init( void )
 {
 	Sys->routine_1 = 0 ;
 	Sys->routine_2 = 0 ;
@@ -2193,12 +2193,12 @@ static void staff_sys_clear( void )
 /*==============================================================*/
 /*			The ending done: on to the next scene				*/
 /*==============================================================*/
-static void staff_2( void )
+static void ending_stuf( void )
 {
-	credit_main() ;
+	StaffrollMain() ;
 }
 
-static void staff_3( void )
+static void ending_exit( void )
 {
 	Sys->scene_no = 5 ;
 	Sys->routine_0 = 0 ;
@@ -2211,7 +2211,7 @@ static void staff_3( void )
 
 /*==============================================================*/
 /*			The lines shown, in a colour at one of the places	*/
-/*			mes_pos_put has: -1 for none						*/
+/*			dm_mes_put00 has: -1 for none						*/
 /*==============================================================*/
 static void staff_mes_set( Sint32 no, Sint32 col, Sint8 pos )
 {
@@ -2219,7 +2219,7 @@ static void staff_mes_set( Sint32 no, Sint32 col, Sint8 pos )
 	if( staff_mes_no < 0 ) return ;
 	if( pos ) staff_mes_flag = 0 ;
 	else staff_mes_flag = 1 ;
-	mes_pos_put( no, pos, col ) ;
+	dm_mes_put00( no, pos, col ) ;
 }
 
 /*==============================================================*/
@@ -2252,14 +2252,14 @@ static void staff_roll_mes( Sint8 page )
 		staff_line ++ ;
 		if( staff_line > staff_roll_mes_max[page] ) staff_line = staff_roll_mes_max[page] ;
 	}
-	mes_pos_put( mes->no, 1, mes->col ) ;
+	dm_mes_put00( mes->no, 1, mes->col ) ;
 }
 
 /****************************************************************/
 /*			A message from the country's file, line by line,	*/
 /*			centred in Japan (always on the Dreamcast)			*/
 /****************************************************************/
-void mes_put( Sint32 no, Sint32 col, VEC3 *pos )
+void dm_mes_put( Sint32 no, Sint32 col, VEC3 *pos )
 {
 	char str[80] ;
 	Sint16 lines ;
@@ -2309,14 +2309,14 @@ void mes_put( Sint32 no, Sint32 col, VEC3 *pos )
 /****************************************************************/
 static Sint16 mes_pos[12] = { 120, 64, 120, 346, 180, 64, 180, 346, 60, 64, 60, 346 } ;
 
-void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col )
+void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col )
 {
 	VEC3 p ;
 
 	p.x = mes_pos[pos * 2] ;
 	p.y = mes_pos[pos * 2 + 1] ;
 	p.z = 2.0f ;
-	mes_put( no, col, &p ) ;
+	dm_mes_put( no, col, &p ) ;
 }
 
 #ifdef TARGET_DC
@@ -2351,7 +2351,7 @@ void mes_req_put( void )
 		p.z = 2.0f ;
 		col = mes_req.col ;
 		no = mes_req.no ;
-		mes_put( no, col, &p ) ;
+		dm_mes_put( no, col, &p ) ;
 		mes_req.flag = 0 ;
 	}
 }

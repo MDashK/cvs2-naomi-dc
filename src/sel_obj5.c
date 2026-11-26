@@ -11,20 +11,20 @@ extern Sint32 sel_cur_pos[2][2] ;	/* select.c: each side's cursor's place, x the
 
 static Uint8 sel_random_flag[2] ;
 
-static void sel_obj5_move( PLAYER_WORK *w ) ;
-static void sel_obj5_0( PLAYER_WORK *w ) ;
-static void sel_obj5_1( PLAYER_WORK *w ) ;
-static void sel_obj5_2( PLAYER_WORK *w ) ;
-static void sel_obj5_3( PLAYER_WORK *w ) ;
-static void sel_obj5_4( PLAYER_WORK *w ) ;
-static void sel_obj5_5( PLAYER_WORK *w ) ;
-static void sel_obj5_6( PLAYER_WORK *w ) ;
-static void sel_obj5_7( PLAYER_WORK *w ) ;
-static void sel_obj5_8( PLAYER_WORK *w ) ;
-static void sel_obj5_9( PLAYER_WORK *w ) ;
-static void sel_obj5_10( PLAYER_WORK *w ) ;
-static void sel_obj5_11( PLAYER_WORK *w ) ;
-static void sel_obj5_12( PLAYER_WORK *w ) ;
+static void sel_item10( PLAYER_WORK *w ) ;
+static void sel_item10_00( PLAYER_WORK *w ) ;
+static void sel_item10_01( PLAYER_WORK *w ) ;
+static void sel_item10_02( PLAYER_WORK *w ) ;
+static void sel_item10_03( PLAYER_WORK *w ) ;
+static void sel_item10_04( PLAYER_WORK *w ) ;
+static void sel_item10_05( PLAYER_WORK *w ) ;
+static void sel_item10_06( PLAYER_WORK *w ) ;
+static void sel_item10_07( PLAYER_WORK *w ) ;
+static void sel_item10_08( PLAYER_WORK *w ) ;
+static void sel_item10_09( PLAYER_WORK *w ) ;
+static void sel_item10_10( PLAYER_WORK *w ) ;
+static void sel_item10_11( PLAYER_WORK *w ) ;
+static void sel_item10_12( PLAYER_WORK *w ) ;
 
 /* each side's cursor light's colours, in turn */
 static const VEC3 sel_obj5_col[2][4] = {
@@ -370,7 +370,7 @@ static const Uint8 sel_obj5_face[2 * 3] = {
 /****************************************************************/
 /*			The select's second set of models					*/
 /****************************************************************/
-void sel_obj5_set( void )
+void sel_item10_set( void )
 {
 	PLAYER_WORK *w ;
 	const Uint8 *p ;
@@ -378,8 +378,8 @@ void sel_obj5_set( void )
 
 	p = sel_obj5_tbl ;
 	for( i = 0 ; i < 47 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = sel_obj5_move ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = sel_item10 ;
 		/* a model's bytes: dir its model, type its routine, sub_type its keys, sub_no its place */
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
@@ -397,11 +397,11 @@ void sel_obj5_set( void )
 /*==============================================================*/
 /*			A model of the second set, run by its kind			*/
 /*==============================================================*/
-static void sel_obj5_move( PLAYER_WORK *w )
+static void sel_item10( PLAYER_WORK *w )
 {
 	static void ( *sel_obj5_jmp[] )( PLAYER_WORK *w ) = {
-		sel_obj5_0, sel_obj5_1, sel_obj5_2, sel_obj5_3, sel_obj5_4, sel_obj5_5, sel_obj5_6,
-		sel_obj5_7, sel_obj5_8, sel_obj5_9, sel_obj5_10, sel_obj5_11, sel_obj5_12,
+		sel_item10_00, sel_item10_01, sel_item10_02, sel_item10_03, sel_item10_04, sel_item10_05, sel_item10_06,
+		sel_item10_07, sel_item10_08, sel_item10_09, sel_item10_10, sel_item10_11, sel_item10_12,
 	} ;
 
 	sel_obj5_jmp[w->type]( w ) ;
@@ -410,7 +410,7 @@ static void sel_obj5_move( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 0: a frame that turns and swells into place	*/
 /*==============================================================*/
-static void sel_obj5_0( PLAYER_WORK *w )
+static void sel_item10_00( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -418,7 +418,7 @@ static void sel_obj5_0( PLAYER_WORK *w )
 		if( w->rate_gx ){
 			if( !Sys->member_num ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}
@@ -504,7 +504,7 @@ static void sel_obj5_0( PLAYER_WORK *w )
 /*			Kind 1: a member's light, slid into place in		*/
 /*			its side's colour									*/
 /*==============================================================*/
-static void sel_obj5_1( PLAYER_WORK *w )
+static void sel_item10_01( PLAYER_WORK *w )
 {
 	int no ;
 
@@ -573,7 +573,7 @@ static void sel_obj5_1( PLAYER_WORK *w )
 /*			Kind 2: a side's mark, slid into place while		*/
 /*			that side plays										*/
 /*==============================================================*/
-static void sel_obj5_2( PLAYER_WORK *w )
+static void sel_item10_02( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -588,7 +588,7 @@ static void sel_obj5_2( PLAYER_WORK *w )
 		w->timer0 = 25 ;
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		w->disp_flag = 1 ;
@@ -617,7 +617,7 @@ static void sel_obj5_2( PLAYER_WORK *w )
 /*			Kind 3: a member's panel, which shows the			*/
 /*			character chosen for it								*/
 /*==============================================================*/
-static void sel_obj5_3( PLAYER_WORK *w )
+static void sel_item10_03( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -729,7 +729,7 @@ static void sel_obj5_3( PLAYER_WORK *w )
 /*			Kind 4: a side's face for the member it is			*/
 /*			choosing, which blinks as the choice is made		*/
 /*==============================================================*/
-static void sel_obj5_4( PLAYER_WORK *w )
+static void sel_item10_04( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -748,7 +748,7 @@ static void sel_obj5_4( PLAYER_WORK *w )
 		w->xyz.x.l = sel_w.char_no[w->pl_type] ;
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		break ;
@@ -792,14 +792,14 @@ static void sel_obj5_4( PLAYER_WORK *w )
 /*			Kind 5: a side's cursor on the panel, which			*/
 /*			follows the select's cursor and pulses				*/
 /*==============================================================*/
-static void sel_obj5_5( PLAYER_WORK *w )
+static void sel_item10_05( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
 		if( sel_w.timer < 110 ) return ;
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		w->rate_gx = sel_w.cur[w->pl_type][0] ;
@@ -935,7 +935,7 @@ static void sel_obj5_5( PLAYER_WORK *w )
 /*			Kind 6: a side's chosen character's name, slid		*/
 /*			in again each time the character changes			*/
 /*==============================================================*/
-static void sel_obj5_6( PLAYER_WORK *w )
+static void sel_item10_06( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -950,7 +950,7 @@ static void sel_obj5_6( PLAYER_WORK *w )
 		w->timer0 = 15 ;
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		w->xyz.x.l = pl_work[w->pl_type].pl_type ;
@@ -996,7 +996,7 @@ static void sel_obj5_6( PLAYER_WORK *w )
 /*			Kind 7: a side's chosen character's face, slid		*/
 /*			in again each time the character changes			*/
 /*==============================================================*/
-static void sel_obj5_7( PLAYER_WORK *w )
+static void sel_item10_07( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1011,7 +1011,7 @@ static void sel_obj5_7( PLAYER_WORK *w )
 		w->timer0 = 15 ;
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 		} else {
 			w->xyz.x.l = pl_work[w->pl_type].pl_type ;
 			w->scroll_u = sel_obj5_uv[w->xyz.x.l].u ;
@@ -1061,7 +1061,7 @@ static void sel_obj5_7( PLAYER_WORK *w )
 /*			Kind 8: the mark on the panel's cell of a member	*/
 /*			already chosen, which pulses						*/
 /*==============================================================*/
-static void sel_obj5_8( PLAYER_WORK *w )
+static void sel_item10_08( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1070,7 +1070,7 @@ static void sel_obj5_8( PLAYER_WORK *w )
 		if( !( sel_w.end_side & ( 1 << w->pl_type ) ) && sel_w.cur_state[w->pl_type] != 0 ) return ;
 		if( !( ( Sys->play_side | Sys->new_side ) & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		w->sub_no = pl_work[w->pl_type].team_pl_type[w->sub_type] ;
@@ -1102,7 +1102,7 @@ static void sel_obj5_8( PLAYER_WORK *w )
 /*			Kind 9: a side's groove, shown while its members	*/
 /*			are chosen											*/
 /*==============================================================*/
-static void sel_obj5_9( PLAYER_WORK *w )
+static void sel_item10_09( PLAYER_WORK *w )
 {
 	static const Uint8 *sel_obj5_groove_tbl[] = { sel_obj5_groove0, sel_obj5_groove1 } ;
 
@@ -1111,7 +1111,7 @@ static void sel_obj5_9( PLAYER_WORK *w )
 		if( sel_w.timer < 110 ) return ;
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		w->pos.x = sel_obj5_pos0[w->sub_no].x ;
@@ -1153,13 +1153,13 @@ static void sel_obj5_9( PLAYER_WORK *w )
 /*			Kind 10: a side's random mark, which opens while	*/
 /*			its cursor is on a random cell						*/
 /*==============================================================*/
-static void sel_obj5_10( PLAYER_WORK *w )
+static void sel_item10_10( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		sel_random_flag[w->pl_type] = 0 ;
@@ -1219,13 +1219,13 @@ static void sel_obj5_10( PLAYER_WORK *w )
 /*			Kind 11: the random mark's member, shown once the	*/
 /*			mark has opened, which blinks as it is chosen		*/
 /*==============================================================*/
-static void sel_obj5_11( PLAYER_WORK *w )
+static void sel_item10_11( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		w->routine_0 ++ ;
@@ -1279,14 +1279,14 @@ static void sel_obj5_11( PLAYER_WORK *w )
 /*			Kind 12: a side's cursor light on the panel, which	*/
 /*			follows its cursor and glows in its colours			*/
 /*==============================================================*/
-static void sel_obj5_12( PLAYER_WORK *w )
+static void sel_item10_12( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
 		if( sel_w.timer < 110 ) return ;
 		if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		if( w->pl_type == 0 ) w->pos.z = -13.15f ;

@@ -30,33 +30,33 @@ typedef struct {
 #define RANK_SHOWN( lw )	( ( lw )->disp_flag )
 #endif
 
-static PLAYER_WORK *rank_part_set( PLAYER_WORK *lw, PLAYER_WORK *bw, Sint8 no, Uint16 obj, Sint8 kind ) ;
-static void rank_mark_set( RANK_DATA *rd, Sint8 kind, Sint8 mark, Sint8 no ) ;
+static PLAYER_WORK *rank_pull_sub( PLAYER_WORK *lw, PLAYER_WORK *bw, Sint8 no, Uint16 obj, Sint8 kind ) ;
+static void set_groove_sub( RANK_DATA *rd, Sint8 kind, Sint8 mark, Sint8 no ) ;
 static void rank_obj_move( PLAYER_WORK *w ) ;
-static void rank_obj0( PLAYER_WORK *w ) ;
-static void rank_obj0_0( PLAYER_WORK *w ) ;
-static void rank_obj0_1( PLAYER_WORK *w ) ;
-static void rank_obj1( PLAYER_WORK *w ) ;
-static void rank_obj1_0( PLAYER_WORK *w ) ;
-static void rank_obj1_1( PLAYER_WORK *w ) ;
+static void dm08_id00( PLAYER_WORK *w ) ;
+static void dm08_id00_init( PLAYER_WORK *w ) ;
+static void dm08_id00_move( PLAYER_WORK *w ) ;
+static void dm08_id01( PLAYER_WORK *w ) ;
+static void dm08_id01_init( PLAYER_WORK *w ) ;
+static void dm08_id01_move( PLAYER_WORK *w ) ;
 static void rank_obj2( PLAYER_WORK *w ) ;
-static void rank_obj2_0( PLAYER_WORK *w ) ;
-static void rank_obj2_1( PLAYER_WORK *w ) ;
-static void rank_obj3( PLAYER_WORK *w ) ;
+static void dm08_id02_init( PLAYER_WORK *w ) ;
+static void dm08_id02_move( PLAYER_WORK *w ) ;
+static void dm08_id03( PLAYER_WORK *w ) ;
 static void rank_uv_set( PLAYER_WORK *w, Sint8 no ) ;
 static void rank_obj3_0( PLAYER_WORK *w ) ;
 static void rank_obj3_1( PLAYER_WORK *w ) ;
-static void rank_obj4( PLAYER_WORK *w ) ;
-static void rank_obj5( PLAYER_WORK *w ) ;
-static void rank_obj6( PLAYER_WORK *w ) ;
-static void rank_obj7( PLAYER_WORK *w ) ;
-static void rank_obj8( PLAYER_WORK *w ) ;
-static void rank_obj9( PLAYER_WORK *w ) ;
-static void rank_obj10( PLAYER_WORK *w ) ;
-static void rank_obj11( PLAYER_WORK *w ) ;
-static void rank_obj12( PLAYER_WORK *w ) ;
-static void rank_obj13( PLAYER_WORK *w ) ;
-static void rank_obj14( PLAYER_WORK *w ) ;
+static void dm08_id04( PLAYER_WORK *w ) ;
+static void dm08_id05( PLAYER_WORK *w ) ;
+static void dm08_id06( PLAYER_WORK *w ) ;
+static void dm08_id07( PLAYER_WORK *w ) ;
+static void dm08_id08( PLAYER_WORK *w ) ;
+static void dm08_id09( PLAYER_WORK *w ) ;
+static void dm08_id0a( PLAYER_WORK *w ) ;
+static void dm08_id0b( PLAYER_WORK *w ) ;
+static void dm08_id0c( PLAYER_WORK *w ) ;
+static void dm08_id0d( PLAYER_WORK *w ) ;
+static void dm08_id0e( PLAYER_WORK *w ) ;
 
 /* the frame's models */
 RANK_OBJ rank_obj_tbl[] = {
@@ -134,7 +134,7 @@ static Sint8 rank_num[7] ;	/* the digits of the number set, the highest first, -
 /*==============================================================*/
 /*			The ranking's frame and title						*/
 /*==============================================================*/
-void rank_obj_set( void )
+void Dm08_set( void )
 {
 	PLAYER_WORK *w ;
 	RANK_DATA *rd ;
@@ -156,7 +156,7 @@ void rank_obj_set( void )
 	else n = 25 ;
 #endif
 	for( i = 0 ; i < n ; i ++ , ot ++ ){
-		w = work_get( 0, 5, 0 ) ;
+		w = Pull_work( 0, 5, 0 ) ;
 		w->work_func = rank_obj_move ;
 		w->disp_flag = 1 ;
 		w->routine_3 = ot->obj ;
@@ -171,7 +171,7 @@ void rank_obj_set( void )
 		RANK_WK( w )->rd = rd ;
 		w->routine_2 = side ;
 	}
-	sel_back_set() ;
+	sel_item00_set() ;
 }
 
 /*--------------------------------------------------------------*/
@@ -219,11 +219,11 @@ void rank_num_set( Sint32 num, Sint8 digits )
 /*			A part of a line, after bw: it follows the line's	*/
 /*			head lw													*/
 /*--------------------------------------------------------------*/
-static PLAYER_WORK *rank_part_set( PLAYER_WORK *lw, PLAYER_WORK *bw, Sint8 no, Uint16 obj, Sint8 kind )
+static PLAYER_WORK *rank_pull_sub( PLAYER_WORK *lw, PLAYER_WORK *bw, Sint8 no, Uint16 obj, Sint8 kind )
 {
 	PLAYER_WORK *w ;
 
-	w = work_get( bw, 5, 2 ) ;
+	w = Pull_work( bw, 5, 2 ) ;
 	w->work_func = rank_obj_move ;
 	w->disp_flag = 0 ;
 	w->routine_3 = obj ;
@@ -244,7 +244,7 @@ static PLAYER_WORK *rank_part_set( PLAYER_WORK *lw, PLAYER_WORK *bw, Sint8 no, U
 /*			A line of the ranking: its name, and its score or	*/
 /*			wins; the newest entry's again at its side			*/
 /*==============================================================*/
-void rank_line_set( int no )
+void Set_rank_name( int no )
 {
 	PLAYER_WORK *lw ;
 	PLAYER_WORK *w ;
@@ -261,7 +261,7 @@ void rank_line_set( int no )
 	if( !side ) rd = &rank_data[Sys->battle_type][no - 1] ;
 	else rd = &rank_data[Sys->battle_type + 3][no - 1] ;
 #endif
-	w = work_get( 0, 5, 0 ) ;
+	w = Pull_work( 0, 5, 0 ) ;
 	w->work_func = rank_obj_move ;
 	w->disp_flag = 0 ;
 	w->routine_3 = 39 ;
@@ -275,7 +275,7 @@ void rank_line_set( int no )
 	lw = w ;
 	for( i = 1 ; i < 3 ; i ++ ){
 		bw = w ;
-		w = work_get( bw, 5, 2 ) ;
+		w = Pull_work( bw, 5, 2 ) ;
 		w->work_func = rank_obj_move ;
 		w->disp_flag = 0 ;
 		w->routine_3 = i + 39 ;
@@ -291,37 +291,37 @@ void rank_line_set( int no )
 	}
 	if( !side ){
 		rank_num_set( rd->score, 7 ) ;
-		w = rank_part_set( lw, w, rank_num[0], 42, 6 ) ;
-		w = rank_part_set( lw, w, rank_num[1], 43, 6 ) ;
-		w = rank_part_set( lw, w, rank_num[2], 44, 6 ) ;
-		w = rank_part_set( lw, w, rank_num[3], 45, 6 ) ;
-		w = rank_part_set( lw, w, rank_num[4], 47, 6 ) ;
-		w = rank_part_set( lw, w, rank_num[5], 48, 6 ) ;
-		w = rank_part_set( lw, w, rank_num[6], 49, 6 ) ;
-		w = rank_part_set( lw, w, 0, 46, 7 ) ;
+		w = rank_pull_sub( lw, w, rank_num[0], 42, 6 ) ;
+		w = rank_pull_sub( lw, w, rank_num[1], 43, 6 ) ;
+		w = rank_pull_sub( lw, w, rank_num[2], 44, 6 ) ;
+		w = rank_pull_sub( lw, w, rank_num[3], 45, 6 ) ;
+		w = rank_pull_sub( lw, w, rank_num[4], 47, 6 ) ;
+		w = rank_pull_sub( lw, w, rank_num[5], 48, 6 ) ;
+		w = rank_pull_sub( lw, w, rank_num[6], 49, 6 ) ;
+		w = rank_pull_sub( lw, w, 0, 46, 7 ) ;
 		if( rd->new_flag ){
-			for( i = 0 ; i < 3 ; i ++ ) w = rank_part_set( lw, w, rank_char_tbl[rd->name[i]], i + 50, 11 ) ;
-			w = rank_part_set( lw, w, rank_num[0], 53, 12 ) ;
-			w = rank_part_set( lw, w, rank_num[1], 54, 12 ) ;
-			w = rank_part_set( lw, w, rank_num[2], 55, 12 ) ;
-			w = rank_part_set( lw, w, rank_num[3], 56, 12 ) ;
-			w = rank_part_set( lw, w, rank_num[4], 58, 12 ) ;
-			w = rank_part_set( lw, w, rank_num[5], 59, 12 ) ;
-			w = rank_part_set( lw, w, rank_num[6], 60, 12 ) ;
-			rank_part_set( lw, w, 0, 57, 13 ) ;
+			for( i = 0 ; i < 3 ; i ++ ) w = rank_pull_sub( lw, w, rank_char_tbl[rd->name[i]], i + 50, 11 ) ;
+			w = rank_pull_sub( lw, w, rank_num[0], 53, 12 ) ;
+			w = rank_pull_sub( lw, w, rank_num[1], 54, 12 ) ;
+			w = rank_pull_sub( lw, w, rank_num[2], 55, 12 ) ;
+			w = rank_pull_sub( lw, w, rank_num[3], 56, 12 ) ;
+			w = rank_pull_sub( lw, w, rank_num[4], 58, 12 ) ;
+			w = rank_pull_sub( lw, w, rank_num[5], 59, 12 ) ;
+			w = rank_pull_sub( lw, w, rank_num[6], 60, 12 ) ;
+			rank_pull_sub( lw, w, 0, 57, 13 ) ;
 		}
 	} else {
 		rank_num_set( rd->win_cnt, 3 ) ;
-		w = rank_part_set( lw, w, rank_num[0], 42, 6 ) ;
-		w = rank_part_set( lw, w, rank_num[1], 43, 6 ) ;
-		w = rank_part_set( lw, w, rank_num[2], 44, 6 ) ;
-		if( rd->win_cnt > 1 ) w = rank_part_set( lw, w, 0, 80, 7 ) ;
-		else w = rank_part_set( lw, w, 0, 61, 7 ) ;
+		w = rank_pull_sub( lw, w, rank_num[0], 42, 6 ) ;
+		w = rank_pull_sub( lw, w, rank_num[1], 43, 6 ) ;
+		w = rank_pull_sub( lw, w, rank_num[2], 44, 6 ) ;
+		if( rd->win_cnt > 1 ) w = rank_pull_sub( lw, w, 0, 80, 7 ) ;
+		else w = rank_pull_sub( lw, w, 0, 61, 7 ) ;
 		if( rd->new_flag ){
-			for( i = 0 ; i < 3 ; i ++ ) w = rank_part_set( lw, w, rank_char_tbl[rd->name[i]], i + 50, 11 ) ;
-			for( i = 0 ; i < 3 ; i ++ ) w = rank_part_set( lw, w, rank_num[i], i + 53, 12 ) ;
-			if( rd->win_cnt > 1 ) rank_part_set( lw, w, 0, 81, 13 ) ;
-			else rank_part_set( lw, w, 0, 62, 13 ) ;
+			for( i = 0 ; i < 3 ; i ++ ) w = rank_pull_sub( lw, w, rank_char_tbl[rd->name[i]], i + 50, 11 ) ;
+			for( i = 0 ; i < 3 ; i ++ ) w = rank_pull_sub( lw, w, rank_num[i], i + 53, 12 ) ;
+			if( rd->win_cnt > 1 ) rank_pull_sub( lw, w, 0, 81, 13 ) ;
+			else rank_pull_sub( lw, w, 0, 62, 13 ) ;
 		}
 	}
 }
@@ -330,7 +330,7 @@ void rank_line_set( int no )
 /*			The faces of the members of the five lines from no,	*/
 /*			and in the scores' ranking their marks				*/
 /*==============================================================*/
-void rank_member_set( RANK_DATA *rd, int no )
+void SetGroove( RANK_DATA *rd, int no )
 {
 	PLAYER_WORK *w ;
 	RANK_DATA *r ;
@@ -339,7 +339,7 @@ void rank_member_set( RANK_DATA *rd, int no )
 
 	rd = rd - ( 10 - no ) ;
 	for( i = 0 ; i < 5 ; i ++ ){
-		w = work_get( 0, 5, 1 ) ;
+		w = Pull_work( 0, 5, 1 ) ;
 		w->work_func = rank_obj_move ;
 		w->disp_flag = 0 ;
 		w->sub_no = 8 ;
@@ -355,12 +355,12 @@ void rank_member_set( RANK_DATA *rd, int no )
 			if( !r->ending_flag ) continue ;
 			mark = r->ending_flag ;
 			if( mark & 0x7f ){
-				rank_mark_set( r, 9, mark & 0x7f, i ) ;
-				rank_mark_set( r, 10, mark & 0x7f, i ) ;
+				set_groove_sub( r, 9, mark & 0x7f, i ) ;
+				set_groove_sub( r, 10, mark & 0x7f, i ) ;
 			}
 			if( mark & 0x80 ){
-				rank_mark_set( r, 9, mark, i ) ;
-				rank_mark_set( r, 10, mark, i ) ;
+				set_groove_sub( r, 9, mark, i ) ;
+				set_groove_sub( r, 10, mark, i ) ;
 			}
 		}
 	}
@@ -369,12 +369,12 @@ void rank_member_set( RANK_DATA *rd, int no )
 /*--------------------------------------------------------------*/
 /*			A mark of line no's members							*/
 /*--------------------------------------------------------------*/
-static void rank_mark_set( RANK_DATA *rd, Sint8 kind, Sint8 mark, Sint8 no )
+static void set_groove_sub( RANK_DATA *rd, Sint8 kind, Sint8 mark, Sint8 no )
 {
 	PLAYER_WORK *w ;
 	int obj_no ;
 
-	w = work_get( 0, 5, 1 ) ;
+	w = Pull_work( 0, 5, 1 ) ;
 	w->work_func = rank_obj_move ;
 	w->disp_flag = 0 ;
 	w->sub_no = kind ;
@@ -413,8 +413,8 @@ static void rank_mark_set( RANK_DATA *rd, Sint8 kind, Sint8 mark, Sint8 no )
 static void rank_obj_move( PLAYER_WORK *w )
 {
 	static void ( *rank_obj_jmp[] )( PLAYER_WORK *w ) = {
-		rank_obj0, rank_obj1, rank_obj2, rank_obj3, rank_obj4, rank_obj5, rank_obj6, rank_obj7, rank_obj8,
-		rank_obj9, rank_obj10, rank_obj11, rank_obj12, rank_obj13, rank_obj14,
+		dm08_id00, dm08_id01, rank_obj2, dm08_id03, dm08_id04, dm08_id05, dm08_id06, dm08_id07, dm08_id08,
+		dm08_id09, dm08_id0a, dm08_id0b, dm08_id0c, dm08_id0d, dm08_id0e,
 	} ;
 
 	/* a model's bytes: sub_no its kind and routine (rank_obj_jmp); type its row of places or its line; sub_type its turns, its letter or its number; dir whether it is set off */
@@ -424,32 +424,32 @@ static void rank_obj_move( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 0: still										*/
 /*==============================================================*/
-static void rank_obj0( PLAYER_WORK *w )
+static void dm08_id00( PLAYER_WORK *w )
 {
-	static void ( *rank_obj0_jmp[] )( PLAYER_WORK *w ) = { rank_obj0_0, rank_obj0_1, } ;
+	static void ( *rank_obj0_jmp[] )( PLAYER_WORK *w ) = { dm08_id00_init, dm08_id00_move, } ;
 
 	rank_obj0_jmp[w->routine_0]( w ) ;
 }
 
-static void rank_obj0_0( PLAYER_WORK *w )
+static void dm08_id00_init( PLAYER_WORK *w )
 {
 }
 
-static void rank_obj0_1( PLAYER_WORK *w )
+static void dm08_id00_move( PLAYER_WORK *w )
 {
 }
 
 /*==============================================================*/
 /*			Kind 1: the title, the wins' in their ranking		*/
 /*==============================================================*/
-static void rank_obj1( PLAYER_WORK *w )
+static void dm08_id01( PLAYER_WORK *w )
 {
-	static void ( *rank_obj1_jmp[] )( PLAYER_WORK *w ) = { rank_obj1_0, rank_obj1_1, } ;
+	static void ( *rank_obj1_jmp[] )( PLAYER_WORK *w ) = { dm08_id01_init, dm08_id01_move, } ;
 
 	rank_obj1_jmp[w->routine_0]( w ) ;
 }
 
-static void rank_obj1_0( PLAYER_WORK *w )
+static void dm08_id01_init( PLAYER_WORK *w )
 {
 	w->routine_0 ++ ;
 	if( w->routine_2 ) w->routine_3 = 79 ;
@@ -457,7 +457,7 @@ static void rank_obj1_0( PLAYER_WORK *w )
 	w->obj = scene_head->obj[w->routine_3] ;
 }
 
-static void rank_obj1_1( PLAYER_WORK *w )
+static void dm08_id01_move( PLAYER_WORK *w )
 {
 }
 
@@ -467,12 +467,12 @@ static void rank_obj1_1( PLAYER_WORK *w )
 /*==============================================================*/
 static void rank_obj2( PLAYER_WORK *w )
 {
-	static void ( *rank_obj2_jmp[] )( PLAYER_WORK *w ) = { rank_obj2_0, rank_obj2_1, } ;
+	static void ( *rank_obj2_jmp[] )( PLAYER_WORK *w ) = { dm08_id02_init, dm08_id02_move, } ;
 
 	rank_obj2_jmp[w->routine_0]( w ) ;
 }
 
-static void rank_obj2_0( PLAYER_WORK *w )
+static void dm08_id02_init( PLAYER_WORK *w )
 {
 	w->routine_0 ++ ;
 	w->obj_flag &= ~( OBJ_ROT_X | OBJ_ROT_Y | OBJ_ROT_Z ) ;
@@ -481,7 +481,7 @@ static void rank_obj2_0( PLAYER_WORK *w )
 	w->spd.y = 0.00390625f ;
 }
 
-static void rank_obj2_1( PLAYER_WORK *w )
+static void dm08_id02_move( PLAYER_WORK *w )
 {
 	Sint32 n ;
 
@@ -504,7 +504,7 @@ static void rank_obj2_1( PLAYER_WORK *w )
 /*			Kind 3: a member's face in a line; the faces turn	*/
 /*			over until the line shows							*/
 /*==============================================================*/
-static void rank_obj3( PLAYER_WORK *w )
+static void dm08_id03( PLAYER_WORK *w )
 {
 	static void ( *rank_obj3_jmp[] )( PLAYER_WORK *w ) = { rank_obj3_0, rank_obj3_1, } ;
 
@@ -568,7 +568,7 @@ static void rank_obj3_1( PLAYER_WORK *w )
 /*			Kind 4: a line's head, its name's first letter; the	*/
 /*			lines roll up, a step each 32 frames				*/
 /*==============================================================*/
-static void rank_obj4( PLAYER_WORK *w )
+static void dm08_id04( PLAYER_WORK *w )
 {
 	static VEC3 rank_line_pos = { -0.75f, 0.0f, -100.0f } ;
 	static Float rank_line_rot[] = { -11.1f, -5.55f, 0.0f, 5.55f, 11.1f, 16.65f, 22.2f, 27.75f, 33.3f } ;
@@ -600,7 +600,7 @@ static void rank_obj4( PLAYER_WORK *w )
 		if( w->timer1 > 8 ) w->routine_0 = 2 ;
 		break ;
 	case 2:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -608,7 +608,7 @@ static void rank_obj4( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 5: a letter of a line's name					*/
 /*==============================================================*/
-static void rank_obj5( PLAYER_WORK *w )
+static void dm08_id05( PLAYER_WORK *w )
 {
 	PLAYER_WORK *lw ;
 
@@ -623,45 +623,45 @@ static void rank_obj5( PLAYER_WORK *w )
 	w->col = lw->col ;
 	w->scroll_u = w->sub_type % 9 * 0.109375f ;
 	w->scroll_v = w->sub_type / 9 * 0.109375f ;
-	if( lw->routine_0 == 2 ) work_free( w ) ;
+	if( lw->routine_0 == 2 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
 /*			Kind 6: a digit of a line's score or wins			*/
 /*==============================================================*/
-static void rank_obj6( PLAYER_WORK *w )
+static void dm08_id06( PLAYER_WORK *w )
 {
 	PLAYER_WORK *lw ;
 
 	lw = w->master_w ;
 	if( w->sub_type == 0xff ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	w->disp_flag = RANK_SHOWN( lw ) ;
 	w->obj_flag |= OBJ_UV_SCROLL ;
 	w->scroll_u = rank_num_uv[w->sub_type * 2] ;
 	w->scroll_v = rank_num_uv[w->sub_type * 2 + 1] ;
-	if( lw->routine_0 == 2 ) work_free( w ) ;
+	if( lw->routine_0 == 2 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
 /*			Kind 7: the rest of a line							*/
 /*==============================================================*/
-static void rank_obj7( PLAYER_WORK *w )
+static void dm08_id07( PLAYER_WORK *w )
 {
 	PLAYER_WORK *lw ;
 
 	lw = w->master_w ;
 	w->disp_flag = RANK_SHOWN( lw ) ;
-	if( lw->routine_0 == 2 ) work_free( w ) ;
+	if( lw->routine_0 == 2 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
 /*			Kind 8: a member's face, opened out while the		*/
 /*			ranking pauses										*/
 /*==============================================================*/
-static void rank_obj8( PLAYER_WORK *w )
+static void dm08_id08( PLAYER_WORK *w )
 {
 	static VEC3 rank_member_pos[] = {
 		{ -7.25f, 10.25f, -18.0f },
@@ -672,7 +672,7 @@ static void rank_obj8( PLAYER_WORK *w )
 	} ;
 
 	if( !Sys->routine_2 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	switch( w->routine_0 ){
@@ -694,7 +694,7 @@ static void rank_obj8( PLAYER_WORK *w )
 		break ;
 	case 2:
 		if( Sys->routine_2 ) break ;
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -702,7 +702,7 @@ static void rank_obj8( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 9: a mark by a line's members					*/
 /*==============================================================*/
-static void rank_obj9( PLAYER_WORK *w )
+static void dm08_id09( PLAYER_WORK *w )
 {
 	static VEC3 rank_mark_pos[] = {
 		{ 0.0f, 0.0f, -40.0f },
@@ -713,7 +713,7 @@ static void rank_obj9( PLAYER_WORK *w )
 	} ;
 
 	if( !Sys->routine_2 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	if( !w->routine_0 ){
@@ -730,7 +730,7 @@ static void rank_obj9( PLAYER_WORK *w )
 /*			Kind 10: a mark's light, pulsing; the last kind		*/
 /*			flashes												*/
 /*==============================================================*/
-static void rank_obj10( PLAYER_WORK *w )
+static void dm08_id0a( PLAYER_WORK *w )
 {
 	static VEC3 rank_light_pos[] = {
 		{ 17.275f, 19.25f, -39.999f },
@@ -748,7 +748,7 @@ static void rank_obj10( PLAYER_WORK *w )
 	} ;
 
 	if( !Sys->routine_2 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	switch( w->routine_0 ){
@@ -822,7 +822,7 @@ static void rank_obj10( PLAYER_WORK *w )
 /*			Kind 11: a letter of the newest entry's name,		*/
 /*			flashing											*/
 /*==============================================================*/
-static void rank_obj11( PLAYER_WORK *w )
+static void dm08_id0b( PLAYER_WORK *w )
 {
 	PLAYER_WORK *lw ;
 
@@ -845,19 +845,19 @@ static void rank_obj11( PLAYER_WORK *w )
 	}
 	w->scroll_u = w->sub_type % 9 * 0.109375f ;
 	w->scroll_v = w->sub_type / 9 * 0.109375f ;
-	if( lw->routine_0 == 2 ) work_free( w ) ;
+	if( lw->routine_0 == 2 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
 /*			Kind 12: a digit of the newest entry's, flashing	*/
 /*==============================================================*/
-static void rank_obj12( PLAYER_WORK *w )
+static void dm08_id0c( PLAYER_WORK *w )
 {
 	PLAYER_WORK *lw ;
 
 	lw = w->master_w ;
 	if( w->sub_type == 0xff ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	if( w->sub_type == 0xff ) w->disp_flag = 0 ;
@@ -878,13 +878,13 @@ static void rank_obj12( PLAYER_WORK *w )
 	}
 	w->scroll_u = rank_num_uv[w->sub_type * 2] ;
 	w->scroll_v = rank_num_uv[w->sub_type * 2 + 1] ;
-	if( lw->routine_0 == 2 ) work_free( w ) ;
+	if( lw->routine_0 == 2 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
 /*			Kind 13: the rest of the newest entry's, flashing	*/
 /*==============================================================*/
-static void rank_obj13( PLAYER_WORK *w )
+static void dm08_id0d( PLAYER_WORK *w )
 {
 	PLAYER_WORK *lw ;
 
@@ -904,13 +904,13 @@ static void rank_obj13( PLAYER_WORK *w )
 		w->timer0 = 16 ;
 		w->spd.x = -w->spd.x ;
 	}
-	if( lw->routine_0 == 2 ) work_free( w ) ;
+	if( lw->routine_0 == 2 ) Push_work( w ) ;
 }
 
 /*==============================================================*/
 /*			Kind 14: the match kind's name, and its plate		*/
 /*==============================================================*/
-static void rank_obj14( PLAYER_WORK *w )
+static void dm08_id0e( PLAYER_WORK *w )
 {
 	static Uint8 rank_kind_obj[] = { 85, 87, 86, } ;
 	static VEC3 rank_kind_pos[] = {

@@ -20,12 +20,12 @@ typedef struct PIYO_WORK {
 } PIYO_WORK ;
 #define PIYO_WK( w )	( ( PIYO_WORK * )&( w )->rate_x )
 
-static void piyo_ef_main( PLAYER_WORK *ew ) ;
-static void piyo_0( PLAYER_WORK *ew ) ;
-static void piyo_1( PLAYER_WORK *ew ) ;
-static void piyo_2( PLAYER_WORK *ew ) ;
-static void piyo_3( PLAYER_WORK *ew ) ;
-static void piyo_move( PLAYER_WORK *ew ) ;
+static void ef_piyo_move( PLAYER_WORK *ew ) ;
+static void ef_piyo_int( PLAYER_WORK *ew ) ;
+static void ef_piyo_mov( PLAYER_WORK *ew ) ;
+static void ef_piyo_die( PLAYER_WORK *ew ) ;
+static void ef_piyo_ers( PLAYER_WORK *ew ) ;
+static void pos_set( PLAYER_WORK *ew ) ;
 
 static PIYO_POS piyo_pos[PL_MAX] = {
 	{ -4, 94 }, { -4, 94 }, { 4, 80 }, { -16, 97 }, { -5, 112 }, { 0, 92 }, { -23, 80 }, { -3, 116 },
@@ -45,8 +45,8 @@ void ef_piyo_set( PLAYER_WORK *w )
 	int i ;
 
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( ew = work_get( 0, 4, 0 ) ) == 0 ) return ;
-		ew->work_func = piyo_ef_main ;
+		if( ( ew = Pull_work( 0, 4, 0 ) ) == 0 ) return ;
+		ew->work_func = ef_piyo_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->char_side ;
@@ -64,9 +64,9 @@ void ef_piyo_set( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Its routines									*/
 /*==============================================================*/
-static void piyo_ef_main( PLAYER_WORK *ew )
+static void ef_piyo_move( PLAYER_WORK *ew )
 {
-	static void ( *piyo_tbl[4] )( PLAYER_WORK *ew ) = { piyo_0, piyo_1, piyo_2, piyo_3 } ;
+	static void ( *piyo_tbl[4] )( PLAYER_WORK *ew ) = { ef_piyo_int, ef_piyo_mov, ef_piyo_die, ef_piyo_ers } ;
 
 	piyo_tbl[ew->routine_0]( ew ) ;
 }
@@ -75,7 +75,7 @@ static void piyo_ef_main( PLAYER_WORK *ew )
 /*			Its picture, its place round the circle and the		*/
 /*			circle's middle									*/
 /*==============================================================*/
-static void piyo_0( PLAYER_WORK *ew )
+static void ef_piyo_int( PLAYER_WORK *ew )
 {
 	static const PIYO_DATA piyo_data[4] = {
 		{ 0x90, 0x2000 }, { 0x91, 0x6000 }, { 0x90, 0xa000 }, { 0x91, 0xe000 },
@@ -90,14 +90,14 @@ static void piyo_0( PLAYER_WORK *ew )
 	if( w->rl_flag == 0 ) PIYO_WK( ew )->x = w->xyz.x.w.h + piyo_pos[w->pl_type].x ;
 	else PIYO_WK( ew )->x = w->xyz.x.w.h - piyo_pos[w->pl_type].x ;
 	PIYO_WK( ew )->y = w->xyz.y.w.h + piyo_pos[w->pl_type].y ;
-	piyo_move( ew ) ;
+	pos_set( ew ) ;
 	ew->disp_flag = 1 ;
 }
 
 /*==============================================================*/
 /*			Round while the fighter is dizzy					*/
 /*==============================================================*/
-static void piyo_1( PLAYER_WORK *ew )
+static void ef_piyo_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -111,14 +111,14 @@ static void piyo_1( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		return ;
 	}
-	piyo_move( ew ) ;
+	pos_set( ew ) ;
 }
 
 /*==============================================================*/
 /*			A turn of the circle, over the fighter's head; in	*/
 /*			front of it on the near half, bigger at the front	*/
 /*==============================================================*/
-static void piyo_move( PLAYER_WORK *ew )
+static void pos_set( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	Float c, s, f ;
@@ -142,13 +142,13 @@ static void piyo_move( PLAYER_WORK *ew )
 	ew->scale.x = ew->scale.y = ( 0.5f + f / 32768.0f * 0.5f ) * 2.0f ;
 }
 
-static void piyo_2( PLAYER_WORK *ew )
+static void ef_piyo_die( PLAYER_WORK *ew )
 {
 	ew->routine_0 ++ ;
 	ew->disp_flag = 0 ;
 }
 
-static void piyo_3( PLAYER_WORK *ew )
+static void ef_piyo_ers( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

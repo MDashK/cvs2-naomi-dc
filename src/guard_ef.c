@@ -11,11 +11,11 @@ typedef struct GUARD_FRAME {
 } GUARD_FRAME ;
 #define GUARD_WK( w )	( ( GUARD_FRAME * )&( w )->rate_x )
 
-static void guard_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no ) ;
-static void guard_ef_size( PLAYER_WORK *ew ) ;
+static void ef_mark_comn( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no ) ;
+static void motion_move( PLAYER_WORK *ew ) ;
 static void guard_ef_main( PLAYER_WORK *ew ) ;
-static void guard_flash_main( PLAYER_WORK *ew ) ;
-static void guard_anim_main( PLAYER_WORK *ew ) ;
+static void ef_guard_move0( PLAYER_WORK *ew ) ;
+static void ef_guard_move3( PLAYER_WORK *ew ) ;
 static void guard_frame_set( PLAYER_WORK *ew, GUARD_FRAME *f ) ;
 static Sint8 guard_frame_next( PLAYER_WORK *ew ) ;
 
@@ -63,8 +63,8 @@ void ef_guard_set( PLAYER_WORK *w )
 	Sint16 x = w->hit_mark_x ;
 	Sint16 y = w->hit_mark_y ;
 
-	if( hd->kind_of_waza >= WAZA_SPECIAL ) guard_ef_set( w, x, y, 3, 0 ) ;
-	guard_ef_set( w, x, y, 5, 0 ) ;
+	if( hd->kind_of_waza >= WAZA_SPECIAL ) ef_mark_comn( w, x, y, 3, 0 ) ;
+	ef_mark_comn( w, x, y, 5, 0 ) ;
 }
 
 /****************************************************************/
@@ -75,42 +75,42 @@ void ef_spark1_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 	if( w->rl_flag ) x = w->xyz.x.w.h - x ;
 	else x += w->xyz.x.w.h ;
 	y += w->xyz.y.w.h ;
-	guard_ef_set( w, x, y, 3, 0 ) ;
+	ef_mark_comn( w, x, y, 3, 0 ) ;
 }
 
 /****************************************************************/
 /*			Two sparks at x and y from the fighter				*/
 /****************************************************************/
-void ef_spark2_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+void ef_pguard_sp_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
 	if( w->rl_flag ) x = w->xyz.x.w.h - x ;
 	else x += w->xyz.x.w.h ;
 	y += w->xyz.y.w.h ;
-	guard_ef_set( w, x, y, 3, 0 ) ;
-	guard_ef_set( w, x, y, 5, 0 ) ;
+	ef_mark_comn( w, x, y, 3, 0 ) ;
+	ef_mark_comn( w, x, y, 5, 0 ) ;
 }
 
 /****************************************************************/
 /*			The other guard's burst at the hit's place, with	*/
 /*			its sound											*/
 /****************************************************************/
-void ef_guard2_set( PLAYER_WORK *w )
+void ef_gcrush_set( PLAYER_WORK *w )
 {
 	Sint16 x = w->hit_mark_x ;
 	Sint16 y = w->hit_mark_y ;
 
-	guard_ef_set( w, x, y, 4, 0 ) ;
-	pl_se68_set( w ) ;
+	ef_mark_comn( w, x, y, 4, 0 ) ;
+	pl_crash_sd( w ) ;
 }
 
 /*==============================================================*/
 /*			One spark at x and y on the stage					*/
 /*==============================================================*/
-static void guard_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
+static void ef_mark_comn( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	ew->work_func = guard_ef_main ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
@@ -140,11 +140,11 @@ static void guard_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
 /*==============================================================*/
 /*			Its size and brightness at this frame				*/
 /*==============================================================*/
-static void guard_ef_size( PLAYER_WORK *ew )
+static void motion_move( PLAYER_WORK *ew )
 {
-	ew->scale.x = tbl_line_get( guard_tbl[ew->type], ew->timer0, guard_cnt[ew->type] ) / 16.0f ;
-	ew->scale.y = tbl_line_get( guard_tbl[ew->type], ew->timer0, guard_cnt[ew->type] ) / 16.0f ;
-	ew->col.r = tbl_line_get( guard_tbl[ew->type + 6], ew->timer0, guard_cnt[ew->type + 6] ) / 16.0f ;
+	ew->scale.x = motion_float_liner( guard_tbl[ew->type], ew->timer0, guard_cnt[ew->type] ) / 16.0f ;
+	ew->scale.y = motion_float_liner( guard_tbl[ew->type], ew->timer0, guard_cnt[ew->type] ) / 16.0f ;
+	ew->col.r = motion_float_liner( guard_tbl[ew->type + 6], ew->timer0, guard_cnt[ew->type + 6] ) / 16.0f ;
 	ew->col.g = ew->col.b = ew->col.r ;
 }
 
@@ -157,12 +157,12 @@ static void guard_ef_main( PLAYER_WORK *ew )
 	case 0 :
 	case 1 :
 	case 2 :
-		guard_flash_main( ew ) ;
+		ef_guard_move0( ew ) ;
 		break ;
 	case 3 :
 	case 4 :
 	case 5 :
-		guard_anim_main( ew ) ;
+		ef_guard_move3( ew ) ;
 		break ;
 	}
 }
@@ -171,7 +171,7 @@ static void guard_ef_main( PLAYER_WORK *ew )
 /*			Kinds 0 to 2: a flash after a wait (kind 1), or one	*/
 /*			that spins out on a shrinking circle (kind 2)		*/
 /*==============================================================*/
-static void guard_flash_main( PLAYER_WORK *ew )
+static void ef_guard_move0( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -192,7 +192,7 @@ static void guard_flash_main( PLAYER_WORK *ew )
 		ew->disp_flag = 1 ;
 		ew->routine_0 ++ ;
 	case 2 :
-		guard_ef_size( ew ) ;
+		motion_move( ew ) ;
 		ew->timer0 ++ ;
 		if( ew->type == 2 ){
 			ew->xyz.x.w.h += ( Sint32 )( nlCos( ( Sint32 )( ew->spd.x * 65536.0f / 360.0f + 0.5f ) & 0xffff ) * ew->timer2 ) ;
@@ -203,7 +203,7 @@ static void guard_flash_main( PLAYER_WORK *ew )
 		if( ew->timer0 > guard_end[ew->type] ) ew->routine_0 = 3 ;
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -211,7 +211,7 @@ static void guard_flash_main( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kinds 3 to 5: a burst's frames, then freed			*/
 /*==============================================================*/
-static void guard_anim_main( PLAYER_WORK *ew )
+static void ef_guard_move3( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -220,10 +220,10 @@ static void guard_anim_main( PLAYER_WORK *ew )
 		ew->timer0 = 0 ;
 		guard_frame_set( ew, guard_anim[ew->type - 3] ) ;
 	case 1 :
-		guard_ef_size( ew ) ;
+		motion_move( ew ) ;
 		ew->timer0 ++ ;
 		if( ew->timer0 >= guard_end[ew->type] ) ew->timer0 = guard_end[ew->type] ;
-		if( guard_frame_next( ew ) < 0 ) work_free( ew ) ;
+		if( guard_frame_next( ew ) < 0 ) Push_work( ew ) ;
 		break ;
 	}
 }

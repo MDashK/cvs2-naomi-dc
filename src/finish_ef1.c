@@ -1,4 +1,4 @@
-/* The finish of a round won by a hit worth over 50000 points (Sys->finish_type 1; round_end_se makes
+/* The finish of a round won by a hit worth over 50000 points (Sys->finish_type 1; akebono_pull makes
    it): a red glow that swells, a burst of nineteen shards, and the models that fly in turning. */
 #include "player.h"
 #include "finish.h"
@@ -10,10 +10,10 @@ typedef struct {
 
 #define FINISH_EF1_WK( ew )	( ( FINISH_EF1_LOCAL * )&( ew )->pl_adrs )
 
-static void finish_ef1_0( PLAYER_WORK *ew ) ;
-static void finish_ef1_1( PLAYER_WORK *ew ) ;
-static void finish_ef1_2( PLAYER_WORK *ew ) ;
-static void finish_ef1_3( PLAYER_WORK *ew ) ;
+static void dm09_01_0000( PLAYER_WORK *ew ) ;
+static void dm09_01_0001( PLAYER_WORK *ew ) ;
+static void dm09_01_0002( PLAYER_WORK *ew ) ;
+static void dm09_01_0003( PLAYER_WORK *ew ) ;
 
 /* the way each shard flies out, and where it ends in z */
 static VEC3 finish_ef1_dir[] = {
@@ -30,7 +30,7 @@ static VEC3 finish_ef1_dir[] = {
 static void finish_ef1_move( PLAYER_WORK *ew )
 {
 	static void ( *finish_ef1_jmp[] )( PLAYER_WORK *ew ) = {
-		finish_ef1_0, finish_ef1_1, finish_ef1_2, finish_ef1_3,
+		dm09_01_0000, dm09_01_0001, dm09_01_0002, dm09_01_0003,
 	} ;
 
 	/* an effect's bytes: type its routine (finish_ef1_jmp), sub_no its number in the set */
@@ -38,7 +38,7 @@ static void finish_ef1_move( PLAYER_WORK *ew )
 }
 
 /* the glow: it swells and reddens, then holds */
-static void finish_ef1_0( PLAYER_WORK *ew )
+static void dm09_01_0000( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0:
@@ -57,7 +57,7 @@ static void finish_ef1_0( PLAYER_WORK *ew )
 		if( ew->timer0 <= 0 ){
 			ew->routine_0 ++ ;
 			ew->disp_flag = 0 ;
-			sys_se_req( 107, 8 ) ;
+			CpSnd_cm_sd_Req( 107, 8 ) ;
 		} else {
 			ew->scale.z = ew->scale.z + ew->spd.z ;
 			ew->col.r = ew->col.r + ew->acc.x ;
@@ -71,13 +71,13 @@ static void finish_ef1_0( PLAYER_WORK *ew )
 		}
 		break ;
 	case 3:
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* the flash: after a wait it swells, then whitens and fades */
-static void finish_ef1_1( PLAYER_WORK *ew )
+static void dm09_01_0001( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0:
@@ -114,13 +114,13 @@ static void finish_ef1_1( PLAYER_WORK *ew )
 		}
 		break ;
 	case 3:
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* a model that flies in, turning and shrinking */
-static void finish_ef1_2( PLAYER_WORK *ew )
+static void dm09_01_0002( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0:
@@ -143,13 +143,13 @@ static void finish_ef1_2( PLAYER_WORK *ew )
 		}
 		break ;
 	case 2:
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* a shard: it reddens with the glow, then flies out speeding up and fades */
-static void finish_ef1_3( PLAYER_WORK *ew )
+static void dm09_01_0003( PLAYER_WORK *ew )
 {
 	FINISH_EF1_LOCAL *lw = FINISH_EF1_WK( ew ) ;
 	Sint16 sum ;
@@ -198,7 +198,7 @@ static void finish_ef1_3( PLAYER_WORK *ew )
 		}
 		break ;
 	case 3:
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -206,16 +206,16 @@ static void finish_ef1_3( PLAYER_WORK *ew )
 /****************************************************************/
 /*			The finish's works									*/
 /****************************************************************/
-void finish_ef1_set( void )
+void dm09_spko_set( void )
 {
 	PLAYER_WORK *ew ;
 	Sint8 i ;
 
-	if( !Sys->country ) se_req( 134, 8 ) ;
-	else se_req( 133, 8 ) ;
+	if( !Sys->country ) CpSnd_na_vo_Req( 134, 8 ) ;
+	else CpSnd_na_vo_Req( 133, 8 ) ;
 
 	/* the glow */
-	if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	ew->work_func = finish_ef1_move ;
 	ew->disp_flag = 0 ;
 	ew->timer0 = 0 ;
@@ -237,7 +237,7 @@ void finish_ef1_set( void )
 
 	/* the shards */
 	for( i = 0 ; i < 19 ; i ++ ){
-		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		ew->work_func = finish_ef1_move ;
 		ew->disp_flag = 0 ;
 		ew->timer0 = 0 ;
@@ -260,7 +260,7 @@ void finish_ef1_set( void )
 
 	/* the flash and the two models that fly in */
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		ew->work_func = finish_ef1_move ;
 		ew->disp_flag = 0 ;
 		ew->timer0 = 0 ;

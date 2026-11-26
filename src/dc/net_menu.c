@@ -10,30 +10,30 @@ extern unsigned long strlen( const char *s ) ;
 extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
 extern void *memset( void *s, int c, unsigned long n ) ;
 extern void home_menu_return( void ) ;
-extern void sel_back_set( void ) ;	/* the select's background */
+extern void sel_item00_set( void ) ;	/* the select's background */
 extern void game_start( int side ) ;	/* the home attract's: a side starts a game */
 extern int sw_decide_ck( Sint8 side ) ;	/* the side pressed its decide button */
 extern int sw_cancel_ck( Sint8 side ) ;	/* and its cancel button */
 extern void SwitchToPassport( void ) ;	/* the browser started */
 
 /* the network game (net_main.c) */
-extern void net_tex_load( Uint8 no ) ;
+extern void net_char_load( Uint8 no ) ;
 extern Sint32 net_info_ck( void ) ;
-extern void net_init( void ) ;
-extern Sint32 net_main( void ) ;
+extern void dcon_task_init( void ) ;
+extern Sint32 dcon_task( void ) ;
 extern void net_sw_read( void ) ;
 extern Sint8 net_work_init( void ) ;
 extern Sint8 net_step( void ) ;
-extern void net_game_init( void ) ;
-extern Sint8 net_ready( void ) ;
+extern void modem_IO_sync_init( void ) ;
+extern Sint8 match_IO_sync( void ) ;
 
 /* the network game's other modules */
 extern void net_sel_move( Sint16 *p, int a, int b ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
 extern void net_wk_kill( void ) ;
-extern void net_se_req( int a, int b ) ;
-extern Sint16 net_tel_edit( NET_FILE *file ) ;	/* the modem's settings: 0 set, -1 still running, -2 left */
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
+extern Sint16 nwSetMenu_ModemSetting( NET_FILE *file ) ;	/* the modem's settings: 0 set, -1 still running, -2 left */
 
 extern Sint8 net_outside_flag ;	/* an outside line is dialled first */
 extern char net_outside_no[] ;	/* its number */
@@ -51,23 +51,23 @@ extern Uint8 net_wk_moved ;	/* set when a step moved the works itself */
 extern Uint8 net_mes_decided ;
 
 void net_menu( void ) ;
-static void net_menu_init( void ) ;
-static void net_menu_sel( void ) ;
-static void net_menu_go( void ) ;
-static void net_menu_back( void ) ;
-static void net_menu_direct( void ) ;
-static int net_modem_set( void ) ;
+static void network_mode00( void ) ;
+static void network_mode01( void ) ;
+static void network_mode02( void ) ;
+static void network_mode03( void ) ;
+static void network_mode04( void ) ;
+static int modem_setting( void ) ;
 static int net_hp_file( void ) ;
 static Uint16 net_menu_sw( void ) ;
 static void net_obj_main( PLAYER_WORK *w ) ;
-static void net_obj_0( PLAYER_WORK *w ) ;
+static void net_menu_mv00( PLAYER_WORK *w ) ;
 static void net_obj_blink_set( PLAYER_WORK *w ) ;
 static void net_obj_blink( PLAYER_WORK *w ) ;
-static void net_obj_1( PLAYER_WORK *w ) ;
-static void net_obj_2( PLAYER_WORK *w ) ;
-static void net_obj_3( PLAYER_WORK *w ) ;
-static void net_obj_4( PLAYER_WORK *w ) ;
-static void net_obj_5( PLAYER_WORK *w ) ;
+static void net_menu_mv01( PLAYER_WORK *w ) ;
+static void net_menu_mv02( PLAYER_WORK *w ) ;
+static void net_menu_mv03( PLAYER_WORK *w ) ;
+static void net_menu_mv04( PLAYER_WORK *w ) ;
+static void net_menu_mv05( PLAYER_WORK *w ) ;
 static void net_obj_set( void ) ;
 static void net_help_disp( void ) ;
 static int net_modem_ck( void ) ;
@@ -81,21 +81,21 @@ static Sint32 unk_8C265830 ;	/* unused */
 void net_menu( void )
 {
 	static void ( *net_menu_jmp[] )( void ) = {
-		net_menu_init, net_menu_sel, net_menu_go, net_menu_back, net_menu_direct, net_menu_init, net_menu_init,
+		network_mode00, network_mode01, network_mode02, network_mode03, network_mode04, network_mode00, network_mode00,
 	} ;
 
 	net_disp_set = 0 ;
 	net_wk_moved = 0 ;
 	net_menu_jmp[Sys->routine_0]() ;
 	if( !net_wk_moved ){
-		work_list_move( 5 ) ;
-		work_list_move( 3 ) ;
+		Work_move( 5 ) ;
+		Work_move( 3 ) ;
 	}
 	if( !net_disp_set ) SysTransSet( scene_disp_h ) ;
 }
 
 /* the menu set up, with the cursor on the network game */
-static void net_menu_init( void )
+static void network_mode00( void )
 {
 	Sys->routine_0 ++ ;
 	Sys->routine_1 = 0 ;
@@ -107,15 +107,15 @@ static void net_menu_init( void )
 	net_sel[1] = 0 ;
 	net_sel[2] = 0 ;
 	net_sel[3] = 0 ;
-	work_init() ;
-	net_tex_load( 5 ) ;
+	Work_init_all() ;
+	net_char_load( 5 ) ;
 	net_obj_set() ;
-	sel_back_set() ;
+	sel_item00_set() ;
 }
 
 /* the fade in, then the cursor (Sys->exit_flag) moved over the choices, the home page's left out
    without the console's network settings, and one chosen */
-static void net_menu_sel( void )
+static void network_mode01( void )
 {
 	Sint32 info ;
 	Uint16 sw ;
@@ -136,7 +136,7 @@ static void net_menu_sel( void )
 		if( sw_cancel_ck( ( Sys->pause_side - 1 ) & 1 ) ){
 			if( Sys->exit_flag != 4 ){
 				Sys->exit_flag = 4 ;
-				sys_se_req( 0x93, 8 ) ;
+				CpSnd_cm_sd_Req( 0x93, 8 ) ;
 				break ;
 			}
 		}
@@ -145,7 +145,7 @@ static void net_menu_sel( void )
 			sw = net_menu_sw() ;
 			if( sw & ( KEY_UP | KEY_DOWN ) ){
 				Sys->timer1 = 10 ;
-				sys_se_req( 0x90, 8 ) ;
+				CpSnd_cm_sd_Req( 0x90, 8 ) ;
 				if( sw & KEY_UP ){
 					Sys->exit_flag -- ;
 					if( Sys->exit_flag == 2 && !info ) Sys->exit_flag -- ;
@@ -158,7 +158,7 @@ static void net_menu_sel( void )
 				}
 			} else if( sw_decide_ck( ( Sys->pause_side - 1 ) & 1 ) ){
 				Sys->routine_1 ++ ;
-				sys_se_req( 0x92, 8 ) ;
+				CpSnd_cm_sd_Req( 0x92, 8 ) ;
 			}
 		} else Sys->timer1 -- ;
 		net_help_disp() ;
@@ -179,7 +179,7 @@ static void net_menu_sel( void )
 
 /* the choice run: the network game, the modem's settings, the home page's file, the home page, the
    direct line, or back to the mode menu */
-static void net_menu_go( void )
+static void network_mode02( void )
 {
 	switch( Sys->exit_flag ){
 	case 0:
@@ -187,13 +187,13 @@ static void net_menu_go( void )
 		case 0:
 			Sys->routine_1 ++ ;
 			Sys->routine_3 = 0 ;
-			net_init() ;
+			dcon_task_init() ;
 			break ;
 		case 1:
 			if( net_modem_ck() ) Sys->routine_1 ++ ;
 			break ;
 		case 2:
-			switch( net_main() ){
+			switch( dcon_task() ){
 			case 0:
 				break ;
 			case 1:
@@ -208,13 +208,13 @@ static void net_menu_go( void )
 		}
 		break ;
 	case 1:
-		switch( net_modem_set() ){
+		switch( modem_setting() ){
 		case 0:
 			break ;
 		case 1:
 			Sys->exit_flag = 0 ;
 			Sys->routine_1 = 2 ;
-			net_init() ;
+			dcon_task_init() ;
 			break ;
 		case 2:
 			Sys->routine_0 = 1 ;
@@ -237,7 +237,7 @@ static void net_menu_go( void )
 			if( net_info_ck() ) SwitchToPassport() ;
 			break ;
 		}
-		STrPrint( 240, 176, 1, "HOME  PAGE" ) ;
+		GTrPrint( 240, 176, 1, "HOME  PAGE" ) ;
 		break ;
 	case 5:
 		Sys->routine_0 = 4 ;
@@ -251,13 +251,13 @@ static void net_menu_go( void )
 }
 
 /* back to the mode menu once the fade is done */
-static void net_menu_back( void )
+static void network_mode03( void )
 {
 	if( !fade_cnt() ) home_menu_return() ;
 }
 
 /* the direct line: the connection made, then the game started for both sides */
-static void net_menu_direct( void )
+static void network_mode04( void )
 {
 	switch( Sys->routine_1 ){
 	case 0:
@@ -271,11 +271,11 @@ static void net_menu_direct( void )
 		net_step() ;
 		if( net_conn_stat == 3 ){
 			Sys->routine_1 ++ ;
-			net_game_init() ;
-		} else if( net_conn_stat < 0 ) STrPrint( 140, 280, 1, "OOPS! CONNECTION FAILED. (%d)", net_conn_stat ) ;
+			modem_IO_sync_init() ;
+		} else if( net_conn_stat < 0 ) GTrPrint( 140, 280, 1, "OOPS! CONNECTION FAILED. (%d)", net_conn_stat ) ;
 		break ;
 	case 2:
-		net_ready() ;
+		match_IO_sync() ;
 		if( net_start_step == 5 ){
 			Sys->routine_0 = 1 ;
 			Sys->routine_1 = 0 ;
@@ -292,7 +292,7 @@ static void net_menu_direct( void )
 }
 
 /* the modem's settings: 1 to go on to the network game, 2 back to the menu */
-static int net_modem_set( void )
+static int modem_setting( void )
 {
 	int ret = 0 ;
 
@@ -304,20 +304,20 @@ static int net_modem_set( void )
 	case 1:
 		if( net_modem_ck() ){
 			Sys->routine_2 ++ ;
-			work_init() ;
+			Work_init_all() ;
 			net_wk_kill() ;
-			net_tex_load( 5 ) ;
+			net_char_load( 5 ) ;
 		}
 		break ;
 	case 2:
 		Sys->routine_2 ++ ;
-		work_init() ;
+		Work_init_all() ;
 		net_wk_kill() ;
 		memset( &net_menu_wk, 0, sizeof( net_menu_wk ) ) ;
-		net_tel_edit( &net_menu_wk ) ;
+		nwSetMenu_ModemSetting( &net_menu_wk ) ;
 		break ;
 	case 3:
-		switch( net_tel_edit( &net_menu_wk ) ){
+		switch( nwSetMenu_ModemSetting( &net_menu_wk ) ){
 		case 0:
 			Sys->routine_2 = 4 ;
 			break ;
@@ -329,17 +329,17 @@ static int net_modem_set( void )
 		}
 		break ;
 	case 4:
-		work_init() ;
+		Work_init_all() ;
 		Sys->routine_2 = 0 ;
 		net_obj_set() ;
-		sel_back_set() ;
+		sel_item00_set() ;
 		ret = 1 ;
 		break ;
 	case 5:
-		work_init() ;
+		Work_init_all() ;
 		Sys->routine_2 = 0 ;
 		net_obj_set() ;
-		sel_back_set() ;
+		sel_item00_set() ;
 		ret = 2 ;
 		break ;
 	}
@@ -354,23 +354,23 @@ static int net_hp_file( void )
 	switch( Sys->routine_2 ){
 	case 0:
 		Sys->routine_2 ++ ;
-		card_init() ;
+		memory_card_move_init() ;
 		break ;
 	case 1:
-		if( card_main( CARD_UPLOAD | CARD_SAVE ) ) Sys->routine_2 ++ ;
+		if( memory_card_move( CARD_UPLOAD | CARD_SAVE ) ) Sys->routine_2 ++ ;
 		net_disp_set = 1 ;
 		SysTransSet( scene_disp_c ) ;
 		break ;
 	case 2:
 		Palette_Init() ;
 		Texture_Init() ;
-		work_init() ;
-		font_mode_set( 2 ) ;
+		Work_init_all() ;
+		nfInit( 2 ) ;
 		ask_file_load() ;
 		scene_file_set( SCENE_NET_HOME ) ;
 		scene_file_set( SCENE_COMMON ) ;
 		net_obj_set() ;
-		sel_back_set() ;
+		sel_item00_set() ;
 		Sys->routine_2 ++ ;
 		break ;
 	case 3:
@@ -394,7 +394,7 @@ static Uint16 net_menu_sw( void )
 static void net_obj_main( PLAYER_WORK *w )
 {
 	static void ( *net_obj_jmp[] )( PLAYER_WORK *w ) = {
-		net_obj_0, net_obj_1, net_obj_2, net_obj_3, net_obj_4, net_obj_5,
+		net_menu_mv00, net_menu_mv01, net_menu_mv02, net_menu_mv03, net_menu_mv04, net_menu_mv05,
 	} ;
 
 	/* a model's bytes: sub_no its routine (net_obj_jmp), type its number */
@@ -402,7 +402,7 @@ static void net_obj_main( PLAYER_WORK *w )
 }
 
 /* the title */
-static void net_obj_0( PLAYER_WORK *w )
+static void net_menu_mv00( PLAYER_WORK *w )
 {
 	static VEC3 net_obj_0_pos[2] = { { 0.0f, -160.0f, -15.0f }, { 0.0f, 0.0f, 0.0f } } ;
 	static Sint8 net_obj_0_model[2] = { 11, 22 } ;
@@ -443,7 +443,7 @@ static void net_obj_blink( PLAYER_WORK *w )
 }
 
 /* the frames, opened downwards; the first and third blink */
-static void net_obj_1( PLAYER_WORK *w )
+static void net_menu_mv01( PLAYER_WORK *w )
 {
 	static Uint8 net_obj_1_model[4] = { 12, 13, 14, 15 } ;
 	static VEC3 net_obj_1_pos[4] = {
@@ -479,7 +479,7 @@ static void net_obj_1( PLAYER_WORK *w )
 }
 
 /* a choice's bar, flashing while the cursor is on it */
-static void net_obj_2( PLAYER_WORK *w )
+static void net_menu_mv02( PLAYER_WORK *w )
 {
 	static Float net_obj_2_y[5] = { 130.0f, 80.0f, 30.0f, -20.0f, -70.0f } ;
 
@@ -520,7 +520,7 @@ static void net_obj_2( PLAYER_WORK *w )
 }
 
 /* a choice's name, lit while the cursor is on it */
-static void net_obj_3( PLAYER_WORK *w )
+static void net_menu_mv03( PLAYER_WORK *w )
 {
 	static Uint8 net_obj_3_model[5] = { 17, 18, 19, 20, 21 } ;
 
@@ -536,7 +536,7 @@ static void net_obj_3( PLAYER_WORK *w )
 }
 
 /* a hand pointing at its choice (not set by this mode) */
-static void net_obj_4( PLAYER_WORK *w )
+static void net_menu_mv04( PLAYER_WORK *w )
 {
 	static VEC3 net_obj_4_pos[4] = {
 		{ -40.0f, 113.0f, 0.5f }, { 60.0f, 113.0f, 0.5f }, { -52.0f, 53.0f, 0.5f }, { 16.0f, 53.0f, 0.5f },
@@ -557,7 +557,7 @@ static void net_obj_4( PLAYER_WORK *w )
 }
 
 /* a model chosen by its master's be_flag (not set by this mode) */
-static void net_obj_5( PLAYER_WORK *w )
+static void net_menu_mv05( PLAYER_WORK *w )
 {
 	PLAYER_WORK *mw = w->ef_w ;
 
@@ -580,24 +580,24 @@ static void net_obj_set( void )
 	PLAYER_WORK *w ;
 	int i ;
 
-	if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	w->work_func = net_obj_main ;
 	w->sub_no = 0 ;
 	w->type = 0 ;
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = net_obj_main ;
 		w->sub_no = 1 ;
 		w->type = i ;
 	}
 	for( i = 0 ; i < 5 ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = net_obj_main ;
 		w->sub_no = 2 ;
 		w->type = i ;
 	}
 	for( i = 0 ; i < 5 ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = net_obj_main ;
 		w->sub_no = 3 ;
 		w->type = i ;
@@ -649,7 +649,7 @@ static int net_modem_ck( void )
 		net_sys_port = 0 ;
 		net_sys_slot = 0 ;
 		net_wk_kill() ;
-		net_bg_set() ;
+		tk_bg_set() ;
 		net_w.timer[0] = 60 ;
 		fade_set( -1, 60, 0 ) ;
 		break ;
@@ -658,7 +658,7 @@ static int net_modem_ck( void )
 		if( net_w.timer[0] < 0 ){
 			Sys->routine_3 ++ ;
 			net_w.timer[0] = 32 ;
-			net_mes_set_pict( 55, &net_timer ) ;
+			tk_disp_dialog2( 55, &net_timer ) ;
 		}
 		break ;
 	case 2:
@@ -671,9 +671,9 @@ static int net_modem_ck( void )
 			net_mes_decided = 1 ;
 			Sys->routine_3 ++ ;
 			net_w.timer[0] = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 		} else if( net_trg_ck( KEY_MK ) ){
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			Sys->routine_3 = 7 ;
 			goto close ;
 		}
@@ -694,12 +694,12 @@ static int net_modem_ck( void )
 			net_wk_kill() ;
 			if( !net_timer ){
 				Sys->routine_3 ++ ;
-				card_init() ;
+				memory_card_move_init() ;
 			} else return 1 ;
 		}
 		break ;
 	case 6:
-		if( card_main( CARD_NET | CARD_LOAD ) ){
+		if( memory_card_move( CARD_NET | CARD_LOAD ) ){
 			if( card_w.result >= 0 ){
 				net_mdm_loaded = 1 ;
 				net_sys_port = card_w.slot ;
@@ -714,7 +714,7 @@ static int net_modem_ck( void )
 				net_sys_slot = 0 ;
 			}
 			Sys->routine_3 ++ ;
-			work_init() ;
+			Work_init_all() ;
 			return 1 ;
 		} else {
 			net_disp_set = 1 ;

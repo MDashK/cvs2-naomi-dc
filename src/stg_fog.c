@@ -9,7 +9,7 @@ static Sint8 fog_no_tbl[20] = { -1, 9, 10, 11, -1, -1, -1, -1, 0, 1, 2, 3, 4, 5,
 /****************************************************************/
 /*			Fog no, or none										*/
 /****************************************************************/
-void fog_set( int no )
+void fog_init( int no )
 {
 	int n ;
 
@@ -42,5 +42,5 @@ void stg_fog_set( void )
 
 	no = stage_no ;
 	if( stage_no == 4 && Sys->round_no >= 1 ) no = 11 ;
-	fog_set( no + 8 ) ;
+	fog_init( no + 8 ) ;
 }

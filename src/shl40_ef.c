@@ -3,48 +3,48 @@
    his frame is done with it, and one coming in from the screen's side. */
 #include "player.h"
 
-static PLAYER_WORK *shl40_back_set( PLAYER_WORK *w ) ;
-static PLAYER_WORK *shl40_front_set( PLAYER_WORK *w ) ;
-static void shl40_back_main( PLAYER_WORK *ew ) ;
-static void shl40_front_main( PLAYER_WORK *ew ) ;
+static PLAYER_WORK *free_set( PLAYER_WORK *w ) ;
+static PLAYER_WORK *efct_set( PLAYER_WORK *w ) ;
+static void free_move( PLAYER_WORK *ew ) ;
+static void efct_move( PLAYER_WORK *ew ) ;
 static void shl40_back_init( PLAYER_WORK *ew ) ;
 static void shl40_front_init( PLAYER_WORK *ew ) ;
-static void shl40_back_move( PLAYER_WORK *ew ) ;
-static void shl40_front_move( PLAYER_WORK *ew ) ;
+static void free_mov( PLAYER_WORK *ew ) ;
+static void efct_mov( PLAYER_WORK *ew ) ;
 static void shl40_die( PLAYER_WORK *ew ) ;
 static void shl40_free( PLAYER_WORK *ew ) ;
-static void shl40_back_char( PLAYER_WORK *ew ) ;
-static void shl40_front_char( PLAYER_WORK *ew ) ;
-static void shl40_main( PLAYER_WORK *ew ) ;
-static void shl40_00_main( PLAYER_WORK *ew ) ;
-static void shl40_00_init( PLAYER_WORK *ew ) ;
-static void shl40_00_move( PLAYER_WORK *ew ) ;
-static void shl40_01_main( PLAYER_WORK *ew ) ;
-static void shl40_01_init( PLAYER_WORK *ew ) ;
-static void shl40_01_move( PLAYER_WORK *ew ) ;
-static void shl40_ef_die( PLAYER_WORK *ew ) ;
-static void shl40_ef_free( PLAYER_WORK *ew ) ;
+static void free_char_set( PLAYER_WORK *ew ) ;
+static void efct_char_set( PLAYER_WORK *ew ) ;
+static void pls28_move( PLAYER_WORK *ew ) ;
+static void type00_move( PLAYER_WORK *ew ) ;
+static void type00_int( PLAYER_WORK *ew ) ;
+static void type00_mov( PLAYER_WORK *ew ) ;
+static void type01_move( PLAYER_WORK *ew ) ;
+static void type01_int( PLAYER_WORK *ew ) ;
+static void type01_mov( PLAYER_WORK *ew ) ;
+static void pls28_die( PLAYER_WORK *ew ) ;
+static void pls28_ers( PLAYER_WORK *ew ) ;
 static void shl40_char_set( PLAYER_WORK *ew, int no ) ;
 
 /****************************************************************/
 /*			His parts set up when he comes in					*/
 /****************************************************************/
-void shl40_ef_init( PLAYER_WORK *w )
+void efct28_set( PLAYER_WORK *w )
 {
-	shl40_back_set( w ) ;
-	shl40_front_set( w ) ;
+	free_set( w ) ;
+	efct_set( w ) ;
 	return ;
 }
 
 /*==============================================================*/
 /*			The work of each part								*/
 /*==============================================================*/
-static PLAYER_WORK *shl40_back_set( PLAYER_WORK *w )
+static PLAYER_WORK *free_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = shl40_back_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = free_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->char_side ;
@@ -54,12 +54,12 @@ static PLAYER_WORK *shl40_back_set( PLAYER_WORK *w )
 	return ew ;
 }
 
-static PLAYER_WORK *shl40_front_set( PLAYER_WORK *w )
+static PLAYER_WORK *efct_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = shl40_front_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = efct_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->char_side ;
@@ -73,11 +73,11 @@ static PLAYER_WORK *shl40_front_set( PLAYER_WORK *w )
 /*			Each frame: drawn as he is, and its step run		*/
 /*			unless a super stops the screen						*/
 /*==============================================================*/
-static void shl40_back_main( PLAYER_WORK *ew )
+static void free_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		shl40_back_init,
-		shl40_back_move,
+		free_mov,
 		shl40_die,
 		shl40_free
 	} ;
@@ -91,11 +91,11 @@ static void shl40_back_main( PLAYER_WORK *ew )
 	if( pl_sa_freeze_ck() == 0 ) tbl[ew->routine_0]( ew ) ;
 }
 
-static void shl40_front_main( PLAYER_WORK *ew )
+static void efct_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		shl40_front_init,
-		shl40_front_move,
+		efct_mov,
 		shl40_die,
 		shl40_free
 	} ;
@@ -120,7 +120,7 @@ static void shl40_back_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->dir = 0 ;
-	shl40_back_char( ew ) ;
+	free_char_set( ew ) ;
 	ew->spd.x = 0.0f ;
 	ew->spd.y = 0.0f ;
 	ew->xyz = w->xyz ;
@@ -143,7 +143,7 @@ static void shl40_front_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->dir = 0 ;
-	shl40_front_char( ew ) ;
+	efct_char_set( ew ) ;
 	ew->spd.x = 0.0f ;
 	ew->spd.y = 0.0f ;
 	ew->xyz = w->xyz ;
@@ -164,28 +164,28 @@ static void shl40_front_init( PLAYER_WORK *ew )
 /*			Following him; gone once his work is another		*/
 /*			fighter's											*/
 /*==============================================================*/
-static void shl40_back_move( PLAYER_WORK *ew )
+static void free_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
-	shl40_back_char( ew ) ;
+	free_char_set( ew ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->xyz = w->xyz ;
 }
 
-static void shl40_front_move( PLAYER_WORK *ew )
+static void efct_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
-	shl40_front_char( ew ) ;
+	efct_char_set( ew ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->xyz = w->xyz ;
 }
@@ -201,7 +201,7 @@ static void shl40_die( PLAYER_WORK *ew )
 
 static void shl40_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -209,7 +209,7 @@ static void shl40_free( PLAYER_WORK *ew )
 /*			started when it changes, run on while it doesn't,	*/
 /*			hidden for none										*/
 /*==============================================================*/
-static void shl40_back_char( PLAYER_WORK *ew )
+static void free_char_set( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -219,10 +219,10 @@ static void shl40_back_char( PLAYER_WORK *ew )
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
 	if( w->cg_adrs->back_char ){
 		ew->disp_flag = 1 ;
-		if( ew->dir == w->cg_adrs->back_char ) ef_char_move2( ew ) ;
+		if( ew->dir == w->cg_adrs->back_char ) ef_char_move( ew ) ;
 		else {
 			ew->dir = w->cg_adrs->back_char ;
-			ef_char_set2( ew, tbl, w->cg_adrs->back_char ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->back_char ) ;
 		}
 	}
 	else {
@@ -231,7 +231,7 @@ static void shl40_back_char( PLAYER_WORK *ew )
 	}
 }
 
-static void shl40_front_char( PLAYER_WORK *ew )
+static void efct_char_set( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -241,10 +241,10 @@ static void shl40_front_char( PLAYER_WORK *ew )
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
 	if( w->cg_adrs->front_char ){
 		ew->disp_flag = 1 ;
-		if( ew->dir == w->cg_adrs->front_char ) ef_char_move2( ew ) ;
+		if( ew->dir == w->cg_adrs->front_char ) ef_char_move( ew ) ;
 		else {
 			ew->dir = w->cg_adrs->front_char ;
-			ef_char_set2( ew, tbl, w->cg_adrs->front_char ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->front_char ) ;
 		}
 	}
 	else {
@@ -256,13 +256,13 @@ static void shl40_front_char( PLAYER_WORK *ew )
 /****************************************************************/
 /*			An effect of his, of kind type						*/
 /****************************************************************/
-PLAYER_WORK *shl40_ef_set( PLAYER_WORK *w, Uint8 type )
+PLAYER_WORK *pls28_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->be_flag = 1 ;
-		ew->work_func = shl40_main ;
+		ew->work_func = pls28_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->char_side ;
@@ -274,15 +274,15 @@ PLAYER_WORK *shl40_ef_set( PLAYER_WORK *w, Uint8 type )
 }
 
 /* gone with his work; drawn just behind him, as he is */
-static void shl40_main( PLAYER_WORK *ew )
+static void pls28_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		shl40_00_main,
-		shl40_01_main
+		type00_move,
+		type01_move
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( ew->pl_type != w->pl_type ) work_free( ew ) ;
+	if( ew->pl_type != w->pl_type ) Push_work( ew ) ;
 	else {
 		ew->prio = 2 ;
 		ew->sub_prio = w->sub_prio - 1 ;
@@ -298,19 +298,19 @@ static void shl40_main( PLAYER_WORK *ew )
 /*			ahead of him, then picture 13 thrown back with		*/
 /*			sound 63 for 32 frames or till it leaves the screen	*/
 /*==============================================================*/
-static void shl40_00_main( PLAYER_WORK *ew )
+static void type00_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		shl40_00_init,
-		shl40_00_move,
-		shl40_ef_die,
-		shl40_ef_free
+		type00_int,
+		type00_mov,
+		pls28_die,
+		pls28_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
 }
 
-static void shl40_00_init( PLAYER_WORK *ew )
+static void type00_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -332,7 +332,7 @@ static void shl40_00_init( PLAYER_WORK *ew )
 	ew->trnsl_dst = 5 ;
 }
 
-static void shl40_00_move( PLAYER_WORK *ew )
+static void type00_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -348,12 +348,12 @@ static void shl40_00_move( PLAYER_WORK *ew )
 		ew->rate_y = 0x10000 ;
 		ew->rate_gy = -0x2000 ;
 		shl40_char_set( ew, 13 ) ;
-		pl_move_dir( ew ) ;
-		ef_se_set( ew, 63 ) ;
+		pl_rate_dir( ew ) ;
+		CpSnd_cw_vo_Req( ew, 63 ) ;
 	}
 	else {
-		if( scr_in_x_ck( ew ) == 0 || -- ew->timer0 == 0 ) ew->routine_0 ++ ;
-		else pl_move_dir( ew ) ;
+		if( screen_lr_ck( ew ) == 0 || -- ew->timer0 == 0 ) ew->routine_0 ++ ;
+		else pl_rate_dir( ew ) ;
 	}
 }
 
@@ -362,19 +362,19 @@ static void shl40_00_move( PLAYER_WORK *ew )
 /*			in from the side the screen's middle is off, for 96	*/
 /*			frames, then picture 15								*/
 /*==============================================================*/
-static void shl40_01_main( PLAYER_WORK *ew )
+static void type01_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		shl40_01_init,
-		shl40_01_move,
-		shl40_ef_die,
-		shl40_ef_free
+		type01_int,
+		type01_mov,
+		pls28_die,
+		pls28_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
 }
 
-static void shl40_01_init( PLAYER_WORK *ew )
+static void type01_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -404,9 +404,9 @@ static void shl40_01_init( PLAYER_WORK *ew )
 	ew->trnsl_dst = 5 ;
 }
 
-static void shl40_01_move( PLAYER_WORK *ew )
+static void type01_mov( PLAYER_WORK *ew )
 {
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->routine_1 == 0 ){
 		ew->xyz.x.l += ew->rate_x ;
 		if( -- ew->timer0 == 0 ){
@@ -419,15 +419,15 @@ static void shl40_01_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The end												*/
 /*==============================================================*/
-static void shl40_ef_die( PLAYER_WORK *ew )
+static void pls28_die( PLAYER_WORK *ew )
 {
 	ew->routine_0 ++ ;
 	ew->disp_flag = 0 ;
 }
 
-static void shl40_ef_free( PLAYER_WORK *ew )
+static void pls28_ers( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /* his picture no */
@@ -439,5 +439,5 @@ static void shl40_char_set( PLAYER_WORK *ew, int no )
 
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, no ) ;
+	ef_char_set( ew, tbl, no ) ;
 }

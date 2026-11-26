@@ -2076,7 +2076,7 @@ SE_DATA *scene_se_tbl[20] = {
 	scene00_se_tbl, scene01_se_tbl, scene02_se_tbl, scene03_se_tbl, stg09_se_tbl
 } ;
 
-/* each character's voices, by pl_voice_set's number: a sound and the frames it lasts, -1 none */
+/* each character's voices, by pl_speech's number: a sound and the frames it lasts, -1 none */
 static Sint16 pl00_voice_tbl[8] = {
 	56, 88,   57, 66,   58, 66,   18, 87
 } ;

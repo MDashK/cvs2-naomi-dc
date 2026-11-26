@@ -2,51 +2,51 @@
    the flame where his shot is, and the fires his moves leave. */
 #include "player.h"
 
-static void ef17_set( PLAYER_WORK *w, Uint8 no, Uint8 type ) ;
-static void ef17_set2( PLAYER_WORK *w, Uint8 no, Uint8 type ) ;
-static void ef17_fire0( PLAYER_WORK *w, Sint16 x, Sint16 y ) ;
-static void ef17_fire1( PLAYER_WORK *w, Sint16 x, Sint16 y ) ;
-static void ef17_0_main( PLAYER_WORK *ew ) ;
-static void ef17_1_main( PLAYER_WORK *ew ) ;
-static void ef17_2_main( PLAYER_WORK *ew ) ;
-static void ef17_3_main( PLAYER_WORK *ew ) ;
-static void ef17_shot_main( PLAYER_WORK *ew ) ;
-static void ef17_fire_main( PLAYER_WORK *ew ) ;
-static void ef17_0_init( PLAYER_WORK *ew ) ;
-static void ef17_1_init( PLAYER_WORK *ew ) ;
-static void ef17_2_init( PLAYER_WORK *ew ) ;
-static void ef17_3_init( PLAYER_WORK *ew ) ;
-static void ef17_fire_init( PLAYER_WORK *ew ) ;
-static void ef17_shot_init( PLAYER_WORK *ew ) ;
-static void ef17_0_move( PLAYER_WORK *ew ) ;
-static void ef17_1_move( PLAYER_WORK *ew ) ;
-static void ef17_2_move( PLAYER_WORK *ew ) ;
-static void ef17_3_move( PLAYER_WORK *ew ) ;
-static void ef17_fire_move( PLAYER_WORK *ew ) ;
+static void free_set( PLAYER_WORK *w, Uint8 no, Uint8 type ) ;
+static void efct_set( PLAYER_WORK *w, Uint8 no, Uint8 type ) ;
+static void exp_fr_set( PLAYER_WORK *w, Sint16 x, Sint16 y ) ;
+static void exp_bk_set( PLAYER_WORK *w, Sint16 x, Sint16 y ) ;
+static void pls11_move( PLAYER_WORK *ew ) ;
+static void pls11_fr_1_move( PLAYER_WORK *ew ) ;
+static void pls11_fr_2_move( PLAYER_WORK *ew ) ;
+static void pls11_fr_3_move( PLAYER_WORK *ew ) ;
+static void yami_kasu11_move( PLAYER_WORK *ew ) ;
+static void exp11_move( PLAYER_WORK *ew ) ;
+static void pls11_int( PLAYER_WORK *ew ) ;
+static void pls11_fr_1_int( PLAYER_WORK *ew ) ;
+static void pls11_fr_2_int( PLAYER_WORK *ew ) ;
+static void pls11_fr_3_int( PLAYER_WORK *ew ) ;
+static void exp11_int( PLAYER_WORK *ew ) ;
+static void yami_kasu11_int( PLAYER_WORK *ew ) ;
+static void pls11_mov( PLAYER_WORK *ew ) ;
+static void pls11_fr_1_mov( PLAYER_WORK *ew ) ;
+static void pls11_fr_2_mov( PLAYER_WORK *ew ) ;
+static void pls11_fr_3_mov( PLAYER_WORK *ew ) ;
+static void exp11_mov( PLAYER_WORK *ew ) ;
 static void ef17_die( PLAYER_WORK *ew ) ;
 static void ef17_free( PLAYER_WORK *ew ) ;
-static void ef17_trace( PLAYER_WORK *ew ) ;
+static void pls11_fr_1_pos_set( PLAYER_WORK *ew ) ;
 static void ef17_pos( PLAYER_WORK *ew ) ;
 static void ef17_prio( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			An effect of his, by its type						*/
 /****************************************************************/
-void shl17_ef_set( PLAYER_WORK *w, Uint8 type )
+void pls11_set( PLAYER_WORK *w, Uint8 type )
 {
 	switch( type ){
 	case 0 :
-		ef17_set( w, 1, 0 ) ;
-		ef17_set2( w, 2, 0 ) ;
+		free_set( w, 1, 0 ) ;
+		efct_set( w, 2, 0 ) ;
 		break ;
 	case 1 :
-		ef17_set( w, 5, 1 ) ;
+		free_set( w, 5, 1 ) ;
 		break ;
 	case 2 :
-		ef17_set( w, 4, 2 ) ;
+		free_set( w, 4, 2 ) ;
 		break ;
 	case 3 :
-		ef17_set( w, 6, 3 ) ;
+		free_set( w, 6, 3 ) ;
 		break ;
 	}
 }
@@ -54,14 +54,14 @@ void shl17_ef_set( PLAYER_WORK *w, Uint8 type )
 /****************************************************************/
 /*			A fire of his, x and y from him at his size			*/
 /****************************************************************/
-void shl17_fire_set( PLAYER_WORK *w, Uint8 type, Sint16 x, Sint16 y )
+void exp11_set( PLAYER_WORK *w, Uint8 type, Sint16 x, Sint16 y )
 {
 	switch( type ){
 	case 0 :
-		ef17_fire0( w, x, y ) ;
+		exp_fr_set( w, x, y ) ;
 		break ;
 	case 1 :
-		ef17_fire1( w, x, y ) ;
+		exp_bk_set( w, x, y ) ;
 		break ;
 	}
 }
@@ -69,13 +69,13 @@ void shl17_fire_set( PLAYER_WORK *w, Uint8 type, Sint16 x, Sint16 y )
 /****************************************************************/
 /*			A flame where his shot sw is, facing its way		*/
 /****************************************************************/
-void shl17_shot_ef_set( PLAYER_WORK *sw )
+void yami_kasu11_set( PLAYER_WORK *sw )
 {
 	PLAYER_WORK *w = sw->master_w ;
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = ef17_shot_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = yami_kasu11_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -92,17 +92,17 @@ void shl17_shot_ef_set( PLAYER_WORK *sw )
 /*			A flame's work, behind him: picture no, its kind	*/
 /*			by type												*/
 /*==============================================================*/
-static void ef17_set( PLAYER_WORK *w, Uint8 no, Uint8 type )
+static void free_set( PLAYER_WORK *w, Uint8 no, Uint8 type )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef17_0_main,
-		ef17_1_main,
-		ef17_2_main,
-		ef17_3_main
+		pls11_move,
+		pls11_fr_1_move,
+		pls11_fr_2_move,
+		pls11_fr_3_move
 	} ;
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = tbl[type] ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -115,14 +115,14 @@ static void ef17_set( PLAYER_WORK *w, Uint8 no, Uint8 type )
 }
 
 /* one in front of him */
-static void ef17_set2( PLAYER_WORK *w, Uint8 no, Uint8 type )
+static void efct_set( PLAYER_WORK *w, Uint8 no, Uint8 type )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef17_0_main
+		pls11_move
 	} ;
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = tbl[type] ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -138,12 +138,12 @@ static void ef17_set2( PLAYER_WORK *w, Uint8 no, Uint8 type )
 /*			A fire's work, picture 3 at x and y (rate_x and		*/
 /*			rate_y) from him; behind him or in front			*/
 /*==============================================================*/
-static void ef17_fire0( PLAYER_WORK *w, Sint16 x, Sint16 y )
+static void exp_fr_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = ef17_fire_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = exp11_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -156,12 +156,12 @@ static void ef17_fire0( PLAYER_WORK *w, Sint16 x, Sint16 y )
 	}
 }
 
-static void ef17_fire1( PLAYER_WORK *w, Sint16 x, Sint16 y )
+static void exp_bk_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = ef17_fire_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = exp11_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -180,11 +180,11 @@ static void ef17_fire1( PLAYER_WORK *w, Sint16 x, Sint16 y )
 /*			gone once his work is another fighter's				*/
 /*==============================================================*/
 /* kind 0: on him while his special move goes on */
-static void ef17_0_main( PLAYER_WORK *ew )
+static void pls11_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef17_0_init,
-		ef17_0_move,
+		pls11_int,
+		pls11_mov,
 		ef17_die,
 		ef17_free
 	} ;
@@ -192,7 +192,7 @@ static void ef17_0_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ef17_prio( ew ) ;
@@ -205,11 +205,11 @@ static void ef17_0_main( PLAYER_WORK *ew )
 }
 
 /* kind 1: at his hand in his entrance against Kyo */
-static void ef17_1_main( PLAYER_WORK *ew )
+static void pls11_fr_1_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef17_1_init,
-		ef17_1_move,
+		pls11_fr_1_int,
+		pls11_fr_1_mov,
 		ef17_die,
 		ef17_free
 	} ;
@@ -217,7 +217,7 @@ static void ef17_1_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ef17_prio( ew ) ;
@@ -230,11 +230,11 @@ static void ef17_1_main( PLAYER_WORK *ew )
 }
 
 /* kind 2: before him in his entrance against Kyo */
-static void ef17_2_main( PLAYER_WORK *ew )
+static void pls11_fr_2_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef17_2_init,
-		ef17_2_move,
+		pls11_fr_2_int,
+		pls11_fr_2_mov,
 		ef17_die,
 		ef17_free
 	} ;
@@ -242,7 +242,7 @@ static void ef17_2_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ef17_prio( ew ) ;
@@ -255,11 +255,11 @@ static void ef17_2_main( PLAYER_WORK *ew )
 }
 
 /* kind 3: at his hand through the Saika's start */
-static void ef17_3_main( PLAYER_WORK *ew )
+static void pls11_fr_3_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef17_3_init,
-		ef17_3_move,
+		pls11_fr_3_int,
+		pls11_fr_3_mov,
 		ef17_die,
 		ef17_free
 	} ;
@@ -267,7 +267,7 @@ static void ef17_3_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ef17_prio( ew ) ;
@@ -280,11 +280,11 @@ static void ef17_3_main( PLAYER_WORK *ew )
 }
 
 /* the flame at his shot, at his own size */
-static void ef17_shot_main( PLAYER_WORK *ew )
+static void yami_kasu11_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef17_shot_init,
-		ef17_2_move,
+		yami_kasu11_int,
+		pls11_fr_2_mov,
 		ef17_die,
 		ef17_free
 	} ;
@@ -292,7 +292,7 @@ static void ef17_shot_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ef17_prio( ew ) ;
@@ -303,11 +303,11 @@ static void ef17_shot_main( PLAYER_WORK *ew )
 }
 
 /* a fire: in its place to its animation's end */
-static void ef17_fire_main( PLAYER_WORK *ew )
+static void exp11_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef17_fire_init,
-		ef17_fire_move,
+		exp11_int,
+		exp11_mov,
 		ef17_die,
 		ef17_free
 	} ;
@@ -315,7 +315,7 @@ static void ef17_fire_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ef17_prio( ew ) ;
@@ -331,7 +331,7 @@ static void ef17_fire_main( PLAYER_WORK *ew )
 /*			The first steps: picture type, as he faces			*/
 /*==============================================================*/
 /* at his place */
-static void ef17_0_init( PLAYER_WORK *ew )
+static void pls11_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -342,7 +342,7 @@ static void ef17_0_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type ) ;
+	ef_char_set( ew, tbl, ew->type ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -355,7 +355,7 @@ static void ef17_0_init( PLAYER_WORK *ew )
 }
 
 /* at his hand as his frame says */
-static void ef17_1_init( PLAYER_WORK *ew )
+static void pls11_fr_1_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -366,8 +366,8 @@ static void ef17_1_init( PLAYER_WORK *ew )
 	ew->dir = ew->type ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->dir ) ;
-	ef17_trace( ew ) ;
+	ef_char_set( ew, tbl, ew->dir ) ;
+	pls11_fr_1_pos_set( ew ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->rl_flag = w->rl_flag ;
@@ -379,7 +379,7 @@ static void ef17_1_init( PLAYER_WORK *ew )
 }
 
 /* 14 behind him and 97 up, at his size */
-static void ef17_2_init( PLAYER_WORK *ew )
+static void pls11_fr_2_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -390,7 +390,7 @@ static void ef17_2_init( PLAYER_WORK *ew )
 	ew->dir = ew->type ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->dir ) ;
+	ef_char_set( ew, tbl, ew->dir ) ;
 	ew->xyz = w->xyz ;
 	if( w->rl_flag == 0 ) ew->xyz.x.w.h += ( int )( w->scale.x * 14.0f ) ;
 	else ew->xyz.x.w.h -= ( int )( w->scale.x * 14.0f ) ;
@@ -406,7 +406,7 @@ static void ef17_2_init( PLAYER_WORK *ew )
 }
 
 /* at his hand in the Saika */
-static void ef17_3_init( PLAYER_WORK *ew )
+static void pls11_fr_3_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -417,7 +417,7 @@ static void ef17_3_init( PLAYER_WORK *ew )
 	ew->dir = ew->type ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->dir ) ;
+	ef_char_set( ew, tbl, ew->dir ) ;
 	ef17_pos( ew ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -430,7 +430,7 @@ static void ef17_3_init( PLAYER_WORK *ew )
 }
 
 /* at rate_x and rate_y from him, at his size */
-static void ef17_fire_init( PLAYER_WORK *ew )
+static void exp11_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -441,7 +441,7 @@ static void ef17_fire_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type ) ;
+	ef_char_set( ew, tbl, ew->type ) ;
 	ew->xyz = w->xyz ;
 	if( w->rl_flag == 0 ) ew->xyz.x.w.h += ( int )( ew->rate_x * w->scale.x ) ;
 	else ew->xyz.x.w.h -= ( int )( ew->rate_x * w->scale.x ) ;
@@ -457,7 +457,7 @@ static void ef17_fire_init( PLAYER_WORK *ew )
 }
 
 /* picture 0, still, where it was set */
-static void ef17_shot_init( PLAYER_WORK *ew )
+static void yami_kasu11_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -467,7 +467,7 @@ static void ef17_shot_init( PLAYER_WORK *ew )
 	ew->pl_adrs = w->pl_adrs ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 0 ) ;
+	ef_char_set( ew, tbl, 0 ) ;
 	ew->rate_x = 0 ;
 	ew->rate_gx = 0 ;
 	ew->rate_y = 0 ;
@@ -485,7 +485,7 @@ static void ef17_shot_init( PLAYER_WORK *ew )
 /*			The moves: hidden once his move is over				*/
 /*==============================================================*/
 /* at his x while its animation and his special move go on */
-static void ef17_0_move( PLAYER_WORK *ew )
+static void pls11_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -494,13 +494,13 @@ static void ef17_0_move( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 	}
 	else {
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		ew->xyz.x.w.h = w->xyz.x.w.h ;
 	}
 }
 
 /* at his hand while his frame has a place for it */
-static void ef17_1_move( PLAYER_WORK *ew )
+static void pls11_fr_1_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -509,13 +509,13 @@ static void ef17_1_move( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 	}
 	else {
-		ef_char_move2( ew ) ;
-		ef17_trace( ew ) ;
+		ef_char_move( ew ) ;
+		pls11_fr_1_pos_set( ew ) ;
 	}
 }
 
 /* to his animation's end */
-static void ef17_2_move( PLAYER_WORK *ew )
+static void pls11_fr_2_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -523,11 +523,11 @@ static void ef17_2_move( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 	}
-	else ef_char_move2( ew ) ;
+	else ef_char_move( ew ) ;
 }
 
 /* at his hand while his frame's cg_prm is set */
-static void ef17_3_move( PLAYER_WORK *ew )
+static void pls11_fr_3_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -537,18 +537,18 @@ static void ef17_3_move( PLAYER_WORK *ew )
 	}
 	else {
 		ef17_pos( ew ) ;
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 	}
 }
 
 /* to its animation's end */
-static void ef17_fire_move( PLAYER_WORK *ew )
+static void exp11_mov( PLAYER_WORK *ew )
 {
 	if( ew->cg_end_flag < 0 ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 	}
-	else ef_char_move2( ew ) ;
+	else ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
@@ -562,7 +562,7 @@ static void ef17_die( PLAYER_WORK *ew )
 
 static void ef17_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -570,7 +570,7 @@ static void ef17_free( PLAYER_WORK *ew )
 /*==============================================================*/
 /* by his frame's cg_type, at his size: its picture his frame's own_prm, shown while his frame
    has a place */
-static void ef17_trace( PLAYER_WORK *ew )
+static void pls11_fr_1_pos_set( PLAYER_WORK *ew )
 {
 	static const Sint16 pos_tbl[] = {
 		9, 94,
@@ -593,10 +593,10 @@ static void ef17_trace( PLAYER_WORK *ew )
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
 	if( w->cg_adrs->head.b.cg_type >= 0 ){
 		ew->disp_flag = 1 ;
-		if( ew->dir == w->cg_adrs->own_prm ) ef_char_move2( ew ) ;
+		if( ew->dir == w->cg_adrs->own_prm ) ef_char_move( ew ) ;
 		else {
 			ew->dir = w->cg_adrs->own_prm ;
-			ef_char_set2( ew, tbl, w->cg_adrs->own_prm ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->own_prm ) ;
 		}
 	}
 	else {

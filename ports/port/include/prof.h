@@ -64,6 +64,8 @@ enum {
     PZ_GD_OPEN = PZ_LN_STATES + 18,            /* for the states loop. The DC's disc on the game's thread: the files
                                                   opened and closed, */
     PZ_GD_READ,                                /* and read there, or waited for and taken */
+    PZ_GX_LIST, PZ_GX_FILL, PZ_GX_XFER,        /* inside PZ_GX_SUBMIT and PZ_GX_LATE: GSP's commands by kind, the */
+    PZ_GX_COPY, PZ_GX_SLOW,                    /* lists, fills, display transfers, copies; items of SLOW: those over 50 us */
     PZ_COUNT
 };
 
@@ -81,6 +83,7 @@ void prof_frame(void);                      /* the end of a frame, on the game's
 void prof_start(void);                      /* first thing: the calibration, and the writer */
 void prof_place(uint32_t place);            /* CVS2_PROF_FUNCS: where the game's thread is, outside the game */
 void prof_perf_models(int stop, uint32_t* v);   /* CVS2_PERFZONES: core 0's events over the models (v: 3 words) */
+void prof_perf_game(int stop, uint32_t* v);     /* CVS2_PERFZONES=2: over the game's frame instead */
 int prof_perf_zones(void);                  /* CVS2_PERFZONES asked for, and the counters found running */
 void reg_check_frame(const uint32_t* w, uint32_t n);    /* CVS2_REG_CHECK: a frame's commands, before they are sent */
 void gpu_split_init(void);                  /* ctr_gpuprobe.c: CVS2_GPU_SPLIT and CVS2_GPU_PROBE */

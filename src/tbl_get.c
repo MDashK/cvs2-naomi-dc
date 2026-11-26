@@ -6,7 +6,7 @@
 /*			The value at key x, on the line between the points	*/
 /*			about it; the first or last point's outside them	*/
 /****************************************************************/
-Float tbl_line_get( TBL_POINT *tbl, int x, int n )
+Float motion_float_liner( TBL_POINT *tbl, int x, int n )
 {
 	Float ret, a ;
 	int i, j ;

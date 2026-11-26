@@ -74,7 +74,7 @@ typedef union FRAME_HEAD {
 typedef struct FRAME_DATA {
 	FRAME_HEAD	head ;	/* 000 */
 	Sint16	no ;		/* 004: the picture, the work's spr_no */
-	Sint16	se ;		/* 006: a sound at this frame (cg_se_req), -1 none */
+	Sint16	se ;		/* 006: a sound at this frame (pl_chr_tbl_sd), -1 none */
 	Uint8	hit_no ;	/* 008: the body boxes, in the fighter's frame_box_tbl; set while its attack is out */
 	Uint8	atck_no ;	/* 009: the attack, in the fighter's hit_data_tbl */
 	Uint8	act_no ;	/* 00a: the fighter's frame_act, in its frame_act_tbl */
@@ -82,7 +82,7 @@ typedef struct FRAME_DATA {
 	Uint8	own_prm ;	/* 00c: a number for the character's own code at this frame, 0 for none: Eagle's voice, its part's picture or place, Morrigan's bats' mode (shl14_bat.c) */
 	Sint8	guard ;		/* 00d: how the frame guards; -1 for no body */
 	Sint8	unk_0e ;	/* 00e: the fighter's unk_b8 */
-	Uint8	catch_se ;	/* 00f: the shared sound of the one held, 1 to 8 (Yun's throw, shl44_shot.c); 0 none */
+	Uint8	catch_se ;	/* 00f: the shared sound of the one held, 1 to 8 (Yun's throw, pshl2c.c); 0 none */
 	Uint8	catch_pos ;	/* 010: where a throw holds the one it throws, its CATCH_POS */
 	Uint8	ef_pos_no ;	/* 011: its places for the effects round the fighter, in PL_DATA_HEAD's ef_pos_tbl */
 	Uint8	back_char ;	/* 012: the animation of the fighter's part drawn just behind him, in his effects' table, 0 for none (shl00_back_char); Morrigan's, her bats' pose */
@@ -92,7 +92,7 @@ typedef struct FRAME_DATA {
 /* four bytes a fighter's frame picks (its act_no), the fighter's frame_act */
 typedef struct FRAME_ACT {
 	Sint8	unk_00 ;
-	Sint8	hs_cancel ;	/* 001: 1 and 2 let pl_char_move1 and pl_char_move2 move the animation */
+	Sint8	hs_cancel ;	/* 001: 1 and 2 let hs_char_move and hs_char_move2 move the animation */
 	Sint8	unk_02 ;
 	Sint8	yoke_no ;	/* 003: the frame's dodge, in the computer's dodge tables; below 0 none */
 } FRAME_ACT ;
@@ -160,7 +160,7 @@ typedef struct PLAYER_WORK {
 	VEC3	pos ;		/* 030 */
 	XYZ	xyz ;		/* 03c: a fighter's place: x, y (up) and z */
 	VEC3	scale ;		/* 048 */
-	VEC3	spd ;	/* 054: its step each frame, added to pos or scale (call_vec_move); for some works the place it moves to, or in the opening a move added to acc */
+	VEC3	spd ;	/* 054: its step each frame, added to pos or scale (dm09_pos_add); for some works the place it moves to, or in the opening a move added to acc */
 	NLCOLOR	col ;		/* 060: its colour: a, how solid it is drawn, 0 to 1, and r, g and b; copied whole */
 	VEC3	acc ;	/* 070: the step's change each frame; for some works the place it moves to, or in the opening the place spd is added to */
 	VEC3	rot ;		/* 07c: the turns about x, y and z */
@@ -179,7 +179,7 @@ typedef struct PLAYER_WORK {
 	Sint8	rl_flag ;	/* 0a4: the way it faces: 0 left, 1 right (toward a higher x) */
 	Sint8	col_flag ;	/* 0a5: set with col_no; nothing here reads it */
 	Sint16	col_no ;	/* 0a6: a fighter's first palette line */
-	Uint8	size_top ;	/* 0a8: its reach up from xyz, for the screen checks (scr_in_ck) */
+	Uint8	size_top ;	/* 0a8: its reach up from xyz, for the screen checks (screen_in_ck) */
 	Uint8	size_bottom ;	/* 0a9: down */
 	Uint8	size_right ;	/* 0aa: right, whichever way it faces */
 	Uint8	size_left ;	/* 0ab: left */
@@ -209,7 +209,7 @@ typedef struct PLAYER_WORK {
 	Sint16	vitality ;	/* 148: its vitality, below 0 once beaten */
 	Sint16	vital_old ;	/* 14a: the vitality the bar's red part shows, falling 50 a frame to vitality; a shot's strength at its start */
 	Sint16	vital_max ;	/* 14c: its vitality at its most */
-	Sint8	shot_keep_flag ;	/* 14e: a shot's: 1 one that goes on through what it hits, only its hit_end_flag set; 0 one that ends there (shot_hit, shot_hit_set) */
+	Sint8	shot_keep_flag ;	/* 14e: a shot's: 1 one that goes on through what it hits, only its hit_end_flag set; 0 one that ends there (shot_hit, pshl_damage) */
 	Sint8	dm_hold_flag ;	/* 14f: set by a hit that holds it (reaction 37, dm_kind_hd4: the Saika's flame pillar), cleared as it is let go or recovers */
 	Uint8	hit_end_flag ;	/* 150: set once its attack may hit no more (its hits or its time used up, a shot gone through), till it is cleared; the computer then ignores the shot */
 	Sint8	hit_stop ;	/* 151: the frames it stops for at a hit */
@@ -238,7 +238,7 @@ typedef struct PLAYER_WORK {
 	FRAME_BOX	*frame_box_tbl ;	/* 178: the table frame_box points into, by its HIT NO */
 	FRAME_BOX	*frame_box ;	/* 17c: the frame's boxes */
 	Sint8	shot_take_end ;	/* 180: a shot's: 1 one that ends as the Baigaeshi or the repel takes it */
-	Uint8	hit_jump_flag ;	/* 181: set as it jumps from its attack that hit (Kyosuke's, pl_hit_jump_set): it chains in the air as if air_chain_ok, and its chains keep their cancels */
+	Uint8	hit_jump_flag ;	/* 181: set as it jumps from its attack that hit (Kyosuke's, pl_jump_set): it chains in the air as if air_chain_ok, and its chains keep their cancels */
 	Uint8	unk_182[0x184 - 0x182] ;
 	Sint8	win_flag ;	/* 184 */
 	Uint8	escape_flag ;	/* 185: set by a throw's escape; the bonus for it clears it */
@@ -253,22 +253,22 @@ typedef struct PLAYER_WORK {
 	Uint8	elem_disp ;	/* 18e: the element it is shown with: attr_ef's glow and pl_color's colours (5 and 6 a character's own) */
 	Uint8	damage_vec ;	/* 18f */
 	Sint8	stun_ng_flag ;	/* 190: set as it is dizzied: no more stun is taken till it recovers */
-	Uint8	dm_rl_keep ;	/* 191: set by its move (a hold, a throw): the one it hits keeps facing as it was (dm_rl_set) */
+	Uint8	dm_rl_keep ;	/* 191: set by its move (a hold, a throw): the one it hits keeps facing as it was (dm_chr_dir_set) */
 	Sint8	guard_flag ;	/* 192: set as it guards a hit, which the hit's HIT_ST keeps; a KO through a guard (dm_ko_set) and the KO's slow-down go by it */
-	Sint8	caught_flag ;	/* 193: set as a throw takes it (pl_catch_set, pl_catch_last_set), cleared by a hit or as it recovers; never read */
+	Sint8	caught_flag ;	/* 193: set as a throw takes it (catch_out, catch_out2), cleared by a hit or as it recovers; never read */
 	Uint8	catch_ng_timer ;	/* 194: the frames it can't be thrown for (Catch Invincible) */
 	Uint8	combo_cnt_max ;	/* 195: the most hits of its combos */
 	Sint8	damage_flag ;	/* 196: set as it is hit or thrown, cleared as it recovers; its effects end by it */
-	Uint8	kabe_push_ng ;	/* 197: set by some moves (supers, the Psycho Crusher, a shot's throw) and a landing after a fall: against the screen's edge it pushes the opponent back only while one of the two has it clear (pl_scr_end_set) */
+	Uint8	kabe_push_ng ;	/* 197: set by some moves (supers, the Psycho Crusher, a shot's throw) and a landing after a fall: against the screen's edge it pushes the opponent back only while one of the two has it clear (pl_range_ck) */
 	Sint8	shot_hit_ok ;	/* 198: its shot met, as att_hit_ok: 1 hit, 2 a super's hit, -1 guarded or parried, -2 a super's guarded; -1 or -2 also on the one a shot hits */
 	Uint8	dm_elem ;	/* 199: the element of the hit it took, while it lasts */
 	Uint8	blade_flag ;	/* 19a: set for a fighter whose attacks cut, a blade's or claws': its hits sound as cuts; Vega's goes with his claw, which the Bloody High Claw needs */
-	Uint8	yoke_flag ;	/* 19b: set by a super's start (cpu_level_sa) and some specials: the computer dodges it (YOKE, a dodge) */
+	Uint8	yoke_flag ;	/* 19b: set by a super's start (super_nando) and some specials: the computer dodges it (YOKE, a dodge) */
 	Uint8	low_atck_flag ;	/* 19c: set by an attack that must be guarded crouching */
 	Uint8	unk_19d ;	/* 19d */
 	Sint8	dizzy_flag ;	/* 19e: set while it is dizzy */
-	Uint8	push_flag ;	/* 19f: set on both as their push boxes meet (push_ck) */
-	Uint8	push_prio_flag ;	/* 1a0: set by a move, a roll, a dash or a throw, for the frame: it pushes the other and not the other way (push_ck_all clears it) */
+	Uint8	push_flag ;	/* 19f: set on both as their push boxes meet (oshi_check) */
+	Uint8	push_prio_flag ;	/* 1a0: set by a move, a roll, a dash or a throw, for the frame: it pushes the other and not the other way (oshi_move clears it) */
 	Uint8	dm_atck_type ;	/* 1a1: the atck_type of the attack that last hit it, which can't hit it again till it is out (pl_em_dm_atck_clear) */
 	Uint8	stun_point ;	/* 1a2: its stun, from the hits it takes */
 	Uint8	stun_max ;	/* 1a3: the stun that dizzies it */
@@ -286,14 +286,14 @@ typedef struct PLAYER_WORK {
 	Uint8	cancel_flag ;	/* 1af */
 	Uint8	dash_req_f ;	/* 1b0: a dash forward asked for */
 	Uint8	dash_req_b ;	/* 1b1: a dash back asked for */
-	Sint8	chain_flag ;	/* 1b2: set as its attack starts as a chain (pl_chain_ck): it gives no stun and half the guard damage, and leaves no cancel_timer */
+	Sint8	chain_flag ;	/* 1b2: set as its attack starts as a chain (pl_touroku): it gives no stun and half the guard damage, and leaves no cancel_timer */
 	Uint8	atck_flag ;	/* 1b3: set while it is in an attack, normal or special; the computer dodges by it */
 	Sint8	down_timer ;	/* 1b4: the frames it lies down for */
 	Uint8	wall_ng_flag ;	/* 1b5: set by a move while the screen's edges do not hold it */
 	Uint8	scroll_stop ;	/* 1b6: set by a move while the screen holds still */
 	Sint8	back_cnt ;	/* 1b7: the frames it has been pushed back for */
 	Uint8	entrance_flag ;	/* 1b8: set as the round starts, cleared as its entrance ends (FIGHT_SET); the round is called once both are clear */
-	Uint8	yoke_ng_flag ;	/* 1b9: set while its attack is one the computer need not dodge (em_body_atck_ck): a light attack pressed again (pl_atck_ck), a mashed special kept going, a charge held, a super's rush */
+	Uint8	yoke_ng_flag ;	/* 1b9: set while its attack is one the computer need not dodge (em_body_atck_ck): a light attack pressed again (pl_rensya), a mashed special kept going, a charge held, a super's rush */
 	Uint8	rl_waza ;	/* 1ba: 1 when the opponent is on its right (at a higher x), kept while they are within 8 (set_rl_waza) */
 	Uint8	stand_flag ;	/* 1bb: 0 standing, 1 crouching (STAND) */
 	Sint8	hit_pos_cnt ;	/* 1bc: counted at each hit's place (hit_pos_sel), cleared as the round starts; never read */
@@ -314,16 +314,16 @@ typedef struct PLAYER_WORK {
 	Sint8	jd_nml_ng ;	/* 1cd: and the frames before each can be tried again */
 	Sint8	jd_sit_ng ;	/* 1ce */
 	Sint8	jd_jmp_ng ;	/* 1cf */
-	Sint8	catch_set_flag ;	/* 1d0: set as its throw takes hold (pl_catch_set, pl_catch_last_set) till pl_flag_clear; pl_prio_set leaves its priority alone meanwhile */
-	Sint8	cancel_timer ;	/* 1d1: frames (2) after an attack is cancelled into (pl_atck_cancel_set) in which a roll or another cancel is still taken */
+	Sint8	catch_set_flag ;	/* 1d0: set as its throw takes hold (catch_out, catch_out2) till pl_to_clr; pl_yusen_set leaves its priority alone meanwhile */
+	Sint8	cancel_timer ;	/* 1d1: frames (2) after an attack is cancelled into (cancel_time_set) in which a roll or another cancel is still taken */
 	Sint8	juggle_timer ;	/* 1d2: frames from a hit, by its data (19), in which it can be juggled past an attack's limit (tobi_cnt) */
 	Sint8	dm_routine_1 ;	/* 1d3: its routine_1 to routine_3 when it was hit */
 	Sint8	dm_routine_2 ;	/* 1d4 */
 	Sint8	dm_routine_3 ;	/* 1d5 */
 	Uint8	down_flag ;	/* 1d6: set on the one thrown as it is slammed down or let go */
-	Uint8	back_flag ;	/* 1d7: set on a frame it is pushed back (dm_back_move) */
+	Uint8	back_flag ;	/* 1d7: set on a frame it is pushed back (hit_back_sub) */
 	Uint8	lying_flag ;	/* 1d8: set as it is left lying down, alive or KOed (a throw letting it go, a knock-down's landing), cleared as it gets up (dm_down_4); never read */
-	Uint8	gc_bonus ;	/* 1d9: set by a guard cancel (pl_ex_set), till the bonus for it; its colour flashes meanwhile */
+	Uint8	gc_bonus ;	/* 1d9: set by a guard cancel (pl_gc_set), till the bonus for it; its colour flashes meanwhile */
 	Uint8	shot_out_cnt ;	/* 1da: the shots of its own out */
 	Uint8	groove_no ;	/* 1db: the groove chosen, copied as the round starts: 0 C to 5 K, 6 and 7 the bosses' (o1, o2) */
 	Sint8	block_flag ;	/* 1dc: 1 after a parry, -1 after a Just Defend, till the bonus for it */
@@ -354,7 +354,7 @@ typedef struct PLAYER_WORK {
 	Sint8	gc_roll_ok ;	/* 1f6: 1 in a groove whose guard cancel is a roll */
 	Sint8	air_chain_ok ;	/* 1f7: 1 in a groove whose jumps take a kept attack */
 	Sint8	sa_cancel_flag ;	/* 1f8: set as a super starts cancelled out of another move: 1 out of a special or a C groove level 1 super; the juggle count starts again and no groove effect is drawn. On the Dreamcast one out of a special takes 2 and keeps the effect */
-	Sint8	prio_flag ;	/* 1f9: set by a move to draw it over pl_prio_set: -1 in front of the opponent, 1 behind */
+	Sint8	prio_flag ;	/* 1f9: set by a move to draw it over pl_yusen_set: -1 in front of the opponent, 1 behind */
 	Sint8	no_stun_flag ;	/* 1fa: set by its move: its hits give no stun */
 	Uint8	ko_flag ;	/* 1fb: its KO: 1 beaten (its cry made once), 2 the KO scored, 3 the slow-down started, 4 the KO voice played; no hits while either is set */
 	Uint8	atck_type ;	/* 1fc: its attack's stance: 0 standing, 1 crouching, 2 in the air */
@@ -362,7 +362,7 @@ typedef struct PLAYER_WORK {
 	Uint8	back_stop ;	/* 1fe: frames the push-back does not move it: 127 after a Just Defend */
 	Uint8	atemi_ng ;	/* 1ff: set by a super whose attack no counter move takes; cleared as each attack starts */
 	Sint16	timer ;	/* 200: TIMER: a move's own count; a dizzy's frames (KIZETU TIME) */
-	Uint16	prio_point ;	/* 202: the weight pl_prio_set gives its act; the higher is drawn in front */
+	Uint16	prio_point ;	/* 202: the weight pl_yusen_set gives its act; the higher is drawn in front */
 	Uint16	pl_sp_kind ;	/* 204: the special move */
 	Sint16	em_dist ;	/* 206: the distance to the opponent */
 	Uint16	chain_sw ;	/* 208: the buttons pressed (0x10, 0x400) */
@@ -373,8 +373,8 @@ typedef struct PLAYER_WORK {
 	Sint16	ground_y ;	/* 212: the floor's height */
 	Uint16	now_koc ;	/* 214: the group of pl_char_set's animation */
 	Sint8	ko_timer ;	/* 216: the frames from the KO's slow-down to its voice (3) */
-	Sint8	ukemi_ng ;	/* 217: set when it can't fall safely (pl_ukemi_ck): from the hit's data (17), a super's hit or a dizzy */
-	Sint16	hit_at_x ;	/* 218: where the boxes met (box_ck): x of the attack's box, x of the body's, then their y */
+	Sint8	ukemi_ng ;	/* 217: set when it can't fall safely (down_esc_ck): from the hit's data (17), a super's hit or a dizzy */
+	Sint16	hit_at_x ;	/* 218: where the boxes met (hit_range_ck): x of the attack's box, x of the body's, then their y */
 	Sint16	hit_dm_x ;	/* 21a */
 	Sint16	hit_at_y ;	/* 21c */
 	Sint16	hit_dm_y ;	/* 21e */
@@ -389,7 +389,7 @@ typedef struct PLAYER_WORK {
 	Uint8	orig_cancel_ng ;	/* 249: set by a move the Original Combo can't cancel out of: a super, a teleport; cleared as it ends */
 	Sint16	pinch_vital ;	/* 24a: the vitality below which it is weak, 30% of its most */
 	Sint8	sp_gauge_timer ;	/* 24c: the frames to the charge's next point, or the gauge's next fall */
-	Uint8	muteki_keep_flag ;	/* 24d: set as a normal throw's hit makes it invincible: the next hit (dm_work_clear) keeps its invincibility */
+	Uint8	muteki_keep_flag ;	/* 24d: set as a normal throw's hit makes it invincible: the next hit (pl_dm_to_clr) keeps its invincibility */
 	Sint8	auto_block_timer ;	/* 24e: frames in which it parries what comes: 6 after each parry, and the training dummy's by its setting (dummy_guard 4 always, 5 half the time) */
 	Sint8	auto_jd_timer ;	/* 24f: the same for a Just Defend (dummy_guard 6 and 7) */
 	Sint16	hit_mark_x ;	/* 250: the hit's place, half way between the boxes */
@@ -398,7 +398,7 @@ typedef struct PLAYER_WORK {
 	Sint8	atemi_bonus ;	/* 255: a counter move's bonus to come: 1 an attack caught (5000), -1 a shot sent back (3000) */
 	Sint8	counter_bonus ;	/* 256: set with counter_hit, till the bonus for it */
 	Sint8	win_pose_timer ;	/* 257: the frames before the win pose */
-	Sint8	com_clear_flag ;	/* 258: set by a parry: the commands are read afresh till its pose starts (nml_13) */
+	Sint8	com_clear_flag ;	/* 258: set by a parry: the commands are read afresh till its pose starts (pl_mv0D) */
 	Sint8	cc_muteki_timer ;	/* 259: the frames (14) it can't be hit or thrown for after its custom combo starts */
 	Sint8	guard_gauge_mode_old ;	/* 25a: on the Dreamcast, the side's Sys->guard_gauge_mode it last took */
 	Sint8	gc_1st ;	/* 25b */
@@ -426,7 +426,7 @@ typedef struct PLAYER_WORK {
 	Uint8	em_r_no_3 ;	/* 497: the wait within the kind */
 	Uint8	em_mode ;	/* 498: the script set run, 0 to 3: standing by, attacking, dodging and answering (TAIKI, ATCK, YOKE, EYE) */
 	Uint8	em_rank ;	/* 499: the standing-by script's rank, by the time and the vitality (cpu_level.c) */
-	Uint16	em_recover ;	/* 49a: a script's first word: what it does as it gets up (cpu_recover) */
+	Uint16	em_recover ;	/* 49a: a script's first word: what it does as it gets up (enemy_reset) */
 	Uint16	em_r_buff0 ;	/* 49c: the command read: its group in the high byte, 0xff a jump */
 	Uint16	em_r_buff2 ;	/* 49e: the command's first word: a distance, a height, a count or an attack; the Skull Diver's wait in its low four bits */
 	Uint16	em_r_buff4 ;	/* 4a0: its second: a jump's flags (the low two bits how it jumps in, 0x80 off a wall), or an if's distance */
@@ -455,7 +455,7 @@ typedef struct PLAYER_WORK {
 	Uint16	*em_eye ;	/* 4c4: answering (EM_EYE) */
 	Uint16	*em_read ;	/* 4c8: the script read (EM_READ) */
 	Uint16	*em_r_top ;	/* 4cc: the standing-by script's start (EM_R_TOP) */
-	Sint8	entry_routine_1 ;	/* 4d0: the side's entry (ENTRY_WAIT ...); pl_work_clear keeps it and what follows */
+	Sint8	entry_routine_1 ;	/* 4d0: the side's entry (ENTRY_WAIT ...); Player_work_init keeps it and what follows */
 	Sint8	entry_routine_2 ;	/* 4d1: the step within it */
 	Sint8	name_cursor ;	/* 4d2: the name entry's cursor, 0 to 3; 5 done */
 	Sint8	blink_flag ;	/* 4d3: the cursor's blink: set while it shows the letter */
@@ -477,7 +477,7 @@ typedef struct PLAYER_WORK {
 	PL_SW	rl_sw ;		/* 504: the same turned by rl_waza, the side set_rl_waza finds */
 	PL_SW	pad_sw ;	/* 510: as read (1 up, 2 down, 4 and 8 the sides) */
 	Sint16	hdcp_vital_max ;	/* 51c: on the Dreamcast's versus and replays, its vitality at the round's start by the handicap: the most it is refilled to */
-	Sint8	code_flag ;	/* 51e: set by pl_code_ck, by buttons held at the start: the opponents' grooves and teams then come from the second tables */
+	Sint8	code_flag ;	/* 51e: set by BossModeCk, by buttons held at the start: the opponents' grooves and teams then come from the second tables */
 	Uint8	unk_51f ;
 	Sint8	team_pl_type[4] ;	/* 520: each member of the team's character (its face with snk_groove), -1 after the last */
 	Sint8	team_color[4] ;	/* 524: each member's colour */
@@ -499,9 +499,9 @@ typedef struct PLAYER_WORK {
 	Sint16	vital_bonus ;	/* 542: the vitality given back after a win (vital_bonus_get); cleared as a game's fights start */
 	Sint16	quick_msg_timer ;	/* 544: on the Dreamcast, the frames its quick message is left on */
 	Sint8	quick_msg_no ;	/* 546: and the message, 1 to 6, or 0 */
-	Sint8	first_dm_cnt ;	/* 547: the fights the computer struck first in against it; over 5, no hidden fighter (boss_ck) */
+	Sint8	first_dm_cnt ;	/* 547: the fights the computer struck first in against it; over 5, no hidden fighter (CpuHereCheck) */
 	Sint8	chouhatsu_cnt ;	/* 548: the taunts made, up to 99 */
-	Uint8	judge_flag ;	/* 549: set when a round of a person's ends by the judges (pl_judge_set); then no hidden fighter (boss_ck) */
+	Uint8	judge_flag ;	/* 549: set when a round of a person's ends by the judges (pl_time_over); then no hidden fighter (CpuHereCheck) */
 	Sint16	surv_win_cnt ;	/* 54a: on the Dreamcast, survival's wins, up to 999; copied to its ranking entry */
 	Sint8	pl_index ;	/* 54c: the side, 0 or 1; also its CHAR_DATA */
 	Sint8	cpu_flag ;	/* 54d: set while the computer plays it */
@@ -541,7 +541,7 @@ typedef struct HIT_DATA {
 	Uint8	atck_type ;	/* 00e: the attack's kind */
 	Sint8	hit_se ;	/* 00f: the hit's sound (dm_se_req), -1 none; its kind also picks the sparks and the cry (6 to 8 and 21 a blade's) */
 	Sint8	hit_stop_no ;	/* 010: the frames the two stop for, in hit_stop_tbl; -1 none */
-	Sint8	gauge_pnt ;	/* 011: the gauge it gives the attacker, 0 by its kind, -1 none (hit_gauge_add) */
+	Sint8	gauge_pnt ;	/* 011: the gauge it gives the attacker, 0 by its kind, -1 none (sp_point_set) */
 	Sint8	kezuri ;	/* 012: chip damage: 0 for none when it is guarded */
 	Sint8	kind_of_waza ;	/* 013: WAZA_NORMAL to WAZA_NODEATH */
 	Sint8	hit_mark ;	/* 014: below 0, no sparks where it hits or is guarded */
@@ -554,7 +554,7 @@ typedef struct HIT_DATA {
 	Sint8	quake_no ;	/* 01b: the screen's shake (quake_set), -1 none */
 	Uint8	down_timer ;	/* 01c: the hit fighter's down_timer */
 	Sint8	slow_no ;	/* 01d: the slow-down it starts (dm_slow_set), 0 none */
-	Sint8	cancel_ok ;	/* 01e: 1 the move it is part of may always be cancelled (pl_cancel_ck) */
+	Sint8	cancel_ok ;	/* 01e: 1 the move it is part of may always be cancelled (pl_sp_ok_ck_2) */
 	Sint8	max_combo ;	/* 01f: the juggle limit, against the hit fighter's tobi_cnt */
 } HIT_DATA ;
 
@@ -578,15 +578,15 @@ typedef struct PL_DATA_HEAD {
 	Sint32	catch_pos_tbl ;	/* 010: a table of the offsets of the thrown's places, by the one thrown's character */
 	Sint32	unk_14 ;
 	Sint32	ef_pos_tbl ;	/* 018: its frames' places for the effects round it, by the frame's ef_pos_no (attr_ef.c, shl47_ef.c) */
-	Sint32	box_set_tbl ;	/* 01c: a table of the offsets of other sets of frame boxes, body boxes and attacks (pl_box_change) */
+	Sint32	box_set_tbl ;	/* 01c: a table of the offsets of other sets of frame boxes, body boxes and attacks (pshl_tbl_set) */
 } PL_DATA_HEAD ;
 
 /* the head of a fighter's animations (PL_ADRS's char_adrs): offsets from its start */
 typedef struct PL_CHAR_HEAD {
 	Sint32	grp_tbl ;	/* 000: the fighter's own, a table of its groups (char_grp_tbl) */
 	Sint32	unk_04 ;
-	Sint32	shot_tbl ;	/* 008: its shots', a table for ef_char_set */
-	Sint32	ef_tbl ;	/* 00c: its effects', a table for ef_char_set2 */
+	Sint32	shot_tbl ;	/* 008: its shots', a table for shell_char_set */
+	Sint32	ef_tbl ;	/* 00c: its effects', a table for ef_char_set */
 	Sint32	unk_10 ;
 } PL_CHAR_HEAD ;
 
@@ -595,7 +595,7 @@ typedef struct CATCH_POS {
 	Sint16	x, y ;		/* 000: from the thrower's place */
 	Uint8	rl_flag ;	/* 004: turned from the thrower's facing */
 	Sint8	front_flag ;	/* 005: 1 the thrown is drawn in front of the thrower, 0 behind (its catch_front_flag) */
-	Uint8	no ;		/* 006: the thrown's picture (pl_char_set2) */
+	Uint8	no ;		/* 006: the thrown's picture (catch_char_set) */
 	Sint8	angle ;		/* 007: its turn, a 256th of a circle */
 } CATCH_POS ;
 
@@ -623,21 +623,21 @@ typedef struct PL_ADRS {
 	Uint8	*cpu_atck_adrs ;	/* 024: its second, attacking (em_atck) */
 	Uint8	*cpu_yoke_adrs ;	/* 028: its third, dodging, by the opponent's frame (em_yoke) */
 	Uint8	*cpu_answer_adrs ;	/* 02c: its answers */
-	Uint8	*cpu_chance_adrs ;	/* 030: its chances (cpu_chance_ck) */
-	Uint8	*cpu_sub_adrs ;	/* 034: its sub-scripts (cpu_cmd_12) */
+	Uint8	*cpu_chance_adrs ;	/* 030: its chances (kakuritu_sub) */
+	Uint8	*cpu_sub_adrs ;	/* 034: its sub-scripts (em_readc) */
 	Uint8	*cpu_atck2_adrs ;	/* 038: Geese's offsets of the second, in place of cpu_atck_adrs's own */
 	Uint8	*unk_3c ;
 } PL_ADRS ;
-extern void entry_init( PLAYER_WORK *pl ) ;	/* a side's entry, as it starts the game */
-extern void pl_code_ck( PLAYER_WORK *pl ) ;
+extern void to_game_init( PLAYER_WORK *pl ) ;	/* a side's entry, as it starts the game */
+extern void BossModeCk( PLAYER_WORK *pl ) ;
 extern void pl_data_load( PLAYER_WORK *pl ) ;	/* its data file read, and its data set */
 extern void pl_data_req( PLAYER_WORK *pl, int no, int mode ) ;
 extern void pl_data_copy( PLAYER_WORK *pl ) ;
 extern int pl_file_no_get( int no, int side, int col ) ;
-extern void pl_file_load( int side ) ;	/* the files of the sides' team members, by the sides' bits */
+extern void load_player_face( int side ) ;	/* the files of the sides' team members, by the sides' bits */
 #ifdef CVS2_REV2
-extern void pl_file_req( int side ) ;	/* the same, queued */
-extern void pl_member_req( PLAYER_WORK *pl, int no ) ;	/* a member's fighter file queued */
+extern void load_req_player_face( int side ) ;	/* the same, queued */
+extern void load_req_player_face_once( PLAYER_WORK *pl, int no ) ;	/* a member's fighter file queued */
 #endif
 
 /* a cell of a CHAR_DATA's textures: the part it holds, and the frames it is kept unused */
@@ -723,14 +723,14 @@ typedef struct { Uint8 buff[WORK_SIZE]; } WORK_BUFF ;	/* one work of the pool */
 #define SHOT_SIZE	0x184
 typedef struct { Uint8 buff[SHOT_SIZE]; } SHOT_BUFF ;
 #define W_SHOT		0x80	/* work_kind: a shot, in shot list work_kind & 0x7f */
-extern void work_list_kill( Uint8 list ) ;	/* every work of a list given back */
-extern PLAYER_WORK *work_get( PLAYER_WORK *base, Uint8 list, Uint8 mode ) ;	/* a free work, or 0 */
-extern void work_free( PLAYER_WORK *w ) ;	/* gives a work back to the pool */
+extern void Work_chain_init( Uint8 list ) ;	/* every work of a list given back */
+extern PLAYER_WORK *Pull_work( PLAYER_WORK *base, Uint8 list, Uint8 mode ) ;	/* a free work, or 0 */
+extern void Push_work( PLAYER_WORK *w ) ;	/* gives a work back to the pool */
 extern void shot_work_init( void ) ;
 extern void shot_list_kill( Uint8 list ) ;
 extern void shot_list_move( Uint8 list ) ;
-extern PLAYER_WORK *shot_get( PLAYER_WORK *base, Uint8 list, Uint8 mode ) ;	/* a free shot's work, list W_SHOT on, or 0 */
-extern void shot_free( PLAYER_WORK *w ) ;
+extern PLAYER_WORK *Pull_hitck( PLAYER_WORK *base, Uint8 list, Uint8 mode ) ;	/* a free shot's work, list W_SHOT on, or 0 */
+extern void Push_hitck( PLAYER_WORK *w ) ;
 extern void disp_prio_set( PLAYER_WORK *w ) ;	/* a work put in its priority's draw list */
 extern void disp_prio_init( void ) ;
 extern void disp_prio_sort( void ) ;

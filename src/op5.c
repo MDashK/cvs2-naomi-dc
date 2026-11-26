@@ -6,22 +6,22 @@
 #include "op.h"
 
 static void op5_move( PLAYER_WORK *w ) ;
-static void op5_move0( PLAYER_WORK *w ) ;
-static void op5_move1( PLAYER_WORK *w ) ;
-static void op5_move2( PLAYER_WORK *w ) ;
-static void op5_move3( PLAYER_WORK *w ) ;
-static void op5_move4( PLAYER_WORK *w ) ;
-static void op5_move5( PLAYER_WORK *w ) ;
-static void op5_move6( PLAYER_WORK *w ) ;
-static void op5_move7( PLAYER_WORK *w ) ;
-static void op5_move8( PLAYER_WORK *w ) ;
-static void op5_move9( PLAYER_WORK *w ) ;
+static void ad_item50_00( PLAYER_WORK *w ) ;
+static void ad_item50_01( PLAYER_WORK *w ) ;
+static void ad_item50_02( PLAYER_WORK *w ) ;
+static void ad_item50_03( PLAYER_WORK *w ) ;
+static void ad_item50_04( PLAYER_WORK *w ) ;
+static void ad_item50_05( PLAYER_WORK *w ) ;
+static void ad_item50_06( PLAYER_WORK *w ) ;
+static void ad_item50_07( PLAYER_WORK *w ) ;
+static void ad_item50_08( PLAYER_WORK *w ) ;
+static void ad_item50_09( PLAYER_WORK *w ) ;
 
 /* a model's keys in each table */
 #define KEYASP( w )	op5_keyasp_tbl[( w )->sub_type]
 #define KEYAFP( w )	op5_keyafp_tbl[( w )->sub_type]
 #define KEYAP( w )	op5_keyap_tbl[( w )->sub_type]
-/* op5_move1's fade keys (read through the table cast to its own type) and its alpha keys */
+/* ad_item50_01's fade keys (read through the table cast to its own type) and its alpha keys */
 #define TONE( w )	( ( const OP_TKEY3 ** )op5_tone_tbl )[( w )->sub_type]
 #define ALPHA( w )	( ( const OP_TKEY * )op5_tone_tbl[( w )->sub_type] )
 /* a value at the time t between keys no - 1 and no of k */
@@ -31,7 +31,7 @@ static void op5_move9( PLAYER_WORK *w ) ;
 /*==============================================================*/
 /*	The models of the last part's list 0, from a table			*/
 /*==============================================================*/
-void op5_set0( void )
+void ad_demo_set50( void )
 {
 	/* each: its model, routine, keys, path, pl_type, rate_x, rate_y and rate_gx */
 	static const Uint8 tbl[] = {
@@ -50,7 +50,7 @@ void op5_set0( void )
 
 	p = tbl ;
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( w = work_get( 0, 0, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 0, 1 ) ) == 0 ) return ;
 		w->work_func = op5_move ;
 		/* a model's bytes: dir its model, type its routine, sub_type its keys and place */
 		w->dir = *p ++ ;
@@ -69,7 +69,7 @@ void op5_set0( void )
 /*==============================================================*/
 /*	The models of the last part's list 1, from a table			*/
 /*==============================================================*/
-void op5_set1( void )
+void ad_demo_set51( void )
 {
 	/* each: its model, routine, keys, path, pl_type, rate_x, rate_y and rate_gx */
 	static const Uint8 tbl[] = {
@@ -96,7 +96,7 @@ void op5_set1( void )
 
 	p = tbl ;
 	for( i = 0 ; i < 16 ; i ++ ){
-		if( ( w = work_get( 0, 1, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 1, 0 ) ) == 0 ) return ;
 		w->work_func = op5_move ;
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
@@ -117,16 +117,16 @@ void op5_set1( void )
 static void op5_move( PLAYER_WORK *w )
 {
 	static void ( *op5_jmp[] )( PLAYER_WORK *w ) = {
-		op5_move0,
-		op5_move1,
-		op5_move2,
-		op5_move3,
-		op5_move4,
-		op5_move5,
-		op5_move6,
-		op5_move7,
-		op5_move8,
-		op5_move9,
+		ad_item50_00,
+		ad_item50_01,
+		ad_item50_02,
+		ad_item50_03,
+		ad_item50_04,
+		ad_item50_05,
+		ad_item50_06,
+		ad_item50_07,
+		ad_item50_08,
+		ad_item50_09,
 	} ;
 
 	op5_jmp[w->type]( w ) ;
@@ -141,7 +141,7 @@ static const OP_TKEY3 op5_place_tbl[5] = {
 	{ 40, { -158.0f, 92.5f, -279.95f } },
 } ;
 
-/* op5_move4's models' alphas, sizes and places, at their keys' times */
+/* ad_item50_04's models' alphas, sizes and places, at their keys' times */
 static const OP_TKEYASP op5_keyasp0[5] = {
 	{ 65, 0.0f, { 0.5f, 0.5f, 1.0f }, { 38.5f, -74.0f, -279.95f } },
 	{ 78, 1.0f, { 1.0f, 1.0f, 1.0f }, { 38.5f, -74.0f, -279.95f } },
@@ -201,7 +201,7 @@ static const OP_TKEYASP *op5_keyasp_tbl[8] = {
 	op5_keyasp7,
 } ;
 
-/* op5_move3's models' alphas, fade colours and places, at their keys' times */
+/* ad_item50_03's models' alphas, fade colours and places, at their keys' times */
 static const OP_TKEYAFP op5_keyafp0[4] = {
 	{ 1, 1.0f, 0.0f, { 116.0f, -109.0f, 500.0f } },
 	{ 40, 1.0f, 0.0f, { -30.0f, 24.5f, -279.5f } },
@@ -236,7 +236,7 @@ static const OP_TKEY3 op5_size_key0[6] = {
 	{ -1, { 1.2f, 1.2f, 1.2f } },
 } ;
 
-/* op5_move2's and op5_move9's models' alphas and places, at their keys' times */
+/* ad_item50_02's and ad_item50_09's models' alphas and places, at their keys' times */
 static const OP_TKEYAP op5_keyap0[4] = {
 	{ 41, 1.0f, { 0.0f, 16.0f, -125.0f } },
 	{ 50, 0.25f, { 0.0f, 16.0f, -115.0f } },
@@ -275,7 +275,7 @@ static const OP_TKEYAP *op5_keyap_tbl[5] = {
 	op5_keyap4,
 } ;
 
-/* op5_move1's fade colours, and its alphas, at their keys' times */
+/* ad_item50_01's fade colours, and its alphas, at their keys' times */
 static const OP_TKEY3 op5_tone0[8] = {
 	{ 1, { 1.0f, 1.0f, 1.0f } },
 	{ 60, { 1.0f, 0.7f, 0.3f } },
@@ -301,7 +301,7 @@ static const OP_TKEY3 *op5_tone_tbl[2] = {
 	( const OP_TKEY3 * )op5_tone1,
 } ;
 
-/* op5_move6's model's sizes, at their keys' times */
+/* ad_item50_06's model's sizes, at their keys' times */
 static const OP_TKEY3 op5_size_key1[6] = {
 	{ 42, { 0.0f, 0.0f, 0.0f } },
 	{ 44, { 0.1f, 0.5f, 0.1f } },
@@ -311,7 +311,7 @@ static const OP_TKEY3 op5_size_key1[6] = {
 	{ -1, { 1.2f, 1.2f, 1.2f } },
 } ;
 
-/* op5_move5's model's alphas, at their keys' times */
+/* ad_item50_05's model's alphas, at their keys' times */
 static const OP_TKEY op5_alpha_key[4] = {
 	{ 1, 1.0f },
 	{ 40, 1.0f },
@@ -322,7 +322,7 @@ static const OP_TKEY op5_alpha_key[4] = {
 /*==============================================================*/
 /*	Placed at its time and turned on y if it is the first model	*/
 /*==============================================================*/
-static void op5_move0( PLAYER_WORK *w )
+static void ad_item50_00( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -336,7 +336,7 @@ static void op5_move0( PLAYER_WORK *w )
 			if( w->sub_type == 2 ){
 				if( Sys->country != 0 ){
 					w->disp_flag = 0 ;
-					work_free( w ) ;
+					Push_work( w ) ;
 					return ;
 				}
 			}
@@ -364,7 +364,7 @@ static void op5_move0( PLAYER_WORK *w )
 /*	Faded or see-through by its keys from its count, over and	*/
 /*	over, turning on y											*/
 /*==============================================================*/
-static void op5_move1( PLAYER_WORK *w )
+static void ad_item50_01( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -432,7 +432,7 @@ static void op5_move1( PLAYER_WORK *w )
 /*==============================================================*/
 /*	See-through and moved by its keys from the system's count	*/
 /*==============================================================*/
-static void op5_move2( PLAYER_WORK *w )
+static void ad_item50_02( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -456,7 +456,7 @@ static void op5_move2( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( KEYAP( w )[w->routine_3].time == -1 ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}
@@ -475,7 +475,7 @@ static void op5_move2( PLAYER_WORK *w )
 /*	See-through, faded and moved by its keys from the system's	*/
 /*	count														*/
 /*==============================================================*/
-static void op5_move3( PLAYER_WORK *w )
+static void ad_item50_03( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -500,7 +500,7 @@ static void op5_move3( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( KEYAFP( w )[w->routine_3].time == -1 ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}
@@ -522,7 +522,7 @@ static void op5_move3( PLAYER_WORK *w )
 /*	See-through, sized and moved by its keys from the system's	*/
 /*	count; the narrator's last line can change its model		*/
 /*==============================================================*/
-static void op5_move4( PLAYER_WORK *w )
+static void ad_item50_04( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -553,7 +553,7 @@ static void op5_move4( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( KEYASP( w )[w->routine_3].time == -1 ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}
@@ -577,7 +577,7 @@ static void op5_move4( PLAYER_WORK *w )
 /*==============================================================*/
 /*	See-through by its keys from the system's count				*/
 /*==============================================================*/
-static void op5_move5( PLAYER_WORK *w )
+static void ad_item50_05( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -600,7 +600,7 @@ static void op5_move5( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( op5_alpha_key[w->routine_3].time == -1 ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}
@@ -613,7 +613,7 @@ static void op5_move5( PLAYER_WORK *w )
 /*	Laid flat at its time and sized by its keys from the		*/
 /*	system's count												*/
 /*==============================================================*/
-static void op5_move6( PLAYER_WORK *w )
+static void ad_item50_06( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -639,7 +639,7 @@ static void op5_move6( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( op5_size_key1[w->routine_3].time == -1 ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}
@@ -657,7 +657,7 @@ static void op5_move6( PLAYER_WORK *w )
 /*	Placed at its time, then its fade goes down and up each		*/
 /*	second; the narrator's last line can change its model		*/
 /*==============================================================*/
-static void op5_move7( PLAYER_WORK *w )
+static void ad_item50_07( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -713,7 +713,7 @@ static void op5_move7( PLAYER_WORK *w )
 /*==============================================================*/
 /*	Placed at its time, then shrinks and grows back once		*/
 /*==============================================================*/
-static void op5_move8( PLAYER_WORK *w )
+static void ad_item50_08( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -765,7 +765,7 @@ static void op5_move8( PLAYER_WORK *w )
 /*==============================================================*/
 /*	Moved by its keys from the system's count					*/
 /*==============================================================*/
-static void op5_move9( PLAYER_WORK *w )
+static void ad_item50_09( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -788,7 +788,7 @@ static void op5_move9( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( KEYAP( w )[w->routine_3].time == -1 ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}

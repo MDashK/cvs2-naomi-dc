@@ -4,25 +4,25 @@
 #include "net_wk.h"
 #include "font.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_wk_obj_set2( PLAYER_WORK *w, Sint16 no ) ;
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern Sint8 net_flash( PLAYER_WORK *w ) ;
-extern PLAYER_WORK *net_wk_set2( Sint16 no, void ( *func )( PLAYER_WORK *w ) ) ;
+extern PLAYER_WORK *tk_eff_set2( Sint16 no, void ( *func )( PLAYER_WORK *w ) ) ;
 extern Sint16 net_trg_ck( int key ) ;
 extern unsigned long strlen( const char *s ) ;
 extern char *strncpy( char *s1, const char *s2, unsigned long n ) ;
 extern void *memset( void *s, int c, unsigned long n ) ;
 extern Sint32 net_sel_move_shut( Sint8 *p, Uint8 max, Uint8 mode, Sint8 *shut ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern void net_wk_kill( void ) ;
-extern void net_se_req( int side, int no ) ;
+extern void Sound_Heart_SYSTEM( int side, int no ) ;
 extern void net_mdm_mark_set( void ) ;
-extern void fade_init( void ) ;
+extern void screen_init( void ) ;
 extern void win_spr_put( Sint32 no, NLVERTEX01 *vt ) ;
-extern void net_text_put( Float x, Float y, Float z, char *str ) ;
+extern void nwDispStr_Html( Float x, Float y, Float z, char *str ) ;
 extern char *strcpy( char *s1, const char *s2 ) ;
 extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
@@ -89,10 +89,10 @@ void net_banner_part( PLAYER_WORK *w ) ;
 void net_banner_frame0( PLAYER_WORK *w ) ;
 Sint32 net_banner_blink( PLAYER_WORK *w ) ;
 void net_banner_frame1( PLAYER_WORK *w ) ;
-void net_mes_win( PLAYER_WORK *w ) ;
-void net_mes2_win( PLAYER_WORK *w ) ;
-void net_mes_pict( PLAYER_WORK *w ) ;
-void net_mes16_win( PLAYER_WORK *w ) ;
+void tk_dialog_mv00( PLAYER_WORK *w ) ;
+void tk_dialog_mv02( PLAYER_WORK *w ) ;
+void tk_dialog_mv01( PLAYER_WORK *w ) ;
+void tk_dialog_mv03( PLAYER_WORK *w ) ;
 void net_mes_anim( PLAYER_WORK *w ) ;
 
 const Uint8 net_menu3_kind[29] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0 } ;
@@ -830,7 +830,7 @@ Float net_win_dummy_2[6] = { 0.0f, 240.0f, 80.0f, 90.0f, 240.0f, 75.0f } ;
 Float net_mes16_h[3] = { 102.0f, 147.0f, 121.0f } ;	/* the window of message 16: its height, and two lines' */
 
 /* the cursor on the window's answers */
-void net_win_cursor( PLAYER_WORK *w )
+void tk_ms_cursor( PLAYER_WORK *w )
 {
 	NET_WIN *win = &net_win_wk ;
 
@@ -883,7 +883,7 @@ void net_win_mes_disp( void )
 }
 
 /* the window of two answers opened, its answer waited for and the window shut */
-void net_win_2( PLAYER_WORK *w )
+void tk_herecome_mv( PLAYER_WORK *w )
 {
 	NET_WIN *win = &net_win_wk ;
 	PLAYER_WORK *ew ;
@@ -895,7 +895,7 @@ void net_win_2( PLAYER_WORK *w )
 		w->scale.x = w->scale.y = 0.02f ;
 		w->col.r = w->col.g = w->col.b = 0.0f ;
 		w->timer0 = 92 ;
-		sys_se_req( 105, 8 ) ;
+		CpSnd_cm_sd_Req( 105, 8 ) ;
 	case 1 :
 		w->timer0 -- ;
 		w->scale.x = 1.0f - nlSin( ( Sint32 )( ( Float )( w->timer0 * 534 ) * 360.0f / 65536.0f * 65536.0f / 360.0f + 0.5f ) & 0xffff ) ;
@@ -906,9 +906,9 @@ void net_win_2( PLAYER_WORK *w )
 		w->routine_0 ++ ;
 		w->obj_flag &= ~( OBJ_ROT_Z | OBJ_SCALE | OBJ_FADE ) ;
 		win->open_flag = 1 ;
-		ew = net_wk_set( 1, 27, net_win_cursor ) ;
+		ew = tk_eff_set( 1, 27, tk_ms_cursor ) ;
 		ew->type = 0 ;
-		net_wk_set( 1, 0xa4, net_wk_nop ) ;
+		tk_eff_set( 1, 0xa4, tk_eff_dummy ) ;
 		break ;
 	case 2 :
 		if( net_trg_ck( 0x1010 ) && net_win_keys_on ){
@@ -943,13 +943,13 @@ void net_win_2( PLAYER_WORK *w )
 		if( w->timer0 ) break ;
 		w->routine_0 ++ ;
 	default :
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		break ;
 	}
 }
 
 /* the same, of three answers */
-void net_win_3( PLAYER_WORK *w )
+void tk_message_mv( PLAYER_WORK *w )
 {
 	NET_WIN *win = &net_win_wk ;
 	PLAYER_WORK *ew ;
@@ -961,7 +961,7 @@ void net_win_3( PLAYER_WORK *w )
 		w->scale.x = w->scale.y = 0.02f ;
 		w->col.r = w->col.g = w->col.b = 0.0f ;
 		w->timer0 = 92 ;
-		sys_se_req( 105, 8 ) ;
+		CpSnd_cm_sd_Req( 105, 8 ) ;
 	case 1 :
 		w->timer0 -- ;
 		w->scale.x = 1.0f - nlSin( ( Sint32 )( ( Float )( w->timer0 * 534 ) * 360.0f / 65536.0f * 65536.0f / 360.0f + 0.5f ) & 0xffff ) ;
@@ -972,9 +972,9 @@ void net_win_3( PLAYER_WORK *w )
 		w->routine_0 ++ ;
 		w->obj_flag &= ~( OBJ_ROT_Z | OBJ_SCALE | OBJ_FADE ) ;
 		win->open_flag = 1 ;
-		ew = net_wk_set( 1, 27, net_win_cursor ) ;
+		ew = tk_eff_set( 1, 27, tk_ms_cursor ) ;
 		ew->type = 1 ;
-		net_wk_set( 1, 0xad, net_wk_nop ) ;
+		tk_eff_set( 1, 0xad, tk_eff_dummy ) ;
 		break ;
 	case 2 :
 		if( net_trg_ck( 0x1010 ) && net_win_keys_on ){
@@ -1009,13 +1009,13 @@ void net_win_3( PLAYER_WORK *w )
 		if( w->timer0 ) break ;
 		w->routine_0 ++ ;
 	default :
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		break ;
 	}
 }
 
 /* the window of no answers, the server's message: opened, waited on and shut */
-void net_win_srv( PLAYER_WORK *w )
+void tk_manager_mv( PLAYER_WORK *w )
 {
 	NET_WIN *win = &net_win_wk ;
 	PLAYER_WORK *ew ;
@@ -1031,7 +1031,7 @@ void net_win_srv( PLAYER_WORK *w )
 		w->scale.x = w->scale.y = 0.02f ;
 		w->col.r = w->col.g = w->col.b = 0.0f ;
 		w->timer0 = 92 ;
-		sys_se_req( 105, 8 ) ;
+		CpSnd_cm_sd_Req( 105, 8 ) ;
 	case 1 :
 		w->timer0 -- ;
 		w->scale.x = 1.0f - nlSin( ( Sint32 )( ( Float )( w->timer0 * 534 ) * 360.0f / 65536.0f * 65536.0f / 360.0f + 0.5f ) & 0xffff ) ;
@@ -1042,9 +1042,9 @@ void net_win_srv( PLAYER_WORK *w )
 		w->routine_0 ++ ;
 		w->obj_flag &= ~( OBJ_ROT_Z | OBJ_SCALE | OBJ_FADE ) ;
 		win->open_flag = 1 ;
-		ew = net_wk_set( 1, 27, net_win_cursor ) ;
+		ew = tk_eff_set( 1, 27, tk_ms_cursor ) ;
 		ew->type = 2 ;
-		net_wk_set( 1, 38, net_wk_nop ) ;
+		tk_eff_set( 1, 38, tk_eff_dummy ) ;
 		break ;
 	case 2 :
 		if( net_win_decided ){
@@ -1092,34 +1092,34 @@ void net_win_srv( PLAYER_WORK *w )
 		if( w->timer0 ) break ;
 		w->routine_0 ++ ;
 	default :
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		break ;
 	}
 }
 
 /* the window and its works set going, by the kind of call */
-void net_win_init( void )
+void fight_appear( void )
 {
 	memset( &net_win_wk, 0, sizeof( NET_WIN ) ) ;
 	net_wk_kill() ;
-	net_bg_set() ;
+	tk_bg_set() ;
 	net_mdm_mark_set() ;
-	fade_init() ;
+	screen_init() ;
 	net_menu3_state = 0 ;
 	net_menu3_ans = 0 ;
 	net_mes_ans = -1 ;
 	net_mes_state = 0 ;
 	net_kbd_open = 0 ;
 	if( net_srv_mes_flag ){
-		net_wk_set( 1, 37, net_win_srv ) ;
+		tk_eff_set( 1, 37, tk_manager_mv ) ;
 		return ;
 	}
 	switch( net_call ){
 	case 1 :
-		net_wk_set( 1, 20, net_win_2 ) ;
+		tk_eff_set( 1, 20, tk_herecome_mv ) ;
 		break ;
 	case 2 :
-		net_wk_set( 1, 64, net_win_3 ) ;
+		tk_eff_set( 1, 64, tk_message_mv ) ;
 		break ;
 	}
 }
@@ -1133,16 +1133,16 @@ Sint16 net_win_ck( int no )
 }
 
 /* the server's page shown: its frames and its text */
-void net_banner_set( Uint8 flag )
+void disp_1line_set( Uint8 flag )
 {
 	PLAYER_WORK *w ;
 
 	if( !flag ) net_banner_end = 0 ;
-	w = net_wk_set( 1, 0, net_banner_frame0 ) ;
+	w = tk_eff_set( 1, 0, net_banner_frame0 ) ;
 	w->disp_flag = 0 ;
-	w = net_wk_set( 1, 0, net_banner_frame1 ) ;
+	w = tk_eff_set( 1, 0, net_banner_frame1 ) ;
 	w->disp_flag = 0 ;
-	w = net_wk_set( 1, 0, net_banner_text ) ;
+	w = tk_eff_set( 1, 0, net_banner_text ) ;
 	w->disp_flag = 0 ;
 }
 
@@ -1247,7 +1247,7 @@ void net_banner_scroll( PLAYER_WORK *w )
 		break ;
 	case 3 :
 		if( !net_banner_end ) w->routine_0 = 0 ;
-		if( net_banner_end == 0xff ) net_wk_free( w ) ;
+		if( net_banner_end == 0xff ) tk_eff_release( w ) ;
 		break ;
 	}
 }
@@ -1289,7 +1289,7 @@ void net_banner_part( PLAYER_WORK *w )
 		break ;
 	case 3 :
 		if( !net_banner_end ) w->routine_0 = 0 ;
-		if( net_banner_end == 0xff ) net_wk_free( w ) ;
+		if( net_banner_end == 0xff ) tk_eff_release( w ) ;
 		break ;
 	}
 }
@@ -1310,7 +1310,7 @@ void net_banner_frame0( PLAYER_WORK *w )
 		break ;
 	case 1 :
 		if( net_banner_end == 0xff ){
-			net_wk_free( w ) ;
+			tk_eff_release( w ) ;
 			return ;
 		}
 		break ;
@@ -1364,7 +1364,7 @@ void net_banner_frame1( PLAYER_WORK *w )
 		break ;
 	case 1 :
 		if( net_banner_end == 0xff ){
-			net_wk_free( w ) ;
+			tk_eff_release( w ) ;
 			return ;
 		}
 		break ;
@@ -1387,7 +1387,7 @@ void net_banner_frame1( PLAYER_WORK *w )
 }
 
 /* the menu of three choices dropped in from the top, one moved to, and lifted away */
-void net_menu3( PLAYER_WORK *w )
+void tk_mmenu_mv00( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0 :
@@ -1408,7 +1408,7 @@ void net_menu3( PLAYER_WORK *w )
 			}
 			else if( net_trg_ck( 0x120 ) || net_call ){
 				w->routine_1 = 3 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 			break ;
 		case 1 :
@@ -1417,11 +1417,11 @@ void net_menu3( PLAYER_WORK *w )
 				w->routine_1 ++ ;
 				w->timer0 = 16 ;
 				net_menu3_ans = w->char_side + 1 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_trg_ck( 0x120 ) || net_call ){
 				w->routine_1 = 3 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 			break ;
 		case 2 :
@@ -1437,7 +1437,7 @@ void net_menu3( PLAYER_WORK *w )
 		}
 		break ;
 	case 2 :
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		break ;
 	}
 }
@@ -1450,11 +1450,11 @@ void net_menu3_shadow( PLAYER_WORK *w )
 	w->pos.x = pw->pos.x ;
 	w->pos.y = pw->pos.y ;
 	w->pos.z = pw->pos.z + 0.1f ;
-	if( pw->routine_0 >= 2 ) net_wk_free( w ) ;
+	if( pw->routine_0 >= 2 ) tk_eff_release( w ) ;
 }
 
 /* the cursor of the menu of three, or (type 1) a choice shut on it, dropped in with the menu */
-void net_menu3_cursor( PLAYER_WORK *w )
+void tk_mmenu_mv01( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pw = w->ef_w ;
 
@@ -1510,13 +1510,13 @@ void net_menu3_cursor( PLAYER_WORK *w )
 		}
 		break ;
 	case 2 :
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		break ;
 	}
 }
 
 /* the menu of three set going, its kind by the screen it is called from */
-void net_menu3_set( void )
+void tk_taskbar_disp( void )
 {
 	PLAYER_WORK *w ;
 	PLAYER_WORK *ew ;
@@ -1525,18 +1525,18 @@ void net_menu3_set( void )
 
 	net_menu3_state = -1 ;
 	net_menu3_ans = 0 ;
-	net_se_req( 0, NET_SE_DECIDE ) ;
+	Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 	kind = net_menu3_kind[net_routine_1] ;
-	w = net_wk_set( 1, 11, net_menu3 ) ;
+	w = tk_eff_set( 1, 11, tk_mmenu_mv00 ) ;
 	w->type = kind ;
-	ew = net_wk_set( 1, 0x9d, net_menu3_shadow ) ;
+	ew = tk_eff_set( 1, 0x9d, net_menu3_shadow ) ;
 	ew->ef_w = w ;
-	ew = net_wk_set( 1, 27, net_menu3_cursor ) ;
+	ew = tk_eff_set( 1, 27, tk_mmenu_mv01 ) ;
 	ew->ef_w = w ;
 	ew->type = 0 ;
 	for( i = 0 ; i < 3 ; i ++ ){
 		if( 4 >> i & kind ){
-			ew = net_wk_set( 1, 28, net_menu3_cursor ) ;
+			ew = tk_eff_set( 1, 28, tk_mmenu_mv01 ) ;
 			ew->ef_w = w ;
 			ew->type = 1 ;
 			ew->char_side = i ;
@@ -1545,27 +1545,27 @@ void net_menu3_set( void )
 }
 
 /* a message window of the network's, message no */
-void net_mes_set( Sint8 no )
+void tk_disp_dialog( Sint8 no )
 {
 	PLAYER_WORK *w ;
 
 	net_mes_ans = -1 ;
 	net_mes_state = 1 ;
-	w = net_wk_set( 1, 8, net_mes_win ) ;
+	w = tk_eff_set( 1, 8, tk_dialog_mv00 ) ;
 	w->char_side = no ;
 }
 
 /* the same, with its picture of p */
-void net_mes_set_pict( Sint8 no, void *p )
+void tk_disp_dialog2( Sint8 no, void *p )
 {
 	PLAYER_WORK *w ;
 
 	net_mes_ans = -1 ;
 	net_mes_state = 1 ;
 	net_mes_decided = 0 ;
-	w = net_wk_set( 1, 8, net_mes_win ) ;
+	w = tk_eff_set( 1, 8, tk_dialog_mv00 ) ;
 	w->char_side = no ;
-	w = net_wk_set( 1, 36, net_mes_pict ) ;
+	w = tk_eff_set( 1, 36, tk_dialog_mv01 ) ;
 	w->char_side = no ;
 	w->type = 0 ;
 	NET_PICT_WK( w )->no = p ;
@@ -1578,7 +1578,7 @@ void net_mes16_set( void )
 
 	net_mes_ans = -1 ;
 	net_mes_state = 1 ;
-	w = net_wk_set( 1, 8, net_mes16_win ) ;
+	w = tk_eff_set( 1, 8, tk_dialog_mv03 ) ;
 	w->char_side = 16 ;
 }
 
@@ -1589,7 +1589,7 @@ void net_mes_set_num( Sint8 no, Uint8 a, Uint8 b, Uint8 c )
 
 	net_mes_ans = -1 ;
 	net_mes_state = 1 ;
-	w = net_wk_set( 1, 8, net_mes_win ) ;
+	w = tk_eff_set( 1, 8, tk_dialog_mv00 ) ;
 	w->char_side = no ;
 	NET_MES_NUM_WK( w )->num[0] = a ;
 	NET_MES_NUM_WK( w )->num[1] = b ;
@@ -1604,39 +1604,39 @@ void net_mes_set_rec( Sint8 no, void *p, NET_REC *q )
 	net_mes_ans = -1 ;
 	net_mes_state = 1 ;
 	net_mes_decided = 0 ;
-	w = net_wk_set( 1, 8, net_mes_win ) ;
+	w = tk_eff_set( 1, 8, tk_dialog_mv00 ) ;
 	w->char_side = no ;
 	NET_MSGW_WK( w )->rec = q ;
-	w = net_wk_set( 1, 36, net_mes_pict ) ;
+	w = tk_eff_set( 1, 36, tk_dialog_mv01 ) ;
 	w->char_side = no ;
 	w->type = 0 ;
 	NET_PICT_WK( w )->no = p ;
 }
 
 /* a message window of the second kind, for p */
-void net_mes2_set( Sint8 no, char *str )
+void nwSetEff_FreeDialog( Sint8 no, char *str )
 {
 	PLAYER_WORK *w ;
 
 	net_mes_ans = -1 ;
 	net_mes_state = 1 ;
-	w = net_wk_set( 1, 8, net_mes2_win ) ;
+	w = tk_eff_set( 1, 8, tk_dialog_mv02 ) ;
 	w->char_side = no ;
 	NET_TEXT_WK( w )->str = str ;
 }
 
 /* the same, with its picture of q */
-void net_mes2_set_pict( Sint8 no, char *str, void *p )
+void nwSetEff_FreeDialog2( Sint8 no, char *str, void *p )
 {
 	PLAYER_WORK *w ;
 
 	net_mes_ans = -1 ;
 	net_mes_state = 1 ;
 	net_mes_decided = 0 ;
-	w = net_wk_set( 1, 8, net_mes2_win ) ;
+	w = tk_eff_set( 1, 8, tk_dialog_mv02 ) ;
 	w->char_side = no ;
 	NET_TEXT_WK( w )->str = str ;
-	w = net_wk_set( 1, 36, net_mes_pict ) ;
+	w = tk_eff_set( 1, 36, tk_dialog_mv01 ) ;
 	w->char_side = no ;
 	w->type = 1 ;
 	NET_PICT_WK( w )->no = p ;
@@ -1648,11 +1648,11 @@ void net_mes_anim_set( Uint8 no )
 	PLAYER_WORK *w ;
 
 	if( no == 24 ){
-		w = net_wk_set2( 2, net_mes_anim ) ;
+		w = tk_eff_set2( 2, net_mes_anim ) ;
 		w->type = 0 ;
 	}
 	else {
-		w = net_wk_set2( 4, net_mes_anim ) ;
+		w = tk_eff_set2( 4, net_mes_anim ) ;
 		w->type = 1 ;
 	}
 	w->char_side = no ;
@@ -1666,7 +1666,7 @@ void net_mes_answer( int answer )
 }
 
 /* a message window: opened, its message drawn, and shut once its answer comes */
-void net_mes_win( PLAYER_WORK *w )
+void tk_dialog_mv00( PLAYER_WORK *w )
 {
 	NET_MSG *msg ;
 	NET_REC *rec ;
@@ -1823,7 +1823,7 @@ void net_mes_win( PLAYER_WORK *w )
 			if( net_mes_blink & 2 ) font_col_set( FONT_RED ) ;
 			else font_col_set( FONT_YELLOW ) ;
 			font_print( 140.0f, 94.0f, 2.0f, "‚b‚‚Ž‚‡‚’‚‚”‚•‚Œ‚‚”‚‰‚‚ŽI" ) ;
-			net_text_put( 152.0f, 138.0f, 2.0f, net_tour_text ) ;
+			nwDispStr_Html( 152.0f, 138.0f, 2.0f, net_tour_text ) ;
 			font_zoom_set( 1.0f, 1.0f ) ;
 			font_col_set( 25 ) ;
 			font_print( 300.8f, 178.0f, 2.0f, "—DŸ" ) ;
@@ -1915,15 +1915,15 @@ void net_mes_win( PLAYER_WORK *w )
 			w->disp_flag = 0 ;
 			w->routine_1 ++ ;
 			if( net_mes_ans != -1 ) net_mes_state = 0 ;
-			net_wk_free( w ) ;
+			tk_eff_release( w ) ;
 			break ;
 		}
 		break ;
 	}
 }
 
-/* a message window of a tagged text, opened and shut as net_mes_win's */
-void net_mes2_win( PLAYER_WORK *w )
+/* a message window of a tagged text, opened and shut as tk_dialog_mv00's */
+void tk_dialog_mv02( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0 :
@@ -1953,7 +1953,7 @@ void net_mes2_win( PLAYER_WORK *w )
 			w->routine_1 = 0 ;
 		}
 		if( !NET_TEXT_WK( w )->str ) break ;
-		net_text_put( 104.0f, 84.0f, 2.0f, NET_TEXT_WK( w )->str ) ;
+		nwDispStr_Html( 104.0f, 84.0f, 2.0f, NET_TEXT_WK( w )->str ) ;
 		break ;
 	case 4 :
 		switch( w->routine_1 ){
@@ -1970,7 +1970,7 @@ void net_mes2_win( PLAYER_WORK *w )
 			w->disp_flag = 0 ;
 			w->routine_1 ++ ;
 			if( net_mes_ans != -1 ) net_mes_state = 0 ;
-			net_wk_free( w ) ;
+			tk_eff_release( w ) ;
 			break ;
 		}
 		break ;
@@ -1978,7 +1978,7 @@ void net_mes2_win( PLAYER_WORK *w )
 }
 
 /* the picture beside a message window, faded in under it */
-void net_mes_pict( PLAYER_WORK *w )
+void tk_dialog_mv01( PLAYER_WORK *w )
 {
 	Uint8 *pict = NET_PICT_WK( w )->no ;
 
@@ -2017,18 +2017,18 @@ void net_mes_pict( PLAYER_WORK *w )
 			w->routine_0 ++ ;
 			net_blink_init( w ) ;
 		}
-		if( net_mes_ans == w->char_side ) net_wk_free( w ) ;
+		if( net_mes_ans == w->char_side ) tk_eff_release( w ) ;
 		break ;
 	case 3 :
 	default :
 		net_flash( w ) ;
-		if( net_mes_ans == w->char_side ) net_wk_free( w ) ;
+		if( net_mes_ans == w->char_side ) tk_eff_release( w ) ;
 		break ;
 	}
 }
 
 /* the window of message 16, opened from a line */
-void net_mes16_win( PLAYER_WORK *w )
+void tk_dialog_mv03( PLAYER_WORK *w )
 {
 	NET_MSG *msg ;
 	char name[40] ;
@@ -2091,7 +2091,7 @@ void net_mes16_win( PLAYER_WORK *w )
 			w->disp_flag = 0 ;
 			w->routine_1 ++ ;
 			if( net_mes_ans != -1 ) net_mes_state = 0 ;
-			net_wk_free( w ) ;
+			tk_eff_release( w ) ;
 			break ;
 		}
 		break ;
@@ -2121,7 +2121,7 @@ void net_mes_anim( PLAYER_WORK *w )
 			w->timer1 &= 1 ;
 			net_wk_obj_set2( w, tbl[w->type][w->timer1] ) ;
 		}
-		if( net_mes_ans == w->char_side ) net_wk_free( w ) ;
+		if( net_mes_ans == w->char_side ) tk_eff_release( w ) ;
 		break ;
 	}
 }

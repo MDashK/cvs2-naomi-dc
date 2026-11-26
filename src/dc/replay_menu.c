@@ -54,44 +54,44 @@ typedef struct RP_OBJ_DATA {
 	Sint8	no ;
 } RP_OBJ_DATA ;
 
-void replay_menu( void ) ;
-static void rp_scene_init( void ) ;
-static void rp_load_wait( void ) ;
+void ReplayModeMain( void ) ;
+static void cs_replay00_sub( void ) ;
+static void cs_replay00( void ) ;
 static void rp_load_wait2( void ) ;
-static void rp_main( void ) ;
-static void rp_none( void ) ;
-static void rp_exit( void ) ;
+static void cs_replay02( void ) ;
+static void cs_replay03( void ) ;
+static void cs_replay04( void ) ;
 static int rp_load( void ) ;
 static void rp_head_load( void ) ;
 static void rp_file_count( Sint8 save ) ;
 static int rp_card_ck( void ) ;
 static void rp_cursor_init( void ) ;
-static int rp_cursor_move( void ) ;
+static int gr_data_sel( void ) ;
 static int rp_yes_no( Sint8 msg ) ;
-static int rp_yes_no_sel( void ) ;
+static int yn_sub( void ) ;
 static void rp_yes_no_disp( void ) ;
-Sint8 replay_save_main( void ) ;
-Sint8 replay_save( void ) ;
+Sint8 replay_save_move( void ) ;
+Sint8 replay_copy_move( void ) ;
 static int rp_save( void ) ;
 static void rp_obj_main( PLAYER_WORK *w ) ;
 static int rp_obj_end_ck( PLAYER_WORK *w ) ;
-static void rp_obj_0( PLAYER_WORK *w ) ;
-static void rp_obj_1( PLAYER_WORK *w ) ;
-static void rp_obj_2( PLAYER_WORK *w ) ;
-static void rp_obj_3( PLAYER_WORK *w ) ;
+static void gr_move0000( PLAYER_WORK *w ) ;
+static void gr_move0001( PLAYER_WORK *w ) ;
+static void gr_move0002( PLAYER_WORK *w ) ;
+static void gr_move0003( PLAYER_WORK *w ) ;
 static void rp_digit_col( PLAYER_WORK *w ) ;
-static void rp_digit_blink( PLAYER_WORK *w ) ;
+static void gr_col_set33( PLAYER_WORK *w ) ;
 static void rp_digit_lit( PLAYER_WORK *w ) ;
 static void rp_digit_dim( PLAYER_WORK *w ) ;
 static void rp_digit_flash( PLAYER_WORK *w ) ;
-static void rp_obj_4( PLAYER_WORK *w ) ;
-static void rp_obj_5( PLAYER_WORK *w ) ;
-static void rp_obj_6( PLAYER_WORK *w ) ;
-static void rp_obj_7( PLAYER_WORK *w ) ;
-static void rp_obj_8( PLAYER_WORK *w ) ;
+static void gr_move0004( PLAYER_WORK *w ) ;
+static void gr_move0005( PLAYER_WORK *w ) ;
+static void gr_move0006( PLAYER_WORK *w ) ;
+static void gr_move0007( PLAYER_WORK *w ) ;
+static void gr_move0008( PLAYER_WORK *w ) ;
 static void rp_obj_chr( PLAYER_WORK *w, Uint8 chr ) ;
-static void rp_obj_none( PLAYER_WORK *w, Uint8 n ) ;
-static void rp_list_set( Sint8 no ) ;
+static void gr_face_hide( PLAYER_WORK *w, Uint8 n ) ;
+static void replay_set00( Sint8 no ) ;
 static void rp_select_set( Sint8 no ) ;
 static void rp_cursor_set( void ) ;
 static void rp_msg_disp( void ) ;
@@ -148,63 +148,63 @@ static VEC3 mark_pos[4] = {
 } ;
 
 /* the mode's task */
-void replay_menu( void )
+void ReplayModeMain( void )
 {
-	static void ( *step_tbl[5] )( void ) = { rp_load_wait, rp_load_wait2, rp_main, rp_none, rp_exit } ;
+	static void ( *step_tbl[5] )( void ) = { cs_replay00, rp_load_wait2, cs_replay02, cs_replay03, cs_replay04 } ;
 
 	step_tbl[Sys->routine_0]() ;
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
 	rp_msg_disp() ;
 	SysTransSet( scene_disp_c ) ;
 }
 
-static void rp_scene_init( void )
+static void cs_replay00_sub( void )
 {
 	rp_list_on = 0 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 3 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 	scene_file_set( SCENE_REPLAY_MENU ) ;
 	scene_file_set( SCENE_COMMON ) ;
 	scene_load( SCENE_FADE ) ;
 }
 
-static void rp_load_wait( void )
+static void cs_replay00( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_0 = 2 ;
 	Sys->routine_1 = 0 ;
 	unk_8C265854 = 0 ;
-	rp_scene_init() ;
+	cs_replay00_sub() ;
 }
 
 static void rp_load_wait2( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_0 = 2 ;
-	rp_scene_init() ;
-	rp_main() ;
+	cs_replay00_sub() ;
+	cs_replay02() ;
 }
 
-static void rp_main( void )
+static void cs_replay02( void )
 {
 	switch( Sys->routine_1 ){
 	case 0:
 		Sys->routine_1 ++ ;
-		card_init() ;
+		memory_card_move_init() ;
 		unk_8C265854 = 0 ;
 		rp_timer = 0 ;
 		rp_msg = 0 ;
 		break ;
 	case 1:
-		if( card_main( CARD_REPLAY | CARD_LOAD ) ){
+		if( memory_card_move( CARD_REPLAY | CARD_LOAD ) ){
 			if( card_w.result < 0 ){
 				rp_exit_no = 1 ;
 				Sys->routine_0 = 4 ;
@@ -217,9 +217,9 @@ static void rp_main( void )
 		}
 		break ;
 	case 2:
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		Sys->routine_1 ++ ;
-		rp_scene_init() ;
+		cs_replay00_sub() ;
 	case 3:
 		Sys->routine_1 ++ ;
 		rp_end = 0 ;
@@ -238,8 +238,8 @@ static void rp_main( void )
 			Sys->routine_1 ++ ;
 			rp_timer = 0 ;
 			rp_file_count( 0 ) ;
-			sel_back_set() ;
-			rp_list_set( 0 ) ;
+			sel_item00_set() ;
+			replay_set00( 0 ) ;
 			rp_msg = 0 ;
 			Sys->timer0 = 10 ;
 			fade_set( -1, 10, 0 ) ;
@@ -266,7 +266,7 @@ static void rp_main( void )
 			rp_msg = 0 ;
 		}else if( menu_cancel_se() ){
 			Sys->routine_1 = 12 ;
-		}else if( rp_cursor_move() ){
+		}else if( gr_data_sel() ){
 			Sys->routine_1 = 8 ;
 			Sys->timer2 = 0 ;
 			rp_select_set( 0 ) ;
@@ -353,12 +353,12 @@ static void rp_main( void )
 	if( rp_timer ) rp_timer -- ;
 }
 
-static void rp_none( void )
+static void cs_replay03( void )
 {
 }
 
 /* the mode's end, after its fade */
-static void rp_exit( void )
+static void cs_replay04( void )
 {
 	if( Sys->timer0 == 31 ){
 		fade_set( -1, 30, 1 ) ;
@@ -509,7 +509,7 @@ static void rp_cursor_init( void )
 }
 
 /* the cursor moved over the replays: 1 once one is chosen */
-static int rp_cursor_move( void )
+static int gr_data_sel( void )
 {
 	Uint16 sw ;
 	Sint8 i, k, top, cur, pos ;
@@ -588,7 +588,7 @@ static int rp_yes_no( Sint8 msg )
 		Sys->timer1 = 0 ;
 		rp_msg = 0 ;
 	case 1:
-		ret = rp_yes_no_sel() ;
+		ret = yn_sub() ;
 		break ;
 	}
 	rp_yes_no_disp() ;
@@ -599,7 +599,7 @@ static int rp_yes_no( Sint8 msg )
 }
 
 /* yes or no chosen: 1 yes, -1 no or cancelled, 0 not yet */
-static int rp_yes_no_sel( void )
+static int yn_sub( void )
 {
 	int ret ;
 	Uint16 sw ;
@@ -631,7 +631,7 @@ static void rp_yes_no_disp( void )
 }
 
 /* the last match's replay saved to the card chosen: where it went once done, 0 until then */
-Sint8 replay_save_main( void )
+Sint8 replay_save_move( void )
 {
 	Sint8 ret ;
 	int no ;
@@ -643,9 +643,9 @@ Sint8 replay_save_main( void )
 		rp_timer = 0 ;
 		rp_list_on = 0 ;
 		rp_msg = 0 ;
-		card_init() ;
+		memory_card_move_init() ;
 	case 1:
-		if( card_main( CARD_REPLAY | CARD_SAVE ) ){
+		if( memory_card_move( CARD_REPLAY | CARD_SAVE ) ){
 			if( card_w.result < 0 ){
 				Sys->routine_2 = 14 ;
 				Sys->timer0 = 1 ;
@@ -656,8 +656,8 @@ Sint8 replay_save_main( void )
 		}
 		break ;
 	case 2:
-		if( load_ck() ) return 0 ;
-		rp_scene_init() ;
+		if( LoadBusyCheck() ) return 0 ;
+		cs_replay00_sub() ;
 		Sys->routine_2 ++ ;
 		rp_end = 0 ;
 		rp_list_on = 0 ;
@@ -668,8 +668,8 @@ Sint8 replay_save_main( void )
 		if( rp_head_cnt >= 10 ){
 			Sys->routine_2 ++ ;
 			rp_file_count( 1 ) ;
-			sel_back_set() ;
-			rp_list_set( 1 ) ;
+			sel_item00_set() ;
+			replay_set00( 1 ) ;
 			rp_msg = 0 ;
 			Sys->timer0 = 30 ;
 			fade_set( -1, 30, 0 ) ;
@@ -697,7 +697,7 @@ Sint8 replay_save_main( void )
 			Sys->routine_2 = 12 ;
 			break ;
 		}
-		if( rp_cursor_move() ){
+		if( gr_data_sel() ){
 			Sys->routine_2 = 7 ;
 			Sys->timer2 = 0 ;
 			if( rp_file[rp_cur].state != 2 ) rp_select_set( 1 ) ;
@@ -815,15 +815,15 @@ Sint8 replay_save_main( void )
 		break ;
 	}
 	if( rp_timer ) rp_timer -- ;
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
 	rp_msg_disp() ;
 	SysTransSet( scene_disp_c ) ;
 	return ret ;
 }
 
 /* the replay's save as a task of its own: the card chosen first */
-Sint8 replay_save( void )
+Sint8 replay_copy_move( void )
 {
 	Sint8 ret ;
 
@@ -832,9 +832,9 @@ Sint8 replay_save( void )
 	case 0:
 		Sys->routine_2 ++ ;
 		rp_timer = 0 ;
-		card_init() ;
+		memory_card_move_init() ;
 	case 1:
-		if( card_main( CARD_REPLAY | CARD_SAVE2 ) ){
+		if( memory_card_move( CARD_REPLAY | CARD_SAVE2 ) ){
 			if( card_w.result < 0 ){
 				Sys->routine_2 = 14 ;
 				rp_exit_no = 2 ;
@@ -842,12 +842,12 @@ Sint8 replay_save( void )
 				Sys->routine_2 ++ ;
 			}
 		}
-		work_list_move( 5 ) ;
-		work_list_move( 3 ) ;
+		Work_move( 5 ) ;
+		Work_move( 3 ) ;
 		SysTransSet( scene_disp_c ) ;
 		break ;
 	default:
-		ret = replay_save_main() ;
+		ret = replay_save_move() ;
 		break ;
 	}
 	return ret ;
@@ -886,7 +886,7 @@ static int rp_save( void )
 static void rp_obj_main( PLAYER_WORK *w )
 {
 	static void ( *obj_tbl[9] )( PLAYER_WORK *w ) = {
-		rp_obj_0, rp_obj_1, rp_obj_2, rp_obj_3, rp_obj_4, rp_obj_5, rp_obj_6, rp_obj_7, rp_obj_8,
+		gr_move0000, gr_move0001, gr_move0002, gr_move0003, gr_move0004, gr_move0005, gr_move0006, gr_move0007, gr_move0008,
 	} ;
 
 	obj_tbl[RP_OBJ_WK( w )->kind]( w ) ;
@@ -904,7 +904,7 @@ static int rp_obj_end_ck( PLAYER_WORK *w )
 }
 
 /* the list's frame */
-static void rp_obj_0( PLAYER_WORK *w )
+static void gr_move0000( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -915,13 +915,13 @@ static void rp_obj_0( PLAYER_WORK *w )
 		if( rp_obj_end_ck( w ) ) break ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the cursor, lit while a replay is chosen */
-static void rp_obj_1( PLAYER_WORK *w )
+static void gr_move0001( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -943,13 +943,13 @@ static void rp_obj_1( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a row of the list: the file it shows, and its kind */
-static void rp_obj_2( PLAYER_WORK *w )
+static void gr_move0002( PLAYER_WORK *w )
 {
 	static Sint8 kind_tbl[4] = { 0, 1, 2, 0 } ;
 	RP_LOCAL *d ;
@@ -973,7 +973,7 @@ static void rp_obj_2( PLAYER_WORK *w )
 }
 
 /* a part of a row: its number, the date's digits, the match's kind, the teams' marks and grooves */
-static void rp_obj_3( PLAYER_WORK *w )
+static void gr_move0003( PLAYER_WORK *w )
 {
 	Uint8 n8 ;
 	Uint16 n16 ;
@@ -1004,7 +1004,7 @@ static void rp_obj_3( PLAYER_WORK *w )
 		break ;
 	case 1:
 		if( rp_obj_end_ck( w ) ) break ;
-		if( RP_OBJ_WK( w )->part == 24 || RP_OBJ_WK( w )->part == 25 ) rp_digit_blink( w ) ;
+		if( RP_OBJ_WK( w )->part == 24 || RP_OBJ_WK( w )->part == 25 ) gr_col_set33( w ) ;
 		else rp_digit_col( w ) ;
 		switch( d->kind ){
 		case 0:
@@ -1367,7 +1367,7 @@ static void rp_obj_3( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1396,7 +1396,7 @@ static void rp_digit_col( PLAYER_WORK *w )
 }
 
 /* the marks at the cursor's row, blinking */
-static void rp_digit_blink( PLAYER_WORK *w )
+static void gr_col_set33( PLAYER_WORK *w )
 {
 	Sint8 n ;
 
@@ -1448,12 +1448,12 @@ static void rp_digit_flash( PLAYER_WORK *w )
 	}
 }
 
-static void rp_obj_4( PLAYER_WORK *w )
+static void gr_move0004( PLAYER_WORK *w )
 {
 }
 
 /* the arrows at the list's top and bottom, shown while there are more files than rows */
-static void rp_obj_5( PLAYER_WORK *w )
+static void gr_move0005( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1480,13 +1480,13 @@ static void rp_obj_5( PLAYER_WORK *w )
 		else w->disp_flag = 0 ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a mark of a team's fighter in a row */
-static void rp_obj_6( PLAYER_WORK *w )
+static void gr_move0006( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pw ;
 	RP_LOCAL *d ;
@@ -1521,21 +1521,21 @@ static void rp_obj_6( PLAYER_WORK *w )
 				case 1:
 					switch( w->timer2 ){
 					case 0:
-						rp_obj_none( w, 0 ) ;
+						gr_face_hide( w, 0 ) ;
 						break ;
 					case 1:
 						chr = rp_file[d->no].chr[w->char_side][0] ;
 						rp_obj_chr( w, chr ) ;
 						break ;
 					case 2:
-						rp_obj_none( w, 1 ) ;
+						gr_face_hide( w, 1 ) ;
 						break ;
 					}
 					break ;
 				case 2:
 					switch( w->timer2 ){
 					case 0:
-						rp_obj_none( w, 0 ) ;
+						gr_face_hide( w, 0 ) ;
 						break ;
 					case 1:
 						chr = rp_file[d->no].chr[w->char_side][0] ;
@@ -1569,17 +1569,17 @@ static void rp_obj_6( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
-static void rp_obj_7( PLAYER_WORK *w )
+static void gr_move0007( PLAYER_WORK *w )
 {
 }
 
 /* the chosen row's bar, gone once its time is up */
-static void rp_obj_8( PLAYER_WORK *w )
+static void gr_move0008( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1592,7 +1592,7 @@ static void rp_obj_8( PLAYER_WORK *w )
 		w->disp_flag = 0 ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1615,7 +1615,7 @@ static void rp_obj_chr( PLAYER_WORK *w, Uint8 chr )
 }
 
 /* the mark of a place no fighter took */
-static void rp_obj_none( PLAYER_WORK *w, Uint8 n )
+static void gr_face_hide( PLAYER_WORK *w, Uint8 n )
 {
 	static Float pos_x[4] = { 0.0f, 16.628f, 38.0f, 54.628f } ;	/* each side's two */
 
@@ -1652,7 +1652,7 @@ static VEC3 obj_pos[70] = {
 } ;
 
 /* the list's works: its frame, then each row's parts and its teams' marks */
-static void rp_list_set( Sint8 no )
+static void replay_set00( Sint8 no )
 {
 	static RP_OBJ_DATA head_tbl[10] = {
 		{ 0, 0, 49, 0 }, { 1, 0, 1, 0 }, { 2, 0, 50, 0 }, { 62, 0, 54, 0 }, { 63, 0, 53, 0 },
@@ -1696,7 +1696,7 @@ static void rp_list_set( Sint8 no )
 
 	p = head_tbl ;
 	for( i = 0 ; i < sizeof( head_tbl ) / sizeof( head_tbl[0] ) ; i ++, p ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->disp_flag = 1 ;
 		w->work_func = rp_obj_main ;
 		RP_OBJ_WK( w )->part = i ;
@@ -1718,7 +1718,7 @@ static void rp_list_set( Sint8 no )
 	}
 	for( i = 0 ; i < 3 ; i ++ ){
 		p = row_tbl[i] ;
-		if( ( pw = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( pw = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		pw->disp_flag = 0 ;
 		pw->work_func = rp_obj_main ;
 		RP_OBJ_WK( pw )->part = i ;
@@ -1729,7 +1729,7 @@ static void rp_list_set( Sint8 no )
 		d->no = -1 ;
 		d->old = -1 ;
 		for( j = 0 ; j < 30 ; j ++, p ++ ){
-			if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+			if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 			w->disp_flag = 1 ;
 			w->work_func = rp_obj_main ;
 			w->master_w = pw ;
@@ -1749,7 +1749,7 @@ static void rp_list_set( Sint8 no )
 		}
 		p = mark_tbl[i] ;
 		for( j = 0 ; j < 6 ; j ++, p ++ ){
-			if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+			if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 			w->disp_flag = 1 ;
 			w->work_func = rp_obj_main ;
 			w->master_w = pw ;
@@ -1780,7 +1780,7 @@ static void rp_select_set( Sint8 no )
 	int i ;
 
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->disp_flag = 1 ;
 		w->work_func = rp_obj_main ;
 		RP_OBJ_WK( w )->part = i ;
@@ -1806,7 +1806,7 @@ static void rp_cursor_set( void )
 {
 	PLAYER_WORK *w ;
 
-	if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 	w->disp_flag = 1 ;
 	w->work_func = rp_obj_main ;
 	RP_OBJ_WK( w )->part = 0 ;

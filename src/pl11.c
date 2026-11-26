@@ -1,294 +1,291 @@
-/* Sakura (character 11): her win poses, entrances, normal attacks, special moves and super combos, each
-   a run of steps by routine_3 from the tables the shared player code calls. */
+/* Iori Yagami (character 17): his win poses, entrances, normal attacks, special moves, super combos
+   and throw, each a run of steps by routine_3 from the tables the shared player code calls. */
 #include "player.h"
 #include "pl11_def.h"
 
-static void pl11_t3_0( PLAYER_WORK *w ) ;
-static void pl11_t3_1( PLAYER_WORK *w ) ;
-static void pl11_t3_2( PLAYER_WORK *w ) ;
-static void pl11_t3_end( PLAYER_WORK *w ) ;
-static void pl11_t3_3( PLAYER_WORK *w ) ;
 static void pl11_win0( PLAYER_WORK *w ) ;
 static void pl11_win1( PLAYER_WORK *w ) ;
 static void pl11_win2( PLAYER_WORK *w ) ;
-static void pl11_appear_0( PLAYER_WORK *w ) ;
-static void pl11_appear_1( PLAYER_WORK *w ) ;
-static void pl11_appear28_0( PLAYER_WORK *w ) ;
-static void pl11_appear28_1( PLAYER_WORK *w ) ;
-static void pl11_appear28_2( PLAYER_WORK *w ) ;
-static void pl11_appear28_3( PLAYER_WORK *w ) ;
-static void pl11_appear28_4( PLAYER_WORK *w ) ;
-static void pl11_appear38_0( PLAYER_WORK *w ) ;
-static void pl11_appear38_1( PLAYER_WORK *w ) ;
-static void pl11_appear38_2( PLAYER_WORK *w ) ;
-static void pl11_appear38_3( PLAYER_WORK *w ) ;
-static void pl11_atck_p0( PLAYER_WORK *w ) ;
-static void pl11_atck_k0( PLAYER_WORK *w ) ;
-static void pl11_atck_k1( PLAYER_WORK *w ) ;
-static void pl11_atck_cp0( PLAYER_WORK *w ) ;
-static void pl11_atck_ck0( PLAYER_WORK *w ) ;
-int pl11_ex_ck( PLAYER_WORK *w ) ;
-static int shinkuu_hadou_ck( PLAYER_WORK *w ) ;
-static int midare_ck( PLAYER_WORK *w ) ;
-static int haru_ck( PLAYER_WORK *w ) ;
-static int shouou_ck( PLAYER_WORK *w ) ;
-static int otoshi_ck( PLAYER_WORK *w ) ;
-static int hadou_ck( PLAYER_WORK *w ) ;
-static int shunpuu_ck( PLAYER_WORK *w ) ;
-static int shunpuu2_ck( PLAYER_WORK *w ) ;
-static int jshunpuu_ck( PLAYER_WORK *w ) ;
-static int j236k_ck( PLAYER_WORK *w ) ;
-static int chouhatsu_ck( PLAYER_WORK *w ) ;
+static void pl11_win20( PLAYER_WORK *w ) ;
+static void pl11_win21( PLAYER_WORK *w ) ;
+static void pl11_win22( PLAYER_WORK *w ) ;
+static void pl11_win23( PLAYER_WORK *w ) ;
+static void pl11_win3( PLAYER_WORK *w ) ;
+static void pl11_appear0( PLAYER_WORK *w ) ;
+static void pl11_appear1( PLAYER_WORK *w ) ;
+static void pl11_appear2( PLAYER_WORK *w ) ;
+static void pl11_appear3( PLAYER_WORK *w ) ;
+static void vs10_appear0( PLAYER_WORK *w ) ;
+static void vs10_appear1( PLAYER_WORK *w ) ;
+static void vs10_appear2( PLAYER_WORK *w ) ;
+static void vs10_appear3( PLAYER_WORK *w ) ;
+static void vs10_appear4( PLAYER_WORK *w ) ;
+static void vs0a_appear0( PLAYER_WORK *w ) ;
+static void vs0a_appear1( PLAYER_WORK *w ) ;
+static void vs0a_appear2( PLAYER_WORK *w ) ;
+static void vs0a_appear3( PLAYER_WORK *w ) ;
+static void vs0a_appear4( PLAYER_WORK *w ) ;
+static void vs0a_appear5( PLAYER_WORK *w ) ;
+static void vs0a_appear6( PLAYER_WORK *w ) ;
+static void vs0a_appear7( PLAYER_WORK *w ) ;
+static void vs0a_appear8( PLAYER_WORK *w ) ;
+static void pl11_nml_p00( PLAYER_WORK *w ) ;
+static void pl11_nml_p02( PLAYER_WORK *w ) ;
+static void pl11_nml_k00( PLAYER_WORK *w ) ;
+static void pl11_sit_p00( PLAYER_WORK *w ) ;
+static void pl11_sit_k00( PLAYER_WORK *w ) ;
+int cmd_gc11_ck( PLAYER_WORK *w ) ;
+static int cmd_yaotome_ck( PLAYER_WORK *w ) ;
+static int cmd_yasakazuki_ck( PLAYER_WORK *w ) ;
+static int cmd_kuzukaze_ck( PLAYER_WORK *w ) ;
+static int cmd_kototuki_ck( PLAYER_WORK *w ) ;
+static int cmd_oniyaki_ck( PLAYER_WORK *w ) ;
+static int cmd_yamibarai_ck( PLAYER_WORK *w ) ;
+static int cmd_aoihana_ck( PLAYER_WORK *w ) ;
+static int cmd_provoke_ck( PLAYER_WORK *w ) ;
 static void pl11_sp0( PLAYER_WORK *w ) ;
-static void pl11_sp0_0( PLAYER_WORK *w ) ;
-static void pl11_sp0_1( PLAYER_WORK *w ) ;
-static void pl11_sp0_2( PLAYER_WORK *w ) ;
-static void pl11_shouou( PLAYER_WORK *w ) ;
-static void pl11_shouou0( PLAYER_WORK *w ) ;
-static void pl11_shouou1( PLAYER_WORK *w ) ;
-static void pl11_shouou2( PLAYER_WORK *w ) ;
-static void pl11_shouou3( PLAYER_WORK *w ) ;
-static void pl11_shunpuu( PLAYER_WORK *w ) ;
-static void pl11_shunpuu0( PLAYER_WORK *w ) ;
-static void pl11_shunpuu1( PLAYER_WORK *w ) ;
-static void pl11_shunpuu2( PLAYER_WORK *w ) ;
-static void pl11_nml_end( PLAYER_WORK *w ) ;
-static void pl11_chouhatsu( PLAYER_WORK *w ) ;
-static void pl11_chouhatsu0( PLAYER_WORK *w ) ;
-static void pl11_jshunpuu( PLAYER_WORK *w ) ;
-static void pl11_jshunpuu0( PLAYER_WORK *w ) ;
-static void pl11_jshunpuu1( PLAYER_WORK *w ) ;
-static void pl11_shinkuu_hadou( PLAYER_WORK *w ) ;
-static void pl11_shinkuu_hadou0( PLAYER_WORK *w ) ;
-static void pl11_shinkuu_hadou1( PLAYER_WORK *w ) ;
-static void pl11_shinkuu_hadou2( PLAYER_WORK *w ) ;
-static void pl11_shinkuu_hadou3( PLAYER_WORK *w ) ;
-static void pl11_midare( PLAYER_WORK *w ) ;
-static void pl11_midare0( PLAYER_WORK *w ) ;
-static void pl11_midare1( PLAYER_WORK *w ) ;
-static void pl11_midare2( PLAYER_WORK *w ) ;
-static void pl11_midare3( PLAYER_WORK *w ) ;
-static void pl11_midare4( PLAYER_WORK *w ) ;
-static void pl11_midare5( PLAYER_WORK *w ) ;
-static void pl11_haru( PLAYER_WORK *w ) ;
-static void pl11_haru0( PLAYER_WORK *w ) ;
-static void pl11_haru1( PLAYER_WORK *w ) ;
-static void pl11_haru2( PLAYER_WORK *w ) ;
-static void pl11_haru3( PLAYER_WORK *w ) ;
-static void pl11_haru4( PLAYER_WORK *w ) ;
+static void pl11_sp00( PLAYER_WORK *w ) ;
+static void pl11_sp01( PLAYER_WORK *w ) ;
+static void pl11_sp02( PLAYER_WORK *w ) ;
+static void pl11_sp03( PLAYER_WORK *w ) ;
+static void pl11_sp1( PLAYER_WORK *w ) ;
+static void pl11_sp10( PLAYER_WORK *w ) ;
+static void pl11_sp11( PLAYER_WORK *w ) ;
+static void pl11_sp2( PLAYER_WORK *w ) ;
+static void pl11_sp20( PLAYER_WORK *w ) ;
+static void pl11_sp21( PLAYER_WORK *w ) ;
+static void pl11_sp22( PLAYER_WORK *w ) ;
+static void pl11_sp3( PLAYER_WORK *w ) ;
+static void pl11_sp30( PLAYER_WORK *w ) ;
+static void pl11_sp31( PLAYER_WORK *w ) ;
+static void pl11_sp32( PLAYER_WORK *w ) ;
+static void pl11_sp33( PLAYER_WORK *w ) ;
+static void pl17_aoibana( PLAYER_WORK *w ) ;
+static void pl11_sp40( PLAYER_WORK *w ) ;
+static void pl11_sp41( PLAYER_WORK *w ) ;
+static void pl11_sp410( PLAYER_WORK *w ) ;
+static void pl11_sp411( PLAYER_WORK *w ) ;
+static void pl11_sp412( PLAYER_WORK *w ) ;
+static void pl11_sp42( PLAYER_WORK *w ) ;
+static void pl11_sp420( PLAYER_WORK *w ) ;
+static void pl11_sp421( PLAYER_WORK *w ) ;
+static void pl11_sp422( PLAYER_WORK *w ) ;
+static void pl11_sp43( PLAYER_WORK *w ) ;
+static void pl11_sp430( PLAYER_WORK *w ) ;
+static void pl11_sp431( PLAYER_WORK *w ) ;
+static void pl11_sp432( PLAYER_WORK *w ) ;
+static void rekka11_rate_set( PLAYER_WORK *w ) ;
+static void rekka11_rate_set2( PLAYER_WORK *w ) ;
+static void pl11_sp5( PLAYER_WORK *w ) ;
+static void pl11_sp50( PLAYER_WORK *w ) ;
+static void pl11_sp51( PLAYER_WORK *w ) ;
+static void pl11_sp52( PLAYER_WORK *w ) ;
+static void pl11_sp54( PLAYER_WORK *w ) ;
+static void pl11_sp56( PLAYER_WORK *w ) ;
+static void pl11_sp57( PLAYER_WORK *w ) ;
+static void pl11_sp6( PLAYER_WORK *w ) ;
+static void pl11_sp60( PLAYER_WORK *w ) ;
+static void pl11_sp61( PLAYER_WORK *w ) ;
+static void pl11_sp62( PLAYER_WORK *w ) ;
+static void pl11_sp63( PLAYER_WORK *w ) ;
+static void pl11_sp64( PLAYER_WORK *w ) ;
+static void pl11_sp65( PLAYER_WORK *w ) ;
+static void pl11_sp66( PLAYER_WORK *w ) ;
+static void pl11_sp67( PLAYER_WORK *w ) ;
+static void pl11_sp7( PLAYER_WORK *w ) ;
+static void pl11_sp70( PLAYER_WORK *w ) ;
+static void pl11_sp71( PLAYER_WORK *w ) ;
+static void pl11_sp72( PLAYER_WORK *w ) ;
+static void pl11_sp73( PLAYER_WORK *w ) ;
+static void pl11_sp74( PLAYER_WORK *w ) ;
 static void pl11_sp8( PLAYER_WORK *w ) ;
-static void pl11_sp8_0( PLAYER_WORK *w ) ;
-static void pl11_sp8_1( PLAYER_WORK *w ) ;
-static void pl11_sp8_2( PLAYER_WORK *w ) ;
-static void pl11_sp9( PLAYER_WORK *w ) ;
-static void pl11_sp9_0( PLAYER_WORK *w ) ;
-static void pl11_sp9_1( PLAYER_WORK *w ) ;
-static void pl11_sp9_2( PLAYER_WORK *w ) ;
-static void pl11_hadou( PLAYER_WORK *w ) ;
-static void pl11_hadou0( PLAYER_WORK *w ) ;
-static void pl11_hadou1( PLAYER_WORK *w ) ;
-static void pl11_hadou2( PLAYER_WORK *w ) ;
-static void pl11_hadou3( PLAYER_WORK *w ) ;
-static void pl11_shunpuu2nd( PLAYER_WORK *w ) ;
-static void pl11_shunpuu2nd0( PLAYER_WORK *w ) ;
-static void pl11_shunpuu2nd1( PLAYER_WORK *w ) ;
-static void pl11_shunpuu2nd2( PLAYER_WORK *w ) ;
-static void pl11_j236k( PLAYER_WORK *w ) ;
-static void pl11_j236k0( PLAYER_WORK *w ) ;
-static void pl11_j236k1( PLAYER_WORK *w ) ;
-static void pl11_j236k2( PLAYER_WORK *w ) ;
-static void pl11_j236k3( PLAYER_WORK *w ) ;
-static void pl11_ex( PLAYER_WORK *w ) ;
-static void pl11_ex0( PLAYER_WORK *w ) ;
-static void pl11_ex1( PLAYER_WORK *w ) ;
-static void pl11_ex2( PLAYER_WORK *w ) ;
-static void pl11_ex3( PLAYER_WORK *w ) ;
-static void pl11_otoshi( PLAYER_WORK *w ) ;
-static void pl11_otoshi0( PLAYER_WORK *w ) ;
-static void pl11_otoshi1( PLAYER_WORK *w ) ;
-static void pl11_otoshi2( PLAYER_WORK *w ) ;
-static void pl11_otoshi3( PLAYER_WORK *w ) ;
-static void pl11_otoshi4( PLAYER_WORK *w ) ;
-static void pl11_otoshi5( PLAYER_WORK *w ) ;
-static void pl11_otoshi6( PLAYER_WORK *w ) ;
-static void pl11_otoshi7( PLAYER_WORK *w ) ;
-static void pl11_otoshi8( PLAYER_WORK *w ) ;
-static void pl11_otoshi9( PLAYER_WORK *w ) ;
-static void pl11_otoshi10( PLAYER_WORK *w ) ;
-static void pl11_otoshi_land( PLAYER_WORK *w ) ;
-static int pl11_otoshi_hit_ck( PLAYER_WORK *w ) ;
-static void pl11_catch_t0( PLAYER_WORK *w ) ;
-static void pl11_catch_t1( PLAYER_WORK *w ) ;
-static void pl11_catch_t2( PLAYER_WORK *w ) ;
-static void pl11_catch_t3( PLAYER_WORK *w ) ;
-static void pl11_catch_t4( PLAYER_WORK *w ) ;
-static void pl11_catch_t5( PLAYER_WORK *w ) ;
-static void pl11_catch_t6( PLAYER_WORK *w ) ;
-static void pl11_catch_h0( PLAYER_WORK *w ) ;
-static void pl11_catch_h1( PLAYER_WORK *w ) ;
-static void pl11_catch_h2( PLAYER_WORK *w ) ;
-static void pl11_catch_h3( PLAYER_WORK *w ) ;
+static void pl11_sp80( PLAYER_WORK *w ) ;
+static void pl11_sp81( PLAYER_WORK *w ) ;
+static void pl11_sp82( PLAYER_WORK *w ) ;
+static void pl11_sp83( PLAYER_WORK *w ) ;
+static void pl11_nage0( PLAYER_WORK *w ) ;
+static void pl11_nage1( PLAYER_WORK *w ) ;
 
-/****************************************************************/
-/*			Her effects											*/
-/****************************************************************/
-void pl11_ef_set( PLAYER_WORK *w )
+void pl11_init( PLAYER_WORK *w )
 {
-	shl11_ef_init( w ) ;
+	w->blade_flag = 1 ;
+	shl17_ef_init( w ) ;
 }
 
 /****************************************************************/
 /*			The win poses										*/
 /****************************************************************/
-void pl11_t3( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_t3_0,
-		pl11_t3_1,
-		pl11_t3_2,
-		pl11_t3_3,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_t3_0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	w->rl_flag = w->rl_waza ;
-	pl_char_set( w, 0, 0 ) ;
-	PL11_LW( w )->win_step = 0 ;
-}
-
-static void pl11_t3_1( PLAYER_WORK *w )
-{
-	if( !Sys->slow_cnt ) w->routine_3 ++ ;
-	pl_char_move( w ) ;
-}
-
-static void pl11_t3_2( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-}
-
-static void pl11_t3_end( PLAYER_WORK *w )
-{
-	pl_act_end( w ) ;
-}
-
-/* the pose, by the win's kind */
-static void pl11_t3_3( PLAYER_WORK *w )
+void pl11_win( PLAYER_WORK *w )
 {
 	static void ( *tbl[] )( PLAYER_WORK *w ) = {
 		pl11_win0,
 		pl11_win1,
 		pl11_win2,
-		pl11_win1,
-		pl11_win1,
-		pl11_win1,
+		pl11_win3,
 	} ;
 
-	tbl[w->win_no]( w ) ;
+	tbl[w->routine_3]( w ) ;
 }
 
-/* a pose, then another of two for a while */
 static void pl11_win0( PLAYER_WORK *w )
 {
-	switch( PL11_LW( w )->win_step ){
-	case 0 :
-		PL11_LW( w )->win_step ++ ;
-		w->timer0 = 30 ;
-		pl_char_set( w, 0, 44 ) ;
-		break ;
-	case 1 :
-		if( w->cg_end_flag < 0 ){
-			if( random() & 1 ) pl_char_set( w, 0, 88 ) ;
-			else pl_char_set( w, 0, 89 ) ;
-		}
-		else pl_char_move( w ) ;
-		if( !w->timer0 ) pl_win_end( w ) ;
-		else w->timer0 -- ;
-		break ;
-	}
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	w->routine_3 ++ ;
+	lw->win_step = 0 ;
+	w->rl_flag = w->rl_waza ;
+	pl_char_set( w, 0, 0 ) ;
 }
 
 static void pl11_win1( PLAYER_WORK *w )
 {
-	switch( PL11_LW( w )->win_step ){
+	if( !Sys->slow_cnt ) w->routine_3 ++ ;
+	pl_char_move( w ) ;
+}
+
+static void pl11_win2( PLAYER_WORK *w )
+{
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_win20,
+		pl11_win21,
+		pl11_win22,
+		pl11_win23,
+	} ;
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	tbl[lw->win_step]( w ) ;
+}
+
+/* the pose, by win_no; poses 1, 3 and 5 with his words and laugh */
+static void pl11_win20( PLAYER_WORK *w )
+{
+	static Uint8 tbl[] = { 0, 1, 2, 3, 4, 5 } ;
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	switch( w->win_no ){
 	case 0 :
-		PL11_LW( w )->win_step ++ ;
-		pl_char_set( w, 0, w->win_no + 44 ) ;
+	case 2 :
+	case 4 :
+		w->routine_3 ++ ;
+		pl_char_set( w, 0, tbl[w->win_no] + 44 ) ;
 		break ;
 	case 1 :
-		pl11_t3_end( w ) ;
+	case 3 :
+	case 5 :
+		lw->win_step ++ ;
+		w->timer = pl_speech( w, 3 ) ;
+		pl_char_set( w, 0, tbl[w->win_no] + 44 ) ;
 		break ;
 	}
 }
 
-/* with an effect once the pose has reached it */
-static void pl11_win2( PLAYER_WORK *w )
+static void pl11_win21( PLAYER_WORK *w )
 {
-	switch( PL11_LW( w )->win_step ){
-	case 0 :
-		PL11_LW( w )->win_step ++ ;
-		pl_char_set( w, 0, w->win_no + 44 ) ;
-		break ;
-	case 1 :
-		pl_char_move( w ) ;
-		if( w->cg_type ){
-			PL11_LW( w )->win_step ++ ;
-			w->cg_type = 0 ;
-			shl11_win_ef_set( w ) ;
-		}
-		break ;
-	case 2 :
-		pl11_t3_end( w ) ;
-		break ;
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	if( -- w->timer == 0 ){
+		lw->win_step ++ ;
+		w->timer = pl_speech( w, 7 ) ;
+		pl_char_set( w, 0, 82 ) ;
 	}
+	else pl_char_move( w ) ;
+}
+
+static void pl11_win22( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	if( -- w->timer == 0 ){
+		lw->win_step ++ ;
+		pl_sound_set( w, 61 ) ;
+		w->timer = 136 ;
+		pl_char_set( w, 0, 83 ) ;
+	}
+	else pl_char_move( w ) ;
+}
+
+static void pl11_win23( PLAYER_WORK *w )
+{
+	if( -- w->timer == 0 ) w->routine_3 ++ ;
+	pl_char_move( w ) ;
+}
+
+static void pl11_win3( PLAYER_WORK *w )
+{
+	score_wait_wait( w ) ;
 }
 
 /****************************************************************/
-/*			The entrances: her own, and against two others		*/
+/*			The entrances: against Kyo and M. Bison his own		*/
 /****************************************************************/
 void pl11_appear( PLAYER_WORK *w )
 {
 	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_appear_0,
-		pl11_appear_1,
+		pl11_appear0,
+		pl11_appear1,
+		pl11_appear2,
+		pl11_appear3,
 	} ;
-	static void ( *tbl28[] )( PLAYER_WORK *w ) = {
-		pl11_appear28_0,
-		pl11_appear28_1,
-		pl11_appear28_2,
-		pl11_appear28_3,
-		pl11_appear28_4,
+	static void ( *tbl16[] )( PLAYER_WORK *w ) = {
+		vs10_appear0,
+		vs10_appear1,
+		vs10_appear2,
+		vs10_appear3,
+		vs10_appear4,
 	} ;
-	static void ( *tbl38[] )( PLAYER_WORK *w ) = {
-		pl11_appear38_0,
-		pl11_appear38_1,
-		pl11_appear38_2,
-		pl11_appear38_3,
+	static void ( *tbl10[] )( PLAYER_WORK *w ) = {
+		vs0a_appear0,
+		vs0a_appear1,
+		vs0a_appear2,
+		vs0a_appear3,
+		vs0a_appear4,
+		vs0a_appear5,
+		vs0a_appear6,
+		vs0a_appear7,
+		vs0a_appear8,
 	} ;
 	PLAYER_WORK *em = w->em_w ;
 
-	if( em->pl_type == PL_YURI ) tbl28[w->routine_3]( w ) ;
-	else if( em->pl_type == PL_ATHENA ) tbl38[w->routine_3]( w ) ;
+	if( em->pl_type == PL_KYO ) tbl16[w->routine_3]( w ) ;
+	else if( em->pl_type == PL_BISON ) tbl10[w->routine_3]( w ) ;
 	else tbl[w->routine_3]( w ) ;
 }
 
-static void pl11_appear_0( PLAYER_WORK *w )
+static void pl11_appear0( PLAYER_WORK *w )
 {
 	if( w->pl_index == Sys->winner ){
-		pl_nml_set( w ) ;
+		pl_to_normal( w ) ;
 		return ;
 	}
 	w->routine_3 ++ ;
 	pl_char_set( w, 0, 36 ) ;
 }
 
-static void pl11_appear_1( PLAYER_WORK *w )
+static void pl11_appear1( PLAYER_WORK *w )
 {
 	if( Sys->move_stop ) return ;
+	w->routine_3 ++ ;
+	switch( Rnd() & 1 ){
+	case 0 :
+		pl_speech( w, 0 ) ;
+		w->timer0 = 120 ;
+		break ;
+	case 1 :
+		pl_speech( w, 1 ) ;
+		w->timer0 = 30 ;
+		break ;
+	}
+	pl_char_move( w ) ;
+}
+
+static void pl11_appear2( PLAYER_WORK *w )
+{
+	if( -- w->timer0 == 0 ) w->routine_3 ++ ;
+	if( w->cg_type == 0 ) pl_char_move( w ) ;
+}
+
+static void pl11_appear3( PLAYER_WORK *w )
+{
 	if( w->cg_end_flag < 0 ){
 		w->routine_0 = PL_FIGHT ;
 		w->routine_1 = 0 ;
@@ -300,89 +297,157 @@ static void pl11_appear_1( PLAYER_WORK *w )
 	else pl_char_move( w ) ;
 }
 
-static void pl11_appear28_0( PLAYER_WORK *w )
+/* against Kyo: he waits for Kyo's step 3 */
+static void vs10_appear0( PLAYER_WORK *w )
 {
 	w->routine_3 ++ ;
-	PL11_LW( w )->entry_timer = 42 ;
-	pl_char_set( w, 0, 0 ) ;
+	pl_char_set( w, 0, 80 ) ;
 }
 
-static void pl11_appear28_1( PLAYER_WORK *w )
+static void vs10_appear1( PLAYER_WORK *w )
 {
-	if( !Sys->move_stop ){
-		PL11_LW( w )->entry_timer -- ;
-	if( PL11_LW( w )->entry_timer <= 0 ){
-			w->routine_3 ++ ;
-			pl_char_set( w, 0, 84 ) ;
-			PL11_LW( w )->entry_timer = 40 ;
-		}
+	PLAYER_WORK *em = w->em_w ;
+
+	if( Sys->move_stop ) return ;
+	if( em->routine_3 == 3 ) w->routine_3 ++ ;
+}
+
+static void vs10_appear2( PLAYER_WORK *w )
+{
+	if( w->cg_prm == -1 ){
+		w->routine_3 ++ ;
+		w->timer = pl_speech( w, 2 ) ;
+	}
+	else if( w->cg_prm == 2 ){
+		w->cg_prm = 0 ;
+		pls11_set( w, 2 ) ;
+	}
+	else if( w->cg_prm == 1 ){
+		w->cg_prm = 0 ;
+		pls11_set( w, 1 ) ;
 	}
 	pl_char_move( w ) ;
 }
 
-static void pl11_appear28_2( PLAYER_WORK *w )
+static void vs10_appear3( PLAYER_WORK *w )
 {
-	PL11_LW( w )->entry_timer -- ;
-	if( PL11_LW( w )->entry_timer <= 0 ) w->routine_3 ++ ;
-	pl_char_move( w ) ;
+	if( -- w->timer <= 0 ){
+		w->routine_3 ++ ;
+		pl_char_set( w, 0, 81 ) ;
+	}
+	else pl_char_move( w ) ;
 }
 
-static void pl11_appear28_3( PLAYER_WORK *w )
+static void vs10_appear4( PLAYER_WORK *w )
 {
 	if( w->cg_end_flag < 0 ){
+		w->routine_0 = PL_FIGHT ;
+		w->routine_1 = 0 ;
+		w->routine_2 = 0 ;
+		w->routine_3 = 0 ;
+		w->entrance_flag = 0 ;
+		pl_char_set( w, 0, 0 ) ;
+	}
+	else pl_char_move( w ) ;
+}
+
+/* against M. Bison: in from the side, a Yami Barai at him, and a jump back to his place */
+static void vs0a_appear0( PLAYER_WORK *w )
+{
+	w->routine_3 ++ ;
+	w->scroll_stop = 1 ;
+	pl_char_set( w, 0, 84 ) ;
+	if( !w->pl_index ) w->xyz.x.l = pl_start_pos[w->pl_index].x.l + 0x800000 ;
+	else w->xyz.x.l = pl_start_pos[w->pl_index].x.l - 0x800000 ;
+}
+
+static void vs0a_appear1( PLAYER_WORK *w )
+{
+	PLAYER_WORK *em = w->em_w ;
+
+	if( Sys->move_stop ) return ;
+	if( em->timer1 ){
 		w->routine_3 ++ ;
 		pl_char_set( w, 0, 85 ) ;
 	}
+}
+
+static void vs0a_appear2( PLAYER_WORK *w )
+{
 	pl_char_move( w ) ;
-}
-
-static void pl11_appear28_4( PLAYER_WORK *w )
-{
 	if( w->cg_end_flag < 0 ){
-		w->routine_0 = PL_FIGHT ;
-		w->routine_1 = 0 ;
-		w->routine_2 = 0 ;
-		w->routine_3 = 0 ;
-		w->entrance_flag = 0 ;
-		pl_char_set( w, 0, 0 ) ;
-	}
-	else pl_char_move( w ) ;
-}
-
-static void pl11_appear38_0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_char_set( w, 0, 0 ) ;
-}
-
-static void pl11_appear38_1( PLAYER_WORK *w )
-{
-	if( !Sys->move_stop ){
 		w->routine_3 ++ ;
-		PL11_LW( w )->entry_timer = 56 ;
-		pl_char_set( w, 0, 84 ) ;
+		w->rl_flag ^= 1 ;
+		pl_char_set( w, 2, 6 ) ;
 	}
-	else pl_char_move( w ) ;
 }
 
-static void pl11_appear38_2( PLAYER_WORK *w )
+static void vs0a_appear3( PLAYER_WORK *w )
 {
-	PL11_LW( w )->entry_timer -- ;
-	if( PL11_LW( w )->entry_timer <= 0 ) w->routine_3 ++ ;
 	pl_char_move( w ) ;
+	if( w->cg_type ){
+		w->routine_3 ++ ;
+		pshl11_set( w, 0 ) ;
+		w->shot_out_cnt ++ ;
+	}
 }
 
-static void pl11_appear38_3( PLAYER_WORK *w )
+static void vs0a_appear4( PLAYER_WORK *w )
 {
+	pl_char_move( w ) ;
 	if( w->cg_end_flag < 0 ){
-		w->routine_0 = PL_FIGHT ;
-		w->routine_1 = 0 ;
-		w->routine_2 = 0 ;
-		w->routine_3 = 0 ;
-		w->entrance_flag = 0 ;
-		pl_char_set( w, 0, 0 ) ;
+		w->routine_3 ++ ;
+		w->rl_flag ^= 1 ;
+		pl_char_set( w, 0, 10 ) ;
 	}
-	else pl_char_move( w ) ;
+}
+
+static void vs0a_appear5( PLAYER_WORK *w )
+{
+	int x ;
+
+	pl_char_move( w ) ;
+	if( w->cg_end_flag < 0 ){
+		w->routine_3 ++ ;
+		pl_char_set( w, 0, 33 ) ;
+		x = pl_start_pos[w->pl_index].x.l - w->xyz.x.l ;	/* the way back to his place */
+		x = x / 20 * 15 / 16 ;
+		w->rate_x = x ;
+		w->rate_gx = 0 ;
+		w->rate_y = 0x3e000 ;
+		w->rate_gy = -0x6000 ;
+	}
+}
+
+static void vs0a_appear6( PLAYER_WORK *w )
+{
+	if( !w->cg_type ) pl_rate_add( w ) ;
+	pl_char_move( w ) ;
+	if( land_pos_ck( w ) == 1 ){
+		land_pos_set( w ) ;
+		w->xyz.x.l = pl_start_pos[w->pl_index].x.l ;
+		pl_land_sd( w ) ;
+		pl_land_ef_set( w, 0, 0 ) ;
+		w->routine_3 ++ ;
+		pl_char_set( w, 0, 35 ) ;
+		w->scroll_stop = 0 ;
+	}
+}
+
+static void vs0a_appear7( PLAYER_WORK *w )
+{
+	pl_char_move( w ) ;
+	if( w->cg_end_flag < 0 ){
+		w->routine_3 ++ ;
+		pl_char_set( w, 0, 0 ) ;
+		w->timer0 = pl_speech( w, 1 ) ;
+	}
+}
+
+static void vs0a_appear8( PLAYER_WORK *w )
+{
+	pl_char_move( w ) ;
+	if( !w->timer0 -- ) pl_to_normal( w ) ;
 }
 
 /****************************************************************/
@@ -391,20 +456,21 @@ static void pl11_appear38_3( PLAYER_WORK *w )
 void pl11_atck( PLAYER_WORK *w )
 {
 	static void ( *p_tbl[] )( PLAYER_WORK *w ) = {
-		pl11_atck_p0,
-		pl_atck_wait,
+		pl11_nml_p00,
+		pl_atck_move,
+		pl11_nml_p02,
 	} ;
 	static void ( *k_tbl[] )( PLAYER_WORK *w ) = {
-		pl11_atck_k0,
-		pl11_atck_k1,
+		pl11_nml_k00,
+		pl_atck_move,
 	} ;
 	static void ( *cp_tbl[] )( PLAYER_WORK *w ) = {
-		pl11_atck_cp0,
-		pl_atck_wait,
+		pl11_sit_p00,
+		pl_atck_move,
 	} ;
 	static void ( *ck_tbl[] )( PLAYER_WORK *w ) = {
-		pl11_atck_ck0,
-		pl_atck_wait,
+		pl11_sit_k00,
+		pl_atck_move,
 	} ;
 
 	if( w->atck_type == 0 ){
@@ -419,9 +485,10 @@ void pl11_atck( PLAYER_WORK *w )
 	}
 }
 
-/* the punches, near or far */
-static void pl11_atck_p0( PLAYER_WORK *w )
+/* the punches, near or far; forward and the medium punch, its own, and the medium punch's next */
+static void pl11_nml_p00( PLAYER_WORK *w )
 {
+	PL11_LOCAL *lw = PL11_LW( w ) ;
 	int no ;
 
 	w->routine_3 ++ ;
@@ -431,19 +498,50 @@ static void pl11_atck_p0( PLAYER_WORK *w )
 		else no = 1 ;
 		break ;
 	case 1 :
-		if( w->em_dist < 44 ) no = 2 ;
-		else no = 3 ;
+		if( w->atck_sw & KEY_FORWARD ) no = 32 ;
+		else {
+			lw->move_step = 0 ;
+			if( w->em_dist < 44 ){
+				w->routine_3 = 2 ;
+				no = 2 ;
+			}
+			else {
+				w->routine_3 = 2 ;
+				no = 3 ;
+			}
+		}
 		break ;
 	case 2 :
-		if( w->em_dist < 68 ) no = 4 ;
+		if( w->em_dist < 66 ) no = 4 ;
 		else no = 5 ;
 		break ;
 	}
-	pl_atck_set( w, no ) ;
+	pl_atck_nml( w, no ) ;
 }
 
-/* the kicks, near or far, and the medium forward */
-static void pl11_atck_k0( PLAYER_WORK *w )
+/* the medium punch: forward and the heavy punch once it hits gives the next */
+static void pl11_nml_p02( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+	Uint16 sw ;
+
+	pl_atck_move( w ) ;
+	if( w->att_hit_ok && w->cpu_flag == 0 ){
+		if( w->chain_sw ){
+			sw = w->chain_sw ;
+			w->chain_sw = 0 ;
+		}
+		else sw = w->pl_sw.on ;
+		if( sw & KEY_MP && ( w->pl_sw.now & KEY_LEVER ) == KEY_FORWARD ) lw->move_step = 1 ;
+	}
+	if( w->cg_type && lw->move_step ){
+		w->routine_3 = 1 ;
+		pl_atck_nml( w, 33 ) ;
+	}
+}
+
+/* the kicks, near or far; forward and the medium kick, its own */
+static void pl11_nml_k00( PLAYER_WORK *w )
 {
 	int no ;
 
@@ -454,56 +552,46 @@ static void pl11_atck_k0( PLAYER_WORK *w )
 		else no = 7 ;
 		break ;
 	case 1 :
-		if( w->atck_sw & KEY_FORWARD ) no = 30 ;
+		if( w->atck_sw & KEY_FORWARD ) no = 31 ;
 		else if( w->em_dist < 48 ) no = 8 ;
 		else no = 9 ;
 		break ;
 	case 2 :
-		if( w->em_dist < 54 ) no = 10 ;
+		if( w->em_dist < 52 ) no = 10 ;
 		else no = 11 ;
 		break ;
 	}
-	pl_atck_set( w, no ) ;
+	pl_atck_nml( w, no ) ;
 }
 
-/* stepped forward as the kick's frame says */
-static void pl11_atck_k1( PLAYER_WORK *w )
-{
-	if( w->cg_type ){
-		if( w->rl_flag ) w->xyz.x.w.h += 2 ;
-		else w->xyz.x.w.h -= 2 ;
-	}
-	pl_atck_wait( w ) ;
-}
-
-static void pl11_atck_cp0( PLAYER_WORK *w )
+static void pl11_sit_p00( PLAYER_WORK *w )
 {
 	w->routine_3 ++ ;
 	switch( w->atck_level ){
 	case 0 :
-		pl_atck_set( w, 12 ) ;
+		pl_atck_nml( w, 12 ) ;
 		break ;
 	case 1 :
-		pl_atck_set( w, 13 ) ;
+		pl_atck_nml( w, 13 ) ;
 		break ;
 	case 2 :
-		pl_atck_set( w, 14 ) ;
+		pl_atck_nml( w, 14 ) ;
 		break ;
 	}
 }
 
-static void pl11_atck_ck0( PLAYER_WORK *w )
+static void pl11_sit_k00( PLAYER_WORK *w )
 {
 	w->routine_3 ++ ;
 	switch( w->atck_level ){
 	case 0 :
-		pl_atck_set( w, 15 ) ;
+		pl_atck_nml( w, 15 ) ;
 		break ;
 	case 1 :
-		pl_atck_set( w, 16 ) ;
+		pl_atck_nml( w, 16 ) ;
 		break ;
 	case 2 :
-		pl_atck_set( w, 17 ) ;
+		pl_atck_nml( w, 17 ) ;
 		break ;
 	}
 }
@@ -511,33 +599,37 @@ static void pl11_atck_ck0( PLAYER_WORK *w )
 /****************************************************************/
 /*			The attacks in the air								*/
 /****************************************************************/
-void pl11_jatck( PLAYER_WORK *w )
+void pl11_jatck_set( PLAYER_WORK *w )
 {
 	w->routine_3 = 3 ;
+	if( w->atck_level == 0 && w->atck_pk && ( w->atck_sw & KEY_LEVER ) == KEY_BACK ){
+		pl_atck_nml( w, 30 ) ;
+		return ;
+	}
 	if( w->dir == 0 ){
 		if( !w->atck_pk ){
 			switch( w->atck_level ){
 			case 0 :
-				pl_atck_set( w, 18 ) ;
+				pl_atck_nml( w, 18 ) ;
 				break ;
 			case 1 :
-				pl_atck_set( w, 19 ) ;
+				pl_atck_nml( w, 19 ) ;
 				break ;
 			case 2 :
-				pl_atck_set( w, 20 ) ;
+				pl_atck_nml( w, 20 ) ;
 				break ;
 			}
 		}
 		else {
 			switch( w->atck_level ){
 			case 0 :
-				pl_atck_set( w, 21 ) ;
+				pl_atck_nml( w, 21 ) ;
 				break ;
 			case 1 :
-				pl_atck_set( w, 22 ) ;
+				pl_atck_nml( w, 22 ) ;
 				break ;
 			case 2 :
-				pl_atck_set( w, 23 ) ;
+				pl_atck_nml( w, 23 ) ;
 				break ;
 			}
 		}
@@ -546,272 +638,219 @@ void pl11_jatck( PLAYER_WORK *w )
 		if( !w->atck_pk ){
 			switch( w->atck_level ){
 			case 0 :
-				pl_atck_set( w, 24 ) ;
+				pl_atck_nml( w, 24 ) ;
 				break ;
 			case 1 :
-				pl_atck_set( w, 25 ) ;
+				pl_atck_nml( w, 25 ) ;
 				break ;
 			case 2 :
-				pl_atck_set( w, 26 ) ;
+				pl_atck_nml( w, 26 ) ;
 				break ;
 			}
 		}
 		else {
 			switch( w->atck_level ){
 			case 0 :
-				pl_atck_set( w, 27 ) ;
+				pl_atck_nml( w, 27 ) ;
 				break ;
 			case 1 :
-				pl_atck_set( w, 28 ) ;
+				pl_atck_nml( w, 28 ) ;
 				break ;
 			case 2 :
-				pl_atck_set( w, 29 ) ;
+				pl_atck_nml( w, 29 ) ;
 				break ;
 			}
 		}
 	}
-}
-
-/****************************************************************/
-/*			Whether a move can be cancelled						*/
-/****************************************************************/
-int pl11_cancel_ck( PLAYER_WORK *w )
-{
-	switch( w->pl_sp_kind ){
-	case 5 :
-		if( w->shot_out_cnt ) break ;
-		return pl_gauge_cancel_ck( w ) ;
-	case 7 :
-	case 6 :
-		return pl_gauge_cancel_ck( w ) ;
-		break ;
-	case 0 :
-		if( !w->shot_out_cnt ){
-			w->pl_sp_kind = 10 ;
-			return 1 ;
-		}
-		break ;
-	case 4 :
-		if( w->jump_flag ) return 1 ;
-		break ;
-	case 11 :
-		if( w->routine_0 == 1 && w->routine_1 == 0 && w->routine_2 == 7 && w->pl_sp_kind == 2 ) return 1 ;
-		break ;
-	case 1 :
-	case 2 :
-		return 1 ;
-	}
-	return 0 ;
 }
 
 /****************************************************************/
 /*			The commands										*/
 /****************************************************************/
-void pl11_com_ck( PLAYER_WORK *w )
+void pl11_special_ck( PLAYER_WORK *w )
 {
-	if( shinkuu_hadou_ck( w ) ) return ;
-	if( midare_ck( w ) ) return ;
-	if( haru_ck( w ) ) return ;
-	if( shouou_ck( w ) ) return ;
-	if( hadou_ck( w ) ) return ;
-	if( otoshi_ck( w ) ) return ;
-	if( shunpuu_ck( w ) ) return ;
-	if( shunpuu2_ck( w ) ) return ;
-	if( jshunpuu_ck( w ) ) return ;
-	if( j236k_ck( w ) ) return ;
-	if( chouhatsu_ck( w ) ) return ;
-	if( pl11_ex_ck( w ) ) return ;
+	if( cmd_yaotome_ck( w ) ) return ;
+	if( cmd_yasakazuki_ck( w ) ) return ;
+	if( cmd_kuzukaze_ck( w ) ) return ;
+	if( cmd_kototuki_ck( w ) ) return ;
+	if( cmd_oniyaki_ck( w ) ) return ;
+	if( cmd_yamibarai_ck( w ) ) return ;
+	if( cmd_aoihana_ck( w ) ) return ;
+	if( cmd_provoke_ck( w ) ) return ;
+	if( cmd_gc11_ck( w ) ) return ;
 }
 
-int pl11_ex_ck( PLAYER_WORK *w )
+int cmd_gc11_ck( PLAYER_WORK *w )
 {
-	if( w->gc_attack_ok == 1 && com_6mpmk( w ) == 1 && pl_ex_ok_ck( w ) == 1 ){
-		w->pl_sp_kind = 13 ;
+	if( w->gc_attack_ok == 1 && cmd_gc_check( w ) == 1 && pl_sp_ok_ck3( w ) == 1 ){
+		w->pl_sp_kind = 8 ;
 		w->rl_flag = w->rl_waza ;
 		w->atck_flag = 1 ;
 		w->atck_level = 1 ;
-		pl_ex_set( w ) ;
+		pl_gc_set( w ) ;
 		return 1 ;
 	}
 	return 0 ;
 }
 
-/* Shinkuu Hadouken */
-static int shinkuu_hadou_ck( PLAYER_WORK *w )
-{
-	COM_WORK *cw = &w->com_w[5] ;
-
-	if( com_236236p( w, cw ) == 1 && pl_gauge_ck( w ) == 1 && !w->shot_out_cnt && pl_sa_ok_ck( w ) == 1 ){
-		pl_sa_set( w ) ;
-		w->pl_sp_kind = 5 ;
-		w->rl_flag = w->rl_waza ;
-		w->atck_flag = 1 ;
-		pl_sa_start_p( w, cw ) ;
-		return 1 ;
-	}
-	return 0 ;
-}
-
-/* Midare Zakura */
-static int midare_ck( PLAYER_WORK *w )
+/* Kin 1211 Shiki Ya Otome */
+static int cmd_yaotome_ck( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->com_w[6] ;
 
-	if( com_236236k2( w, cw ) == 1 && pl_gauge_ck( w ) == 1 && pl_sa_ok_ck( w ) == 1 ){
-		pl_sa_set( w ) ;
+	if( cmd_2363214p_check( w, cw ) == 1 && super_ck( w ) == 1 && super_ok_ck( w ) == 1 ){
+		pl_super_set( w ) ;
 		w->pl_sp_kind = 6 ;
 		w->rl_flag = w->rl_waza ;
 		w->atck_flag = 1 ;
-		pl_sa_start_k( w, cw ) ;
+		combo_punch( w, cw ) ;
 		return 1 ;
 	}
 	return 0 ;
 }
 
-/* Haru Ichiban */
-static int haru_ck( PLAYER_WORK *w )
+/* Ura 316 Shiki Saika */
+static int cmd_yasakazuki_ck( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->com_w[7] ;
 
-	if( com_214214k( w, cw ) == 1 && pl_gauge_ck( w ) == 1 && pl_sa_ok_ck( w ) == 1 ){
-		pl_sa_set( w ) ;
+	if( cmd_2141236p_check( w, cw ) == 1 && super_ck( w ) == 1 && !w->shot_out_cnt && super_ok_ck( w ) == 1 ){
+		pl_super_set( w ) ;
 		w->pl_sp_kind = 7 ;
 		w->rl_flag = w->rl_waza ;
 		w->atck_flag = 1 ;
-		pl_sa_start_k( w, cw ) ;
+		combo_punch( w, cw ) ;
 		return 1 ;
 	}
 	return 0 ;
 }
 
-/* Shouoken */
-static int shouou_ck( PLAYER_WORK *w )
+/* Kuzukaze */
+static int cmd_kuzukaze_ck( PLAYER_WORK *w )
+{
+	COM_WORK *cw = &w->com_w[3] ;
+
+	if( cmd_632146p_check( w, cw ) == 1 && pl_sp_ok_ck( w ) == 1 ){
+		pl_special_set( w ) ;
+		w->pl_sp_kind = 3 ;
+		w->rl_flag = w->rl_waza ;
+		pl_sp_punch( w, cw ) ;
+		return 1 ;
+	}
+	return 0 ;
+}
+
+/* 212 Shiki Kototsuki In */
+static int cmd_kototuki_ck( PLAYER_WORK *w )
+{
+	COM_WORK *cw = &w->com_w[5] ;
+
+	if( cmd_63214k_check( w, cw ) == 1 && pl_sp_ok_ck( w ) == 1 ){
+		pl_special_set( w ) ;
+		w->pl_sp_kind = 5 ;
+		w->atck_flag = 1 ;
+		w->rl_flag = w->rl_waza ;
+		pl_sp_kick( w, cw ) ;
+		return 1 ;
+	}
+	return 0 ;
+}
+
+/* 100 Shiki Oniyaki */
+static int cmd_oniyaki_ck( PLAYER_WORK *w )
+{
+	COM_WORK *cw = &w->com_w[0] ;
+
+	if( cmd_623p_check( w, cw ) == 1 && pl_sp_ok_ck( w ) == 1 ){
+		pl_special_set( w ) ;
+		w->pl_sp_kind = 0 ;
+		w->rl_flag = w->rl_waza ;
+		w->atck_flag = 1 ;
+		pl_sp_punch( w, cw ) ;
+		return 1 ;
+	}
+	return 0 ;
+}
+
+/* 108 Shiki Yami Barai, one at a time */
+static int cmd_yamibarai_ck( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->com_w[1] ;
 
-	if( com_623p( w, cw ) == 1 && pl_sp_ok_ck( w ) == 1 ){
-		pl_sp_set( w ) ;
+	if( cmd_236p_check( w, cw ) == 1 && !w->shot_out_cnt && pl_sp_ok_ck( w ) == 1 ){
+		pl_special_set( w ) ;
 		w->pl_sp_kind = 1 ;
 		w->rl_flag = w->rl_waza ;
 		w->atck_flag = 1 ;
-		pl_sp_start_p( w, cw ) ;
+		pl_sp_punch( w, cw ) ;
 		return 1 ;
 	}
 	return 0 ;
 }
 
-/* Sakura Otoshi */
-static int otoshi_ck( PLAYER_WORK *w )
-{
-	COM_WORK *cw = &w->com_w[14] ;
-
-	if( com_623k( w, cw ) == 1 && pl_sp_ok_ck( w ) == 1 ){
-		pl_sp_set( w ) ;
-		w->pl_sp_kind = 14 ;
-		w->rl_flag = w->rl_waza ;
-		w->atck_flag = 1 ;
-		pl_sp_start_k( w, cw ) ;
-		return 1 ;
-	}
-	return 0 ;
-}
-
-/* Hadouken */
-static int hadou_ck( PLAYER_WORK *w )
-{
-	COM_WORK *cw = &w->com_w[10] ;
-
-	if( com_236p( w, cw ) == 1 && !w->shot_out_cnt && pl_sp_ok_ck( w ) == 1 ){
-		pl_sp_set( w ) ;
-		w->pl_sp_kind = 10 ;
-		w->rl_flag = w->rl_waza ;
-		w->atck_flag = 1 ;
-		pl_sp_start_p( w, cw ) ;
-		return 1 ;
-	}
-	return 0 ;
-}
-
-/* Shunpuukyaku */
-static int shunpuu_ck( PLAYER_WORK *w )
-{
-	COM_WORK *cw = &w->com_w[2] ;
-
-	if( com_214k( w, cw ) == 1 && pl_sp_ok_ck( w ) == 1 ){
-		pl_sp_set( w ) ;
-		w->pl_sp_kind = 2 ;
-		w->rl_flag = w->rl_waza ;
-		w->atck_flag = 1 ;
-		pl_sp_start_k( w, cw ) ;
-		return 1 ;
-	}
-	return 0 ;
-}
-
-/* the command again during the Shunpuukyaku, once she is up: its kick kept */
-static int shunpuu2_ck( PLAYER_WORK *w )
-{
-	COM_WORK *cw = &w->com_w[11] ;
-
-	if( w->routine_0 == 1 && w->routine_1 == 0 && w->routine_2 == 7 && w->pl_sp_kind == 2 ){
-		cw->face_flag = 1 ;
-		if( com_214k( w, cw ) == 1 && w->jump_flag ){
-			PL11_LW( w )->shunpuu2_flag = 1 ;
-			PL11_LW( w )->shunpuu2_level = 0 ;
-			if( w->pl_sw.chg & KEY_HK ) PL11_LW( w )->shunpuu2_level = 2 ;
-			else if( w->pl_sw.chg & KEY_MK ) PL11_LW( w )->shunpuu2_level = 1 ;
-			com_clear( cw ) ;
-		}
-	}
-	return 0 ;
-}
-
-/* Shunpuukyaku in the air */
-static int jshunpuu_ck( PLAYER_WORK *w )
+/* 127 Shiki Aoi Hana, and its next blows by the same command */
+static int cmd_aoihana_ck( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->com_w[4] ;
+	PL11_LOCAL *lw = PL11_LW( w ) ;
 
-	if( com_214k( w, cw ) == 1 && w->jump_flag && pl_jsp_ok_ck( w ) == 1 ){
-		pl_sp_set( w ) ;
-		w->pl_sp_kind = 4 ;
-		w->atck_flag = 1 ;
-		pl_sp_start_k( w, cw ) ;
-		return 1 ;
-	}
-	return 0 ;
-}
-
-/* a kick down from the air, high enough */
-static int j236k_ck( PLAYER_WORK *w )
-{
-	COM_WORK *cw = &w->com_w[12] ;
-	int y ;
-
-	if( com_236k( w, cw ) == 1 && w->jump_flag ){
-		y = 64 ;
-		if( w->rate_y < 0 ) y = 88 ;
-		if( w->xyz.y.w.h + w->ground_y > y ){
-			if( pl_jsp_ok_ck( w ) == 1 ){
-				pl_sp_set( w ) ;
-				w->pl_sp_kind = 12 ;
-				w->atck_flag = 1 ;
-				pl_sp_start_k( w, cw ) ;
-				return 1 ;
-			}
+	if( w->routine_0 == 1 && w->routine_1 == 0 && w->routine_2 == 7 && w->pl_sp_kind == 4 ){
+		cw->face_flag = 1 ;
+		if( cmd_214p_check( w, cw ) == 1 ){
+			lw->next_flag = 1 ;
+			lw->hana_cnt ++ ;
+			pl_sp_punch( w, cw ) ;
+			pl_com_clr( cw ) ;
+			return 1 ;
 		}
+	}
+	else if( cmd_214p_check( w, cw ) == 1 && pl_sp_ok_ck( w ) == 1 ){
+		pl_special_set( w ) ;
+		w->pl_sp_kind = 4 ;
+		w->rl_flag = w->rl_waza ;
+		w->atck_flag = 1 ;
+		pl_sp_punch( w, cw ) ;
+		pl_com_clr( cw ) ;
+		return 1 ;
 	}
 	return 0 ;
 }
 
 /* the taunt */
-static int chouhatsu_ck( PLAYER_WORK *w )
+static int cmd_provoke_ck( PLAYER_WORK *w )
 {
-	if( com_start( w ) == 1 && pl_sp_ok_ck( w ) == 1 ){
-		pl_sp_set( w ) ;
-		w->pl_sp_kind = 3 ;
-		w->atck_flag = 1 ;
+	if( cmd_start_check( w ) == 1 && pl_sp_ok_ck( w ) == 1 ){
+		pl_special_set( w ) ;
+		w->pl_sp_kind = 2 ;
+		w->atck_flag = 0 ;
 		w->rl_flag = w->rl_waza ;
 		return 1 ;
+	}
+	return 0 ;
+}
+
+/****************************************************************/
+/*			Whether the special move can be cancelled			*/
+/****************************************************************/
+int em11_special_ck( PLAYER_WORK *w )
+{
+	switch( w->pl_sp_kind ){
+	case 2 :
+	case 3 :
+		w->atck_flag = 0 ;
+	case 0 :
+	case 4 :
+	case 5 :
+		return 1 ;
+	default :
+		break ;
+	case 1 :
+		if( w->shot_out_cnt == 0 ) return 1 ;
+		break ;
+	case 7 :
+		if( w->shot_out_cnt ) break ;
+	case 6 :
+		return em_super_ck( w ) ;
 	}
 	return 0 ;
 }
@@ -819,1366 +858,997 @@ static int chouhatsu_ck( PLAYER_WORK *w )
 /****************************************************************/
 /*			The special moves									*/
 /****************************************************************/
-void pl11_sp_atck( PLAYER_WORK *w )
+void pl17_sp_atck( PLAYER_WORK *w )
 {
 	static void ( *tbl[] )( PLAYER_WORK *w ) = {
 		pl11_sp0,
-		pl11_shouou,
-		pl11_shunpuu,
-		pl11_chouhatsu,
-		pl11_jshunpuu,
-		pl11_shinkuu_hadou,
-		pl11_midare,
-		pl11_haru,
+		pl11_sp1,
+		pl11_sp2,
+		pl11_sp3,
+		pl17_aoibana,
+		pl11_sp5,
+		pl11_sp6,
+		pl11_sp7,
 		pl11_sp8,
-		pl11_sp9,
-		pl11_hadou,
-		pl11_shunpuu2nd,
-		pl11_j236k,
-		pl11_ex,
-		pl11_otoshi,
 	} ;
 
 	tbl[w->pl_sp_kind]( w ) ;
 }
 
-/* the computer's, the same */
-void pl11_cpu_sp_atck( PLAYER_WORK *w )
-{
-	pl11_sp_atck( w ) ;
-}
-
 /*==============================================================*/
-/*			A Hadouken held to grow								*/
+/*			100 Shiki Oniyaki									*/
 /*==============================================================*/
 static void pl11_sp0( PLAYER_WORK *w )
 {
 	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_sp0_0,
-		pl11_sp0_1,
-		pl11_sp0_2,
-		pl_sp_end,
+		pl11_sp00,
+		pl11_sp01,
+		pl11_sp02,
+		pl11_sp03,
+		pl_suki_move,
 	} ;
 
 	tbl[w->routine_3]( w ) ;
 }
 
-static void pl11_sp0_0( PLAYER_WORK *w )
+static void pl11_sp00( PLAYER_WORK *w )
 {
 	w->routine_3 ++ ;
-	PL11_LW( w )->hadou_btn_flag = 0 ;
-	PL11_LW( w )->hadou_level = 0 ;
-	pl_atck_gauge_add( w, 4 ) ;
-	pl_char_set( w, 2, 14 ) ;
-}
-
-/* its button pressed again while the pose runs makes it one step bigger, up to two */
-static void pl11_sp0_1( PLAYER_WORK *w )
-{
-	static Uint16 sw_tbl[] = { 0x100, 0x200, 0x400 } ;
-
-	pl_char_move( w ) ;
-	if( w->cg_end_flag < 0 ){
-		if( PL11_LW( w )->hadou_btn_flag ){
-			PL11_LW( w )->hadou_btn_flag = 0 ;
-			if( PL11_LW( w )->hadou_level != 2 ){
-				PL11_LW( w )->hadou_level ++ ;
-				pl_char_set( w, 2, PL11_LW( w )->hadou_level + 15 ) ;
-				return ;
-			}
-		}
-		w->routine_3 ++ ;
-		w->yoke_flag = 1 ;
-		w->atck_level = PL11_LW( w )->hadou_level ;
-		pl_char_set( w, 2, w->atck_level + 18 ) ;
-	}
-	else if( sw_tbl[w->atck_level] & w->rl_sw.on ) PL11_LW( w )->hadou_btn_flag = 1 ;
-}
-
-static void pl11_sp0_2( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_type ){
-		w->routine_3 ++ ;
-		pl_sound_set( w, 40 ) ;
-		w->shot_out_cnt ++ ;
-		shl11_hadou_set( w, 0 ) ;
-	}
-}
-
-/*==============================================================*/
-/*			Shouoken											*/
-/*==============================================================*/
-static void pl11_shouou( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_shouou0,
-		pl11_shouou1,
-		pl11_shouou2,
-		pl11_shouou3,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_shouou0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_atck_gauge_add( w, 4 ) ;
-	w->rate_x = 0x60000 ;
-	w->rate_gx = 0 ;
-	w->rate_gy = -0x6000 ;
-	pl_spd_dir_set( w ) ;
-	pl_char_set( w, 2, w->atck_level + 10 ) ;
-}
-
-/* the run, then up by the button's strength */
-static void pl11_shouou1( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_type < 0 ) pl_move_x( w ) ;
-	else if( w->cg_type ){
-		w->routine_3 ++ ;
-		w->cg_type = 0 ;
-		w->jump_flag = 1 ;
-		pl_jump_se_set( w ) ;
-		ef_hop_set( w ) ;
+	switch( w->atck_level ){
+	case 0 :
+		w->rate_x = 0x10000 ;
+		w->rate_y = 0x50000 ;
+		break ;
+	case 1 :
 		w->rate_x = 0x18000 ;
-		w->rate_gx = 0 ;
-		w->rate_gy = -0x6000 ;
-		switch( w->atck_level ){
-		case 0:
-			w->rate_y = 0x50000 ;
-			break ;
-		case 1:
-			w->rate_y = 0x60000 ;
-			break ;
-		case 2:
-			w->rate_y = 0x78000 ;
-			break ;
-		}
-		pl_spd_dir_set( w ) ;
+		w->rate_y = 0x70000 ;
+		break ;
+	case 2 :
+		w->rate_x = 0x20000 ;
+		w->rate_y = 0x90000 ;
+		break ;
 	}
+	w->rate_gx = -0x2000 ;
+	w->rate_gy = -0x6000 ;
+	rate_x_dir( w ) ;
+	super_add( w, 4 ) ;
+	pl_char_set( w, 2, w->atck_level ) ;
 }
 
-static void pl11_shouou2( PLAYER_WORK *w )
+static void pl11_sp01( PLAYER_WORK *w )
 {
-	if( w->rate_y < 0 ) w->rate_gy = -0x5000 ;
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
+	pl_char_move( w ) ;
+	if( w->cg_prm != 0 ){
+		if( w->rl_flag == 0 ) w->xyz.x.w.h -= 16 ;
+		else w->xyz.x.w.h += 16 ;
+		w->cg_prm = 0 ;
+	}
+	if( !w->cg_type ){
 		w->routine_3 ++ ;
-		pl_floor_set( w ) ;
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_land_ef_set( w, 0, 0 ) ;
-		pl_char_set( w, 2, 13 ) ;
+		w->jump_flag = 1 ;
+		pl_jump_sd( w ) ;
+		ef_jmp_set( w ) ;
 	}
-	else {
-		pl_move_x( w ) ;
-		pl_char_move( w ) ;
+	else if( w->cg_type == 2 ){
+		w->cg_type = 1 ;
+		pls11_set( w, 0 ) ;
 	}
 }
 
-static void pl11_shouou3( PLAYER_WORK *w )
+static void pl11_sp02( PLAYER_WORK *w )
 {
-	if( w->cg_end_flag < 0 ) pl_nml_set( w ) ;
-	else pl_char_move( w ) ;
+	pl_jump_sub( w ) ;
+	if( !w->rate_x ) w->routine_3 ++ ;
+	pl_char_move( w ) ;
+}
+
+static void pl11_sp03( PLAYER_WORK *w )
+{
+	pl_rate_add_y( w ) ;
+	pl_char_move( w ) ;
+	if( land_pos_ck( w ) == 1 ){
+		w->routine_3 ++ ;
+		w->jump_flag = 0 ;
+		land_pos_set( w ) ;
+		w->atck_flag = 0 ;
+		pl_land_sd( w ) ;
+		pl_land_ef_set( w, 0, 0 ) ;
+		pl_char_set( w, 2, w->atck_level + 3 ) ;
+	}
 }
 
 /*==============================================================*/
-/*			Shunpuukyaku										*/
+/*			108 Shiki Yami Barai								*/
 /*==============================================================*/
-static void pl11_shunpuu( PLAYER_WORK *w )
+static void pl11_sp1( PLAYER_WORK *w )
 {
 	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_shunpuu0,
-		pl11_shunpuu1,
-		pl11_shunpuu2,
-		pl11_nml_end,
+		pl11_sp10,
+		pl11_sp11,
+		pl_suki_move,
 	} ;
 
 	tbl[w->routine_3]( w ) ;
 }
 
-static void pl11_shunpuu0( PLAYER_WORK *w )
+static void pl11_sp10( PLAYER_WORK *w )
 {
 	w->routine_3 ++ ;
-	w->stand_flag = 0 ;
-	pl_atck_gauge_add( w, 4 ) ;
-	PL11_LW( w )->shunpuu2_flag = 0 ;
-	pl_char_set( w, 2, w->atck_level + 85 ) ;
+	super_add( w, 4 ) ;
+	pl_char_set( w, 2, w->atck_level + 6 ) ;
 }
 
-static void pl11_shunpuu1( PLAYER_WORK *w )
+static void pl11_sp11( PLAYER_WORK *w )
 {
 	pl_char_move( w ) ;
-	if( w->cg_type ){
+	if( w->cg_type != 0 ){
+		pshl11_set( w, 0 ) ;
+		w->shot_out_cnt ++ ;
 		w->routine_3 ++ ;
-		w->cg_type = 0 ;
-		w->rate_x = 0x38000 ;
-		w->rate_gx = 0 ;
-		w->rate_gy = -0x6000 ;
-		switch( w->atck_level ){
-		case 0:
-			w->rate_y = 0x30000 ;
-			break ;
-		case 1:
-			w->rate_y = 0x48000 ;
-			break ;
-		case 2:
-			w->rate_y = 0x60000 ;
-			break ;
-		}
-		pl_spd_dir_set( w ) ;
-		w->jump_flag = 1 ;
-		pl_jump_se_set( w ) ;
-		ef_hop_set( w ) ;
 	}
-}
-
-/* down: a second one if its command came in the air */
-static void pl11_shunpuu2( PLAYER_WORK *w )
-{
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 ++ ;
-		pl_floor_set( w ) ;
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_land_ef_set( w, 0, 0 ) ;
-		if( PL11_LW( w )->shunpuu2_flag ){
-			pl_sp_set( w ) ;
-			w->pl_sp_kind = 11 ;
-			w->atck_level = PL11_LW( w )->shunpuu2_level ;
-		}
-		else pl_char_set( w, 2, 24 ) ;
-	}
-	else {
-		pl_move_x( w ) ;
-		pl_char_move( w ) ;
-	}
-}
-
-/* the end of a move: back to standing once its frames are done */
-static void pl11_nml_end( PLAYER_WORK *w )
-{
-	if( w->cg_end_flag < 0 ) pl_nml_set( w ) ;
-	else pl_char_move( w ) ;
 }
 
 /*==============================================================*/
 /*			The taunt											*/
 /*==============================================================*/
-static void pl11_chouhatsu( PLAYER_WORK *w )
+static void pl11_sp2( PLAYER_WORK *w )
 {
 	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_chouhatsu0,
-		pl_sp_end,
+		pl11_sp20,
+		pl11_sp21,
+		pl11_sp22,
+		pl_suki_move,
 	} ;
 
 	tbl[w->routine_3]( w ) ;
 }
 
-static void pl11_chouhatsu0( PLAYER_WORK *w )
+static void pl11_sp20( PLAYER_WORK *w )
 {
 	w->routine_3 ++ ;
+	w->atck_flag = 0 ;
 	w->stand_flag = 0 ;
-	pl_chouhatsu_set( w ) ;
+	provoke_gauge_up( w ) ;
 	pl_char_set( w, 2, 9 ) ;
 }
 
-/*==============================================================*/
-/*			Shunpuukyaku in the air								*/
-/*==============================================================*/
-static void pl11_jshunpuu( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_jshunpuu0,
-		pl11_jshunpuu1,
-		pl11_nml_end,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-/* a push on the way she was going, by the button's strength */
-static void pl11_jshunpuu0( PLAYER_WORK *w )
-{
-	Sint32 spd ;
-
-	w->routine_3 ++ ;
-	pl_atck_gauge_add( w, 4 ) ;
-	w->stand_flag = 0 ;
-	if( w->rate_y >= 0 && w->xyz.y.w.h - w->ground_y > 40 ) w->rate_gy = -0x2800 ;
-	switch( w->atck_level ){
-	case 0:
-		spd = 0xc000 ;
-		break ;
-	case 1:
-		spd = 0x14000 ;
-		break ;
-	case 2:
-		spd = 0x1c000 ;
-		break ;
-	}
-	if( w->dir < 0 ) w->rate_x /= 2 ;
-	if( w->rl_flag ){
-		if( w->rate_x < 0 ) spd = -spd ;
-	}
-	else if( w->rate_x <= 0 ) spd = -spd ;
-	w->rate_x += spd ;
-	w->rate_gx = 0 ;
-	pl_char_set( w, 2, 47 ) ;
-}
-
-static void pl11_jshunpuu1( PLAYER_WORK *w )
-{
-	pl_move_x( w ) ;
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 ++ ;
-		pl_floor_set( w ) ;
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_land_ef_set( w, 0, 0 ) ;
-		pl_char_set( w, 2, 48 ) ;
-	}
-	else pl_char_move( w ) ;
-}
-
-/*==============================================================*/
-/*			Shinkuu Hadouken									*/
-/*==============================================================*/
-static void pl11_shinkuu_hadou( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_shinkuu_hadou0,
-		pl11_shinkuu_hadou1,
-		pl11_shinkuu_hadou2,
-		pl11_shinkuu_hadou3,
-		pl_sp_end,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_shinkuu_hadou0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_sa_freeze_set( w ) ;
-	pl_char_set( w, 2, 28 ) ;
-}
-
-static void pl11_shinkuu_hadou1( PLAYER_WORK *w )
-{
-	if( w->cg_type ){
-		w->routine_3 ++ ;
-		w->timer0 = 50 ;
-		w->sa_stop_flag = 1 ;
-		pl_sa_ef_set( w, 16, 58 ) ;
-	}
-	pl_char_move( w ) ;
-}
-
-static void pl11_shinkuu_hadou2( PLAYER_WORK *w )
-{
-	w->timer0 -- ;
-	if( w->timer0 <= 0 ){
-		w->routine_3 ++ ;
-		w->sa_stop_flag = 0 ;
-		pl_sa_shot_set( w ) ;
-		pl_char_set( w, 2, 29 ) ;
-	}
-	else pl_char_move( w ) ;
-}
-
-static void pl11_shinkuu_hadou3( PLAYER_WORK *w )
+static void pl11_sp21( PLAYER_WORK *w )
 {
 	pl_char_move( w ) ;
 	if( w->cg_type ){
 		w->routine_3 ++ ;
-		shl11_hadou_set( w, w->atck_level + 1 ) ;
-		w->shot_out_cnt ++ ;
-	}
-}
-
-/*==============================================================*/
-/*			Midare Zakura										*/
-/*==============================================================*/
-static void pl11_midare( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_midare0,
-		pl11_midare1,
-		pl11_midare2,
-		pl11_midare3,
-		pl11_midare4,
-		pl11_midare5,
-		pl11_nml_end,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_midare0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	w->rate_x = 0x80000 ;
-	w->rate_gx = -0x8000 ;
-	pl_spd_dir_set( w ) ;
-	pl_sa_freeze_set( w ) ;
-	pl_char_set( w, 2, w->atck_level + 30 ) ;
-}
-
-static void pl11_midare1( PLAYER_WORK *w )
-{
-	if( w->cg_type ){
-		w->routine_3 ++ ;
-		w->sa_stop_flag = 1 ;
-		pl_sa_ef_set( w, 15, 68 ) ;
-		ef_follow_set( w, 16 ) ;
-	}
-	pl_char_move( w ) ;
-}
-
-/* the dash in, till she slows to a stop */
-static void pl11_midare2( PLAYER_WORK *w )
-{
-	static Sint32 spd_tbl[][2] = {
-		{ 0x80000, 0x80000 },
-		{ 0x90000, 0x90000 },
-		{ 0xa0000, 0xa0000 },
-	} ;
-	Sint32 spd ;
-
-	pl_char_move( w ) ;
-	if( w->cg_type < 0 ){
-		w->routine_3 ++ ;
-		w->rate_gx = -0x8000 ;
-		w->rate_gy = -0x6000 ;
-		w->rate_x = spd_tbl[w->atck_level][0] ;
-		w->rate_y = spd_tbl[w->atck_level][1] ;
-		pl_spd_dir_set( w ) ;
-		return ;
-	}
-	if( w->cg_type == 2 ){
-		w->cg_type = 0 ;
-		w->rate_x = 0x80000 ;
-		w->rate_gx = -0x8000 ;
-		pl_spd_dir_set( w ) ;
-	}
-	if( !w->cg_type ){
-		if( w->sa_stop_flag ){
-			w->sa_stop_flag = 0 ;
-			pl_sa_atck_set( w ) ;
+		if( !( Rnd() & 1 ) ){
+			pl_sound_set( w, 16 ) ;
+			w->timer = 99 ;
 		}
-		pl_move_x( w ) ;
-		if( w->rl_flag ) spd = w->rate_x ;
-		else spd = -w->rate_x ;
-		if( spd < 0 ){
-			w->rate_gx = 0 ;
-			w->rate_x = 0 ;
+		else {
+			pl_sound_set( w, 17 ) ;
+			w->timer = 104 ;
 		}
 	}
 }
 
-static void pl11_midare3( PLAYER_WORK *w )
+static void pl11_sp22( PLAYER_WORK *w )
 {
-	Sint32 spd ;
-
-	if( w->rl_flag ) spd = w->rate_x ;
-	else spd = -w->rate_x ;
-	if( spd < 0 ){
+	if( -- w->timer == 0 ){
 		w->routine_3 ++ ;
-		w->rate_x = w->rate_gx = 0 ;
-	}
-	else {
-		if( !w->cg_type ){
-			w->jump_flag = 1 ;
-			pl_move_y( w ) ;
-		}
-		pl_move_x( w ) ;
-	}
-	pl_char_move( w ) ;
-}
-
-static void pl11_midare4( PLAYER_WORK *w )
-{
-	pl_move_y( w ) ;
-	if( w->rate_y < 0 ) w->routine_3 ++ ;
-	pl_char_move( w ) ;
-}
-
-static void pl11_midare5( PLAYER_WORK *w )
-{
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 ++ ;
-		pl_floor_set( w ) ;
-		w->atck_flag = 0 ;
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_land_ef_set( w, 0, 0 ) ;
+		w->cg_ctr = 1 ;
 		pl_char_move( w ) ;
 	}
-	else if( !w->cg_type ) pl_char_move( w ) ;
 }
 
 /*==============================================================*/
-/*			Haru Ichiban										*/
+/*			Kuzukaze: the throw by 632146						*/
 /*==============================================================*/
-static void pl11_haru( PLAYER_WORK *w )
+static void pl11_sp3( PLAYER_WORK *w )
 {
 	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_haru0,
-		pl11_haru1,
-		pl11_haru2,
-		pl11_haru3,
-		pl11_haru4,
+		pl11_sp30,
+		pl11_sp31,
+		pl11_sp32,
+		pl11_sp33,
+		pl_suki_move,
+	} ;
+
+	tbl[w->routine_3]( w ) ;
+	catch_hosei0( w ) ;
+}
+
+static void pl11_sp30( PLAYER_WORK *w )
+{
+	w->routine_3 ++ ;
+	w->atck_flag = 0 ;
+	w->stand_flag = 0 ;
+	pl_char_set( w, 2, 10 ) ;
+}
+
+/* the reach: the opponent grabbed, or the miss */
+static void pl11_sp31( PLAYER_WORK *w )
+{
+	if( w->cg_type != 0 ){
+		w->cg_type = 0 ;
+		if( pl_catch_ck( w, 32 ) == 1 ){
+			w->routine_3 ++ ;
+			super_add( w, 4 ) ;
+			pl_char_set( w, 2, 11 ) ;
+			pl_catch_sd( w ) ;
+			ok_catch( w ) ;
+		}
+		else w->routine_3 = 4 ;
+	}
+	else pl_char_move( w ) ;
+}
+
+static void pl11_sp32( PLAYER_WORK *w )
+{
+	PLAYER_WORK *em = w->em_w ;
+
+	if( w->cg_type ){
+		w->routine_3 ++ ;
+		catch_out( w, 32 ) ;
+		dm_cnt_calc( w, em ) ;
+	}
+	else pl_char_move( w ) ;
+}
+
+static void pl11_sp33( PLAYER_WORK *w )
+{
+	if( w->cg_end_flag < 0 ){
+		w->rl_flag ^= 1 ;
+		pl_to_normal( w ) ;
+	}
+	else pl_char_move( w ) ;
+}
+
+/*==============================================================*/
+/*			127 Shiki Aoi Hana: three blows, each asked for		*/
+/*==============================================================*/
+static void pl17_aoibana( PLAYER_WORK *w )
+{
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_sp40,
+		pl11_sp41,
+		pl11_sp42,
+		pl11_sp43,
 	} ;
 
 	tbl[w->routine_3]( w ) ;
 }
 
-static void pl11_haru0( PLAYER_WORK *w )
+/* the computer's count of blows from em_r_buff2 */
+static void pl11_sp40( PLAYER_WORK *w )
 {
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+	Sint32 spd ;
+
 	w->routine_3 ++ ;
-	w->stand_flag = 1 ;
-	w->low_atck_flag = 1 ;
-	pl_sa_freeze_set( w ) ;
-	pl_char_set( w, 2, w->atck_level + 33 ) ;
+	lw->next_flag = 0 ;
+	lw->hana_cnt = 0 ;
+	lw->move_step = 0 ;
+	w->rate_y = spd = 0 ;
+	w->rate_gy = spd ;
+	super_add( w, 4 ) ;
+	if( w->cpu_flag ) w->timer = w->em_r_buff2 & 15 ;
+	pl_char_set( w, 2, w->atck_level + 12 ) ;
 }
 
-static void pl11_haru1( PLAYER_WORK *w )
+/* the first blow */
+static void pl11_sp41( PLAYER_WORK *w )
 {
-	pl_char_move( w ) ;
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_sp410,
+		pl11_sp411,
+		pl11_sp412,
+	} ;
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	tbl[lw->move_step]( w ) ;
+}
+
+static void pl11_sp410( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
 	if( w->cg_type ){
-		w->routine_3 ++ ;
-		w->sa_stop_flag = 1 ;
-		pl_sa_ef_set( w, -32, 28 ) ;
+		lw->move_step ++ ;
+		rekka11_rate_set( w ) ;
 	}
-}
-
-static void pl11_haru2( PLAYER_WORK *w )
-{
 	pl_char_move( w ) ;
-	if( !w->cg_type ){
-		w->routine_3 ++ ;
-		w->sa_stop_flag = 0 ;
-		pl_sa_atck_set( w ) ;
-		w->rate_x = 0x30000 ;
+}
+
+static void pl11_sp411( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	if( w->cg_type ) pl_rate_add_x( w ) ;
+	else lw->move_step ++ ;
+	pl_char_move( w ) ;
+}
+
+static void pl11_sp412( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	if( w->cg_end_flag < 0 ) pl_to_normal( w ) ;
+	else if( w->cg_prm != 0 ){
+		if( w->cpu_flag != 0 ){
+			if( w->timer > 0 ) lw->next_flag = 1 ;
+			else lw->next_flag = 0 ;
+		}
+		if( lw->next_flag ){
+			w->routine_3 ++ ;
+			lw->move_step = 0 ;
+			lw->next_flag = 0 ;
+			rekka11_rate_set( w ) ;
+			pl_char_set( w, 2, w->atck_level + 15 ) ;
+			return ;
+		}
+	}
+	pl_char_move( w ) ;
+}
+
+/* the second blow */
+static void pl11_sp42( PLAYER_WORK *w )
+{
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_sp420,
+		pl11_sp421,
+		pl11_sp422,
+	} ;
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	tbl[lw->move_step]( w ) ;
+}
+
+static void pl11_sp420( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	if( w->cg_type ){
+		lw->move_step ++ ;
+		rekka11_rate_set( w ) ;
+	}
+	pl_char_move( w ) ;
+}
+
+static void pl11_sp421( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	if( w->cg_type ) pl_rate_add_x( w ) ;
+	else lw->move_step ++ ;
+	pl_char_move( w ) ;
+}
+
+static void pl11_sp422( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	if( w->cg_end_flag < 0 ) pl_to_normal( w ) ;
+	else if( w->cg_prm ){
+		if( w->cpu_flag == 1 ){
+			if( w->timer == 2 ) lw->next_flag = 1 ;
+			else lw->next_flag = 0 ;
+		}
+		if( lw->next_flag ){
+			w->routine_3 ++ ;
+			lw->move_step = 0 ;
+			rekka11_rate_set( w ) ;
+			pl_char_set( w, 2, w->atck_level + 18 ) ;
+			return ;
+		}
+	}
+	pl_char_move( w ) ;
+}
+
+/* the third blow, from a hop */
+static void pl11_sp43( PLAYER_WORK *w )
+{
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_sp430,
+		pl11_sp431,
+		pl11_sp432,
+		pl_suki_move,
+	} ;
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	tbl[lw->move_step]( w ) ;
+}
+
+static void pl11_sp430( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	lw->move_step ++ ;
+	rekka11_rate_set2( w ) ;
+	ef_jmp_set( w ) ;
+	pl_char_move( w ) ;
+}
+
+static void pl11_sp431( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	pl_jump_sub( w ) ;
+	if( w->rate_y < 0 ){
+		lw->move_step ++ ;
+		w->cg_ctr = 1 ;
+		pl_char_move( w ) ;
+	}
+	else if( w->cg_type == 0 ) pl_char_move( w ) ;
+}
+
+static void pl11_sp432( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+
+	pl_jump_sub( w ) ;
+	if( land_pos_ck( w ) == 1 ){
+		w->jump_flag = 0 ;
+		land_pos_set( w ) ;
+		lw->move_step ++ ;
+		pl_char_set( w, 2, w->atck_level + 21 ) ;
+	}
+	else pl_char_move( w ) ;
+}
+
+/* the first two blows' step forward, by the button's strength */
+static void rekka11_rate_set( PLAYER_WORK *w )
+{
+	static const Sint32 spd_tbl[] = {
+		0x60000, -0x3000,
+		0x78000, -0x3c00,
+		0x90000, -0x4800,
+	} ;
+
+	w->rate_x = spd_tbl[w->atck_level * 2] ;
+	w->rate_gx = spd_tbl[w->atck_level * 2 + 1] ;
+	rate_x_dir( w ) ;
+}
+
+/* the third blow's hop */
+static void rekka11_rate_set2( PLAYER_WORK *w )
+{
+	w->jump_flag = 1 ;
+	switch( w->atck_level ){
+	case 0 :
+		w->rate_x = 0x58000 ;
+		w->rate_y = 0x40000 ;
 		w->rate_gx = 0 ;
-		ef_follow_set( w, 16 ) ;
+		w->rate_gy = -0x6000 ;
+		break ;
+	case 1 :
+		w->rate_x = 0x64000 ;
+		w->rate_y = 0x40000 ;
+		w->rate_gx = 0 ;
+		w->rate_gy = -0x6000 ;
+		break ;
+	case 2 :
+		w->rate_x = 0x70000 ;
+		w->rate_y = 0x40000 ;
+		w->rate_gx = 0 ;
+		w->rate_gy = -0x6000 ;
+		break ;
+	}
+	rate_x_dir( w ) ;
+}
+
+/*==============================================================*/
+/*			212 Shiki Kototsuki In								*/
+/*==============================================================*/
+static void pl11_sp5( PLAYER_WORK *w )
+{
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_sp50,
+		pl11_sp51,
+		pl11_sp52,
+		pl_suki_move,
+		pl11_sp54,
+		pl_suki_move,
+		pl11_sp56,
+		pl11_sp57,
+	} ;
+
+	tbl[w->routine_3]( w ) ;
+	catch_hosei0( w ) ;
+}
+
+/* the run, its length by the button's strength */
+static void pl11_sp50( PLAYER_WORK *w )
+{
+	static const Sint16 time_tbl[] = { 32, 48, 64 } ;
+
+	w->routine_3 ++ ;
+	w->timer0 = time_tbl[w->atck_level] ;
+	w->rate_x = 0x60000 ;
+	w->rate_gx = 0 ;
+	rate_x_dir( w ) ;
+	super_add( w, 4 ) ;
+	pl_char_set( w, 2, w->atck_level + 24 ) ;
+}
+
+static void pl11_sp51( PLAYER_WORK *w )
+{
+	if( !w->cg_type ) w->routine_3 ++ ;
+	pl_char_move( w ) ;
+}
+
+/* running: the blow once near the opponent, or the stop once the time is out */
+static void pl11_sp52( PLAYER_WORK *w )
+{
+	PLAYER_WORK *em = w->em_w ;
+	Sint16 x ;
+
+	pl_char_move( w ) ;
+	pl_rate_add_x( w ) ;
+	x = ( w->xyz.x.w.h - em->xyz.x.w.h < 0 ) ? em->xyz.x.w.h - w->xyz.x.w.h : w->xyz.x.w.h - em->xyz.x.w.h ;
+	if( x < 64 ){
+		w->routine_3 = 4 ;
+		pl_char_set( w, 2, w->atck_level + 30 ) ;
+	}
+	else if( -- w->timer0 < 0 ){
+		w->routine_3 = 3 ;
+		pl_char_set( w, 2, w->atck_level + 27 ) ;
 	}
 }
 
-static void pl11_haru3( PLAYER_WORK *w )
+/* the blow: guarded, or a hit that catches */
+static void pl11_sp54( PLAYER_WORK *w )
+{
+	if( w->att_hit_ok != 0 ){
+		if( w->att_hit_ok < 0 ){
+			w->routine_3 = 5 ;
+			pl_char_set( w, 2, w->atck_level + 33 ) ;
+		}
+		else {
+			w->routine_3 = 6 ;
+			pl_char_set( w, 2, w->atck_level + 36 ) ;
+			ok_catch( w ) ;
+		}
+	}
+	else if( w->cg_end_flag < 0 ) pl_to_normal( w ) ;
+	else pl_char_move( w ) ;
+}
+
+static void pl11_sp56( PLAYER_WORK *w )
 {
 	pl_char_move( w ) ;
 	if( w->cg_type ){
 		w->routine_3 ++ ;
 		w->cg_type = 0 ;
-		w->rate_gx = -0x4000 ;
+		quake_set( 1 ) ;
+		exp11_set( w, 0, -82, 7 ) ;
+		ef_sp_gr_hit_set( w, -85, 0 ) ;
+		catch_out( w, w->atck_level + 80 ) ;
 	}
-	if( w->rate_x >= 0 ) pl_move_x_dir( w ) ;
 }
 
-/* the slides, each frame's step in cg_prm */
-static void pl11_haru4( PLAYER_WORK *w )
+static void pl11_sp57( PLAYER_WORK *w )
+{
+	if( w->cg_end_flag < 0 ) pl_to_normal( w ) ;
+	else {
+		pl_char_move( w ) ;
+		if( w->cg_type == 1 ){
+			w->cg_type = 0 ;
+			exp11_set( w, 0, -111, 25 ) ;
+		}
+		if( w->cg_type == 2 ){
+			w->cg_type = 0 ;
+			exp11_set( w, 0, -47, 41 ) ;
+		}
+	}
+}
+
+/*==============================================================*/
+/*			Kin 1211 Shiki Ya Otome								*/
+/*==============================================================*/
+static void pl11_sp6( PLAYER_WORK *w )
+{
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_sp60,
+		pl11_sp61,
+		pl11_sp62,
+		pl11_sp63,
+		pl11_sp64,
+		pl11_sp65,
+		pl11_sp66,
+		pl11_sp67,
+		pl_suki_move,
+	} ;
+
+	tbl[w->routine_3]( w ) ;
+	catch_hosei0( w ) ;
+}
+
+static void pl11_sp60( PLAYER_WORK *w )
+{
+	w->routine_3 ++ ;
+	w->dir = w->rl_flag ;
+	combo_calc( w ) ;
+	pl_char_set( w, 2, 39 ) ;
+}
+
+static void pl11_sp61( PLAYER_WORK *w )
 {
 	pl_char_move( w ) ;
 	if( w->cg_prm ){
-		if( w->rl_flag ) w->xyz.x.w.h += w->cg_prm ;
+		w->routine_3 ++ ;
+		w->sa_stop_flag = 1 ;
+		if( w->rl_flag == 0 ) w->rate_x = -0x70000 ;
+		else w->rate_x = 0x70000 ;
+		w->rate_gx = 0 ;
+		pl_spcom_ef( w, 0, 108 ) ;
+	}
+}
+
+/* the dash, its length by the button's strength */
+static void pl11_sp62( PLAYER_WORK *w )
+{
+	pl_char_move( w ) ;
+	if( !w->cg_prm ){
+		w->routine_3 ++ ;
+		w->sa_stop_flag = 0 ;
+		super_time_set( w ) ;
+		pl_char_set( w, 2, w->atck_level + 40 ) ;
+		w->timer0 = ( w->atck_level + 1 ) * 16 ;
+	}
+}
+
+/* dashing: the hit that starts the blows, the guard, or the run out */
+static void pl11_sp63( PLAYER_WORK *w )
+{
+	PLAYER_WORK *em = w->em_w ;
+
+	if( !w->cg_type ) pl_char_move( w ) ;
+	pl_rate_add_x( w ) ;
+	if( w->att_hit_ok != 0 ){
+		if( w->att_hit_ok == 1 ){
+			w->routine_3 ++ ;
+			ok_catch( w ) ;
+			em->jump_flag = 0 ;
+			em->down_flag = 0 ;
+			em->stand_flag = 0 ;
+			w->muteki_flag = 1 ;
+			pl_char_set( w, 2, w->atck_level + 44 ) ;
+		}
+		else {
+			w->routine_3 = 6 ;
+			pl_char_set( w, 2, 43 ) ;
+		}
+	}
+	else if( -- w->timer0 == 0 ){
+		w->routine_3 = 6 ;
+		w->cg_ctr = 1 ;
+		pl_char_move( w ) ;
+		if( w->rl_flag == 0 ) w->rate_x = -0x30000 ;
+		else w->rate_x = 0x30000 ;
+		w->rate_gx = 0 ;
+	}
+}
+
+/* the blows; the end once the opponent is beaten */
+static void pl11_sp64( PLAYER_WORK *w )
+{
+	PLAYER_WORK *em = w->em_w ;
+
+	pl_char_move( w ) ;
+	if( w->cg_type != 0 ){
+		w->cg_type = 0 ;
+		catch_out( w, 45 ) ;
+	}
+	if( w->cg_end_flag < 0 ){
+		if( em->vitality < 0 ){
+			w->routine_3 = 8 ;
+			pl_char_set( w, 2, w->atck_level + 47 ) ;
+		}
+		else {
+			w->routine_3 ++ ;
+			pl_char_set( w, 2, w->atck_level + 50 ) ;
+		}
+	}
+}
+
+/* the last blow, the claw and its fire */
+static void pl11_sp65( PLAYER_WORK *w )
+{
+	pl_char_move( w ) ;
+	if( w->catch_flag == 0 && w->cg_type == 2 ){
+		w->cg_type = 0 ;
+		ok_catch( w ) ;
+	}
+	if( w->cg_prm != 0 ){
+		if( w->rl_flag != 0 ) w->xyz.x.w.h += w->cg_prm ;
 		else w->xyz.x.w.h -= w->cg_prm ;
 		w->cg_prm = 0 ;
 	}
-	if( w->cg_end_flag < 0 ) pl_nml_set( w ) ;
-	else if( w->rate_x >= 0 ) pl_move_x_dir( w ) ;
+	if( w->atck_level == 1 && w->cg_type < 0 ){
+		w->cg_type = 0 ;
+		w->scroll_stop = 0 ;
+		quake_set( 0 ) ;
+		ef_sp_gr_hit_set( w, -85, 0 ) ;
+		exp11_set( w, 0, -79, 9 ) ;
+		catch_dm_calc( w, 57 ) ;
+	}
+	if( w->atck_level == 2 && w->cg_type < 0 ){
+		w->cg_type = 0 ;
+		w->scroll_stop = 0 ;
+		quake_set( 0 ) ;
+		ef_sp_gr_hit_set( w, 24, 0 ) ;
+		exp11_set( w, 1, 28, 14 ) ;
+		catch_dm_calc( w, 56 ) ;
+	}
+	if( w->cg_type == 1 ){
+		w->routine_3 = 7 ;
+		w->cg_type = 0 ;
+		quake_set( 1 ) ;
+		w->muteki_flag = 0 ;
+		switch( w->atck_level ){
+		case 0 :
+			exp11_set( w, 0, -30, 75 ) ;
+			catch_out( w, 42 ) ;
+			break ;
+		case 1 :
+			ef_sp_gr_hit_set( w, -85, 0 ) ;
+			exp11_set( w, 0, -79, 9 ) ;
+			catch_out( w, 54 ) ;
+			break ;
+		case 2 :
+			ef_sp_gr_hit_set( w, 24, 0 ) ;
+			exp11_set( w, 1, 28, 14 ) ;
+			catch_out( w, 55 ) ;
+			break ;
+		}
+	}
+}
+
+/* the run out after a miss */
+static void pl11_sp66( PLAYER_WORK *w )
+{
+	pl_char_move( w ) ;
+	if( w->cg_end_flag < 0 ) pl_to_normal( w ) ;
+	else if( w->cg_type == 0 ) pl_rate_add_x( w ) ;
+}
+
+static void pl11_sp67( PLAYER_WORK *w )
+{
+	pl_char_move( w ) ;
+	if( w->cg_type == 1 ){
+		w->cg_type = 0 ;
+		switch( w->atck_level ){
+		case 0 :
+			exp11_set( w, 0, -62, 91 ) ;
+			break ;
+		case 1 :
+			exp11_set( w, 0, -111, 25 ) ;
+			break ;
+		case 2 :
+			exp11_set( w, 1, 4, 46 ) ;
+			break ;
+		}
+	}
+	if( w->cg_type == 2 ){
+		w->cg_type = 0 ;
+		switch( w->atck_level ){
+		case 0 :
+			exp11_set( w, 0, 2, 107 ) ;
+			break ;
+		case 1 :
+			exp11_set( w, 0, -47, 41 ) ;
+			break ;
+		case 2 :
+			exp11_set( w, 1, 60, 30 ) ;
+			break ;
+		}
+	}
+	if( w->cg_prm != 0 ){
+		if( w->rl_flag != 0 ) w->xyz.x.w.h += w->cg_prm ;
+		else w->xyz.x.w.h -= w->cg_prm ;
+		w->cg_prm = 0 ;
+	}
+	if( w->cg_end_flag < 0 ){
+		if( w->atck_level == 2 ) w->rl_flag ^= 1 ;
+		pl_to_normal( w ) ;
+	}
 }
 
 /*==============================================================*/
-/*			Special move 8: a hop forward						*/
+/*			Ura 316 Shiki Saika									*/
+/*==============================================================*/
+static void pl11_sp7( PLAYER_WORK *w )
+{
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_sp70,
+		pl11_sp71,
+		pl11_sp72,
+		pl11_sp73,
+		pl11_sp74,
+	} ;
+
+	tbl[w->routine_3]( w ) ;
+}
+
+static void pl11_sp70( PLAYER_WORK *w )
+{
+	PL11_LOCAL *lw = PL11_LW( w ) ;
+	PLAYER_WORK *em = w->em_w ;
+
+	switch( w->atck_level ){
+	case 0 :
+		em->catch_hit_no = 58 ;
+		break ;
+	case 1 :
+		em->catch_hit_no = 59 ;
+		break ;
+	case 2 :
+		em->catch_hit_no = 60 ;
+		break ;
+	}
+	w->routine_3 ++ ;
+	lw->flame_hold_flag = 0 ;
+	lw->saika_flag = 1 ;
+	combo_calc( w ) ;
+	pl_char_set( w, 2, 53 ) ;
+}
+
+static void pl11_sp71( PLAYER_WORK *w )
+{
+	if( w->cg_prm ){
+		w->routine_3 ++ ;
+		w->sa_stop_flag = 1 ;
+		w->timer0 = 50 ;
+		pls11_set( w, 3 ) ;
+		pl_spcom_ef( w, 29, 79 ) ;
+	}
+	pl_char_move( w ) ;
+}
+
+static void pl11_sp72( PLAYER_WORK *w )
+{
+	pl_char_move( w ) ;
+	if( -- w->timer0 <= 0 ){
+		w->routine_3 ++ ;
+		w->sa_stop_flag = 0 ;
+		super_time_set( w ) ;
+		w->timer0 = 60 ;
+		pl_char_set( w, 2, w->atck_level + 54 ) ;
+	}
+}
+
+/* held while the punches are, for at most 60 frames */
+static void pl11_sp73( PLAYER_WORK *w )
+{
+	if( !( w->atck_sw & KEY_PUNCH ) || -- w->timer0 == 0 ){
+		w->routine_3 ++ ;
+		pl_char_set( w, 2, w->atck_level + 57 ) ;
+	}
+	else pl_char_move( w ) ;
+}
+
+static void pl11_sp74( PLAYER_WORK *w )
+{
+	pl_char_move( w ) ;
+	if( w->cg_end_flag < 0 ) pl_to_normal( w ) ;
+	else if( w->cg_end_flag == 0 && w->cg_type != 0 ){
+		w->cg_type = 0 ;
+		pshl11_set( w, 1 ) ;
+		if( w->atck_level == 0 ) w->shot_out_cnt ++ ;
+	}
+}
+
+/*==============================================================*/
+/*			The EX move: a lesser Oniyaki						*/
 /*==============================================================*/
 static void pl11_sp8( PLAYER_WORK *w )
 {
 	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_sp8_0,
-		pl11_sp8_1,
-		pl11_sp8_2,
-		pl_sp_end,
+		pl11_sp80,
+		pl11_sp81,
+		pl11_sp82,
+		pl11_sp83,
+		pl_suki_move,
 	} ;
 
 	tbl[w->routine_3]( w ) ;
 }
 
-static void pl11_sp8_0( PLAYER_WORK *w )
+static void pl11_sp80( PLAYER_WORK *w )
 {
 	w->routine_3 ++ ;
-	pl_atck_gauge_add( w, 4 ) ;
-	switch( w->atck_level ){
-	case 0:
-		w->rate_x = 0x48000 ;
-		break ;
-	case 1:
-		w->rate_x = 0x60000 ;
-		break ;
-	case 2:
-		w->rate_x = 0x78000 ;
-		break ;
-	}
-	w->rate_gx = 0 ;
-	w->rate_y = -0x50000 ;
-	w->rate_gy = 0 ;
-	pl_spd_dir_set( w ) ;
-	pl_move( w ) ;
-	pl_char_set( w, 2, w->atck_level + 82 ) ;
-}
-
-static void pl11_sp8_1( PLAYER_WORK *w )
-{
-	if( w->att_hit_ok < 0 ){
-		w->routine_3 ++ ;
-		w->rate_x = -0x8000 ;
-		w->rate_gx = 0 ;
-		w->rate_y = 0x80000 ;
-		w->rate_gy = -0x8000 ;
-		pl_spd_dir_set( w ) ;
-		pl_char_set( w, 2, 76 ) ;
-	}
-	else {
-		if( w->cg_type != 0 ){
-			pl_move( w ) ;
-			if( pl_land_ck( w ) == 1 ){
-				w->routine_3 += 2 ;
-				pl_floor_set( w ) ;
-				w->jump_flag = 0 ;
-				pl_land_se_set( w ) ;
-				pl_char_set( w, 0, 17 ) ;
-			}
-		}
-		pl_char_move( w ) ;
-	}
-}
-
-static void pl11_sp8_2( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	pl_move( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 ++ ;
-		pl_floor_set( w ) ;
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_char_set( w, 0, 17 ) ;
-	}
-}
-
-/*==============================================================*/
-/*			Special move 9: a step forward						*/
-/*==============================================================*/
-static void pl11_sp9( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_sp9_0,
-		pl11_sp9_1,
-		pl11_sp9_2,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_sp9_0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_atck_gauge_add( w, 4 ) ;
-	w->rate_x = 0x60000 ;
-	w->rate_gx = 0 ;
-	w->rate_gy = 0 ;
-	w->rate_y = 0 ;
-	pl_spd_dir_set( w ) ;
-	pl_char_set( w, 2, w->atck_level + 74 ) ;
-	ef_follow_set( w, 16 ) ;
-}
-
-static void pl11_sp9_1( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_type < 0 ) pl_move_x( w ) ;
-	else if( w->cg_type ){
-		w->routine_3 ++ ;
-		w->cg_type = 0 ;
-		w->rate_x = 0x18000 ;
-		w->rate_gx = 0 ;
-		pl_spd_dir_set( w ) ;
-	}
-}
-
-static void pl11_sp9_2( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_end_flag < 0 ) pl_nml_set( w ) ;
-	else pl_move_x( w ) ;
-}
-
-/*==============================================================*/
-/*			Hadouken											*/
-/*==============================================================*/
-static void pl11_hadou( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_hadou0,
-		pl11_hadou1,
-		pl11_hadou2,
-		pl11_hadou3,
-		pl_sp_end,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_hadou0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_atck_gauge_add( w, 4 ) ;
-	pl_char_set( w, 2, 14 ) ;
-}
-
-static void pl11_hadou1( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_end_flag < 0 ){
-		w->routine_3 ++ ;
-		w->yoke_flag = 1 ;
-		pl_char_set( w, 2, w->atck_level + 60 ) ;
-	}
-}
-
-static void pl11_hadou2( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_type ){
-		w->routine_3 ++ ;
-		pl_sound_set( w, 40 ) ;
-		w->shot_out_cnt ++ ;
-		PL11_LW( w )->shot_end_flag = 0 ;
-		shl11_hadou_set( w, 4 ) ;
-	}
-}
-
-/* held till the shot is done */
-static void pl11_hadou3( PLAYER_WORK *w )
-{
-	if( PL11_LW( w )->shot_end_flag ){
-		w->routine_3 ++ ;
-		pl_char_set( w, 2, w->atck_level + 63 ) ;
-	}
-	else pl_char_move( w ) ;
-}
-
-/*==============================================================*/
-/*			The second Shunpuukyaku, from the first's landing	*/
-/*==============================================================*/
-static void pl11_shunpuu2nd( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_shunpuu2nd0,
-		pl11_shunpuu2nd1,
-		pl11_shunpuu2nd2,
-		pl_sp_end,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_shunpuu2nd0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_atck_gauge_add( w, 4 ) ;
-	pl_char_set( w, 2, w->atck_level + 66 ) ;
-	w->low_atck_flag = 1 ;
-}
-
-static void pl11_shunpuu2nd1( PLAYER_WORK *w )
-{
-	pl_move( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 = 3 ;
-		w->jump_flag = 0 ;
-		pl_floor_set( w ) ;
-	}
-	else {
-		pl_char_move( w ) ;
-		if( w->cg_end_flag < 0 ){
-			w->routine_3 ++ ;
-			pl_char_set( w, 0, 51 ) ;
-		}
-	}
-}
-
-static void pl11_shunpuu2nd2( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	pl_move( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_floor_set( w ) ;
-		if( w->atck_level ) pl_crouch_set( w ) ;
-		else pl_nml_set( w ) ;
-	}
-}
-
-/*==============================================================*/
-/*			A kick down from the air							*/
-/*==============================================================*/
-static void pl11_j236k( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_j236k0,
-		pl11_j236k1,
-		pl11_j236k2,
-		pl11_j236k3,
-		pl_sp_end,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_j236k0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_atck_gauge_add( w, 4 ) ;
-	switch( w->atck_level ){
-	case 0:
-		w->rate_x = 0x34000 ;
-		break ;
-	case 1:
-		w->rate_x = 0x42000 ;
-		break ;
-	case 2:
-		w->rate_x = 0x50000 ;
-		break ;
-	}
-	w->rate_gx = 0 ;
-	w->rate_y = -0x30000 ;
+	w->rate_x = 0x18000 ;
+	w->rate_y = 0x70000 ;
+	w->rate_gx = -0x2000 ;
 	w->rate_gy = -0x6000 ;
-	PL11_LW( w )->kick_hit_cnt = 0 ;
-	pl_char_set( w, 2, w->atck_level + 82 ) ;
+	rate_x_dir( w ) ;
+	pl_char_set( w, 2, 62 ) ;
 }
 
-/* down; from the second hit on (att_hit_ok) it no longer hits */
-static void pl11_j236k1( PLAYER_WORK *w )
+static void pl11_sp81( PLAYER_WORK *w )
 {
 	pl_char_move( w ) ;
-	if( w->cg_type ){
-		pl_move_dir( w ) ;
-		if( pl_land_ck( w ) == 1 ){
-			w->routine_3 += 2 ;
-			w->jump_flag = 0 ;
-			pl_floor_set( w ) ;
-			pl_land_se_set( w ) ;
-			if( w->att_hit_ok ) pl_char_set( w, 2, 77 ) ;
-			else pl_char_set( w, 2, 78 ) ;
-		}
-		else if( w->att_hit_ok ){
-			w->att_hit_ok = 0 ;
-			PL11_LW( w )->kick_hit_cnt ++ ;
-			if( PL11_LW( w )->kick_hit_cnt >= 2 ) w->hit_end_flag = 1 ;
-		}
+	if( w->cg_prm != 0 ){
+		if( w->rl_flag == 0 ) w->xyz.x.w.h -= 16 ;
+		else w->xyz.x.w.h += 16 ;
+		w->cg_prm = 0 ;
 	}
-}
-
-static void pl11_j236k2( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	pl_move_dir( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 = 4 ;
-		w->jump_flag = 0 ;
-		pl_floor_set( w ) ;
-		pl_land_se_set( w ) ;
-		pl_char_set( w, 0, 17 ) ;
-	}
-}
-
-static void pl11_j236k3( PLAYER_WORK *w )
-{
-	if( w->cg_end_flag < 0 ) pl_crouch_set( w ) ;
-	else pl_char_move( w ) ;
-}
-
-/*==============================================================*/
-/*			The EX move											*/
-/*==============================================================*/
-static void pl11_ex( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_ex0,
-		pl11_ex1,
-		pl11_ex2,
-		pl11_ex3,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-static void pl11_ex0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	w->rate_x = 0x60000 ;
-	w->rate_gx = 0 ;
-	w->rate_gy = -0x6000 ;
-	pl_spd_dir_set( w ) ;
-	pl_char_set( w, 2, 0 ) ;
-}
-
-static void pl11_ex1( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_type < 0 ) pl_move_x( w ) ;
-	else if( w->cg_type ){
+	if( !w->cg_type ){
 		w->routine_3 ++ ;
-		w->cg_type = 0 ;
 		w->jump_flag = 1 ;
-		pl_jump_se_set( w ) ;
-		ef_hop_set( w ) ;
-		w->rate_x = 0x18000 ;
-		w->rate_gx = 0 ;
-		w->rate_gy = -0x6000 ;
-		w->rate_y = 0x50000 ;
-		pl_spd_dir_set( w ) ;
+		pl_jump_sd( w ) ;
+		ef_jmp_set( w ) ;
+	}
+	else if( w->cg_type == 2 ){
+		w->cg_type = 1 ;
+		pls11_set( w, 0 ) ;
 	}
 }
 
-static void pl11_ex2( PLAYER_WORK *w )
+static void pl11_sp82( PLAYER_WORK *w )
 {
-	if( w->rate_y < 0 ) w->rate_gy = -0x5000 ;
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
+	pl_jump_sub( w ) ;
+	if( !w->rate_x ) w->routine_3 ++ ;
+	pl_char_move( w ) ;
+}
+
+static void pl11_sp83( PLAYER_WORK *w )
+{
+	pl_rate_add_y( w ) ;
+	pl_char_move( w ) ;
+	if( land_pos_ck( w ) == 1 ){
 		w->routine_3 ++ ;
-		pl_floor_set( w ) ;
 		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
+		land_pos_set( w ) ;
+		w->atck_flag = 0 ;
+		pl_land_sd( w ) ;
 		pl_land_ef_set( w, 0, 0 ) ;
-		pl_char_set( w, 2, 1 ) ;
+		pl_char_set( w, 2, 63 ) ;
 	}
-	else {
-		pl_move_x( w ) ;
-		pl_char_move( w ) ;
-	}
-}
-
-static void pl11_ex3( PLAYER_WORK *w )
-{
-	if( w->cg_end_flag < 0 ) pl_nml_set( w ) ;
-	else pl_char_move( w ) ;
-}
-
-/*==============================================================*/
-/*			Sakura Otoshi										*/
-/*==============================================================*/
-static void pl11_otoshi( PLAYER_WORK *w )
-{
-	static void ( *tbl[] )( PLAYER_WORK *w ) = {
-		pl11_otoshi0,
-		pl11_otoshi1,
-		pl11_otoshi2,
-		pl11_otoshi3,
-		pl11_otoshi4,
-		pl11_otoshi5,
-		pl11_otoshi6,
-		pl11_otoshi7,
-		pl11_otoshi8,
-		pl11_otoshi9,
-		pl11_otoshi10,
-	} ;
-
-	tbl[w->routine_3]( w ) ;
-}
-
-/* timer0: the frames before a kick can end the jump; timer1: the punches left */
-static void pl11_otoshi0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_atck_gauge_add( w, 4 ) ;
-	w->timer0 = 10 ;
-	w->timer1 = 3 ;
-	PL11_LW( w )->otoshi_punch_flag = 0 ;
-	pl_char_set( w, 2, 36 ) ;
-}
-
-static void pl11_otoshi1( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_type ){
-		w->routine_3 ++ ;
-		w->cg_type = 0 ;
-		w->jump_flag = 1 ;
-		pl_jump_se_set( w ) ;
-		ef_hop_set( w ) ;
-		w->rate_gx = 0 ;
-		w->rate_gy = -0x6000 ;
-		switch( w->atck_level ){
-		case 0:
-			w->rate_x = 0x18000 ;
-			w->rate_y = 0x60000 ;
-			break ;
-		case 1:
-			w->rate_x = 0x20000 ;
-			w->rate_y = 0x70000 ;
-			break ;
-		case 2:
-			w->rate_x = 0x28000 ;
-			w->rate_y = 0x80000 ;
-			break ;
-		}
-		pl_spd_dir_set( w ) ;
-	}
-}
-
-/* up: a punch hits down, a kick drops her */
-static void pl11_otoshi2( PLAYER_WORK *w )
-{
-	if( w->timer1 ){
-		if( w->rl_sw.on & KEY_PUNCH ){
-			PL11_LW( w )->otoshi_punch_flag = 1 ;
-			w->timer1 -- ;
-			w->routine_3 = 4 ;
-		}
-		else if( w->timer0 == 0 ){
-			if( !PL11_LW( w )->otoshi_punch_flag && w->rl_sw.on & KEY_KICK ){
-				w->routine_3 = 9 ;
-				w->rate_x = 0 ;
-				w->rate_gx = 0 ;
-				w->rate_y = 0 ;
-				w->rate_gy = -0x5000 ;
-				pl_sound_set( w, 7 ) ;
-				pl_char_set( w, 0, 51 ) ;
-			}
-		}
-		else w->timer0 -- ;
-	}
-	if( w->rate_y < 0 ) w->rate_gy = -0x5000 ;
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		pl11_otoshi_land( w ) ;
-	}
-	else pl_move_x( w ) ;
-}
-
-static void pl11_otoshi3( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_end_flag < 0 ) pl_nml_set( w ) ;
-}
-
-/* a punch: on a hit, or a shot met, she bounces up */
-static void pl11_otoshi4( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->att_hit_ok || pl11_otoshi_hit_ck( w ) == 1 ){
-		w->routine_3 = 8 ;
-		w->rate_y = 0x58000 ;
-	}
-	if( w->rate_y < 0 ) w->rate_gy = -0x5000 ;
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		pl11_otoshi_land( w ) ;
-	}
-	else {
-		pl_move_x( w ) ;
-		pl_char_move( w ) ;
-	}
-}
-
-static void pl11_otoshi5( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->rate_y < 0 ) w->rate_gy = -0x5000 ;
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		pl11_otoshi_land( w ) ;
-	}
-	else pl_move_x( w ) ;
-}
-
-/* landed facing away: the slide back */
-static void pl11_otoshi6( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_type == 0 ){
-		pl_move_x( w ) ;
-		if( w->rate_x * w->rate_gx > 0 ){
-			w->routine_3 ++ ;
-			pl_char_set( w, 2, 42 ) ;
-		}
-	}
-}
-
-static void pl11_otoshi7( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_end_flag < 0 ){
-		w->rl_flag = w->rl_waza ;
-		pl_nml_set( w ) ;
-	}
-}
-
-static void pl11_otoshi8( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->rate_y < 0 ) w->rate_gy = -0x5000 ;
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		pl11_otoshi_land( w ) ;
-	}
-	else {
-		pl_move_x( w ) ;
-		if( w->timer1 ){
-			w->routine_3 = 2 ;
-			w->att_hit_ok = 0 ;
-			pl_char_set( w, 2, 46 - w->timer1 ) ;
-		}
-	}
-}
-
-static void pl11_otoshi9( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	pl_move_y( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 ++ ;
-		w->timer0 = 5 ;
-		pl_floor_set( w ) ;
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_land_ef_set( w, 0, 0 ) ;
-		pl_char_set( w, 0, 17 ) ;
-	}
-}
-
-static void pl11_otoshi10( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( --w->timer0 <= 0 ) pl_nml_set( w ) ;
-}
-
-/* the landing: after a punch, the pose; else she turns and slides */
-static void pl11_otoshi_land( PLAYER_WORK *w )
-{
-	pl_floor_set( w ) ;
-	w->jump_flag = 0 ;
-	pl_land_se_set( w ) ;
-	pl_land_ef_set( w, 0, 0 ) ;
-	if( PL11_LW( w )->otoshi_punch_flag ){
-		w->routine_3 = 3 ;
-		pl_char_set( w, 2, 39 ) ;
-	}
-	else {
-		w->routine_3 = 6 ;
-		w->rl_flag ^= 1 ;
-		w->rate_x = -0x20000 ;
-		w->rate_gx = 0x2000 ;
-		pl_spd_dir_set( w ) ;
-		pl_char_set( w, 2, 40 ) ;
-	}
-}
-
-/* her attack against the shots out: 1 when it meets one */
-static int pl11_otoshi_hit_ck( PLAYER_WORK *w )
-{
-	PLAYER_WORK *ew ;
-	HIT_BOX *box ;
-
-	if( w->cg_adrs->atck_no ){
-		box = &w->hit_data_tbl[w->cg_adrs->atck_no].box ;
-		ew = shot_top[0] ;
-		if( ew ){
-			do {
-				if( ew->disp_flag && !ew->muteki_flag && ew->be_flag == 1 && ew->routine_0 == 1 && ew->frame_box->body_box0 ){
-					if( box_ck( w, ew, box, &ew->body_box_tbl0[ew->frame_box->body_box0] ) == 1 ) return 1 ;
-				}
-			} while( ( ew = ew->behind_w ) ) ;
-		}
-	}
-	return 0 ;
 }
 
 /****************************************************************/
-/*			The throws											*/
+/*			The throw											*/
 /****************************************************************/
-void pl11_catch( PLAYER_WORK *w )
+void pl11_nage( PLAYER_WORK *w )
 {
-	static void ( *t_tbl[] )( PLAYER_WORK *w ) = {
-		pl11_catch_t0,
-		pl11_catch_t1,
-		pl11_catch_t2,
-		pl11_catch_t3,
-		pl11_catch_t4,
-		pl11_catch_t5,
-		pl11_catch_t6,
-		pl_sp_end,
-	} ;
-	static void ( *h_tbl[] )( PLAYER_WORK *w ) = {
-		pl11_catch_h0,
-		pl11_catch_h1,
-		pl11_catch_h2,
-		pl11_catch_h3,
-		pl_sp_end,
+	static void ( *tbl[] )( PLAYER_WORK *w ) = {
+		pl11_nage0,
+		pl11_nage1,
+		pl_suki_move,
 	} ;
 
-	if( w->catch_pk ) h_tbl[w->routine_3]( w ) ;
-	else t_tbl[w->routine_3]( w ) ;
-	pl_catch_pos_set( w ) ;
+	tbl[w->routine_3]( w ) ;
+	if( w->cg_type == 2 ) catch_hosei1( w ) ;
+	else catch_hosei0( w ) ;
 }
 
-/* timer0: set once the first hit is in; timer1: set once the one held breaks out */
-static void pl11_catch_t0( PLAYER_WORK *w )
+/* by catch_pk: 1 the kick's, a leap back */
+static void pl11_nage0( PLAYER_WORK *w )
 {
 	w->routine_3 ++ ;
-	w->timer = 180 ;
-	w->timer0 = 0 ;
-	w->timer1 = 0 ;
-	w->rl_flag = ( w->rl_flag + 1 ) & 1 ;
-	w->rl_waza = ( w->rl_waza + 1 ) & 1 ;
-	PL11_LW( w )->unk_3cd = 0 ;
-	pl_char_set( w, 2, 2 ) ;
+	if( w->catch_pk != 0 ){
+		w->rate_x = -0x40000 ;
+		w->rate_gx = 0 ;
+		w->rate_y = 0 ;
+		w->rate_gy = 0 ;
+		if( w->rl_flag != 0 ){
+			w->rate_x = -w->rate_x ;
+			w->rate_gx = -w->rate_gx ;
+		}
+	}
+	pl_char_set( w, 2, 60 ) ;
 }
 
-/* the hits on the one held, sped by the buttons */
-static void pl11_catch_t1( PLAYER_WORK *w )
+static void pl11_nage1( PLAYER_WORK *w )
 {
 	PLAYER_WORK *em = w->em_w ;
 
-	pl_catch_renda_move( w ) ;
-	pl_char_move( w ) ;
-	if( w->cg_type ){
-		w->cg_type = 0 ;
-		if( !w->timer0 ){
-			w->timer0 ++ ;
-			pl_catch_hold_hit_set( w, 3 ) ;
-		}
-		else pl_catch_hold_hit_set( w, 2 ) ;
-		if( em->vitality <= 0 || w->timer1 ){
-			w->routine_3 ++ ;
-			w->jump_flag = 1 ;
-			pl_char_set( w, 2, 3 ) ;
-			return ;
-		}
-	}
-	if( w->timer0 && pl_catch_escape_ck( w, em ) == 1 ) w->timer1 = 1 ;
-}
-
-static void pl11_catch_t2( PLAYER_WORK *w )
-{
-	if( w->cg_end_flag < 0 ){
+	if( w->cg_type == 1 ){
 		w->routine_3 ++ ;
-		pl_char_set( w, 2, 4 ) ;
+		if( !w->catch_pk ) catch_out( w, 43 ) ;
+		else catch_out( w, 44 ) ;
+		ef_phit_blade_set( em, -30, 67 ) ;
 	}
-	else pl_char_move( w ) ;
-}
-
-static void pl11_catch_t3( PLAYER_WORK *w )
-{
-	PLAYER_WORK *em ;
-
-	pl_char_move( w ) ;
-	if( w->cg_type ){
-		em = w->em_w ;
-		w->routine_3 ++ ;
-		w->rate_x = w->rate_gx = w->rate_y = 0 ;
-		w->rate_gy = -0x6000 ;
-		pl_catch_set( w, 1 ) ;
-#ifdef CVS2_REV2
-		vib_req( w->pl_index, 3 ) ;
-#endif
-		ef_at_set( w, 28, 70 ) ;
-		if( em->down_flag ) em->caught_flag = 0 ;
-	}
-}
-
-static void pl11_catch_t4( PLAYER_WORK *w )
-{
-	pl_move( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 ++ ;
-		pl_floor_set( w ) ;
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_land_ef_set( w, 0, 0 ) ;
-		pl_char_set( w, 2, 5 ) ;
-	}
-	else pl_char_move( w ) ;
-}
-
-static void pl11_catch_t5( PLAYER_WORK *w )
-{
-	if( w->cg_end_flag < 0 ){
-		w->rl_flag ^= 1 ;
-		pl_nml_set( w ) ;
-	}
-	else pl_char_move( w ) ;
-}
-
-static void pl11_catch_t6( PLAYER_WORK *w )
-{
-	pl_move( w ) ;
-	if( w->rate_y < 0 && pl_land_ck( w ) == 1 ){
-		pl_floor_set( w ) ;
-		w->jump_flag = 0 ;
-		pl_nml_set( w ) ;
-		pl_land_se_set( w ) ;
-		pl_land_ef_set( w, 0, 0 ) ;
-		return ;
-	}
-	pl_char_move( w ) ;
-	pl_char_move( w ) ;
-}
-
-static void pl11_catch_h0( PLAYER_WORK *w )
-{
-	w->routine_3 ++ ;
-	pl_char_set( w, 2, 6 ) ;
-}
-
-/* in the air: up and over */
-static void pl11_catch_h1( PLAYER_WORK *w )
-{
-	pl_char_move( w ) ;
-	if( w->cg_type ){
-		w->routine_3 ++ ;
-		w->cg_type = 0 ;
-		w->jump_flag = 1 ;
-		ef_at_set( w, -72, 48 ) ;
-		w->rate_gx = 0 ;
-		w->rate_y = 0x40000 ;
-		w->rate_gy = -0x6000 ;
-		if( !w->rl_flag ) w->rate_x = 0x36000 ;
-		else w->rate_x = -0x36000 ;
-		pl_catch_set( w, 5 ) ;
-	}
-}
-
-static void pl11_catch_h2( PLAYER_WORK *w )
-{
-	pl_move( w ) ;
-	pl_char_move( w ) ;
-	if( w->rate_y < 0 && w->xyz.y.w.h <= w->ground_y + 80 ){
-		w->routine_3 ++ ;
-		pl_char_set( w, 2, 7 ) ;
-	}
-}
-
-static void pl11_catch_h3( PLAYER_WORK *w )
-{
-	pl_move( w ) ;
-	pl_char_move( w ) ;
-	if( pl_land_ck( w ) == 1 ){
-		w->routine_3 ++ ;
-		pl_floor_set( w ) ;
-		w->jump_flag = 0 ;
-		pl_land_se_set( w ) ;
-		pl_land_ef_set( w, 0, 0 ) ;
-		pl_char_set( w, 2, 8 ) ;
+	else {
+		if( w->cg_type == 2 ) pl_jump_sub( w ) ;
+		pl_char_move( w ) ;
 	}
 }

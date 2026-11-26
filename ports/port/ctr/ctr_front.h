@@ -50,13 +50,17 @@ void ctr_rom_start(void);
 void ctr_rom_poll(void);                                /* between frames */
 void ctr_unpack_screen(const char* text);               /* a long unpack's text on the bottom screen, or NULL to clear it */
 void ctr_unpack_progress(uint32_t done, uint32_t total);   /* its bar */
+int ctr_card_free_mb(void);                             /* the SD card's free space, or -1 */
+void ctr_pause(int ms);                                 /* a screen held for ms, the system kept answering */
 extern const char* ctr_rom_error;                       /* or NULL */
 extern int ctr_memcpy_fast;                             /* CVS2_MEMCPY_FAST=1: memcpy by ldm and stm (ctr_memcpy.c) */
+extern int ctr_vram_writable;                           /* the CPU may write VRAM: not in the Homebrew Launcher's 3dsx */
 void* ctr_memcpy(void* to, const void* from, size_t n);
 void* __real_memcpy(void* to, const void* from, size_t n);
 #include <stdio.h>
 void ctr_log_start(FILE* f);                            /* host_log's lines written to f by a thread (ctr_log.c) */
 void ctr_log_flush(void);                               /* all written, and the rest as they come */
-void ctr_log_settle(void);                              /* the writer below the game, once it has started */
+void ctr_leaks_report(const char* when);                /* CVS2_LEAKS=1: the blocks a restart forgets */
+void ctr_log_settle(void);                             /* the writer below the game, once it has started */
 
 #endif

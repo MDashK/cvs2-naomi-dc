@@ -4,41 +4,41 @@
 #include "scr.h"
 #include "player.h"
 
-extern void sel_obj_3( PLAYER_WORK *w ) ;
-extern void sel_obj_4( PLAYER_WORK *w ) ;
-extern void sel_obj_5( PLAYER_WORK *w ) ;
-extern void sel_obj_6( PLAYER_WORK *w ) ;
-extern void sel_obj_7( PLAYER_WORK *w ) ;
-extern void sel_obj_8( PLAYER_WORK *w ) ;
-extern void sel_obj_9( PLAYER_WORK *w ) ;
-extern void sel_obj_10( PLAYER_WORK *w ) ;
-extern void sel_obj_11( PLAYER_WORK *w ) ;
-extern void sel_obj_12( PLAYER_WORK *w ) ;
-extern void sel_obj_13( PLAYER_WORK *w ) ;
-extern void sel_obj_14( PLAYER_WORK *w ) ;
-extern void sel_obj_15( PLAYER_WORK *w ) ;
-extern void sel_obj_16( PLAYER_WORK *w ) ;
-extern void sel_obj_17( PLAYER_WORK *w ) ;
-extern void sel_obj_18( PLAYER_WORK *w ) ;
-extern void sel_obj_19( PLAYER_WORK *w ) ;
-extern void sel_obj_20( PLAYER_WORK *w ) ;
-extern void sel_obj_21( PLAYER_WORK *w ) ;
-extern void sel_obj_22( PLAYER_WORK *w ) ;
-extern void sel_obj_23( PLAYER_WORK *w ) ;
+extern void esel_work_mov03( PLAYER_WORK *w ) ;
+extern void esel_work_mov04( PLAYER_WORK *w ) ;
+extern void esel_work_mov05( PLAYER_WORK *w ) ;
+extern void esel_work_mov06( PLAYER_WORK *w ) ;
+extern void esel_work_mov07( PLAYER_WORK *w ) ;
+extern void esel_work_mov08( PLAYER_WORK *w ) ;
+extern void esel_work_mov09( PLAYER_WORK *w ) ;
+extern void esel_work_mov0a( PLAYER_WORK *w ) ;
+extern void esel_work_mov0b( PLAYER_WORK *w ) ;
+extern void esel_work_mov0c( PLAYER_WORK *w ) ;
+extern void esel_work_mov0d( PLAYER_WORK *w ) ;
+extern void esel_work_mov0e( PLAYER_WORK *w ) ;
+extern void esel_work_mov0f( PLAYER_WORK *w ) ;
+extern void esel_work_mov10( PLAYER_WORK *w ) ;
+extern void esel_work_mov11( PLAYER_WORK *w ) ;
+extern void esel_work_mov12( PLAYER_WORK *w ) ;
+extern void esel_work_mov13( PLAYER_WORK *w ) ;
+extern void esel_work_mov14( PLAYER_WORK *w ) ;
+extern void esel_work_mov15( PLAYER_WORK *w ) ;
+extern void esel_work_mov16( PLAYER_WORK *w ) ;
+extern void esel_work_mov17( PLAYER_WORK *w ) ;
 extern void sel_obj_24( PLAYER_WORK *w ) ;
-extern void sel_obj_25( PLAYER_WORK *w ) ;
-extern void sel_obj_2_1( PLAYER_WORK *w ) ;
+extern void esel_work_mov19( PLAYER_WORK *w ) ;
+extern void esel_work_mov02_01( PLAYER_WORK *w ) ;
 
 void sel_order_move( PLAYER_WORK *w ) ;
 void sel_handicap_move( PLAYER_WORK *w ) ;
 void sel_stage_move( PLAYER_WORK *w ) ;
-void sel_obj_set( void ) ;
-void sel_obj_free( PLAYER_WORK *w ) ;
+void esel_work_set( void ) ;
+void esel_work_die( PLAYER_WORK *w ) ;
 static void sel_obj_move( PLAYER_WORK *w ) ;
-static void sel_obj_0( PLAYER_WORK *w ) ;
-static void sel_obj_1( PLAYER_WORK *w ) ;
-static void sel_obj_2( PLAYER_WORK *w ) ;
-static void sel_obj_2_0( PLAYER_WORK *w ) ;
+static void esel_work_mov00( PLAYER_WORK *w ) ;
+static void esel_work_mov01( PLAYER_WORK *w ) ;
+static void esel_work_mov02( PLAYER_WORK *w ) ;
+static void esel_work_mov02_00( PLAYER_WORK *w ) ;
 
 /* the order's cursor moved left or right, round the three */
 void sel_order_move( register PLAYER_WORK *w )
@@ -121,7 +121,7 @@ void sel_stage_move( PLAYER_WORK *w )
 }
 
 /* the select screen's pieces, from a table */
-void sel_obj_set( void )
+void esel_work_set( void )
 {
 	PLAYER_WORK *w ;
 	const SEL_OBJ *p ;
@@ -130,7 +130,7 @@ void sel_obj_set( void )
 	for( i = 0 ; ; i ++ ){
 		p = &sel_obj_tbl[i] ;
 		if( p->obj_no < 0 ) break ;
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = sel_obj_move ;
 		w->sub_no = p->sub_no ;
 		w->type = p->type ;
@@ -144,34 +144,34 @@ void sel_obj_set( void )
 	}
 }
 
-void sel_obj_free( PLAYER_WORK *w )
+void esel_work_die( PLAYER_WORK *w )
 {
-	work_free( w ) ;
+	Push_work( w ) ;
 }
 
 /* a piece's routine, by its kind */
 static void sel_obj_move( PLAYER_WORK *w )
 {
 	static void ( *sel_obj_jmp[] )( PLAYER_WORK *w ) = {
-		sel_obj_0, sel_obj_1, sel_obj_2, sel_obj_3, sel_obj_4, sel_obj_5, sel_obj_6,
-		sel_obj_7, sel_obj_8, sel_obj_9, sel_obj_10, sel_obj_11, sel_obj_12,
-		sel_obj_13, sel_obj_14, sel_obj_15, sel_obj_16, sel_obj_17, sel_obj_18,
-		sel_obj_19, sel_obj_20, sel_obj_21, sel_obj_22, sel_obj_23, sel_obj_24,
-		sel_obj_25,
+		esel_work_mov00, esel_work_mov01, esel_work_mov02, esel_work_mov03, esel_work_mov04, esel_work_mov05, esel_work_mov06,
+		esel_work_mov07, esel_work_mov08, esel_work_mov09, esel_work_mov0a, esel_work_mov0b, esel_work_mov0c,
+		esel_work_mov0d, esel_work_mov0e, esel_work_mov0f, esel_work_mov10, esel_work_mov11, esel_work_mov12,
+		esel_work_mov13, esel_work_mov14, esel_work_mov15, esel_work_mov16, esel_work_mov17, sel_obj_24,
+		esel_work_mov19,
 	} ;
 
 	sel_obj_jmp[w->type]( w ) ;
 }
 
 /* always shown */
-static void sel_obj_0( PLAYER_WORK *w )
+static void esel_work_mov00( PLAYER_WORK *w )
 {
 	w->disp_flag = 1 ;
 }
 
 /* a side's piece (sub_no: the side, and from 2 on, one shown only for a side that may pause in
    the training) */
-static void sel_obj_1( PLAYER_WORK *w )
+static void esel_work_mov01( PLAYER_WORK *w )
 {
 	int side, n ;
 
@@ -183,17 +183,17 @@ static void sel_obj_1( PLAYER_WORK *w )
 }
 
 /* the title's pieces, by sub_no */
-static void sel_obj_2( PLAYER_WORK *w )
+static void esel_work_mov02( PLAYER_WORK *w )
 {
 	static void ( *sel_obj_2_jmp[] )( PLAYER_WORK *w ) = {
-		sel_obj_2_0, sel_obj_2_1,
+		esel_work_mov02_00, esel_work_mov02_01,
 	} ;
 
 	sel_obj_2_jmp[w->sub_no]( w ) ;
 }
 
 /* the title, by the select's type */
-static void sel_obj_2_0( PLAYER_WORK *w )
+static void esel_work_mov02_00( PLAYER_WORK *w )
 {
 	Sint8 tbl[8] = { 0, 1, 2, 3, 4, 75, 0, 0 } ;
 	Sint8 type ;

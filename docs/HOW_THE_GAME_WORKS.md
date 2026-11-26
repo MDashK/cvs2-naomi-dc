@@ -16,7 +16,8 @@ A few things to know before you start:
 - **The game never touches the hardware itself.** It calls Sega's libraries to draw, play sound and read the
   controls. The stages are 3D models. The fighters are flat pictures, built from small cells kept in textures
   (`char_tex.c`, `char_disp.c`).
-- **The names.** No leaked source or symbol map is known for this game. Its names come from three places. Many are
+- **The names.** Most routines' names are Capcom's own, from the symbols left in the US PS2 version's program:
+  about 9,700 of them, and the fighters', shots' and stages' files. The rest come from three places. Many are
   Marvel vs. Capcom 2's, whose names came from Capcom's own text left in that game's ROMs. The two games share some
   code (much of the system's, a little of the memory card's) and the shape of the fighter's work. Some are from
   Street Fighter III: Third Strike's symbols, whose fighters' code is closer to this game's. And some are printed by
@@ -44,7 +45,7 @@ while( 1 ){
 	/* ... */
 	System_Main() ;			/* the game: one frame of whatever is on */
 	play_time_ck() ;		/* the play time, for the book-keeping */
-	SysTrans() ;			/* the frame's drawing sent to the library */
+	GameTrans() ;			/* the frame's drawing sent to the library */
 	/* ... */
 	vsync_wait() ;			/* wait for the vertical blank */
 	load_main() ;			/* read a little more of a file, if one is asked for */
@@ -88,7 +89,7 @@ Before the loop, `main` does this:
 `stream_tbl` lists every file on the disc. `file_load` reads one at once with `nlaReadROMDMA`. `load_req` puts one
 in the queue, `ld_req`, which has 32 places, and each frame `load_main` reads part of the first file, as much as the
 frame's spare time allows. `load_speed_set` timed the ROM and the memory at boot, so the loader knows how much fits.
-`load_ck` says whether the queue is still busy, and a scene that needs a file waits on it. Packed data is unpacked by
+`LoadBusyCheck` says whether the queue is still busy, and a scene that needs a file waits on it. Packed data is unpacked by
 the LZ routine in `o_sub1.c`. The Dreamcast reads from the GD-ROM through ADX's file system (`ADXF_Open`,
 `ADXF_ReadNw32`), with the same queue above it.
 
@@ -110,35 +111,35 @@ fighters included.
 
 ### The attract
 
-`attract_jmp` (`src/attract.c`) runs `attract_init`, `attract_ranking`, `attract_opening`, `attract_ranking` again,
+`attract_jmp` (`src/attract.c`) runs `demo_init`, `attract_ranking`, `demo_demo`, `attract_ranking` again,
 `attract_demo`, then `attract_coin`, the title screen that waits for a start once there are credits. It calls
-`random()` every frame, so the numbers a game starts with depend on how long the attract has run.
+`Rnd()` every frame, so the numbers a game starts with depend on how long the attract has run.
 
-The demo (`attract_demo_init`) is a real fight between two computer players. Each side gets a random groove, with A
+The demo (`demo_play00`) is a real fight between two computer players. Each side gets a random groove, with A
 changed to S. `Sys->cpu_difficulty` is set to 7, the highest, and the clock to 1800 frames. In the demo each fighter
-starts with a full gauge and at its "pinch" vitality (`pinch_vital`), and `dm_vital_sub` takes no damage off.
+starts with a full gauge and at its "pinch" vitality (`pinch_vital`), and `total_calc` takes no damage off.
 
-The Dreamcast's attract adds the memory card's load (`attract_vms_load`), two logos, one of them ADX's
+The Dreamcast's attract adds the memory card's load (`demo_auto`), two logos, one of them ADX's
 (`attract_logo`, `attract_adx`), and the link to the Neo Geo Pocket (`attract_link`).
 
 ### A game
 
 `task_game` (`src/game.c`) runs each side's entry (`entry_main`, which handles "insert coin", joining in and the
-continue count), copies the switches (`pl_sw_copy`), then the scene, by `game_move_jmp`: 0 `game_start`, 1
-`game_select` (the character select, `select.c`), 2 `game_play` (the fights, `s_play.c`), 3 `game_cont` (the
-continue, `cont.c`), 4 `game_staff` (the staff roll), 5 `game_over` and 6 `game_end`.
+continue count), copies the switches (`sw_set`), then the scene, by `game_move_jmp`: 0 `game_start`, 1
+`game_select` (the character select, `select.c`), 2 `game_main` (the fights, `s_play.c`), 3 `continue_main` (the
+continue, `cont.c`), 4 `ending_main` (the staff roll), 5 `game_over_main` and 6 `game_exit`.
 
-`game_init` picks each side's route (`route_no`) and the computer's teams (`com_team_no`) at random, then calls
-`com_team_init`, which builds the computer's five teams, and `cpu_level_init`, which sets its starting level.
+`game_root_init` picks each side's route (`route_no`) and the computer's teams (`com_team_no`) at random, then calls
+`make_enemy_tbl`, which builds the computer's five teams, and `nando_init`, which sets its starting level.
 
 ### The fight scene
 
-`game_main` (`src/s_play.c`) runs the fight scene's steps: `play_init`, `play_vs` (the versus screen), `play_fight`,
-`play_win` (the win screen, `win_mes.c`), `play_end_talk`, `play_cont`, `play_null`, `play_talk` and `play_over`.
-`play_fight`'s own steps, by `Sys->routine_1`, are `fight_load`, `fight_init`, `fight_start` (the entrances),
-`fight_call` (the round's call), `fight_main` (the fight), `fight_finish`, `fight_bonus` and `fight_next`.
+`GameMainMove` (`src/s_play.c`) runs the fight scene's steps: `stage_init`, `start_demo` (the versus screen), `game_body`,
+`clear_demo` (the win screen, `win_mes.c`), `boss_demo`, `play_cont`, `net_wait`, `play_talk` and `replay_resave`.
+`game_body`'s own steps, by `Sys->routine_1`, are `body_load`, `body_init`, `body_sync` (the entrances),
+`body_round` (the round's call), `body_main` (the fight), `body_wait`, `body_score` and `body_exit`.
 
-`play_init` runs once a match. It sets `vs_flag` when two people play, turns the game speed setting into a level
+`stage_init` runs once a match. It sets `vs_flag` when two people play, turns the game speed setting into a level
 (1 to 3, 2 to 5, 3 to 6, 4 to 7), and marks both sides as computer players (`cpu_flag`), then clears that for each
 side a person plays.
 
@@ -169,7 +170,7 @@ bits to these keys. Each holds `now` (held), `old` (held last frame), `on` (just
 
 ### A fighter's three sets of switches
 
-Each frame `pl_sw_set` (`src/pl_main.c`) gives a human fighter three copies of its switches. Each is a `PL_SW`
+Each frame `pl_lever_set` (`src/pl_main.c`) gives a human fighter three copies of its switches. Each is a `PL_SW`
 with `now`, `old`, `on`, `old_on`, `off` and `chg` (the bits that changed this frame, pressed or let go):
 
 - `pad_sw` is the stick as read.
@@ -186,7 +187,7 @@ directly, as described in "The computer player".
 
 ## The fight: one frame, in order
 
-`fight_main` is the fight's frame:
+`body_main` is the fight's frame:
 
 ```c
 	Sys->game_timer ++ ;
@@ -195,29 +196,29 @@ directly, as described in "The computer player".
 again :
 	round_finish_ck() ;		/* the clock, and a round won */
 	if( Sys->round_over ){
-		/* ... */			/* round_win_set, then the finish */
+		/* ... */			/* game_round_next, then the finish */
 	}
-	cpu_level_frame() ;		/* the computer's level */
-	play_move() ;			/* everything moves */
+	nando_move() ;		/* the computer's level */
+	game_move_sub() ;			/* everything moves */
 	if( Sys->speed_extra && !Sys->round_over ) goto again ;
 	play_disp() ;			/* everything is queued to be drawn */
-	round_end_se() ;
+	akebono_pull() ;
 	SysTransSet( game_disp ) ;
 ```
 
 ### Game speed
 
 `speed_init` sets `speed_wait` to `9 - speed_level`, and `speed_move` sets `speed_extra` once every `speed_wait`
-frames. That makes `fight_main` go round `again` and run a second frame of the fight that is never drawn. At speed
+frames. That makes `body_main` go round `again` and run a second frame of the fight that is never drawn. At speed
 level 3 one frame in six runs twice. At level 7 one in two does.
 
-### `play_move`
+### `game_move_sub`
 
-`play_move` moves everything in a fixed order:
+`game_move_sub` moves everything in a fixed order:
 
 1. **Slow motion.** While `Sys->slow_cnt` is set, the fighters move only one frame in `slow_wait` (`pl_stop`).
 2. `move_player_work`: the two fighters.
-3. Unless the fighters are stopped: `push_ck_all` (they push each other apart), `hit_ck0` (the hit check),
+3. Unless the fighters are stopped: `oshi_move` (they push each other apart), `hit_ck0` (the hit check),
    `pl_col_move` (their colours), `scr_move` (the scroll) and `cam_move` (the camera).
 4. Unless a super combo's freeze is on (`sa_stop_flag`): the stage's effects (`stg_ef_move`), the fighters' shots
    (`shot_list_move( W_SHOT )`) and the effect lists 1, 4 and 7.
@@ -225,7 +226,7 @@ level 3 one frame in six runs twice. At level 7 one in two does.
 
 The lists are of works. A **work** is the game's one struct for everything that moves: a fighter, a shot, a spark,
 a gauge, a letter on the screen. All are `PLAYER_WORK` (`include/pl_work.h`). Effects take their works from one pool
-(`work_get`, `work_free`) and shots from another (`shot_get`, `shot_free`). Each work has a routine, run when its
+(`Pull_work`, `Push_work`) and shots from another (`Pull_hitck`, `Push_hitck`). Each work has a routine, run when its
 list moves (`hit_work.c`). Drawing goes the same way: `play_disp` sorts the works by priority and queues them.
 
 ### The clock
@@ -235,7 +236,7 @@ by the clock speed setting. The round's time comes from `round_time_tbl`: {29, 5
 99, 99} on the Dreamcast. Setting 3 is no clock at all. The clock stands still during a super combo's freeze and
 after a round is won.
 
-When the clock runs out or a fighter is beaten, `round_win_set` decides the round. The winner is the side with more
+When the clock runs out or a fighter is beaten, `game_round_next` decides the round. The winner is the side with more
 of its life left, as a share of its full life (`vitality * 100 / vital_max`). Both beaten is `round_result` 1, an
 equal share is a draw (2), and a win on time is 3. The loser's next member comes on (`pl_lose_set`), with its own
 character, colour and ratio. The winner keeps the life it had, and `round_time_bonus` gives some back by the time
@@ -252,37 +253,37 @@ team is kept in the same work: `team_pl_type` (the characters), `team_color`, `t
 one), `team_cnt` (how many) and `team_no` (who is on now).
 
 Each frame `move_player_work` works out which way each fighter faces the other (`set_rl_waza`), reads both sides'
-switches (`pl_sw_set`), then chooses who moves first (`pl_move_order`). A fighter in the middle of a throw
+switches (`pl_lever_set`), then chooses who moves first (`player_move_main`). A fighter in the middle of a throw
 (`catch_flag`) always goes first. Otherwise the order is random each frame, so neither side always wins a tie. It
 also sorts the two for drawing (`prio`).
 
 ### The state machine
 
 A fighter is a state machine of four numbers, `routine_0` to `routine_3`. `routine_0` is 1 (`PL_FIGHT`) during the
-fight. `routine_1` is the big state, run by `pl_act_move`'s table `pl_jmp`:
+fight. `routine_1` is the big state, run by `pl_move_2`'s table `pl_jmp`:
 
 | `routine_1` | Routine | What it is |
 |---|---|---|
-| 0 | `pl_nml` | free: standing, walking, jumping, attacking (`pl_nml.c`) |
-| 1 | `pl_dm` | hit or guarding |
-| 2 | `pl_catch` | throwing |
-| 3 | `pl_caught` | being thrown |
+| 0 | `pl_move0` | free: standing, walking, jumping, attacking (`pl_nml.c`) |
+| 1 | `pl_move1` | hit or guarding |
+| 2 | `pl_move2` | throwing |
+| 3 | `pl_move3` | being thrown |
 | 4 | `pl_win` | the win pose |
-| 5 | `pl_timeover` | the time-over pose |
+| 5 | `pl_move5` | the time-over pose |
 | 6 | `pl_ko` | beaten |
 | 7 | `pl_start` | the entrance |
 
-Within `pl_nml`, `routine_2` is the move: 7 a special move, 8 a super combo, 10 a roll, 12 a safe fall, 13 a parry,
+Within `pl_move0`, `routine_2` is the move: 7 a special move, 8 a super combo, 10 a roll, 12 a safe fall, 13 a parry,
 14 a dodge, 15 a custom combo's start, 16 a run, 17 a MAX's start, 18 a Just Defend, 19 a guard cancel's roll.
 `routine_3` is the step within the move.
 
-Before the table, `pl_act_move` lets the fighter decide: a human's commands are read by `pl_com_ck`, and a computer
-checks its answers to the opponent (`cpu_answer_ck`). After it, a beaten fighter's `ko_flag` steps bring the KO's
+Before the table, `pl_move_2` lets the fighter decide: a human's commands are read by `pl_special_ck`, and a computer
+checks its answers to the opponent (`em_eye_ck`). After it, a beaten fighter's `ko_flag` steps bring the KO's
 slow-down and voice.
 
 ### A round's start
 
-`pl_init` starts a fighter at its entrance (`routine_1 = 7`) and calls `pl_round_init` (`src/pl_sub.c`). That sets
+`pl_init` starts a fighter at its entrance (`routine_1 = 7`) and calls `pl_type_set` (`src/pl_sub.c`). That sets
 its groove (`groove_no`) and ratio (`dm_rate`, the ratio less one); its tables from the head of its data (body boxes,
 push boxes, attacks in `hit_data_tbl`, frame boxes and animation groups); the computer's scripts (below); its
 speeds (`chrmove.c`); its stun limit (`pl_stun_tbl`, 60 to 80) and life (`pl_vital_tbl`, about 12800 to 15600); and
@@ -301,10 +302,10 @@ versus and replays a handicap gives `vital_max / 8 * handicap`.
 
 In a ratio battle each team has 4 ratio points to share. One member gets all 4, two share 2 and 2 or 3 and 1, and
 three get 2, 1 and 1 in some order (`sel_ratio_tbl`, `sel_end.c`). The computer's teams take a random one of the same
-shapes (`sel_cpu_set`). `Sys->battle_type` is `BATTLE_RATIO` 0, `BATTLE_SINGLE` 1 or `BATTLE_3ON3` 2. In the last two
+shapes (`next_stage_set`). `Sys->battle_type` is `BATTLE_RATIO` 0, `BATTLE_SINGLE` 1 or `BATTLE_3ON3` 2. In the last two
 every member is ratio 2.
 
-The ratio changes a fighter's life (`pl_round_init`) and its attacks (`at_rate_calc`, `hit.c`):
+The ratio changes a fighter's life (`pl_type_set`) and its attacks (`at_rate_calc`, `hit.c`):
 
 | Ratio | Life | Attack |
 |---|---|---|
@@ -322,26 +323,26 @@ A few characters are changed when a person plays them. Shin Gouki and God Rugal 
 
 A game is five matches against computer teams, and up to two bosses added to them. The tables are in `route_tbl.c`.
 
-`com_team_set` (`game.c`) builds the computer's five teams before the first match. Each is up to three members drawn
+`make_enemy_tbl_sub` (`game.c`) builds the computer's five teams before the first match. Each is up to three members drawn
 from `com_member_tbl` (40 characters), none twice, each with a random groove. The secret route (`code_flag`, below)
 uses `com_boss_tbl` instead.
 
-Before each match, `sel_cpu_set` sets the stage from `stage_tbl[route_no * 5 + no]` and the computer's team from
+Before each match, `next_stage_set` sets the stage from `stage_tbl[route_no * 5 + no]` and the computer's team from
 those five.
 
 The bosses are in `win_mes.c`:
 
-- **After the fourth match** a hidden fighter, M. Bison or Geese, can come in for an extra match, alone (`boss_ck`).
+- **After the fourth match** a hidden fighter, M. Bison or Geese, can come in for an extra match, alone (`CpuHereCheck`).
   It comes for a person whom the computer struck first in no more than five fights (`first_dm_cnt`), and who took
   no more than two of the computer's super finishes (`Sys->cpu_finish`). `Sys->boss_type` picks which: the count of
   the side's taunts (`chouhatsu_cnt`) sets it, or chance if there were none.
 - **After the fifth match** `boss_win_ck` decides the last boss. It scores the winner on three things: whether it met
   the hidden fighter, a score of 1,000,000 (with its GP points), and its finishes (four by a super or custom combo,
-  or two in K). Two of the three bring Akuma or Rugal (`boss_team_set`). A higher bar (the hidden fighter beaten,
+  or two in K). Two of the three bring Akuma or Rugal (`BossBattleSet`). A higher bar (the hidden fighter beaten,
   1,500,000, a big finish) brings Shin Gouki or God Rugal instead. `boss_type` picks between the two. With fewer than
   two, the game goes to its ending without a last boss (`pl_win_set`).
 
-`pl_code_ck` reads a code at the start: medium punch and medium kick held as a side starts, once `pass_open` is 3,
+`BossModeCk` reads a code at the start: medium punch and medium kick held as a side starts, once `pass_open` is 3,
 set `code_flag`. On the Dreamcast it is light and medium punch, once the option is opened. With it the five teams
 come from `com_boss_tbl` and the last boss is Shin Gouki or God Rugal by `com_team_no`.
 
@@ -365,7 +366,7 @@ static Uint16 cmd_236p[] = { KEY_DOWN, KEY_DOWN | KEY_FORWARD, COM_LAST | KEY_FO
 ### Reading a motion
 
 Each command has its own `COM_WORK`, the reader's state. A fighter has 24 of them for its own commands (`com_w`) and
-a few shared ones (`sys_com_w`). `com_nml_ck` is a little state machine of three steps:
+a few shared ones (`sys_com_w`). `command_check` is a little state machine of three steps:
 
 1. `com_nml_start`: the stick must be on the first way.
 2. `com_nml_lever`: each next way must come within 12 frames (`com_next` sets `timer` to 12). A frame on the old way
@@ -384,20 +385,20 @@ frame the command ended can still start on the next.
   must be held for 60 frames. Then the stick goes forward within 12 frames, and a button within 12 more. The charge
   stands still while the fighter parries or Just Defends. During an Original Combo it takes one frame.
 - **Dashes** (`com_66`, `com_44`): neutral, a tap, neutral within 10 frames, then the same tap within 10 frames.
-  `com_28` is the super jump: down, then up.
-- **Buttons together**: `com_pp2` (two punches), `com_kk2`, `com_hphk` (heavy punch and heavy kick), `com_6mpmk`
-  (forward with medium punch and kick, the guard cancel's attack), `com_lplk2`.
-- **Turns of the stick** (`com_rot_ck`, `cmd_360p`, `cmd_720p`), **mashing** (`com_renda_ck`), **a button held**
-  (`com_hold_ck`, which says how long it was held, 1 to 10) and **a sequence of presses** (`com_seq_ck`). The Shun
+  `sjump_check` is the super jump: down, then up.
+- **Buttons together**: `cmd_PP_check` (two punches), `cmd_KK_check`, `cmd_HH_check` (heavy punch and heavy kick), `cmd_gc_check`
+  (forward with medium punch and kick, the guard cancel's attack), `cmd_gc_r_check`.
+- **Turns of the stick** (`com_rot_ck`, `cmd_360p`, `cmd_720p`), **mashing** (`rapid_check`), **a button held**
+  (`shotchg_check`, which says how long it was held, 1 to 10) and **a sequence of presses** (`button1_check`). The Shun
   Goku Satsu, `cmd_shungoku`, is light punch, light punch, forward, light kick, heavy punch; Akuma and four others use
   it.
 
 ### What a human may do this frame
 
-`pl_com_ck` (`pl_sub.c`) checks, in this order: the character's own commands, by `pl_com_ck_tbl[pl_type]`
-(`pl00_com_ck` for Ryu); unless the fighter is frozen or in a hit's stop, the custom combo (`pl_cc_ck`), the MAX
-(`pl_max_ck`), a parry's tap (`parry_sw_set`) and a Just Defend's tap (`jd_sw_set`); the guard cancel's roll
-(`pl_ex_move_ck`); and last the dashes and the super jump (`com_66`, `com_44`, `com_28`).
+`pl_special_ck` (`pl_sub.c`) checks, in this order: the character's own commands, by `pl_com_ck_tbl[pl_type]`
+(`pl00_special_ck` for Ryu); unless the fighter is frozen or in a hit's stop, the custom combo (`oricom_ck`), the MAX
+(`max_start_ck`), a parry's tap (`blocking_ck`) and a Just Defend's tap (`jd_sw_set`); the guard cancel's roll
+(`pl_gc_roll_ck`); and last the dashes and the super jump (`com_66`, `com_44`, `sjump_check`).
 
 ---
 
@@ -410,7 +411,7 @@ Dreamcast adds 6 and 7, two grooves of the player's own making. `groove_type` is
 
 ### What each groove allows
 
-`pl_groove_set` (`pl_sub.c`) turns a groove into flags:
+`pl_ism_set` (`pl_sub.c`) turns a groove into flags:
 
 | Flag | What it is | C | A | P | S | N | K |
 |---|---|---|---|---|---|---|---|
@@ -430,24 +431,24 @@ edited grooves turn them on. Morrigan always has chain combos.
 
 ### The gauges
 
-`pl_gauge_add` (`hit.c`) fills a gauge, and plays a sound as each level fills:
+`super_calc` (`hit.c`) fills a gauge, and plays a sound as each level fills:
 
 - **C** fills to 168 in three levels of 56.
 - **A** fills to 144, with a sound at 72.
 - **P** fills to 192, one level, and only a full gauge counts.
-- **S** fills to 100 by charging. `pl_charge_ck` needs heavy punch and heavy kick held on the ground, and
-  `pl_charge_add` adds a point every few frames (`sp_gauge_time_tbl`, faster when nearly beaten). At 100 the fighter
+- **S** fills to 100 by charging. `sp_gauge_up_ck` needs heavy punch and heavy kick held on the ground, and
+  `sp_gauge_up` adds a point every few frames (`sp_gauge_time_tbl`, faster when nearly beaten). At 100 the fighter
   is in MAX (`max_timer`), and the gauge drains one point every 10 frames.
 - **N** fills to 216 in three stocks of 72. Heavy punch and heavy kick with at least one stock start a MAX
-  (`pl_max_set`), which takes a stock and lasts 900 frames.
-- **K** fills to 72 from damage taken (`dm_gauge_add`), more when nearly beaten (×1.10 at half life, ×1.25 at a
-  quarter). Full, it empties and the fighter is in rage for 1080 frames (`pl_gauge_max_ck`).
+  (`max_start_set`), which takes a stock and lasts 900 frames.
+- **K** fills to 72 from damage taken (`damage_point_set`), more when nearly beaten (×1.10 at half life, ×1.25 at a
+  quarter). Full, it empties and the fighter is in rage for 1080 frames (`sp_gauge_up_sub`).
 
-C, A, P and N gain gauge from their attacks; S and K don't (`pl_atck_gauge_add`). `hit_gauge_add` gives what the
+C, A, P and N gain gauge from their attacks; S and K don't (`super_add`). `sp_point_set` gives what the
 attack row says (`gauge_pnt`), or else by its kind: a normal gives 2, 4 or 6 by its strength on a combo's first hit
 and 2 after that, a special 4 then 2, a guarded attack 1, a super nothing, and all of that doubled. Special moves add
-a little as they start. Every groove but K also gets 2 points for each hit it takes, outside a MAX (`dm_gauge_add`).
-A taunt (`pl_chouhatsu_set`) gives the *opponent* gauge, by its groove: C 21, A 18, P 24, S 12, N 27, K 9.
+a little as they start. Every groove but K also gets 2 points for each hit it takes, outside a MAX (`damage_point_set`).
+A taunt (`provoke_gauge_up`) gives the *opponent* gauge, by its groove: C 21, A 18, P 24, S 12, N 27, K 9.
 
 The two adders begin with a test meant to stop a gauge filling once the round is over or while a side joins. On the
 arcade it joins its conditions with "and" instead of "or", so it almost never stops anything. The Dreamcast's uses
@@ -455,8 +456,8 @@ arcade it joins its conditions with "and" instead of "or", so it almost never st
 
 ### Super combo levels
 
-A super combo's level is chosen by the button, light to heavy for levels 1 to 3 (`pl_sa_start_p`), then
-`pl_sa_level_set` brings it down to what the groove allows, and `pl_sa_freeze_set` takes the cost:
+A super combo's level is chosen by the button, light to heavy for levels 1 to 3 (`combo_punch`), then
+`combo_last_ck` brings it down to what the groove allows, and `combo_calc` takes the cost:
 
 | Groove | When a super is allowed | Its level | What it costs |
 |---|---|---|---|
@@ -467,17 +468,17 @@ A super combo's level is chosen by the button, light to heavy for levels 1 to 3 
 | N | a stock of 72 | 1; 3 in MAX | a stock, and the MAX |
 | K | in rage | 3 | the rage |
 
-A few supers are level 3 only, as Ryu's Shin Shoryuken; `pl_gauge3_ck` checks those. In C a level 2 super that hits
+A few supers are level 3 only, as Ryu's Shin Shoryuken; `super3_ck` checks those. In C a level 2 super that hits
 can be cancelled into another super (`sa_cancel_flag`).
 
-A super starts with a freeze. `pl_sa_atck_set` stops the opponent for 2, 4 or 6 frames by the level, and makes the
+A super starts with a freeze. `super_time_set` stops the opponent for 2, 4 or 6 frames by the level, and makes the
 attacker invincible for 4, 10 or 18. While a super's `sa_stop_flag` is set, the clock and most of the screen stand
 still.
 
 ### The custom combo (A)
 
 A's custom combo is called an Original Combo in the code (`orig_combo_timer`). Heavy punch and heavy kick with a full
-144 gauge start it (`pl_cc_ck`, then `routine_2` 15). At its start the gauge becomes its timer, which runs down one
+144 gauge start it (`oricom_ck`, then `routine_2` 15). At its start the gauge becomes its timer, which runs down one
 every 3 frames, so a full gauge gives 432 frames. While it runs, any attack that hits can be cancelled into another,
 charges take a frame, and a combo's damage falls fast (below). The computer's scripts can start one with only 72.
 
@@ -486,9 +487,9 @@ charges take a frame, and a combo's damage falls fast (below). The computer's sc
 Tapping forward (for a high or air attack) or down (for a low one) from neutral opens a 6-frame window (`block_nml`,
 `block_sit`, `block_jmp`), and then the same tap can't be tried again for 24 frames (`block_nml_ng` and its pair).
 
-When an attack meets an open window, `parry_ck` and `parry_set` (`hit.c`) take no damage. The fighter goes to
+When an attack meets an open window, `blocking_ok_ck` and `blocking_set` (`hit.c`) take no damage. The fighter goes to
 `routine_2` 13, the attacker stops for 17 frames (`hit_stop2`), the parrying fighter gets 3 points of gauge (5 on the
-Dreamcast), and `ef_parry_set` shows the flash. The computer parries when `(random() & 127) < cpu_level`, so more at
+Dreamcast), and `ef_blocking_set` shows the flash. The computer parries when `(Rnd() & 127) < cpu_level`, so more at
 higher levels, but never a super combo.
 
 ### Just Defend (K)
@@ -499,15 +500,15 @@ of gauge, and shows `jd_ef_set`'s effect.
 
 ### Guard cancels, rolls and safe falls
 
-- The guard cancel's attack is each character's own (`pl00_ex_ck` for Ryu): forward with medium punch and kick while
-  guarding. `pl_ex_ok_ck` needs the gauge (`pl_ex_gauge_ck`): C 56, A 72, P a full gauge, S in MAX, N 72, K 36 (on
-  the Dreamcast also in rage, which it ends). `pl_ex_set` takes 15 points of the guard gauge and makes the fighter
+- The guard cancel's attack is each character's own (`cmd_gc00_ck` for Ryu): forward with medium punch and kick while
+  guarding. `pl_sp_ok_ck3` needs the gauge (`gc_ck`): C 56, A 72, P a full gauge, S in MAX, N 72, K 36 (on
+  the Dreamcast also in rage, which it ends). `pl_gc_set` takes 15 points of the guard gauge and makes the fighter
   invincible for 18 frames.
-- N's guard cancel roll (`pl_ex_move_set`, light punch and light kick) takes 10 guard points.
-- A roll (`pl_roll_set`, `routine_2` 10) is invincible for 27 frames (`roll_muteki_timer`). S's dodge is
+- N's guard cancel roll (`pl_gc_roll_set`, light punch and light kick) takes 10 guard points.
+- A roll (`pl_escape_set`, `routine_2` 10) is invincible for 27 frames (`roll_muteki_timer`). S's dodge is
   `routine_2` 14.
-- A safe fall (`pl_ukemi_ck`) is two punches just before landing. The computer's chance is by its level.
-- Only Chun-Li, Vega, Mai and Athena jump off the walls (`wall_jump_tbl`, `pl_wall_jump_ck`).
+- A safe fall (`down_esc_ck`) is two punches just before landing. The computer's chance is by its level.
+- Only Chun-Li, Vega, Mai and Athena jump off the walls (`wall_jump_tbl`, `pl_delta_ck`).
 
 ---
 
@@ -515,23 +516,23 @@ of gauge, and shows `jd_ef_set`'s effect.
 
 ### One character's commands
 
-Each character's command check is a list of tries, supers first. Ryu's, `pl00_com_ck` (`src/pl00.c`), tries his
+Each character's command check is a list of tries, supers first. Ryu's, `pl00_special_ck` (`src/pl00.c`), tries his
 three supers, then the Shoryuken, the Shakunetsu Hadouken, the Hadouken, the Tatsumaki, the taunt and the guard
 cancel. So a Shinkuu Hadouken's motion, which holds a Hadouken's, starts the super when there is gauge for it, and
 the Hadouken when there isn't. One try looks like this:
 
 ```c
 /* Hadouken */
-static int hadou_ck( PLAYER_WORK *w )
+static int cmd_hadou_ck( PLAYER_WORK *w )
 {
 	COM_WORK *cw = &w->com_w[1] ;
 
-	if( com_236p( w, cw ) == 1 && !w->shot_out_cnt && pl_sp_ok_ck( w ) == 1 ){
-		pl_sp_set( w ) ;
+	if( cmd_236p_check( w, cw ) == 1 && !w->shot_out_cnt && pl_sp_ok_ck( w ) == 1 ){
+		pl_special_set( w ) ;
 		w->pl_sp_kind = 1 ;
 		w->rl_flag = w->rl_waza ;
 		w->atck_flag = 1 ;
-		pl_sp_start_p( w, cw ) ;
+		pl_sp_punch( w, cw ) ;
 		return 1 ;
 	}
 	return 0 ;
@@ -539,38 +540,38 @@ static int hadou_ck( PLAYER_WORK *w )
 ```
 
 The motion must be done, no Hadouken of his may be on the screen (`shot_out_cnt`), and the fighter must be free to
-start a special (`pl_sp_ok_ck`). Then `pl_sp_set` sets `routine_2` 7, `pl_sp_kind` says which move it is, the
-fighter turns to the opponent, and `pl_sp_start_p` sets the strength (`atck_level`) from the punch used.
+start a special (`pl_sp_ok_ck`). Then `pl_special_set` sets `routine_2` 7, `pl_sp_kind` says which move it is, the
+fighter turns to the opponent, and `pl_sp_punch` sets the strength (`atck_level`) from the punch used.
 
 ### When a move may start
 
 `pl_sp_ok_ck` and its kin (`pl_act.c`) say whether a move may start now. It may if the fighter is waking up
-(`reversal_ok`, which counts as a reversal for the bonus), or if it is on the ground and `pl_cancel_ck` allows it. A
+(`reversal_ok`, which counts as a reversal for the bonus), or if it is on the ground and `pl_sp_ok_ck_2` allows it. A
 free fighter may always start one. A normal attack may be cancelled into a special if its `cancel_flag` is set, and
 into a super if its `sp_cancel_flag` is. A row with `cancel_ok` can always be cancelled, and so can anything that hit
 during an Original Combo. A fighter in a special, a super, a roll, a parry, a Just Defend, or dizzy, can't start one.
-`pl_ok_last_ck` then refuses any move once the round is over (`time_over`, `fight_stop`, `win_flag`).
+`pl_sp_ok_ck_1` then refuses any move once the round is over (`time_over`, `fight_stop`, `win_flag`).
 
 ### The move itself
 
 `pl00_sp_atck` runs the move by `pl_sp_kind`, and each move by `routine_3`. The Hadouken has two steps and an end:
 
 ```c
-static void pl00_hadou1( PLAYER_WORK *w )
+static void pl00_sp11( PLAYER_WORK *w )
 {
 	pl_char_move( w ) ;
 	if( w->cg_type ){
 		w->routine_3 ++ ;
-		if( w->pl_sp_kind == 1 ) shl00_hadou_set( w, 0 ) ;
-		else shl00_hadou_set( w, 1 ) ;
+		if( w->pl_sp_kind == 1 ) pshl00_set( w, 0 ) ;
+		else pshl00_set( w, 1 ) ;
 		w->shot_out_cnt ++ ;
 	}
 }
 ```
 
 `pl_char_move` plays the animation. When a frame carries a code for the program (`cg_type`), the move throws the
-shot. The animation decides the timing, the code reacts to it. The shot is a work of its own from `shl00_hadou.c`,
-which moves it, hits with it and frees it. `pl_sp_end` ends the move.
+shot. The animation decides the timing, the code reacts to it. The shot is a work of its own from `pshl00.c`,
+which moves it, hits with it and frees it. `pl_suki_move` ends the move.
 
 The computer's specials run the same steps. They are started through `cpu_sp_atck_tbl` (`chrmove.c`), a routine for
 each character that sets up a move by its number.
@@ -591,18 +592,18 @@ So a punch is an animation whose middle frames name an attack. Nothing in the co
 
 Each frame names up to three body boxes (`frame_box->body_box0` to `2`, from `body_box_tbl0` to `2`) and maybe an
 attack, whose row (`HIT_DATA`) starts with its own box. A box is a place from the fighter's and a half width and
-height (`HIT_BOX`), and `box_ck` tests two of them. Throws use another box, the grab box (`catch_box`).
+height (`HIT_BOX`), and `hit_range_ck` tests two of them. Throws use another box, the grab box (`catch_box`).
 
 `hit_ck0` (`src/hit.c`) runs once a frame, unless a super's freeze is on. It tests shots against shots
-(`shot_ck_all`), each fighter's attack against the other (`hit_ck_all`, then `hit_score`), then shots against
-fighters (`shot_hit_ck_all`).
+(`pshl_pshl_check`), each fighter's attack against the other (`player_check`, then `hit_checker`), then shots against
+fighters (`pshl_pl_check`).
 
-`hit_ck_work( at_w, dm_w )` tests the attacker's box against each of the defender's body boxes, and keeps which
+`pl_ck_sub( at_w, dm_w )` tests the attacker's box against each of the defender's body boxes, and keeps which
 were hit in `hit_box_bit`. It refuses when:
 
 - the defender is in the air and has been juggled more often than the attack allows (`max_combo` against `tobi_cnt`,
   "Tobi Cnt" on the debug screen), unless the attacker is in an Original Combo
-- the defender can't be hit (`hit_ok_ck`): it is throwing, invincible (`muteki_flag`, `muteki_timer`,
+- the defender can't be hit (`vs_no_hit_ck`): it is throwing, invincible (`muteki_flag`, `muteki_timer`,
   `cc_muteki_timer`, `roll_muteki_timer`), dizzy, or its frame has no body boxes
 - the same attack's type already hit it (`dm_atck_type`), so one attack hits once
 
@@ -624,18 +625,18 @@ Every attack has a `HIT_DATA` row. Its fields are named in `include/pl_work.h`. 
 
 ### What happens at a hit
 
-`hit_set` runs `hit_main`, then `hit_gauge_add`, then, if the attack does damage, `dm_calc`, `hit_stop_set` and the
-push and direction routines. `hit_main` decides what the hit is, in this order:
+`dm_data_set` runs `damage_set`, then `sp_point_set`, then, if the attack does damage, `dm_calc`, `hs_timer_set` and the
+push and direction routines. `damage_set` decides what the hit is, in this order:
 
-1. A parry (`parry_ck`), then a Just Defend (`jd_ck`).
+1. A parry (`blocking_ok_ck`), then a Just Defend (`jd_ok_ck`).
 2. A counter move. Some frames' `guard` is a code from 4 to 18 that names a character's own counter: Geese's
-   (`pl22_atemi_set`), Yamazaki's (`pl23_sadomazo_hit`, `pl23_baigaeshi_hit`), Eagle's (`pl35_counter_hit`), Rock's
-   (`pl41_counter_hit`) and others.
+   (`pl16_atemi_set`), Yamazaki's (`pl17_sado_set`, `pl17_kaesi_set`), Eagle's (`pl23_gatck_set`), Rock's
+   (`pl29_crack_set`) and others.
 3. A guard, if the frame guards the right way.
 4. Otherwise a hit.
 
 A frame's `guard` from 0 to 3 is how it guards: 1 standing, 2 crouching, 3 in the air, 0 in the air with back held.
-`guard_ck` checks it against the row's `guard_ng`. The computer guards in the air when `(random() & 63) <
+`grd_enable_ck` checks it against the row's `guard_ng`. The computer guards in the air when `(Rnd() & 63) <
 cpu_level`.
 
 ### The guard gauge
@@ -648,7 +649,7 @@ last hit (`guard_rec_wait`, `pl_guard_rec_tbl`).
 
 ### A hit
 
-`dm_set` makes the hit. It counts the combo (`combo_add`). A **counter hit** is a hit on a fighter that is
+`no_guard_set` makes the hit. It counts the combo (`dm_cnt_calc`). A **counter hit** is a hit on a fighter that is
 attacking, on a frame the computer has a dodge for (`frame_act->yoke_no >= 0`). It sets `counter_hit` and plays a
 sound. The Dreamcast's training can force every hit to count.
 
@@ -687,7 +688,7 @@ frames or 20), and so does a KO.
 C's bonus tests the gauge against `PL_GAUGE_LV`, which is 48 on the arcade and 56 on the Dreamcast. The Dreamcast's
 lines up with C's levels; the arcade's doesn't, so its full ×1.05 needs the gauge at exactly 144.
 
-`dm_vital_sub` takes the damage off `vitality`. An attack with the 0x80 bit, or a `WAZA_NODEATH` one, leaves at least
+`total_calc` takes the damage off `vitality`. An attack with the 0x80 bit, or a `WAZA_NODEATH` one, leaves at least
 a dot. A beaten fighter's `vitality` is -1 (`dm_ko_set`). The red part of the life bar (`vital_old`) falls 50 a frame
 after the hit, and the gauges are drawn by `gauge.c`.
 
@@ -696,7 +697,7 @@ after the hit, and the gauges are drawn by `gauge.c`.
 `pl_catch_ck` (`pl_act.c`) allows a throw if the opponent is on the ground, not invincible, not just thrown
 (`catch_ng_timer`), and free or attacking, or in a broken guard. Then the thrower's box is tested against the
 opponent's grab box. Each character has four throws (`catch_no_tbl`) and its own routines (`pl_catch_tbl`). The one
-thrown can break out (`pl_catch_escape_ck`).
+thrown can break out (`pl_nige_check`).
 
 ---
 
@@ -705,32 +706,32 @@ thrown can break out (`pl_catch_escape_ck`).
 ### Scripts
 
 The computer plays from scripts in each character's data, not from code. A script is a list of 16-bit words read by
-`cpu.c`. The high byte is a group (`cpu_cmd`), and the low byte a command in it. Group 0 waits: a number of frames,
+`cpu.c`. The high byte is a group (`em_read_sub`), and the low byte a command in it. Group 0 waits: a number of frames,
 or until the opponent is in the air, near or far. Group 1 walks, dashes, runs or rolls. Group 2 jumps. Group 3 is a
 normal attack, S's charge or N's MAX, group 4 a special move and group 5 a super combo or A's custom combo. Group 6
 is if, else and end-if, with 44 conditions (`cpu_if_tbl`): near, far, random, the gauge, the opponent's state, the
 level. Groups 7 to 12 change the script, turn answers on and off, and select among cases. A word with 0xff in its
-high byte jumps to another set of scripts (`cpu_jump`).
+high byte jumps to another set of scripts (`next_read_sub`).
 
-The commands don't press buttons. `cmd_atck` sets the fighter straight to `routine_2` 5 with the attack, and
-`cpu_cmd_04` to `routine_2` 7 with a special. They still check what a person would need: `cmd_max` needs N's gauge,
-`cmd_charge` S's groove.
+The commands don't press buttons. `read30` sets the fighter straight to `routine_2` 5 with the attack, and
+`em_read4` to `routine_2` 7 with a special. They still check what a person would need: `read33` needs N's gauge,
+`read32` S's groove.
 
 ### Four sets
 
-`cpu_move` runs one of four sets, by `em_mode`, from the free state (`pl_nml`):
+`enemy_read` runs one of four sets, by `em_mode`, from the free state (`pl_move0`):
 
 | `em_mode` | Script | Where it starts |
 |---|---|---|
 | 0 | `em_taiki` (waiting) | by `em_rank` |
 | 1 | `em_atck` (attacking) | picked at random from a table of 96 |
 | 2 | `em_yoke` (dodging) | by the opponent's frame (`yoke_no`) |
-| 3 | `em_eye` (answers) | the answer chosen by `cpu_answer_ck` |
+| 3 | `em_eye` (answers) | the answer chosen by `em_eye_ck` |
 
 `em_rank` is 0 to 3 by the clock and by the computer's own life, whichever is further on: the less time or life is
 left, the higher the rank. The demo always uses 3.
 
-`cpu_answer_ck` lets the computer break off and answer, each answer as its script turns it on (`em_answer_flag`): an
+`em_eye_ck` lets the computer break off and answer, each answer as its script turns it on (`em_answer_flag`): an
 attack coming close on the ground (within 48), a reversal on waking against an attack within 64, the opponent knocked
 down (within 96), and the opponent in one kind of hit reaction.
 
@@ -741,17 +742,17 @@ The computer's level is `Sys->cpu_level`, 0 to 31. It is kept as points, 0 to 25
 
 - **The start**: by the difficulty setting (`start_lv_tbl`: 5, 7, 7, 9, 14, 19, 23, 31).
 - **Each match**: by the difficulty and the matches won so far (`round_lv_tbl`).
-- **During a fight**: 8 points every 1920 frames, 32 seconds (`point_time`).
+- **During a fight**: 8 points every 1920 frames, 32 seconds (`timer_nando`).
 - **A person's moves**: a throw 1, a special 2, a super 3 to 5 by its level, a guard cancel 4. Playing well makes
   the computer play better.
-- **A round's end** (`cpu_level_win`): points by the time left and by the person's life, then a cut by the
+- **A round's end** (`round_end_nando`): points by the time left and by the person's life, then a cut by the
   difficulty and by chance.
-- **A continue** (`cpu_level_cont`): 48 or 64 points off for each continue, and some by chance.
+- **A continue** (`cont_nando`): 48 or 64 points off for each continue, and some by chance.
 
-Two more checks (`cpu_level_combo`, `cpu_level_atck`) can never pass as they are written.
+Two more checks (`combo_nando`, `touroku_nando`) can never pass as they are written.
 
 The level reaches the fight in a few places: the damage column above, and the chances to parry, to guard in the
-air and to fall safely. `cpu_level_pick` also sets where in each 96-script table the attack scripts are picked from
+air and to fall safely. `oni_tbl_set` also sets where in each 96-script table the attack scripts are picked from
 (`em_pick_top`), by the difficulty and the matches won. In a game of two people both sides are at level 16
 (`level_fix`).
 
@@ -760,7 +761,8 @@ air and to fall safely. `cpu_level_pick` also sets where in each 96-script table
 ## How a character's code is laid out
 
 There are 48 characters, numbered in `include/fighter.h` from `PL_RYU` (0) to `PL_ROLENTO` (47). `PL_SHIN_GOUKI` (45)
-and `PL_GOD_RUGAL` (46) are the bosses. Each character's code is the module of its number, `src/plNN.c`.
+and `PL_GOD_RUGAL` (46) are the bosses. Each character's code is the module of its number in hex, as Capcom named
+it: `src/plNN.c` (Cammy, 12, is `pl0c.c`).
 
 ### The module
 
@@ -768,21 +770,21 @@ Every character's module has the same entries. Ryu's:
 
 | Entry | What it is |
 |---|---|
-| `pl00_ef_set` | the character's effects at the round's start |
-| `pl00_appear` | the entrance, with its own against Ken, Sagat, Kyo and Ryo (`pl00_appear01_0` and so on) |
-| `pl00_t3` | the win pose |
-| `pl00_atck`, `pl00_jatck` | the normal attacks on the ground and in the air |
-| `pl00_com_ck` | the commands |
-| `pl00_cancel_ck` | which of its moves can be cancelled into another |
+| `pl00_init` | the character's effects at the round's start |
+| `pl00_appear` | the entrance, with its own against Ken, Sagat, Kyo and Ryo (`vs01_appear0` and so on) |
+| `pl00_win` | the win pose |
+| `pl00_atck`, `pl00_jatck_set` | the normal attacks on the ground and in the air |
+| `pl00_special_ck` | the commands |
+| `em00_special_ck` | which of its moves can be cancelled into another |
 | `pl00_sp_atck` | the special moves and supers, by `pl_sp_kind` |
-| `pl00_catch` | the throws |
-| `pl00_ex_ck` | the guard cancel's attack |
+| `pl00_nage` | the throws |
+| `cmd_gc00_ck` | the guard cancel's attack |
 
 The shared code reaches them through tables in `chrmove.c`, one entry per character: `pl_atck_tbl`, `pl_jatck_tbl`,
 `pl_sp_atck_tbl`, `pl_cpu_sp_atck_tbl`, `pl_catch_tbl`, `pl_t3_tbl`, `pl_timeover_tbl` and `pl_appear_tbl`, with
 `pl_com_ck_tbl` and `pl_ef_set_tbl` beside them.
 
-Each move is a table of steps by `routine_3`, ending with a shared step (`pl_sp_end`, `pl_atck_wait`). The normal
+Each move is a table of steps by `routine_3`, ending with a shared step (`pl_suki_move`, `pl_atck_move`). The normal
 attacks choose by strength and distance. Ryu's medium punch is a far or near one by `em_dist`, or his forward
 medium punch if the stick is held forward.
 
@@ -792,7 +794,7 @@ recovery) and `chrmove.c` (speeds, push backs, damage).
 ### A character's own work
 
 Some characters need fields no other character has. They keep them in `tlocal`, 32 bytes at the end of the
-fighter's work, through a struct and a macro of their own in `include/plNN_def.h`:
+fighter's work, through a struct and a macro of their own in `include/plNN_def.h` (NN in hex, as in its module's name):
 
 ```c
 #define	PL05_LW( w )	( ( PL05_LOCAL * )( w )->tlocal )
@@ -803,10 +805,11 @@ Dhalsim's (`PL05_LOCAL`) holds his teleport's distance and how solid he is drawn
 
 ### Effects and shots
 
-A character's effects are in `src/shlNN_*.c`. The shots are in `shlNN_hadou.c`, `shlNN_shot.c` and their like; each
-is a work from the shot pool, with the strength and ratio of the fighter that threw it. `shlNN_ef.c` holds other
-effects, as the whirl under Ryu's air Shinkuu Tatsumaki. `shlNN_init.c` draws parts that follow the fighter, as
-headbands and hair; `shl00_init.c` serves ten characters. The shared effects are in `src/` by name: `hit_spark.c`,
+A character's effects are in modules of Capcom's names, its number in hex, where those are known, and else in
+`src/shlNN_*.c`, its number in decimal. The shots are in `pshlNN.c` (`shlNN_hadou.c`, `shlNN_shot.c` and their
+like); each is a work from the shot pool, with the strength and ratio of the fighter that threw it. `plsNN.c`
+(`shlNN_ef.c`) holds other effects, as the whirl under Ryu's air Shinkuu Tatsumaki. `efctNN.c` (`shlNN_init.c`)
+draws parts that follow the fighter, as headbands and hair; `shl00_init.c` serves ten characters. The shared effects are in `src/` by name: `hit_spark.c`,
 `guard_ef.c`, `jd_ef.c`, `rage_ef.c`, `grv_ef.c`, `sa_ef.c`, `piyo_ef.c` and others.
 
 ---
@@ -846,7 +849,7 @@ The home game has its own character select (`sel_main.c`, `sel_side.c` and the o
 
 ### Training
 
-`training_set` turns the training menu's choices into system settings for each side: `vital_mode` (life refills),
+`TrainingWorkSet` turns the training menu's choices into system settings for each side: `vital_mode` (life refills),
 `gauge_mode` (3 is a gauge that never runs down), `dummy_guard` (how the dummy defends: guarding, parrying, Just
 Defending or guard cancelling, always or now and then), `guard_gauge_mode`, `safe_fall` and `counter_mode` (every
 hit a counter hit). It can record the dummy's moves and play them back, list each side's keys (`key_log_put`), and
@@ -854,14 +857,14 @@ show the damage, the combo's damage and the stun.
 
 In the groove edit a home groove is a gauge and a set of abilities, each with a cost (`gauge_cost`, `system_cost`,
 `sub_cost`). A groove over 4000 points can't be used on the network. `Sys->ed_ability` holds the abilities for
-`pl_groove_set`.
+`pl_ism_set`.
 
 ### The network
 
 The network game runs over the Dreamcast's modem. `ppp.c` dials up with the AvePPP library, and `net_mdm.c` can link
 two machines straight over the modem, measuring the line's delay. The rest of `net_*.c` is the server's lobby: log-in,
 rooms (`net_rooms.c`), chat (`net_chat.c`), a software keyboard (`net_kbd.c`), rankings, news and tournaments
-(`net_entry.c`). During a network fight `fight_main` exchanges both sides' keys each frame (`net_key_trans`) and
+(`net_entry.c`). During a network fight `body_main` exchanges both sides' keys each frame (`match_IO_read`) and
 records the replay.
 
 ### Replays, the memory card and the Neo Geo Pocket
@@ -883,7 +886,7 @@ the syCom protocol (`sycom.c`). It is started from the attract, and a link opens
 | the fight's frame, the clock, the rounds | `src/s_play.c` |
 | the character select and the ratios | `src/select.c`, `src/sel_ratio.c`, `src/sel_end.c` |
 | the system's work | `include/system.h`, `src/work.c` |
-| the controls | `include/key.h`, `src/pl_main.c` (`pl_sw_set`) |
+| the controls | `include/key.h`, `src/pl_main.c` (`pl_lever_set`) |
 | the commands | `src/pl_com.c` |
 | a fighter's frame and its state machine | `src/pl_main.c`, `src/pl_nml.c` |
 | a round's start, the grooves, parry and Just Defend | `src/pl_sub.c` |

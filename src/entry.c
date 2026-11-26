@@ -19,27 +19,27 @@ extern void surv_rank_entry( PLAYER_WORK *pl_w ) ;	/* the side's game in surviva
 
 static void entry_move( PLAYER_WORK *pl_w ) ;
 static void entry_wait( PLAYER_WORK *pl_w ) ;
-static void entry_play( PLAYER_WORK *pl_w ) ;
-static void entry_play_init( PLAYER_WORK *pl_w ) ;
-static void entry_play_wait( PLAYER_WORK *pl_w ) ;
-static void entry_play_end( PLAYER_WORK *pl_w ) ;
-static void entry_cont( PLAYER_WORK *pl_w ) ;
-static void entry_name( PLAYER_WORK *pl_w ) ;
-static void entry_name_init( PLAYER_WORK *pl_w ) ;
-static void entry_name_main( PLAYER_WORK *pl_w ) ;
-static Sint8 name_time_ck( PLAYER_WORK *pl_w ) ;
-static void name_blink( PLAYER_WORK *pl_w ) ;
-static void name_blink_set( PLAYER_WORK *pl_w ) ;
+static void pl_move( PLAYER_WORK *pl_w ) ;
+static void pl_move00( PLAYER_WORK *pl_w ) ;
+static void pl_move01( PLAYER_WORK *pl_w ) ;
+static void pl_move02( PLAYER_WORK *pl_w ) ;
+static void pl_continue( PLAYER_WORK *pl_w ) ;
+static void pl_entry( PLAYER_WORK *pl_w ) ;
+static void pl_entry_init( PLAYER_WORK *pl_w ) ;
+static void pl_entry_mv( PLAYER_WORK *pl_w ) ;
+static Sint8 name_time_limit( PLAYER_WORK *pl_w ) ;
+static void ne_flash_sub( PLAYER_WORK *pl_w ) ;
+static void ne_flash_reset( PLAYER_WORK *pl_w ) ;
 static void name_end( PLAYER_WORK *pl_w ) ;
-static void name_default( PLAYER_WORK *pl_w ) ;
-static void name_replace( PLAYER_WORK *pl_w, Sint8 no ) ;
-static void name_check( PLAYER_WORK *pl_w ) ;
-static void name_input( PLAYER_WORK *pl_w ) ;
-static void name_last( PLAYER_WORK *pl_w ) ;
-static void name_decide( PLAYER_WORK *pl_w ) ;
-static void name_end_wait( PLAYER_WORK *pl_w ) ;
-static void entry_over( PLAYER_WORK *pl_w ) ;
-static void cont_add( PLAYER_WORK *pl_w ) ;
+static void rename_sub( PLAYER_WORK *pl_w ) ;
+static void rename_sub2( PLAYER_WORK *pl_w, Sint8 no ) ;
+static void slang_check( PLAYER_WORK *pl_w ) ;
+static void pl_entry_mv00( PLAYER_WORK *pl_w ) ;
+static void pl_entry_mv01( PLAYER_WORK *pl_w ) ;
+static void pl_entry_mv02( PLAYER_WORK *pl_w ) ;
+static void pl_entry_mv03( PLAYER_WORK *pl_w ) ;
+static void pl_over( PLAYER_WORK *pl_w ) ;
+static void to_continue_init( PLAYER_WORK *pl_w ) ;
 static void entry_start( PLAYER_WORK *pl_w ) ;
 static void cont_init( PLAYER_WORK *pl_w ) ;
 static void name_init( PLAYER_WORK *pl_w ) ;
@@ -101,7 +101,7 @@ void entry_main( void )
 static void entry_move( PLAYER_WORK *pl_w )
 {
 	static void ( *entry_jmp[] )( PLAYER_WORK *pl_w ) = {
-		entry_wait, entry_play, entry_cont, entry_name, entry_over,
+		entry_wait, pl_move, pl_continue, pl_entry, pl_over,
 	} ;
 
 	entry_jmp[pl_w->entry_routine_1]( pl_w ) ;
@@ -130,8 +130,8 @@ static void entry_wait( PLAYER_WORK *pl_w )
 		if( Sys->no_challenge_flag <= 0 ) return ;
 		if( pl_w->pl_index == 1 ) x1 = 408 ;
 		else x1 = 50 ;
-		if( Sys->home_mode == HOME_SURVIVAL ) STrPrint( x1, Sys->disp_line, 9, "SURVIVAL MODE" ) ;
-		else STrPrint( x1, Sys->disp_line, 9, "NO CHALLENGER" ) ;
+		if( Sys->home_mode == HOME_SURVIVAL ) GTrPrint( x1, Sys->disp_line, 9, "SURVIVAL MODE" ) ;
+		else GTrPrint( x1, Sys->disp_line, 9, "NO CHALLENGER" ) ;
 		return ;
 	}
 #else
@@ -141,7 +141,7 @@ static void entry_wait( PLAYER_WORK *pl_w )
 		if( pl_w->pl_index == 1 ) x1 = 408 ;
 		else x1 = 50 ;
 
-		STrPrint( x1, Sys->disp_line, 9, "NO CHALLENGER" ) ;
+		GTrPrint( x1, Sys->disp_line, 9, "NO CHALLENGER" ) ;
 		return ;
 	}
 #endif
@@ -154,21 +154,21 @@ static void entry_wait( PLAYER_WORK *pl_w )
 #ifdef TARGET_DC
 	if( pl_w->pl_index == 1 ) x = 373 ;
 	else x = 15 ;
-	STrPrint( x, Sys->disp_line, 9, "PRESS START BUTTON" ) ;
+	GTrPrint( x, Sys->disp_line, 9, "PRESS START BUTTON" ) ;
 	if( sw_work[pl_w->pl_index & 1].now & KEY_START ){
-		entry_init( pl_w ) ;
+		to_game_init( pl_w ) ;
 		entry_start( pl_w ) ;
 	}
 #else
 	if( credit_conf->CoinFlag == NLA_FREEPLAY ){
 		if( pl_w->pl_index == 1 ) x = 436 ;
 		else x = 78 ;
-		STrPrint( x, Sys->disp_line, 9, "FREE PLAY" ) ;
+		GTrPrint( x, Sys->disp_line, 9, "FREE PLAY" ) ;
 	} else if( pl_w->entry_timer2 & 1 ){
 		if( pl_w->pl_index == 1 ) x = 373 ;
 		else x = 15 ;
 		if( credit_info.Player[pl_w->pl_index].Status == NLA_CREDIT_ENOUGH ){
-			STrPrint( x, Sys->disp_line, 9, "PRESS START BUTTON" ) ;
+			GTrPrint( x, Sys->disp_line, 9, "PRESS START BUTTON" ) ;
 		} else if( credit_info.Player[pl_w->pl_index].Status == NLA_CREDIT_MORE ){
 			int i = 0 ;
 
@@ -176,14 +176,14 @@ static void entry_wait( PLAYER_WORK *pl_w )
 				if( pl_w->pl_index == 1 ) i = 1 ;
 			}
 			if( credit_info.Player[i].Credit && ( pl_w->entry_timer2 & 2 ) ){
-				STrPrint( x, Sys->disp_line, 9, "%d CREDITS TO START", credit_info.Sequence[NLA_SEQUENCE_START] ) ;
+				GTrPrint( x, Sys->disp_line, 9, "%d CREDITS TO START", credit_info.Sequence[NLA_SEQUENCE_START] ) ;
 			} else {
-				STrPrint( x, Sys->disp_line, 9, "INSERT MORE COIN(S)" ) ;
+				GTrPrint( x, Sys->disp_line, 9, "INSERT MORE COIN(S)" ) ;
 			}
 		} else {
 			if( pl_w->pl_index == 1 ) x = 408 ;
 			else x = 50 ;
-			STrPrint( x, Sys->disp_line, 9, "INSERT COIN(S)" ) ;
+			GTrPrint( x, Sys->disp_line, 9, "INSERT COIN(S)" ) ;
 		}
 	} else {
 		char *s ;
@@ -194,11 +194,11 @@ static void entry_wait( PLAYER_WORK *pl_w )
 		if( credit_conf->ChuteType ){
 			if( pl_w->pl_index == 1 ) s = credit_str2 ;
 		}
-		STrPrint( x, Sys->disp_line, 9, "%s", s ) ;
+		GTrPrint( x, Sys->disp_line, 9, "%s", s ) ;
 	}
 	if( sw_work[pl_w->pl_index & 1].now & KEY_START ){
 		if( credit_enough_ck( pl_w->pl_index, 0 ) ){
-			entry_init( pl_w ) ;
+			to_game_init( pl_w ) ;
 			entry_start( pl_w ) ;
 		}
 	}
@@ -206,23 +206,23 @@ static void entry_wait( PLAYER_WORK *pl_w )
 }
 
 /*--------------------------------------------------------------*/
-static void entry_play( PLAYER_WORK *pl_w )
+static void pl_move( PLAYER_WORK *pl_w )
 {
 	static void ( *entry_play_jmp[] )( PLAYER_WORK *pl_w ) = {
-		entry_play_init, entry_play_wait, entry_play_end,
+		pl_move00, pl_move01, pl_move02,
 	} ;
 
 	entry_play_jmp[pl_w->entry_routine_2]( pl_w ) ;
 }
 
 /*==============================================================*/
-static void entry_play_init( PLAYER_WORK *pl_w )
+static void pl_move00( PLAYER_WORK *pl_w )
 {
 	pl_w->entry_routine_2 ++ ;
 }
 
 /*--------------------------------------------------------------*/
-static void entry_play_wait( PLAYER_WORK *pl_w )
+static void pl_move01( PLAYER_WORK *pl_w )
 {
 	if( !( ( Sys->play_side | Sys->new_side ) & pl_w->side_bit ) || Sys->ending_flag ) pl_w->entry_routine_2 ++ ;
 }
@@ -231,7 +231,7 @@ static void entry_play_wait( PLAYER_WORK *pl_w )
 /*			The side has lost: its ranking entry made, then a	*/
 /*			continue or the name entry							*/
 /*==============================================================*/
-static void entry_play_end( PLAYER_WORK *pl_w )
+static void pl_move02( PLAYER_WORK *pl_w )
 {
 	int i ;
 
@@ -263,7 +263,7 @@ static void entry_play_end( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			The continue count									*/
 /*==============================================================*/
-static void entry_cont( PLAYER_WORK *pl_w )
+static void pl_continue( PLAYER_WORK *pl_w )
 {
 	int x ;
 #ifndef TARGET_DC
@@ -285,25 +285,25 @@ static void entry_cont( PLAYER_WORK *pl_w )
 			pl_w->entry_timer -- ;
 		}
 		if( pl_w->entry_timer == 0 ) goto end ;
-		STrPrint( x, Sys->disp_line, 9, "CONTINUE %1d", pl_w->entry_timer - 1 ) ;
+		GTrPrint( x, Sys->disp_line, 9, "CONTINUE %1d", pl_w->entry_timer - 1 ) ;
 		if( sw_work[pl_w->pl_index & 1].now & KEY_START ){
 #ifdef TARGET_DC
-			cont_add( pl_w ) ;
+			to_continue_init( pl_w ) ;
 			entry_start( pl_w ) ;
-			se_req( 124, 8 ) ;
-			sys_se_req( 146, 8 ) ;
-			se_req( ( Uint16 )random() % 3 + 125, 8 ) ;
-			na_req( 7, 8, 0 ) ;
-			stream_stop() ;
+			CpSnd_na_vo_Req( 124, 8 ) ;
+			CpSnd_cm_sd_Req( 146, 8 ) ;
+			CpSnd_na_vo_Req( ( Uint16 )Rnd() % 3 + 125, 8 ) ;
+			CpSnd_sl_vo_Req( 7, 8, 0 ) ;
+			sdStreamStopN() ;
 #else
 			if( credit_enough_ck( pl_w->pl_index, 1 ) ){
-				cont_add( pl_w ) ;
+				to_continue_init( pl_w ) ;
 				entry_start( pl_w ) ;
-				se_req( 124, 8 ) ;
-				sys_se_req( 146, 8 ) ;
-				se_req( random() % 3 + 125, 8 ) ;
-				na_req( 7, 8, 0 ) ;
-				stream_stop() ;
+				CpSnd_na_vo_Req( 124, 8 ) ;
+				CpSnd_cm_sd_Req( 146, 8 ) ;
+				CpSnd_na_vo_Req( Rnd() % 3 + 125, 8 ) ;
+				CpSnd_sl_vo_Req( 7, 8, 0 ) ;
+				sdStreamStopN() ;
 			}
 #endif
 		}
@@ -337,10 +337,10 @@ end:
 /*==============================================================*/
 /*			The name entry										*/
 /*==============================================================*/
-static void entry_name( PLAYER_WORK *pl_w )
+static void pl_entry( PLAYER_WORK *pl_w )
 {
 	static void ( *entry_name_jmp[] )( PLAYER_WORK *pl_w ) = {
-		entry_name_init, entry_name_main,
+		pl_entry_init, pl_entry_mv,
 	} ;
 
 	if( Sys->scene_no != 5 ){
@@ -357,7 +357,7 @@ static void entry_name( PLAYER_WORK *pl_w )
 /*			The side's game goes in the rankings; a place in	*/
 /*			one starts the name entry, else the game is over	*/
 /*--------------------------------------------------------------*/
-static void entry_name_init( PLAYER_WORK *pl_w )
+static void pl_entry_init( PLAYER_WORK *pl_w )
 {
 	Uint8 flag ;
 	int i ;
@@ -434,10 +434,10 @@ static void entry_name_init( PLAYER_WORK *pl_w )
 /*--------------------------------------------------------------*/
 /*			The name entry's frame: the place and the name		*/
 /*--------------------------------------------------------------*/
-static void entry_name_main( PLAYER_WORK *pl_w )
+static void pl_entry_mv( PLAYER_WORK *pl_w )
 {
 	static void ( *name_jmp[] )( PLAYER_WORK *pl_w ) = {
-		name_input, name_input, name_input, name_last, name_decide, name_end_wait,
+		pl_entry_mv00, pl_entry_mv00, pl_entry_mv00, pl_entry_mv01, pl_entry_mv02, pl_entry_mv03,
 	} ;
 	int x ;
 	Uint8 ten, one ;
@@ -449,26 +449,26 @@ static void entry_name_main( PLAYER_WORK *pl_w )
 	else x = 71 ;
 	ten = ( pl_w->best_rank + 1 ) / 10 ;
 	one = ( pl_w->best_rank + 1 ) - ten * 10 ;
-	if( ten ) STrPrint( x, Sys->disp_line, 9, "%s", letter_tbl[ten + 28] ) ;
-	else STrPrint( x, Sys->disp_line, 9, "%s", letter_tbl[NAME_SPACE] ) ;
+	if( ten ) GTrPrint( x, Sys->disp_line, 9, "%s", letter_tbl[ten + 28] ) ;
+	else GTrPrint( x, Sys->disp_line, 9, "%s", letter_tbl[NAME_SPACE] ) ;
 	x += 16 ;
-	STrPrint( x, Sys->disp_line, 9, "%s", letter_tbl[one + 28] ) ;
+	GTrPrint( x, Sys->disp_line, 9, "%s", letter_tbl[one + 28] ) ;
 	x += 16 ;
-	if( pl_w->best_rank < 3 ) STrPrint( x, Sys->disp_line, 9, "%s", ord_tbl[pl_w->best_rank] ) ;
-	else STrPrint( x, Sys->disp_line, 9, "%s", ord_tbl[3] ) ;
+	if( pl_w->best_rank < 3 ) GTrPrint( x, Sys->disp_line, 9, "%s", ord_tbl[pl_w->best_rank] ) ;
+	else GTrPrint( x, Sys->disp_line, 9, "%s", ord_tbl[3] ) ;
 	x += 32 ;
 	for( i = 0 ; i < 4 ; i ++ ){
 		if( pl_w->name_cursor == 5 ){
-			if( pl_w->blink_flag ) STrPrint( x + i * 16, Sys->disp_line, 9, "%s", letter_tbl[pl_w->rank.name[i]] ) ;
-			else STrPrint( x + i * 16, Sys->disp_line, 10, "%s", letter_tbl[pl_w->rank.name[i]] ) ;
+			if( pl_w->blink_flag ) GTrPrint( x + i * 16, Sys->disp_line, 9, "%s", letter_tbl[pl_w->rank.name[i]] ) ;
+			else GTrPrint( x + i * 16, Sys->disp_line, 10, "%s", letter_tbl[pl_w->rank.name[i]] ) ;
 		} else if( i != pl_w->name_cursor || pl_w->blink_flag ){
-			STrPrint( x + i * 16, Sys->disp_line, 9, "%s", letter_tbl[pl_w->rank.name[i]] ) ;
+			GTrPrint( x + i * 16, Sys->disp_line, 9, "%s", letter_tbl[pl_w->rank.name[i]] ) ;
 #ifdef CVS2_REV2
 		} else if( pl_w->rank.name[i] == NAME_CURSOR ){
-			STrPrint( x + i * 16, Sys->disp_line, 9, "%s", letter_tbl[NAME_SPACE] ) ;
+			GTrPrint( x + i * 16, Sys->disp_line, 9, "%s", letter_tbl[NAME_SPACE] ) ;
 #endif
 		} else {
-			STrPrint( x + i * 16, Sys->disp_line, 9, "%s", letter_tbl[NAME_CURSOR] ) ;
+			GTrPrint( x + i * 16, Sys->disp_line, 9, "%s", letter_tbl[NAME_CURSOR] ) ;
 		}
 	}
 }
@@ -477,27 +477,27 @@ static void entry_name_main( PLAYER_WORK *pl_w )
 /*			Start ends the name entry, and so does time; the	*/
 /*			places left are blank								*/
 /*==============================================================*/
-static Sint8 name_time_ck( PLAYER_WORK *pl_w )
+static Sint8 name_time_limit( PLAYER_WORK *pl_w )
 {
 	int i ;
 
 	if( sw_work[pl_w->pl_index & 1].on & KEY_START ){
 		pl_w->entry_timer2 = 1 ;
 		pl_w->entry_timer = 1 ;
-		sys_se_req( 146, 8 ) ;
+		CpSnd_cm_sd_Req( 146, 8 ) ;
 	}
 	pl_w->entry_timer -- ;
 	pl_w->entry_timer2 -- ;
 	if( pl_w->entry_timer <= 0 || pl_w->entry_timer2 <= 0 ){
 		for( i = pl_w->name_cursor ; i < 3 ; i ++ ) pl_w->rank.name[i] = NAME_SPACE ;
-		name_decide( pl_w ) ;
+		pl_entry_mv02( pl_w ) ;
 		return 1 ;
 	}
 	return 0 ;
 }
 
 /*==============================================================*/
-static void name_blink( PLAYER_WORK *pl_w )
+static void ne_flash_sub( PLAYER_WORK *pl_w )
 {
 	pl_w->blink_timer -- ;
 	if( pl_w->blink_timer <= 0 ){
@@ -509,7 +509,7 @@ static void name_blink( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-static void name_blink_set( PLAYER_WORK *pl_w )
+static void ne_flash_reset( PLAYER_WORK *pl_w )
 {
 	pl_w->blink_timer = 40 ;
 	pl_w->blink_flag = 1 ;
@@ -538,9 +538,9 @@ static void name_end( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-static void name_default( PLAYER_WORK *pl_w )
+static void rename_sub( PLAYER_WORK *pl_w )
 {
-	if( random() & 1 ){
+	if( Rnd() & 1 ){
 		pl_w->rank.name[0] = 2 ;
 		pl_w->rank.name[1] = 0 ;
 		pl_w->rank.name[2] = 15 ;
@@ -554,7 +554,7 @@ static void name_default( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-static void name_replace( PLAYER_WORK *pl_w, Sint8 no )
+static void rename_sub2( PLAYER_WORK *pl_w, Sint8 no )
 {
 	Sint8 i ;
 
@@ -564,7 +564,7 @@ static void name_replace( PLAYER_WORK *pl_w, Sint8 no )
 }
 
 /*==============================================================*/
-static void name_check( PLAYER_WORK *pl_w )
+static void slang_check( PLAYER_WORK *pl_w )
 {
 	Sint8 i, j, n ;
 
@@ -576,7 +576,7 @@ static void name_check( PLAYER_WORK *pl_w )
 				else break ;
 			}
 			if( n == 3 ){
-				name_replace( pl_w, i ) ;
+				rename_sub2( pl_w, i ) ;
 				return ;
 			}
 		} else {
@@ -585,7 +585,7 @@ static void name_check( PLAYER_WORK *pl_w )
 				else break ;
 			}
 			if( n == 3 ){
-				name_default( pl_w ) ;
+				rename_sub( pl_w ) ;
 				return ;
 			}
 		}
@@ -595,12 +595,12 @@ static void name_check( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			Picking the three letters							*/
 /*==============================================================*/
-static void name_input( PLAYER_WORK *pl_w )
+static void pl_entry_mv00( PLAYER_WORK *pl_w )
 {
-	if( name_time_ck( pl_w ) ) return ;
+	if( name_time_limit( pl_w ) ) return ;
 	if( sw_work[pl_w->pl_index & 1].on & KEY_BUTTON ){
 		pl_w->entry_timer2 += 300 ;
-		name_blink_set( pl_w ) ;
+		ne_flash_reset( pl_w ) ;
 		if( pl_w->name_letter == NAME_BS ){
 			pl_w->rank.name[pl_w->name_cursor] = NAME_CURSOR ;
 			pl_w->name_cursor -- ;
@@ -610,12 +610,12 @@ static void name_input( PLAYER_WORK *pl_w )
 			}
 			pl_w->name_flag ^= 1 << pl_w->name_cursor ;
 			pl_w->name_letter = pl_w->rank.name[pl_w->name_cursor] ;
-			sys_se_req( 156, 8 ) ;
+			CpSnd_cm_sd_Req( 156, 8 ) ;
 		} else if( pl_w->name_letter == NAME_END ){
-			sys_se_req( 146, 8 ) ;
-			name_decide( pl_w ) ;
+			CpSnd_cm_sd_Req( 146, 8 ) ;
+			pl_entry_mv02( pl_w ) ;
 		} else {
-			sys_se_req( 155, 8 ) ;
+			CpSnd_cm_sd_Req( 155, 8 ) ;
 #ifndef CVS2_REV2
 			if( pl_w->rank.name[pl_w->name_cursor] == NAME_CURSOR ) pl_w->rank.name[pl_w->name_cursor] = 0 ;
 #endif
@@ -628,12 +628,12 @@ static void name_input( PLAYER_WORK *pl_w )
 		}
 	} else {
 		if( ( sw_work[pl_w->pl_index & 1].on & ( KEY_UP | KEY_DOWN ) ) || ( sw_work[pl_w->pl_index & 1].rep & ( KEY_UP | KEY_DOWN ) ) ){
-			name_blink_set( pl_w ) ;
+			ne_flash_reset( pl_w ) ;
 		} else {
-			name_blink( pl_w ) ;
+			ne_flash_sub( pl_w ) ;
 		}
 		if( sw_work[pl_w->pl_index & 1].on == KEY_DOWN || sw_work[pl_w->pl_index & 1].rep == KEY_DOWN ){
-			sys_se_req( 154, 8 ) ;
+			CpSnd_cm_sd_Req( 154, 8 ) ;
 			pl_w->name_letter ++ ;
 #ifndef CVS2_REV2
 			if( pl_w->name_letter == NAME_CURSOR ) pl_w->name_letter ++ ;
@@ -641,7 +641,7 @@ static void name_input( PLAYER_WORK *pl_w )
 			pl_w->name_letter = ( pl_w->name_letter + NAME_LETTERS ) % NAME_LETTERS ;
 		}
 		if( sw_work[pl_w->pl_index & 1].on == KEY_UP || sw_work[pl_w->pl_index & 1].rep == KEY_UP ){
-			sys_se_req( 154, 8 ) ;
+			CpSnd_cm_sd_Req( 154, 8 ) ;
 			pl_w->name_letter -- ;
 #ifndef CVS2_REV2
 			if( pl_w->name_letter == NAME_CURSOR ) pl_w->name_letter -- ;
@@ -655,35 +655,35 @@ static void name_input( PLAYER_WORK *pl_w )
 /*==============================================================*/
 /*			The last place: back space or end					*/
 /*==============================================================*/
-static void name_last( PLAYER_WORK *pl_w )
+static void pl_entry_mv01( PLAYER_WORK *pl_w )
 {
-	if( name_time_ck( pl_w ) ) return ;
+	if( name_time_limit( pl_w ) ) return ;
 	if( sw_work[pl_w->pl_index & 1].on & KEY_BUTTON ){
-		name_blink_set( pl_w ) ;
+		ne_flash_reset( pl_w ) ;
 		if( pl_w->name_letter ){
 			pl_w->entry_timer2 += 300 ;
 			pl_w->rank.name[pl_w->name_cursor] = NAME_SPACE ;
 			pl_w->name_cursor -- ;
 			pl_w->name_letter = pl_w->rank.name[pl_w->name_cursor] ;
 			pl_w->name_flag ^= 1 << pl_w->name_cursor ;
-			sys_se_req( 156, 8 ) ;
+			CpSnd_cm_sd_Req( 156, 8 ) ;
 		} else {
-			name_check( pl_w ) ;
+			slang_check( pl_w ) ;
 			name_end( pl_w ) ;
-			sys_se_req( 146, 8 ) ;
+			CpSnd_cm_sd_Req( 146, 8 ) ;
 		}
 	} else {
 		if( ( sw_work[pl_w->pl_index & 1].on & ( KEY_UP | KEY_DOWN ) ) || ( sw_work[pl_w->pl_index & 1].rep & ( KEY_UP | KEY_DOWN ) ) ){
-			name_blink_set( pl_w ) ;
+			ne_flash_reset( pl_w ) ;
 		} else {
-			name_blink( pl_w ) ;
+			ne_flash_sub( pl_w ) ;
 		}
 		if( sw_work[pl_w->pl_index & 1].on == KEY_DOWN || sw_work[pl_w->pl_index & 1].rep == KEY_DOWN ){
-			sys_se_req( 154, 8 ) ;
+			CpSnd_cm_sd_Req( 154, 8 ) ;
 			pl_w->name_letter ++ ;
 		}
 		if( sw_work[pl_w->pl_index & 1].on == KEY_UP || sw_work[pl_w->pl_index & 1].rep == KEY_UP ){
-			sys_se_req( 154, 8 ) ;
+			CpSnd_cm_sd_Req( 154, 8 ) ;
 			pl_w->name_letter -- ;
 		}
 		pl_w->name_letter &= 1 ;
@@ -692,10 +692,10 @@ static void name_last( PLAYER_WORK *pl_w )
 }
 
 /*==============================================================*/
-static void name_decide( PLAYER_WORK *pl_w )
+static void pl_entry_mv02( PLAYER_WORK *pl_w )
 {
-	if( pl_w->name_flag ) name_check( pl_w ) ;
-	else name_default( pl_w ) ;
+	if( pl_w->name_flag ) slang_check( pl_w ) ;
+	else rename_sub( pl_w ) ;
 	name_end( pl_w ) ;
 }
 
@@ -703,7 +703,7 @@ static void name_decide( PLAYER_WORK *pl_w )
 /*			The name shown done; then it goes in the			*/
 /*			rankings											*/
 /*==============================================================*/
-static void name_end_wait( PLAYER_WORK *pl_w )
+static void pl_entry_mv03( PLAYER_WORK *pl_w )
 {
 	Sint8 i ;
 	Sint32 kind ;
@@ -758,26 +758,26 @@ static void name_end_wait( PLAYER_WORK *pl_w )
 		}
 	} else {
 		if( pl_w->entry_timer2 ) pl_w->entry_timer2 -- ;
-		if( pl_w->entry_timer2 > 0 ) name_blink( pl_w ) ;
-		else name_blink_set( pl_w ) ;
+		if( pl_w->entry_timer2 > 0 ) ne_flash_sub( pl_w ) ;
+		else ne_flash_reset( pl_w ) ;
 	}
 }
 
 /*--------------------------------------------------------------*/
-static void entry_over( PLAYER_WORK *pl_w )
+static void pl_over( PLAYER_WORK *pl_w )
 {
 	int x ;
 
 	if( pl_w->pl_index == 1 ) x = 436 ;
 	else x = 78 ;
-	STrPrint( x, Sys->disp_line, 9, "GAME OVER" ) ;
+	GTrPrint( x, Sys->disp_line, 9, "GAME OVER" ) ;
 	pl_w->entry_timer -- ;
 	if( !pl_w->entry_timer || ( sw_work[pl_w->pl_index & 1].now & KEY_START ) ){
 		pl_w->entry_routine_1 = ENTRY_WAIT ;
 		pl_w->entry_routine_2 = 0 ;
 		pl_w->entry_timer = 0 ;
 		pl_w->entry_timer2 = 0 ;
-		entry_init( pl_w ) ;
+		to_game_init( pl_w ) ;
 		Sys->entry_side -= pl_w->side_bit ;
 	}
 }
@@ -785,7 +785,7 @@ static void entry_over( PLAYER_WORK *pl_w )
 /****************************************************************/
 /*			A side's entry, as it starts the game				*/
 /****************************************************************/
-void entry_init( PLAYER_WORK *pl_w )
+void to_game_init( PLAYER_WORK *pl_w )
 {
 	pl_w->code_flag = 0 ;
 	pl_w->cont_cnt = 0 ;
@@ -810,11 +810,11 @@ void entry_init( PLAYER_WORK *pl_w )
 	Sys->big_finish[pl_w->pl_index] = 0 ;
 	Sys->k_finish[pl_w->pl_index] = 0 ;
 	Sys->cpu_finish[pl_w->pl_index] = 0 ;
-	pl_code_ck( pl_w ) ;
+	BossModeCk( pl_w ) ;
 }
 
 /*==============================================================*/
-static void cont_add( PLAYER_WORK *pl_w )
+static void to_continue_init( PLAYER_WORK *pl_w )
 {
 	if( ++ pl_w->cont_cnt > 9 ) pl_w->cont_cnt = 9 ;
 	pl_w->rank.win_cnt = 0 ;
@@ -823,7 +823,7 @@ static void cont_add( PLAYER_WORK *pl_w )
 #ifdef TARGET_DC
 	pl_w->surv_win_cnt = 0 ;
 #endif
-	cpu_level_cont( pl_w ) ;
+	cont_nando( pl_w ) ;
 }
 
 /*==============================================================*/

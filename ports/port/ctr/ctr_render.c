@@ -28,7 +28,12 @@
 #include "prof.h"
 #include "early_load.h"
 #include "ctr_audio.h"
+#include "frame_log.h"
 #include "../nl/nl_port.h"
+
+/* the frame's draws' code kept together, so that on the Old 3DS (16 KB 4-way I-cache, no L2) it doesn't
+   evict itself from one model group to the next as it did spread over 370 KB */
+#define DRAW_PATH __attribute__((section(".text.draw_path")))
 
 void host_log(const char* fmt, ...);
 void* host_try_malloc(size_t bytes);
@@ -286,13 +291,14 @@ static uint32_t ctr_render_count[CTR_COUNTS];
 
 /* CVS2_PERFZONES=1, in a profile build and without CVS2_PERFCTR: the event counters and cycles of the core that runs
    each of the lists' steps (with CVS2_LISTS_CORE1, core 1's apart), the draws and the library's models, two events at
-   a time in turn, 60 frames each, and logged every 600 frames as a frame's */
+   a time in turn, 60 frames each, and logged every 600 frames as a frame's. =2: the library's models not counted each
+   call (their reads, SVCs each, are most of what is counted there), the game's whole frame instead */
 enum { PFZ_LISTS, PFZ_SCAN, PFZ_SCAN_GROUPS, PFZ_SLICE_SORT, PFZ_ADD, PFZ_TRANS_SORT, PFZ_TRANS, PFZ_TEX, PFZ_GPREP,
-       PFZ_DRAWS, PFZ_MODELS, PFZ_END, PFZ_NL_OBJ, PFZ_N };
+       PFZ_DRAWS, PFZ_MODELS, PFZ_END, PFZ_NL_OBJ, PFZ_GAME, PFZ_N };
 #ifdef CVS2_PROF
 static const char* const pfz_name[PFZ_N] = { "lists", "slice scan", "scan groups", "slice sort", "add",
                                              "trans sort", "trans add", "textures", "group prep", "draws",
-                                             "model draws", "end", "nl models" };
+                                             "model draws", "end", "nl models", "game frame" };
 static const PerfCounterEvent pfz_ev[5][2] = {
     { PERFCOUNTEREVT_CORE_DATA_CACHE_READ_MISS, PERFCOUNTEREVT_CORE_DATA_CACHE_LINE_EVICTION },
     { PERFCOUNTEREVT_CORE_DATA_CACHE_WRITE_MISS, PERFCOUNTEREVT_CORE_STALL_BY_DATA_HAZARD },
@@ -370,12 +376,22 @@ static void pfz_frame(void) {
     memset(pfz_frames, 0, sizeof pfz_frames);
     pfz_all = 0;
 }
+void prof_perf_game(int stop, uint32_t* v) {
+    if (perf_zones == 2) {
+        if (stop) {
+            pfz_add(PFZ_GAME, v);
+        } else {
+            pfz_read(v);
+        }
+    }
+}
+
 int prof_perf_zones(void) {
     return perf_zones;
 }
 
 void prof_perf_models(int stop, uint32_t* v) {
-    if (perf_zones) {
+    if (perf_zones == 1) {
         if (stop) {
             pfz_add(PFZ_NL_OBJ, v);
         } else {
@@ -496,7 +512,7 @@ static void fx_blend(GPU_BLENDFACTOR src, GPU_BLENDFACTOR dst) {
 /* CVS2_MAP_SAME=1: a depth map the same as citro3d's (it keeps them as float24) not set again, nor the effect sent */
 static int map_same;
 
-static void fx_depth_map(float scale, float offset) {
+static DRAW_PATH void fx_depth_map(float scale, float offset) {
     u32 s = f32tof24(scale), o = f32tof24(offset);
     if (map_same && fx_known && fx[FX_ZBUF] == 1 && fx[FX_ZSCALE] == s && fx[FX_ZOFF] == o) {
         return;
@@ -545,7 +561,7 @@ static int learn(const u32* w, u32 left, const u32* header, int n, u32* kept, in
 }
 
 /* the effect and fog blocks in the words citro3d sent from at */
-static void c3d_learn(u32 at) {
+static DRAW_PATH void c3d_learn(u32 at) {
     u32 k = at;
     while (k + 2 <= gpuCmdBufOffset) {
         u32 n = (gpuCmdBuf[k + 1] >> 20 & 0xFF) + 1, end = gpuCmdBufOffset;
@@ -1771,6 +1787,10 @@ static int unpack_room(uint32_t bytes) {
         free(unpack_buf);
         unpack_size = 0;
         if ((unpack_buf = host_try_malloc(bytes)) == NULL) {
+            static int told;
+            if (told++ < 8) {
+                host_log("textures: no memory to unpack one of %lu bytes: not drawn", (unsigned long)bytes);
+            }
             return 0;
         }
         unpack_size = bytes;
@@ -1781,7 +1801,8 @@ static int unpack_room(uint32_t bytes) {
 /* CVS2_TEX_FROM_SERIAL=1: a texture to be converted copied instead from another holding the same serial's texels,
    made alike: the game puts a sprite tile in another cell of its cache from one frame to the next */
 static int from_serial;
-static int16_t serial_slot[1024];       /* the texture last made for a serial, by its hash */
+static const char* tex_check_at;        /* CVS2_TEX_CHECK: see tex_check */
+static int16_t serial_slot[1024];      /* the texture last made for a serial, by its hash */
 static uint32_t serial_copies;
 
 static int16_t* serial_at(uint32_t serial) {
@@ -2093,6 +2114,7 @@ static void lut_palette(int base, int n) {
     static const GPU_LIGHTLUTID ids[4] = { GPU_LUT_RR, GPU_LUT_RG, GPU_LUT_RB, GPU_LUT_FR };
     uint32_t data[4][256];
     int i, k;
+    u32 at = gpuCmdBufOffset;
     lut_palettes++;
     for (k = 0; k < n; k++) {
         uint32_t c = rf->palette[(base + k) & 1023];
@@ -2112,6 +2134,8 @@ static void lut_palette(int base, int n) {
             GPUCMD_AddWrites(GPUREG_LIGHTING_LUT_DATA0, data[i], (u32)n);
         }
     }
+    fl.luts++;
+    fl.lut_words += gpuCmdBufOffset - at;
 }
 
 static void light_setup(void) {
@@ -2178,6 +2202,8 @@ typedef struct {
     const u32* frag;        /* the GPU's words for its draws: its buffer, then each run's culling and draw */
     u32 frag_words;         /* those, without the jump back after them */
     u32 frag_at;            /* their physical address */
+    uint32_t made;          /* the frame it was made in, and on which core, for CVS2_TEX_CHECK */
+    int core;
 } GMESH;
 
 /* group_corner's answer kept for a mesh with the same matrix and texture size, as the HUD's mostly are from frame to
@@ -2204,6 +2230,9 @@ static int frag_call;
 static int frag_inline;             /* CVS2_FRAG_INLINE=1: those words written again from the mesh, not copied */
 
 static uint8_t* mesh_pool;
+/* CVS2_MESH_LINES=0: meshes 16 bytes apart, flushed before their last words are written, as before. By default each
+   has its own cache lines and is flushed once all of it is written */
+static int mesh_apart = 1;
 static RANGE holes[MESH_HOLES];     /* the pool's free parts, by place */
 static int nholes;
 static GMESH* gmesh;                /* MAX_MESHES of them, made with the pool */
@@ -2324,6 +2353,9 @@ int rd_gpu_mesh_make(const NL_MESH* m) {
     vbytes = align16((u32)(m->nv * MESH_STRIDE));
     ibytes = align16((u32)m->ntri * 6);
     size = vbytes + ibytes + align16((u32)nr * sizeof(MRUN)) + align16((u32)MESH_FRAG_WORDS(nr) * 4);
+    if (mesh_apart) {
+        size = (size + 31) & ~31u;
+    }
     if (i == MAX_MESHES || !pool_take(size, &at)) {
         ctr_render_count[CTR_COUNT_MESH_FULL]++;
         return -1;
@@ -2383,7 +2415,9 @@ int rd_gpu_mesh_make(const NL_MESH* m) {
             nruns++;
         }
     }
-    flush_one(p, vbytes + ibytes);
+    if (!mesh_apart) {
+        flush_one(p, vbytes + ibytes);
+    }
     {
         GMESH* g = &gmesh[id];
         u32* frag = (u32*)(p + vbytes + ibytes + align16((u32)nr * sizeof(MRUN)));
@@ -2393,14 +2427,19 @@ int rd_gpu_mesh_make(const NL_MESH* m) {
         }
         *g = (GMESH){ at, size, m->kind, nruns, p, idx, run, nscale, 1, 0, { vmax[0], vmax[1], vmax[2] },
                       osConvertVirtToPhys(p) - buf_base, osConvertVirtToPhys(idx) - buf_base, m->nv, ntri, frag, 0,
-                      osConvertVirtToPhys(frag) };
+                      osConvertVirtToPhys(frag), frame_no, svcGetProcessorID() };
         g->frag_words = (u32)(mesh_frag(frag, g) - frag);
         mesh_held[id] = 1;
         if (frag_call) {
             frag[g->frag_words] = 1;     /* back to the list, where its call said */
             frag[g->frag_words + 1] = GPUCMD_HEADER(0, 0xF, GPUREG_CMDBUF_JUMP0);
-            flush_one(frag, (g->frag_words + 2) * 4);
+            if (!mesh_apart) {
+                flush_one(frag, (g->frag_words + 2) * 4);
+            }
         }
+    }
+    if (mesh_apart) {
+        flush_one(p, size);     /* all of it written: no line of it left for a later write */
     }
     return id;
 }
@@ -2424,6 +2463,22 @@ void rd_gpu_mesh_free(int id) {
 void ctr_render_meshes(uint32_t* size, uint32_t* used) {
     *size = mesh_pool != NULL ? mesh_pool_size : 0;
     *used = mesh_pool != NULL ? mesh_pool_size - rd_gpu_mesh_room() : 0;
+}
+
+/* CVS2_GPU_TL_FLAT (on): a group flat to the screen, its farthest w within 1/4096 of its nearest, left to be turned
+   here. Its depth is then made as a sprite's at that depth is, so that a layer drawn level with it ties with it as on
+   the PC; the GPU's float24 sums for it break such a tie either way (on a real 3DS the ranking's diamonds, drawn after
+   their static at the same depth, hid the right column's) */
+static int tl_flat_here;
+
+static int take_group(const RD_STATE* s, const RD_GPU_GROUP* g, const float m[16]) {
+    (void)m;
+    if (s->list != RD_TRANS && g->wlo > 0.0f && g->whi - g->wlo <= g->wlo * (1.0f / 4096)) {
+        ctr_render_count[CTR_COUNT_FLAT_HERE]++;
+        ctr_render_count[CTR_COUNT_FLAT_VERTS] += g->mesh >= 0 && g->mesh < MAX_MESHES ? (u32)gmesh[g->mesh].nv : 0;
+        return 0;
+    }
+    return 1;
 }
 
 uint32_t rd_gpu_mesh_room(void) {
@@ -2725,6 +2780,11 @@ static double clear_groups(double hi, double top, int ng) {
     return hi;
 }
 
+/* the near plane's 1/w when a group drawn by the GPU reaches it and the slices go nearer: a slice ends there, and the
+   group's last, so the GPU clips it where the CPU would (0: none) */
+static double near_cut;
+static float near_z;        /* the near plane's 1/w when a GPU group reaches it, else 0 */
+
 /* closing: the groups' keys close slices too, not only kept clear of their ends */
 static int cut_at_keys(double lo, double top, double ratio, int m, int ng, int closing) {
     int i = 0, j = 0, nk = closing ? ng : 0;
@@ -2788,6 +2848,15 @@ static int cut_at_keys(double lo, double top, double ratio, int m, int ng, int c
         }
         if (fr->ngroups > 0 && hi < top && hi > top * (1.0 - 1.0 / 1048576)) {
             hi = top;   /* no sliver at the top: a group's matrix in one would overflow float24 */
+        }
+        if (near_cut > lo && near_cut < hi) {
+            hi = near_cut;
+            while (i > 0 && zfloat(zkeys[i - 1]) >= hi) {
+                i--;
+            }
+            while (j > 0 && zfloat(gkeys[j - 1]) >= hi) {
+                j--;
+            }
         }
         L->slice_lo[L->nslices++] = lo;
         lo = hi;
@@ -2942,6 +3011,8 @@ static void make_slices(void) {
     PFZ_STOP(PFZ_SCAN_GROUPS, qg);
     top = max_f(zmax * 2.0f, znear);
     zmax = max_f(zmax, znear);
+    near_z = znear;
+    near_cut = znear > 0.0f && top > znear ? znear : 0.0;
     L->nslices = 0;
     PROF_STOP(PZ_SLICE_SCAN, p0);
     PFZ_STOP(PFZ_SCAN, q0);
@@ -4048,8 +4119,12 @@ static void stage_slices(void) {
     }
     for (i = 0; i < fr->ngroups; i++) {
         if (gpu_lo[i] > 0.0f) {
+            int k1 = slice_of(gpu_hi[i]);
+            if (near_cut > 0.0 && gpu_hi[i] >= near_cut && k1 > 0 && L->slice_lo[k1] >= near_cut) {
+                k1--;   /* one reaching the near plane: none of it in the slice past it */
+            }
             L->gpu_k0[i] = (uint8_t)slice_of(gpu_lo[i]);
-            L->gpu_k1[i] = (uint8_t)slice_of(gpu_hi[i]);
+            L->gpu_k1[i] = (uint8_t)(k1 > L->gpu_k0[i] ? k1 : L->gpu_k0[i]);
         } else {
             L->gpu_k0[i] = 1;
             L->gpu_k1[i] = 0;
@@ -4392,7 +4467,7 @@ static void fog_setup(void) {
 }
 
 /* s set on the GPU, st its texture when it has one; with dry set, only whether that changes anything */
-static int apply(const RD_STATE* s, const STATE_TEX* st, uint32_t offset, int dry) {
+static DRAW_PATH int apply(const RD_STATE* s, const STATE_TEX* st, uint32_t offset, int dry) {
     /* punch-through and translucent: not behind, and only punch-through writes the depth */
     int func = depth_func[s->list == RD_OPAQUE ? s->depth & 7 : RD_GEQUAL];
     int zwrite = s->list == RD_OPAQUE ? s->zwrite : s->list == RD_PUNCH;
@@ -4533,7 +4608,7 @@ static u32 idx_offset;              /* idx's place for the GPU, from the buffers
 static void c3d_restore(void);
 
 /* the next draw's texture and combiner given to citro3d */
-static void c3d_pending(void) {
+static DRAW_PATH void c3d_pending(void) {
     int i;
     c3d_restore();
     for (i = 0; i < 2; i++) {
@@ -4553,13 +4628,13 @@ static void c3d_pending(void) {
    then C3D_DrawElements' own. 0 when they don't fit, or when citro3d would send a new fog table, for it to do */
 enum { RAW_STATE_WORDS = FX_WORDS + 14 + FOG_WORDS + 12, RAW_TAIL_WORDS = 30 };
 
-static int raw_ok(const C3D_Tex* t) {
+static DRAW_PATH int raw_ok(const C3D_Tex* t) {
     return !((t != NULL && (t->param >> 28 & 7) != GPU_TEX_2D) || (fx_new && !fx_known) || (fog_new && !fog_known) ||
              (fog_lut_new && (fog[0] & 7) != GPU_NO_FOG));
 }
 
 /* the changed state's words */
-static u32* raw_state(u32* w, const C3D_Tex* t) {
+static DRAW_PATH u32* raw_state(u32* w, const C3D_Tex* t) {
     int i;
     if (fx_new) {
         if (draw_copy) {
@@ -4625,7 +4700,7 @@ static u32* raw_tail(u32* w, u32 index_at, u32 count) {
     return w;
 }
 
-static int raw_draw(const C3D_Tex* t, u32 index_at, int count) {
+static DRAW_PATH int raw_draw(const C3D_Tex* t, u32 index_at, int count) {
     u32* w = gpuCmdBuf + gpuCmdBufOffset;
     if (gpuCmdBufOffset + RAW_STATE_WORDS - (t != NULL ? 0 : 14) + RAW_TAIL_WORDS > gpuCmdBufSize || !raw_ok(t)) {
         return 0;
@@ -4636,7 +4711,7 @@ static int raw_draw(const C3D_Tex* t, u32 index_at, int count) {
 }
 
 /* a mesh's words: its vertices, then each run's culling and draw */
-static u32* mesh_frag(u32* w, const GMESH* g) {
+static DRAW_PATH u32* mesh_frag(u32* w, const GMESH* g) {
     int r;
     if (raw_bufs) {
         w = buf_setup(w, g->v, MESH_STRIDE);
@@ -4738,6 +4813,7 @@ typedef struct {
 #define HANG_FILE "sdmc:/3ds/cvs2/gpuhang.bin"
 #define HANG_TEXT "sdmc:/3ds/cvs2/gpuhang.txt"     /* added to, never cut */
 static int gpu_watch;
+static int vblank_after;            /* CVS2_VBLANK_AFTER: render()'s wait for the blank after the frame is sent */
 static WATCH_DRAW* wdraw;
 static int nwdraw;
 static u32* frame_cmd;              /* the frame's command list, and its words up to C3D_FrameEnd's own */
@@ -4918,7 +4994,29 @@ void ctr_render_alive(void) {
     watch_beat++;
 }
 
-/* any other stop: no frame drawn for 10 s, not counting time away; none once the program is ending */
+static volatile int watch_held;     /* a test's checks or shots under way, the last named in watch_phase */
+
+void ctr_render_step(const char* doing) {
+    if (doing != NULL) {
+        watch_phase = doing;
+        watch_held++;
+    } else if (watch_held > 0) {
+        watch_held--;
+    }
+    watch_beat++;
+}
+
+/* a long front-end screen (the disc's pack or unpack, the arcade's decryption) can go more than 10 s between its
+   steps, opening files on an Old 3DS's SD card: while it is up, no frame isn't a stop */
+static volatile int screen_held;
+
+void ctr_render_hold(int on) {
+    screen_held = on;
+    watch_beat++;
+}
+
+/* any other stop: no frame drawn for 10 s (60 s in a test's held step), not counting time away or a held screen;
+   none once the program is ending */
 static void watch_main(void* arg) {
     u32 beat = watch_beat;
     int still = 0;
@@ -4927,11 +5025,11 @@ static void watch_main(void* arg) {
         svcSleepThread(250000000LL);
         if (ctr_ending) {
             break;
-        } else if (watch_beat != beat || away()) {
+        } else if (watch_beat != beat || away() || screen_held) {
             beat = watch_beat;
             still = 0;
-        } else if (++still == 40) {
-            watch_hung("no frame drawn for 10 s", 1);
+        } else if (++still == (watch_held ? 240 : 40)) {
+            watch_hung(watch_held ? "a test's step not done in 60 s" : "no frame drawn for 10 s", 1);
         }
     }
 }
@@ -4982,7 +5080,7 @@ static u32* buf_setup(u32* w, const void* v, int stride) {
 }
 
 /* the words citro3d's attribute and buffer binds send for attr and the vertices at v */
-static u32* attr_setup(u32* w, const C3D_AttrInfo* attr, const void* v, int stride) {
+static DRAW_PATH u32* attr_setup(u32* w, const C3D_AttrInfo* attr, const void* v, int stride) {
     u32 perm[2] = { (u32)attr->permutation, (u32)(attr->permutation >> 32) };
     w = cmd_run(w, GPUCMD_HEADER(1u, 0xF, GPUREG_ATTRIBBUFFERS_FORMAT_LOW), attr->flags, 2);
     CMD(GPUREG_VSH_INPUTBUFFER_CONFIG, 0xB, 0xA0000000u | (u32)(attr->attrCount - 1));
@@ -5176,7 +5274,7 @@ static uint32_t tl_mark(int zone, uint32_t t, int n) {
 #define TL_COUNT(zone, n) ((void)(n))
 #endif
 
-static int vec_same(const C3D_FVec* a, const C3D_FVec* b) {
+static DRAW_PATH int vec_same(const C3D_FVec* a, const C3D_FVec* b) {
     u32 x[4], y[4];
     memcpy(x, a, sizeof x);
     memcpy(y, b, sizeof y);
@@ -5265,7 +5363,7 @@ static void ln_end(LINES* s, int zone, int n) {
 }
 
 /* what a group's draw reads of its draw and mesh, without CVS2_DRAW_HOT */
-static void mesh_lines(LINES* s, const RD_GPU_DRAW* d, const GMESH* m, int raw) {
+static void mesh_lines_seen(LINES* s, const RD_GPU_DRAW* d, const GMESH* m, int raw) {
     LN_F(s, LD_DRAW, d->g.mesh);
     LN_F(s, LD_DRAW, d->g.faces);
     LN_F(s, LD_MESH, m->size);
@@ -5298,7 +5396,7 @@ static void draw_lines(const BATCH* b, const RD_GPU_DRAW* d, const GMESH* m, con
     if (m == NULL) {
         LN_F(s, LD_PREP, p->h);
     } else {
-        mesh_lines(s, d, m, raw);
+        mesh_lines_seen(s, d, m, raw);
     }
     LN_F(s, LD_PREP, p->u);
     LN_F(s, LD_PREP, p->ok);
@@ -5935,6 +6033,9 @@ static PREP_HOT int tl_host(int g, int k, int over, double* lo, double* hi) {
         double span = over ? (L->slice_lo[k + 1] - L->slice_lo[k]) / 16 : 0.0;
         *lo = L->slice_lo[a] - min_d(TL_OVERLAP * L->slice_lo[a], span);
         *hi = L->slice_lo[b + 1] + min_d(TL_OVERLAP * L->slice_lo[b + 1], span);
+        if (near_cut > 0.0 && L->slice_lo[b + 1] == near_cut) {
+            *hi = near_cut;     /* not past the near plane */
+        }
     }
     return 1;
 }
@@ -5979,7 +6080,7 @@ static void sent_take(const GPREP* p, int all, int* plo, int* phi) {
     *phi = hi;
 }
 
-static void draw_group(const BATCH* b) {
+static DRAW_PATH void draw_group(const BATCH* b) {
     static int bad_logged;
     const RD_GPU_DRAW* d = &fr->groups[b->first];
     const GMESH* m = NULL;
@@ -6344,7 +6445,7 @@ static void split_begin(void) {
     splitting = 1;
 }
 
-static void draw(void) {
+static DRAW_PATH __attribute__((noinline)) void draw(void) {
     int i, j;
 #ifdef CVS2_PROF
     const u32* crc_at = gpuCmdBuf + gpuCmdBufOffset;
@@ -6810,6 +6911,11 @@ int ctr_render_init(int full, int stretch, int wide) {
     gpu_split_init();
 #endif
     aptHook(&away_hook, away_event, NULL);
+    vblank_after = getenv("CVS2_VBLANK_AFTER") != NULL && strcmp(getenv("CVS2_VBLANK_AFTER"), "0") != 0;
+    if (vblank_after) {
+        host_log("drawing: the frame sent as soon as it is made, the wait for the vertical blank after it "
+                 "(CVS2_VBLANK_AFTER)");
+    }
     watch_regs = getenv("CVS2_WATCH_REGS") != NULL && strcmp(getenv("CVS2_WATCH_REGS"), "0") != 0;
     if (getenv("CVS2_GPU_WATCH") != NULL && strcmp(getenv("CVS2_GPU_WATCH"), "0") != 0) {
         s32 prio = 0x30;
@@ -6874,6 +6980,14 @@ int ctr_render_init(int full, int stretch, int wide) {
     clear_all = getenv("CVS2_TEX_CLEAR") != NULL && strcmp(getenv("CVS2_TEX_CLEAR"), "all") == 0;
     vq_tiles = getenv("CVS2_VQ_TILES") == NULL || strcmp(getenv("CVS2_VQ_TILES"), "0") != 0;
     host_log("VQ textures: %s", vq_tiles ? "tiled from their source" : "unpacked, then tiled (CVS2_VQ_TILES=0)");
+    /* what core 1 pads and unpacks textures into, had here at the start: core 1 can't let the ROM cache go for room
+       later, and with VQ tiles on nothing it unpacks is larger than a texture it pads */
+    if (pad_buf == NULL) {
+        pad_buf = host_try_malloc(PAD_MAX * sizeof *pad_buf);
+    }
+    if (vq_tiles) {
+        unpack_room(PAD_MAX * sizeof *pad_buf);
+    }
     pad_fast = getenv("CVS2_PAD_FAST") == NULL || strcmp(getenv("CVS2_PAD_FAST"), "0") != 0;
     single = getenv("CVS2_SINGLE") == NULL || strcmp(getenv("CVS2_SINGLE"), "0") != 0;
     trans_fast = getenv("CVS2_TRANS_FAST") == NULL || strcmp(getenv("CVS2_TRANS_FAST"), "0") != 0;
@@ -6925,6 +7039,15 @@ int ctr_render_init(int full, int stretch, int wide) {
         rd_gpu_tl = 1;
         host_log("models: opaque and punch-through groups turned and lit by the GPU, %lu KB for their meshes%s",
                  (unsigned long)mesh_pool_size >> 10, getenv("CVS2_MESH_POOL") != NULL ? " (CVS2_MESH_POOL)" : "");
+        mesh_apart = getenv("CVS2_MESH_LINES") == NULL || strcmp(getenv("CVS2_MESH_LINES"), "0") != 0;
+        host_log("models: %s", !mesh_apart ? "the meshes 16 bytes apart, flushed before their words for the GPU are "
+                                             "written (CVS2_MESH_LINES=0)"
+                                           : "each mesh in its own cache lines, flushed once written");
+        tl_flat_here = getenv("CVS2_GPU_TL_FLAT") == NULL || strcmp(getenv("CVS2_GPU_TL_FLAT"), "0") != 0;
+        rd_gpu_take = tl_flat_here ? take_group : NULL;
+        host_log("models: %s", tl_flat_here ? "those flat to the screen turned here, so that a layer level with one "
+                                              "ties with it as the sprites do"
+                                            : "those flat to the screen too (CVS2_GPU_TL_FLAT=0)");
         /* for finding a fault: CVS2_GPU_TL_KINDS, some of unlit, vtxcol and lit; CVS2_GPU_TL_MAX, groups a frame */
         if (getenv("CVS2_GPU_TL_KINDS") != NULL) {
             static const char* const name[] = { [RD_GPU_UNLIT] = "unlit", [RD_GPU_VTXCOL] = "vtxcol", [RD_GPU_LIT] = "lit" };
@@ -7013,7 +7136,8 @@ int ctr_render_init(int full, int stretch, int wide) {
             frag_call = 0;
         }
 #ifdef CVS2_PROF
-        perf_zones = getenv("CVS2_PERFZONES") != NULL && atoi(getenv("CVS2_PERFZONES")) != 0;
+        perf_zones = getenv("CVS2_PERFZONES") != NULL ? atoi(getenv("CVS2_PERFZONES")) : 0;
+        perf_zones = perf_zones == 1 || perf_zones == 2 ? perf_zones : 0;
         if (perf_zones && getenv("CVS2_PERFCTR") != NULL && atoi(getenv("CVS2_PERFCTR")) != 0) {
             host_log("perf zones: not with CVS2_PERFCTR, which sets core 0's events itself");
             perf_zones = 0;
@@ -7030,7 +7154,7 @@ int ctr_render_init(int full, int stretch, int wide) {
                 while (svcGetSystemTick() - t < 100000u) {
                 }
                 pfz_read(b);
-                perf_zones = a[2] != b[2];
+                perf_zones = a[2] != b[2] ? perf_zones : 0;
                 host_log("perf zones: %s", perf_zones ? "the lists' steps counted on the core that runs them (CVS2_PERFZONES)"
                                                       : "the cycle counter doesn't run (an emulator?), so off");
             }
@@ -7079,9 +7203,8 @@ int ctr_render_init(int full, int stretch, int wide) {
             host_log("models: at most %d groups a frame on the GPU (CVS2_GPU_TL_MAX)", rd_gpu_tl_max);
         }
         rd_gpu_tl_nearclip = getenv("CVS2_TL_NEARCLIP") != NULL && strcmp(getenv("CVS2_TL_NEARCLIP"), "0") != 0;
-        if (rd_gpu_tl_nearclip) {
-            host_log("models: near-clipped here (CVS2_TL_NEARCLIP)");
-        }
+        host_log(rd_gpu_tl_nearclip ? "models: near-clipped here (CVS2_TL_NEARCLIP)"
+                                    : "models: those reaching the near plane clipped there by the GPU, a slice ending at it");
     }
 
     C3D_CullFace(GPU_CULL_NONE);
@@ -7115,6 +7238,11 @@ int ctr_render_init(int full, int stretch, int wide) {
     if (tex_ahead) {
         host_log("textures: those just loaded made in a frame that draws nothing (CVS2_TEX_AHEAD)");
     }
+    tex_check_at = getenv("CVS2_TEX_CHECK");
+    if (tex_check_at != NULL) {
+        host_log("textures: those in VRAM read back after frames %s and set against their texels (CVS2_TEX_CHECK)",
+                 tex_check_at);
+    }
     from_serial = getenv("CVS2_TEX_FROM_SERIAL") != NULL && strcmp(getenv("CVS2_TEX_FROM_SERIAL"), "0") != 0;
     if (from_serial) {
         host_log("textures: one to convert copied from another holding the same serial's texels (CVS2_TEX_FROM_SERIAL)");
@@ -7138,7 +7266,8 @@ int ctr_render_init(int full, int stretch, int wide) {
         }
         if (pipe_on) {
             host_log("textures: none in VRAM, the drawing thread makes them beside the frame's copies (CVS2_TEX_VRAM)");
-        } else if (atoi(getenv("CVS2_TEX_VRAM")) != 2 && (staging_buf = linearAlloc(staging_size * 2)) == NULL) {
+        } else if ((atoi(getenv("CVS2_TEX_VRAM")) != 2 || !ctr_vram_writable) &&
+                   (staging_buf = linearAlloc(staging_size * 2)) == NULL) {
             host_log("textures: none in VRAM, no linear memory for the staging ring (CVS2_TEX_VRAM)");
         } else {
             tex_vram = 1;
@@ -7169,7 +7298,8 @@ int ctr_render_init(int full, int stretch, int wide) {
             }
         }
     }
-    if (tex_vram && !vram_direct && getenv("CVS2_TEX_GX") != NULL && strcmp(getenv("CVS2_TEX_GX"), "0") != 0) {
+    if (tex_vram && !vram_direct && ctr_vram_writable && getenv("CVS2_TEX_GX") != NULL &&
+        strcmp(getenv("CVS2_TEX_GX"), "0") != 0) {
         int flip = gx_test();
         tex_gx = flip >= 0;
         gx_flip = tex_gx ? flip : 0;
@@ -7255,11 +7385,213 @@ static void dump(void) {
             continue;
         }
         v = &L->verts[indexed ? L->idx[b->first] : b->first];
-        host_log("batch %d: slice %d list %d depth %d zw %d blend %d/%d shade %d ua %d ta %d bil %d off %d(%06X) tex %dx%d f%d pal %d "
-                 "tris %d at %.0f,%.0f c %08X", i, b->slice, s->list, s->depth, s->zwrite, s->src, s->dst, s->shading, s->use_alpha,
-                 s->tex_alpha, s->bilinear, s->offset, b->offset, s->tex ? s->tex->width : 0, s->tex ? s->tex->height : 0,
-                 s->tex ? s->tex->format : -1, s->palette, b->count / 3, v->x - GAME_X, v->y, v->c);
+        {
+            float dlo = v->d, dhi = v->d, wlo = v->w, whi = v->w;
+            int k;
+            for (k = 1; k < b->count; k++) {
+                const GV* e = &L->verts[indexed ? L->idx[b->first + k] : b->first + k];
+                dlo = e->d < dlo ? e->d : dlo;
+                dhi = e->d > dhi ? e->d : dhi;
+                wlo = e->w < wlo ? e->w : wlo;
+                whi = e->w > whi ? e->w : whi;
+            }
+            host_log("batch %d: slice %d list %d depth %d zw %d blend %d/%d shade %d ua %d ta %d bil %d off %d(%06X) tex %dx%d f%d "
+                     "pal %d tris %d at %.0f,%.0f c %08X; d %.9g to %.9g, w %.9g to %.9g", i, b->slice, s->list, s->depth,
+                     s->zwrite, s->src, s->dst, s->shading, s->use_alpha, s->tex_alpha, s->bilinear, s->offset, b->offset,
+                     s->tex ? s->tex->width : 0, s->tex ? s->tex->height : 0, s->tex ? s->tex->format : -1, s->palette,
+                     b->count / 3, v->x - GAME_X, v->y, v->c, dlo, dhi, wlo, whi);
+        }
     }
+}
+
+/* CVS2_TEX_CHECK=n,m,...: once the game's frame n is drawn, each texture in VRAM it drew read back by the GPU and set
+   against the game's texels converted again, in the log: one the GPU's copy left empty or stale shows */
+static int tex_check_wanted(void) {
+    const char* p = tex_check_at;
+    while (p != NULL && *p != '\0') {
+        char* end;
+        unsigned long n = strtoul(p, &end, 10);
+        if (end == p) {
+            break;
+        }
+        if (n == frame_no) {
+            return 1;
+        }
+        p = *end == ',' ? end + 1 : end;
+    }
+    return 0;
+}
+
+/* a sum of n words, and how many are 0 */
+static u32 words_sum(const u32* p, u32 n, u32* zero) {
+    u32 s = 0, z = 0, i;
+    for (i = 0; i < n; i++) {
+        s = s * 31 + p[i];
+        z += p[i] == 0;
+    }
+    *zero = z;
+    return s;
+}
+
+#define READ_MARK 0x5A17C3E1u
+
+/* to's lines dropped from this core's cache */
+static void drop_lines(void* to, u32 n) {
+    if (!direct_flush || R_FAILED(svcInvalidateProcessDataCache(CUR_PROCESS_HANDLE, (u32)to, n))) {
+        GSPGPU_InvalidateDataCache(to, n);
+    }
+}
+
+/* n bytes at p as the GPU reads them, into to, whose lines are flushed from this core's cache before and dropped
+   after, here. Its first and last words are marked first, and it is read once both have changed (a tenth of a
+   second at most): the copy's wait can be met by an earlier transfer's end (a texture's sent ahead), and a real
+   3DS's reads, each read too soon, each held the one before's words */
+static void gpu_read(const void* p, void* to, u32 n) {
+    u32* w = to;
+    u64 t0;
+    w[0] = w[n / 4 - 1] = READ_MARK;
+    flush_one(to, n);
+    C3D_SyncTextureCopy((u32*)p, GX_BUFFER_DIM(n / 16, 0), to, GX_BUFFER_DIM(n / 16, 0), n, GX_TRANSFER_RAW_COPY(1));
+    t0 = svcGetSystemTick();
+    do {
+        drop_lines(to, n);
+    } while ((w[0] == READ_MARK || w[n / 4 - 1] == READ_MARK) && svcGetSystemTick() - t0 < SYSCLOCK_ARM11 / 10);
+}
+
+/* a mesh the GPU reads otherwise than the CPU: where, and whether reading it again, then a flush here of its lines,
+   then of the whole cache, brings them to agree. Read again the same: the first read was wrong. The GPU's view
+   changing after a flush: the CPU's writes were left in a cache. The CPU's: the memory was written since by something
+   else, and this core's cache had kept it as it was */
+static void mesh_differs(const GMESH* m, const u32* gpu, u32 bytes) {
+    const u32* v = m->v;
+    u32 words = bytes / 4, first = words, last = 0, diff = 0, i, *cpu = malloc(bytes), *now = linearAlloc(bytes);
+    s64 luma;
+    int step;
+    for (i = 0; i < words; i++) {
+        if (v[i] != gpu[i]) {
+            first = first < i ? first : i;
+            last = i;
+            diff++;
+        }
+    }
+    i = first < words - 4 ? first : words - 4;
+    host_log("tex check, frame %lu: mesh %d (%d vertices, %lu bytes with its indices, at %08lX, made in frame %lu on core "
+             "%d) differs as the GPU reads it, checked on core %d: %lu words of words %lu-%lu; at word %lu the CPU has "
+             "%08lX %08lX %08lX %08lX, the GPU %08lX %08lX %08lX %08lX",
+             (unsigned long)frame_no, (int)(m - gmesh), m->nv, (unsigned long)bytes,
+             (unsigned long)osConvertVirtToPhys(m->v), (unsigned long)m->made, m->core, (int)svcGetProcessorID(),
+             (unsigned long)diff, (unsigned long)first, (unsigned long)last, (unsigned long)i, (unsigned long)v[i],
+             (unsigned long)v[i + 1], (unsigned long)v[i + 2], (unsigned long)v[i + 3], (unsigned long)gpu[i],
+             (unsigned long)gpu[i + 1], (unsigned long)gpu[i + 2], (unsigned long)gpu[i + 3]);
+    if (cpu == NULL || now == NULL) {
+        free(cpu);
+        if (now != NULL) {
+            linearFree(now);
+        }
+        return;
+    }
+    memcpy(cpu, v, bytes);
+    for (step = 0; step < 3; step++) {
+        static const char* const after[] = { "read again", "its lines flushed here", "the whole cache flushed (Luma's call)" };
+        int same, gpu_moved, cpu_moved;
+        if (step == 1) {
+            flush_one(v, bytes);
+        } else if (step == 2) {
+            if (!direct_flush || R_FAILED(svcGetSystemInfo(&luma, 0x10000, 0))) {
+                break;
+            }
+            flush_whole();
+        }
+        gpu_read(v, now, bytes);
+        same = memcmp(now, v, bytes) == 0;
+        gpu_moved = memcmp(now, gpu, bytes) != 0;
+        cpu_moved = memcmp(cpu, v, bytes) != 0;
+        host_log("tex check, frame %lu: mesh %d after %s: %s; the GPU's view %s, the CPU's %s", (unsigned long)frame_no,
+                 (int)(m - gmesh), after[step], same ? "the same" : "still different", gpu_moved ? "changed" : "as it was",
+                 cpu_moved ? "changed" : "as it was");
+        if (same) {
+            break;
+        }
+    }
+    free(cpu);
+    linearFree(now);
+}
+
+static void tex_check(void) {
+    int i, n = 0, bad = 0;
+    for (i = lru_next(LRU_END); i != LRU_END; i = lru_next(i)) {
+        GTEX* g = &gtex[i];
+        const RD_TEXTURE* t = g->key;
+        u32 size = tex_bytes(&g->tex), zb, zc, sb, sc;
+        u32 *back, *now;
+        GTEX c;
+        if (!g->ok || g->used != frame_no || !in_vram(g->tex.data) || t == NULL || t->texels == NULL ||
+            t->unpack != NULL || g->serial != t->serial) {
+            continue;
+        }
+        back = linearAlloc(size);
+        now = linearAlloc(size);
+        if (back == NULL || now == NULL) {
+            if (back != NULL) {
+                linearFree(back);
+            }
+            if (now != NULL) {
+                linearFree(now);
+            }
+            host_log("tex check, frame %lu: no linear memory for %lu bytes", (unsigned long)frame_no, (unsigned long)size);
+            return;
+        }
+        gpu_read(g->tex.data, back, size);
+        c = *g;
+        c.tex.data = now;
+        convert(t, &c);
+        tex_flush();
+        sb = words_sum(back, size / 4, &zb);
+        sc = words_sum(now, size / 4, &zc);
+        bad += sb != sc;
+        host_log("tex check, frame %lu: texture %d, %dx%d format %d (the game's %dx%d format %d, serial %lu, made in "
+                 "frame %lu) at %08lX: in VRAM %08lX with %lu%% of its words 0, converted again %08lX with %lu%%: %s",
+                 (unsigned long)frame_no, i, g->width, g->height, g->format, t->width, t->height, t->format,
+                 (unsigned long)t->serial, (unsigned long)g->changed, (unsigned long)osConvertVirtToPhys(g->tex.data),
+                 (unsigned long)sb, (unsigned long)(zb * 100 / (size / 4)), (unsigned long)sc,
+                 (unsigned long)(zc * 100 / (size / 4)), sb == sc ? "the same" : "DIFFERENT");
+        linearFree(back);
+        linearFree(now);
+        n++;
+    }
+    host_log("tex check, frame %lu: %d textures in VRAM read back, %d of them different (CVS2_TEX_CHECK)",
+             (unsigned long)frame_no, n, bad);
+    /* the model groups' meshes as the GPU reads them, against the CPU's: a mesh left in the cache shows */
+    n = bad = 0;
+    for (i = 0; i < L->nbatches; i++) {
+        const GMESH* m;
+        u32 nidx = 0, bytes, *back;
+        int k, seen = 0;
+        if (L->batches[i].count != GPU_GROUP || (m = group_mesh(&fr->groups[L->batches[i].first])) == NULL) {
+            continue;
+        }
+        for (k = 0; k < i && !seen; k++) {
+            seen = L->batches[k].count == GPU_GROUP && group_mesh(&fr->groups[L->batches[k].first]) == m;
+        }
+        if (seen) {
+            continue;
+        }
+        for (k = 0; k < m->nruns; k++) {
+            nidx = m->run[k].first + m->run[k].count > nidx ? m->run[k].first + m->run[k].count : nidx;
+        }
+        bytes = (u32)((const uint8_t*)m->idx - (const uint8_t*)m->v) + align16(nidx * 2);
+        if ((back = linearAlloc(bytes)) == NULL) {
+            break;
+        }
+        gpu_read(m->v, back, bytes);
+        if (memcmp(back, m->v, bytes) != 0) {
+            mesh_differs(m, back, bytes);
+            bad++;
+        }
+        linearFree(back);
+        n++;
+    }
+    host_log("tex check, frame %lu: %d model meshes read back, %d of them different", (unsigned long)frame_no, n, bad);
 }
 
 /* CVS2_F24_CHECK=1, for Azahar, which keeps float32: the GPU groups drawn whose nearest or farthest depth is inside
@@ -7284,6 +7616,9 @@ static void f24_test(void) {
         hi = (max_d(1.0, hi * scale + base) - base) / scale;
         for (end = 0; end < 2; end++) {
             z = end ? gpu_hi[g] : gpu_lo[g];
+            if (end && near_z > 0.0f && z >= near_z) {
+                continue;   /* cut at the near plane, where the clip is meant to be */
+            }
             a = end ? hi - z : z - lo;
             r = a / (z * (1.0 / 65536));
             if (a >= 0.0 && r < 2.0) {
@@ -7657,10 +7992,24 @@ static void early_keep(void) {
 
 static uint64_t lists1_ticks;       /* core 0's part of the lists, its wait for core 1 in it */
 
+/* CVS2_VBLANK_AFTER: the frame sent at once, the wait for the vertical blank after it, so the GPU has until the
+   blank after next; before the picture's copy to the screen, the last one shown, as it goes into the other buffer.
+   1 when a blank was waited for here, the frame's own */
+static int shown_wait(void) {
+    int waited = 0;
+    while (gspIsPresentPending(GSP_SCREEN_TOP)) {
+        watch_phase = "waiting for the last picture to be shown";
+        gspWaitForEvent(GSPGPU_EVENT_VBlank0, false);
+        waited = 1;
+    }
+    return waited;
+}
+
 /* with the drawing thread the lists are built before the wait for the GPU, into the other vertices */
 static void render(void) {
     static int parity;
-    uint64_t t0 = svcGetSystemTick(), t1, t2, t3, t4, lists = 0;
+    uint64_t t0 = svcGetSystemTick(), t1, tv, t2, t3, t4, t5, vbl = 0, lists = 0;
+    int waited = 0;
     watch_phase = "building the lists";
     if (early_sweep && early != ((ctr_presented / 600) % 2 == 0)) {
         early = !early;
@@ -7687,12 +8036,13 @@ static void render(void) {
     /* the top screen's vertical blank, timed apart from the wait for the GPU; not C3D_FrameSync, which waits
        for both screens'. The event stays set from a blank that came since the last wait, so a late frame
        goes on at once */
-    {
+    if (!vblank_after) {
         PROF_START(pv);
         watch_phase = "waiting for the vertical blank";
         gspWaitForEvent(GSPGPU_EVENT_VBlank0, false);
         PROF_STOP(PZ_VBLANK, pv);
     }
+    tv = svcGetSystemTick();
     {
         PROF_START(pg);
         watch_phase = "waiting for the GPU";
@@ -7804,6 +8154,17 @@ static void render(void) {
     if (nstaged != 0) {
         staging_send();
     }
+    if (vblank_after) {
+        uint64_t ts = svcGetSystemTick();
+        PROF_START(pv);
+        if (gspIsPresentPending(GSP_SCREEN_TOP) && c3d_queue != NULL) {
+            list_send_part();       /* the GPU draws the rest while the last picture waits to be shown */
+        }
+        waited = shown_wait();
+        PROF_STOP(PZ_VBLANK, pv);
+        vbl = svcGetSystemTick() - ts;
+        watch_phase = "ending the frame";
+    }
     {
         PROF_START(pe);
         if (!list_running) {
@@ -7824,19 +8185,51 @@ static void render(void) {
         split_log();
     }
     watch_beat++;
+    t5 = svcGetSystemTick();
+    PROF_ADD(PZ_DRAWS, t5 - t3 - vbl);
+    ctr_render_ticks[CTR_TICKS_END] += t5 - t4 - vbl;
+    fl.fend_ns += (t5 - t4 - vbl) * 1000u / 268u;
+    if (vblank_after && !waited) {
+        /* the game's next frame from the blank, the GPU at this one's */
+        PROF_START(pv);
+        watch_phase = "waiting for the vertical blank";
+        gspWaitForEvent(GSPGPU_EVENT_VBlank0, false);
+        PROF_STOP(PZ_VBLANK, pv);
+        vbl += svcGetSystemTick() - t5;
+    }
+    if (tex_check_at != NULL && tex_check_wanted()) {
+        ctr_render_step("checking the textures and meshes (CVS2_TEX_CHECK)");
+        tex_check();
+        ctr_render_step(NULL);
+    }
     watch_phase = pipe_on ? "waiting for the game's next frame" : "in the game";
-    ctr_render_ticks[CTR_TICKS_SYNC] += t2 - t1;
+    ctr_render_ticks[CTR_TICKS_SYNC] += t2 - t1 + vbl;
     ctr_render_ticks[CTR_TICKS_LISTS] += pipe_on ? lists : early || lists1 ? lists + t3 - t2 : t3 - t2;
     ctr_render_ticks[CTR_TICKS_DRAW] += t4 - t3;
-    ctr_render_ticks[CTR_TICKS_END] += svcGetSystemTick() - t4;
+    /* CVS2_FRAMELOG's columns: the waits for the vertical blank and the GPU, then the work after them */
+    fl.vbl_ns += (tv - t1 + vbl) * 1000u / 268u;
+    fl.gpuw_ns += (t2 - tv) * 1000u / 268u;
+    fl.lists_ns += (t3 - t2) * 1000u / 268u;
+    fl.draws_ns += (t4 - t3) * 1000u / 268u;
     PROF_ADD(PZ_LISTS, early || lists1 ? lists + t3 - t2 : lists);
-    PROF_ADD(PZ_DRAWS, svcGetSystemTick() - t3);
 }
 
 /* the last frame as 640x480 ARGB: the whole target copied at once. The copy's first and last words are marked first
    and it is read once both have changed: on the 3DS the transfer's wait can be met by an earlier transfer's end, and
    a copy read too soon kept a band of the one before it */
-#define READ_MARK 0x5A17C3E1u
+/* the GPU done with what was sent, in 2 s at most: a test's read doesn't wait for a GPU that has stopped */
+static int read_begin(void) {
+    u64 t0 = svcGetSystemTick();
+    while (!C3D_FrameBegin(C3D_FRAME_NONBLOCK)) {
+        if (svcGetSystemTick() - t0 > 2 * (u64)SYSCLOCK_ARM11) {
+            host_log("read: the GPU hadn't finished what was sent in 2 s, so no picture read");
+            return 0;
+        }
+        svcSleepThread(1000000);
+    }
+    return 1;
+}
+
 static int read_target(uint32_t* frame) {
     size_t n = (size_t)target_w * target_h;
     uint32_t* lin = linearAlloc(n * 4);
@@ -7847,7 +8240,10 @@ static int read_target(uint32_t* frame) {
     }
     lin[0] = lin[n - 1] = READ_MARK;
     GSPGPU_FlushDataCache(lin, (u32)(n * 4));
-    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+    if (!read_begin()) {
+        linearFree(lin);
+        return 0;
+    }
     C3D_SyncDisplayTransfer((u32*)target->frameBuf.colorBuf, GX_BUFFER_DIM(target_w, target_h), lin,
                             GX_BUFFER_DIM(target_w, target_h),
                             GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) |
@@ -7884,7 +8280,10 @@ static int read_screen(uint32_t* px) {
     if (lin == NULL) {
         return 0;
     }
-    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+    if (!read_begin()) {
+        linearFree(lin);
+        return 0;
+    }
     /* the output's size given as the input's, as citro3d gives it: the transfer halves it */
     C3D_SyncDisplayTransfer((u32*)target->frameBuf.colorBuf, GX_BUFFER_DIM(target_w, target_h), (u32*)lin,
                             GX_BUFFER_DIM(target_w, target_h), output_flags);
@@ -8367,22 +8766,34 @@ void ctr_render_frame(void) {
 
 /* the last frame as 640x480 ARGB, or with screen set as the top screen's 400x240, for test runs */
 int ctr_render_read(uint32_t* frame, int screen) {
+    u64 t0 = svcGetSystemTick(), t1;
+    int ok;
     /* split: the frame just given to core 1 drawn now, so that a shot is of the frame it is named for */
+    ctr_render_step("taking a shot: drawing its frame");
     if (lists1 && lists1_have) {
         lists1_finish();
         render();
         stats_done();
         lists1_have = 0;
     }
+    ctr_render_step("taking a shot: reading the picture");
+    t1 = svcGetSystemTick();
     if (!pipe_on) {
-        return screen ? read_screen(frame) : read_target(frame);
+        ok = screen ? read_screen(frame) : read_target(frame);
+    } else {
+        pipe_wait();
+        read_to = frame;
+        read_whole = screen;
+        pipe_post(WORK_READ);
+        pipe_wait();
+        ok = read_ok;
     }
-    pipe_wait();
-    read_to = frame;
-    read_whole = screen;
-    pipe_post(WORK_READ);
-    pipe_wait();
-    return read_ok;
+    host_log("shot: frame %lu drawn in %lu ms, the picture read in %lu ms", (unsigned long)frame_no,
+             (unsigned long)((t1 - t0) / (SYSCLOCK_ARM11 / 1000)),
+             (unsigned long)((svcGetSystemTick() - t1) / (SYSCLOCK_ARM11 / 1000)));
+    ctr_render_step(NULL);
+    ctr_render_step(NULL);
+    return ok;
 }
 
 /* host_restart: before (0), the frame in flight drawn and the GPU done with it, the textures and meshes made for the

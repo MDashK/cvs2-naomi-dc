@@ -12,17 +12,17 @@
 #include "dc.h"
 #endif
 
-extern Sint32 talk_main( void ) ;
+extern Sint32 Dm20_set( void ) ;
 extern Sint32 end_talk_main( void ) ;
-extern Sint32 talk2_main( void ) ;
+extern Sint32 Dm22_set( void ) ;
 extern Sint32 talk3_main( void ) ;
-extern Sint32 talk4_main( void ) ;
+extern Sint32 Dm24_set( void ) ;
 extern Sint32 talk5_main( void ) ;
 extern void pl_col_init( void ) ;
 extern void pl_col_move( void ) ;
 extern void sound_unlock( void ) ;
 extern int round_end_move( void ) ;
-extern void round_end_se( void ) ;
+extern void akebono_pull( void ) ;
 extern void game_disp( void ) ;	/* the fight drawn */
 #ifdef TARGET_DC
 extern int sprintf( char *s, const char *format, ... ) ;
@@ -30,7 +30,7 @@ extern Sint32 net_cont( void ) ;	/* the network game's continue: 1 back to the t
 extern Uint8 net_routine_5 ;
 extern Uint8 net_no_outside ;	/* the outside line's number is not dialled */
 extern Sint8 net_my_side ;	/* in a network game, the side that is this console's */
-extern void training_set( void ) ;	/* the training's settings put in place */
+extern void TrainingWorkSet( void ) ;	/* the training's settings put in place */
 extern void pause_init( void ) ;	/* which sides may pause, by the mode */
 extern void pause_ck( void ) ;	/* a side's start button, or its pad pulled out, holds the fight */
 extern void pause_main( void ) ;	/* the pause's menus, each frame the fight is held */
@@ -38,18 +38,18 @@ extern void replay_rec_net( void ) ;	/* the network match's keys recorded for it
 extern void replay_play( void ) ;	/* each side's keys played back */
 extern void replay_rec_start( void ) ;	/* a fight's replay recorded */
 extern void replay_play_start( void ) ;	/* and played */
-extern Sint32 net_result_next( void ) ;	/* 1 while the network match has games to come */
+extern Sint32 ReBattle_Rule_Check( void ) ;	/* 1 while the network match has games to come */
 extern void replay_rec_end( void ) ;	/* the replay's recording ended */
 extern void replay_play_end( void ) ;	/* and its playing */
-extern void ver_disp( void ) ;	/* the version, at the top right */
-extern void replay_init( void ) ;	/* the replay's recording started */
+extern void patch_version_disp( void ) ;	/* the version, at the top right */
+extern void Replay_record( void ) ;	/* the replay's recording started */
 extern void replay_play_init( void ) ;	/* and its playing */
-extern void surv_next_task( void ) ;	/* survival's next match */
+extern void SurvivalDemoMain( void ) ;	/* survival's next match */
 extern int pause_sw_ck( void ) ;	/* Start or a button on a side that may pause */
-extern void surv_enemy_set( PLAYER_WORK *pl ) ;	/* survival's next fighter */
-extern void surv_end_task( void ) ;	/* survival's end */
-extern void vs_end_main( void ) ;	/* play_end.c: the versus mode's results, after a match */
-extern void replay_end_main( void ) ;	/* and a replay's end */
+extern void suv_stage_set( PLAYER_WORK *pl ) ;	/* survival's next fighter */
+extern void SurvivalClearDemo( void ) ;	/* survival's end */
+extern void VersusResult( void ) ;	/* play_end.c: the versus mode's results, after a match */
+extern void ReplayResult( void ) ;	/* and a replay's end */
 extern Uint8 rp_from_end ;	/* the replay mode's list came from a replay's end, and goes back to it */
 #endif
 #ifdef CVS2_REV2
@@ -71,30 +71,30 @@ typedef struct {
 
 #define ORDER_WK( w )	( ( ORDER_WORK * )&( w )->em_r_no_0 )
 
-static void play_init( void ) ;
-static void play_vs( void ) ;
-static void play_fight( void ) ;
-static void play_win( void ) ;
-static void play_end_talk( void ) ;
+static void stage_init( void ) ;
+static void start_demo( void ) ;
+static void game_body( void ) ;
+static void clear_demo( void ) ;
+static void boss_demo( void ) ;
 static void play_cont( void ) ;
-static void play_null( void ) ;
+static void net_wait( void ) ;
 static void play_talk( void ) ;
-static void play_over( void ) ;
-static void fight_load( void ) ;
-static void fight_init( void ) ;
-static void fight_start( void ) ;
-static void fight_call( void ) ;
-static void fight_main( void ) ;
-static void fight_finish( void ) ;
-static void fight_bonus( void ) ;
-static void fight_next( void ) ;
+static void replay_resave( void ) ;
+static void body_load( void ) ;
+static void body_init( void ) ;
+static void body_sync( void ) ;
+static void body_round( void ) ;
+static void body_main( void ) ;
+static void body_wait( void ) ;
+static void body_score( void ) ;
+static void body_exit( void ) ;
 static int play_sw_ck( void ) ;
-static void time_speed_set( void ) ;
+static void round_timer_set( void ) ;
 static void round_time_set( void ) ;
-static void play_move( void ) ;
+static void game_move_sub( void ) ;
 static void play_disp( void ) ;
 static void round_finish_ck( void ) ;
-static void round_win_set( void ) ;
+static void game_round_next( void ) ;
 static void pl_win_set( void ) ;
 static void pl_vital_fill( void ) ;
 static Sint16 round_time_bonus( void ) ;
@@ -116,25 +116,25 @@ int groove_snk_ck( int groove ) ;
 static void boss_select_clr( void ) ;
 #endif
 static void vs_member_set( void ) ;
-static void vs_order( PLAYER_WORK *w ) ;
+static void oder_sel_sub( PLAYER_WORK *w ) ;
 static Sint8 order_key_get( PLAYER_WORK *w ) ;
 Sint8 cpu_color_get( int side, int no ) ;
 static Uint8 color_used_ck( int side, int no, int chr, int col ) ;
 static void play_ending_set( void ) ;
 #ifdef TARGET_DC
-static void surv_time_disp( void ) ;
+static void suv_disp_timer( void ) ;
 #endif
 static void pl_member_init( PLAYER_WORK *pl_w ) ;
 #ifdef TARGET_DC
 static void tr_gauge_inc( int side ) ;
-static void tr_gauge_move( void ) ;
+static void training_check( void ) ;
 #endif
-void sel_cpu_set( PLAYER_WORK *pl ) ;
+void next_stage_set( PLAYER_WORK *pl ) ;
 extern void sel_join_set( void ) ;	/* sel_join.c: a side joining the fight */
-extern void boss_ck( PLAYER_WORK *pl ) ;	/* win_mes.c: the bosses */
+extern void CpuHereCheck( PLAYER_WORK *pl ) ;	/* win_mes.c: the bosses */
 extern void boss_select_set( Sint8 no ) ;
 extern void boss_win_ck( void ) ;
-extern void boss_team_set( PLAYER_WORK *pl ) ;
+extern void BossBattleSet( PLAYER_WORK *pl ) ;
 extern void win_main( void ) ;
 #ifdef CVS2_REV2
 void play_file_set( void ) ;
@@ -156,17 +156,17 @@ static Sint16 round_time_tbl[4] = { 29, 59, 99, 99 } ;
 /****************************************************************/
 /*			The fight scene, run each frame						*/
 /****************************************************************/
-void game_main( void )
+void GameMainMove( void )
 {
 	static void ( *game_jmp[] )( void ) = {
-		play_init, play_vs, play_fight, play_win, play_end_talk,
-		play_cont, play_null, play_talk, play_over,
+		stage_init, start_demo, game_body, clear_demo, boss_demo,
+		play_cont, net_wait, play_talk, replay_resave,
 	} ;
 
 	if( Sys->new_side ) sel_join_set() ;
 	game_jmp[Sys->routine_0]() ;
 	if( Sys->new_side ){
-		work_list_move( 8 ) ;
+		Work_move( 8 ) ;
 		SysTransSet( scene_disp_f ) ;
 	}
 }
@@ -174,14 +174,14 @@ void game_main( void )
 /* the talk before a fight */
 static void play_talk( void )
 {
-	if( talk_main() ) Sys->routine_0 = 1 ;
+	if( Dm20_set() ) Sys->routine_0 = 1 ;
 }
 
 /*==============================================================*/
 /*			A match's start: the steps and flags cleared, the	*/
 /*			game's speed, and each side's score kept			*/
 /*==============================================================*/
-static void play_init( void )
+static void stage_init( void )
 {
 	int side ;
 
@@ -266,12 +266,12 @@ static void play_init( void )
 	if( ( pl_work[1].cont_gp_point = pl_work[1].gp_point - 50000 ) < -999999 ) pl_work[1].cont_gp_point = -999999 ;
 	pl_work[0].score = 0 ;
 	pl_work[1].score = 0 ;
-	cpu_level_set() ;
+	stage_nando() ;
 	back_color_set( 0 ) ;
 	cpu_error_clear() ;
 	if( Sys->code_flag ){
 		Sys->cpu_difficulty = 7 ;
-		cpu_level_init() ;
+		nando_init() ;
 	}
 }
 
@@ -279,37 +279,37 @@ static void play_init( void )
 /*			The versus screen: the fade in, the screen shown	*/
 /*			until a key, its sounds, and the fade out			*/
 /*==============================================================*/
-static void play_vs( void )
+static void start_demo( void )
 {
 	PLAYER_WORK *pl_w ;
 
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_SURVIVAL ){
-		surv_next_task() ;
+		SurvivalDemoMain() ;
 		return ;
 	}
 #endif
 	if( Sys->join_flag && Sys->routine_1 ) return ;
 	switch( Sys->routine_1 ){
 	case 0 :
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		Palette_Init() ;
 		Texture_Init() ;
 		if( Sys->play_side == 3 ) fade_set( -1, 16, 5 ) ;
 		else if( !Sys->talk_fight_flag ) fade_set( -1, 16, 5 ) ;
 		else if( Sys->talk_no < 2 ) fade_set( 0xffff0000, 16, 0 ) ;
 		else fade_set( 0xff000000, 16, 0 ) ;
-		work_init() ;
+		Work_init_all() ;
 		cam_init( 0 ) ;
 		back_color_set( 0 ) ;
 		light_set( 0 ) ;
-		fog_set( 0 ) ;
+		fog_init( 0 ) ;
 		stg_sound_load() ;
 		if( Sys->low_mem ) scene_load( SCENE_VS ) ;
 		else scene_file_set( SCENE_VS ) ;
 		scene_load( SCENE_COMMON ) ;
 		Sys->routine_1 ++ ;
-		vs_obj_set() ;
+		Dm03_set() ;
 		Sys->routine_2 = 0 ;
 		Sys->routine_3 = 0 ;
 		Sys->exit_flag = 0 ;
@@ -319,7 +319,7 @@ static void play_vs( void )
 		Sys->timer6 = 0 ;
 		Sys->timer7 = 0 ;
 		Sys->entry_stop = 0 ;
-		se_req( 123, 8 ) ;
+		CpSnd_na_vo_Req( 123, 8 ) ;
 #ifdef TARGET_DC
 		if( Sys->play_side == 3 || Sys->home_mode == HOME_VERSUS || Sys->home_mode == HOME_REPLAY || Sys->home_mode == HOME_NETWORK ){
 			bgm_load( BGM_VS ) ;
@@ -350,15 +350,15 @@ static void play_vs( void )
 	case 1 :
 #ifdef TARGET_DC
 		if( Sys->home_mode == HOME_NETWORK ){
-			switch( net_key_trans() ){
+			switch( match_IO_read() ){
 			case 1 :
-				net_key_set() ;
+				match_IO_get() ;
 				break ;
 			case 0 :
 				SysTransSet( scene_disp_e ) ;
 				return ;
 			case -1 :
-				net_game_end( 0 ) ;
+				ret_lobby_init( 0 ) ;
 				return ;
 			}
 		}
@@ -388,15 +388,15 @@ static void play_vs( void )
 	case 2 :
 #ifdef TARGET_DC
 		if( Sys->home_mode == HOME_NETWORK ){
-			switch( net_key_trans() ){
+			switch( match_IO_read() ){
 			case 1 :
-				net_key_set() ;
+				match_IO_get() ;
 				break ;
 			case 0 :
 				SysTransSet( scene_disp_e ) ;
 				return ;
 			case -1 :
-				net_game_end( 0 ) ;
+				ret_lobby_init( 0 ) ;
 				return ;
 			}
 		}
@@ -406,15 +406,15 @@ static void play_vs( void )
 	case 3 :
 #ifdef TARGET_DC
 		if( Sys->home_mode == HOME_NETWORK ){
-			switch( net_key_trans() ){
+			switch( match_IO_read() ){
 			case 1 :
-				net_key_set() ;
+				match_IO_get() ;
 				break ;
 			case 0 :
 				SysTransSet( scene_disp_e ) ;
 				return ;
 			case -1 :
-				net_game_end( 0 ) ;
+				ret_lobby_init( 0 ) ;
 				return ;
 			}
 		}
@@ -436,14 +436,14 @@ static void play_vs( void )
 			break ;
 		}
 #endif
-		if( Sys->timer3 == 240 ) stg_se_req( 0 ) ;
-		if( Sys->timer3 == 336 ) stg_se_req( 1 ) ;
-		if( Sys->timer3 == 650 ) stg_se_req( 2 ) ;
+		if( Sys->timer3 == 240 ) CpSnd_st_vo_Req( 0 ) ;
+		if( Sys->timer3 == 336 ) CpSnd_st_vo_Req( 1 ) ;
+		if( Sys->timer3 == 650 ) CpSnd_st_vo_Req( 2 ) ;
 		if( Sys->timer3 == 730 ) Sys->routine_1 ++ ;
 		break ;
 	case 4 :
 		fade_set( 0, 32, 6 ) ;
-		s3l_fade_out_set( 60 ) ;
+		sdStreamFadeOutN( 60 ) ;
 		Sys->routine_1 ++ ;
 		break ;
 	case 5 :
@@ -454,37 +454,37 @@ static void play_vs( void )
 		pl_work[1].load_pl_type = pl_work[1].team_pl_type[pl_work[1].team_order[0]] ;
 		pl_work[1].load_color = pl_work[1].team_color[pl_work[1].team_order[0]] ;
 		pl_work[1].load_dm_rate = pl_work[1].team_ratio[pl_work[1].team_order[0]] ;
-		work_init() ;
+		Work_init_all() ;
 		Sys->routine_0 ++ ;
 		Sys->routine_1 = 0 ;
 		Sys->entry_stop = 1 ;
-		stream_stop() ;
+		sdStreamStopN() ;
 		break ;
 	}
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
 /*==============================================================*/
 /*			The fight, by its step								*/
 /*==============================================================*/
-static void play_fight( void )
+static void game_body( void )
 {
 	static void ( *fight_jmp[] )( void ) = {
-		fight_load, fight_init, fight_start, fight_call, fight_main,
-		fight_finish, fight_bonus, fight_next,
+		body_load, body_init, body_sync, body_round, body_main,
+		body_wait, body_score, body_exit,
 	} ;
 
 	fight_jmp[Sys->routine_1]() ;
 }
 
 /* the stage's and the fighters' files */
-static void fight_load( void )
+static void body_load( void )
 {
 	PLAYER_WORK *pl_w ;
 	int i ;
 
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_1 ++ ;
 	Sys->entry_stop = 1 ;
 	Sys->fight_stop = 1 ;
@@ -492,7 +492,7 @@ static void fight_load( void )
 	pl_member_init( &pl_work[1] ) ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
 	if( Sys->low_mem ){
@@ -510,11 +510,11 @@ static void fight_load( void )
 	else scene_file_set( SCENE_STAGE ) ;
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_TRAINING ) scene_file_set( SCENE_TRAINING ) ;
-	font_mode_set( 1 ) ;
+	nfInit( 1 ) ;
 #endif
 	char_tex_top = 16 ;
 	for( i = 0 ; i < 2 ; i ++ ){
-		pl_work_clear( i ) ;
+		Player_work_init( i ) ;
 		pl_w = &pl_work[i] ;
 		pl_w->team_no = 0 ;
 		pl_w->round_win_cnt = 0 ;
@@ -529,7 +529,7 @@ static void fight_load( void )
 	}
 	pl_sound_load() ;
 #ifdef TARGET_DC
-	if( Sys->home_mode == HOME_VERSUS || Sys->home_mode == HOME_NETWORK ) replay_init() ;
+	if( Sys->home_mode == HOME_VERSUS || Sys->home_mode == HOME_NETWORK ) Replay_record() ;
 	else if( Sys->home_mode == HOME_REPLAY ) replay_play_init() ;
 #endif
 	fade_set( -1, 16, 5 ) ;
@@ -541,11 +541,11 @@ static void fight_load( void )
 			Sys->final_round = 1 ;
 		}
 	}
-	stg_ef_set() ;
+	stage_set_init() ;
 }
 
 /* the round's works */
-static void fight_init( void )
+static void body_init( void )
 {
 	Sys->routine_1 ++ ;
 	Sys->entry_stop = 1 ;
@@ -560,21 +560,21 @@ static void fight_init( void )
 	pause_init() ;
 #endif
 	round_time_set() ;
-	time_speed_set() ;
+	round_timer_set() ;
 #ifdef TARGET_DC
 	if( Sys->round_time_no < 2 ) Sys->time_frame = 0 ;
 #endif
-	work_list_kill( 0 ) ;
-	work_list_kill( 1 ) ;
-	work_list_kill( 2 ) ;
-	work_list_kill( 3 ) ;
-	work_list_kill( 4 ) ;
-	work_list_kill( 5 ) ;
-	work_list_kill( 6 ) ;
-	work_list_kill( 8 ) ;
+	Work_chain_init( 0 ) ;
+	Work_chain_init( 1 ) ;
+	Work_chain_init( 2 ) ;
+	Work_chain_init( 3 ) ;
+	Work_chain_init( 4 ) ;
+	Work_chain_init( 5 ) ;
+	Work_chain_init( 6 ) ;
+	Work_chain_init( 8 ) ;
 	shot_work_init() ;
-	pl_work_clear( 0 ) ;
-	pl_work_clear( 1 ) ;
+	Player_work_init( 0 ) ;
+	Player_work_init( 1 ) ;
 	disp_prio_init() ;
 	net_msg_init() ;
 	cam_init( 1 ) ;
@@ -582,15 +582,15 @@ static void fight_init( void )
 	stg_fog_set() ;
 	stg_light_set() ;
 	scr_init() ;
-	gauge_set( &pl_work[0] ) ;
-	gauge_set( &pl_work[1] ) ;
+	Pit01_set( &pl_work[0] ) ;
+	Pit01_set( &pl_work[1] ) ;
 	gauge_frame_set() ;
-	score_disp_set() ;
-	bonus_init() ;
-	cpu_level_reset() ;
+	Pit02_set() ;
+	PullSign() ;
+	round_nando() ;
 }
 
-static void fight_start( void )
+static void body_sync( void )
 {
 	Sys->routine_1 ++ ;
 	Sys->routine_2 = 0 ;
@@ -603,33 +603,33 @@ static void fight_start( void )
 	if( Sys->home_mode == HOME_NETWORK ) net_flag_set( 0 ) ;
 	if( Sys->home_mode == HOME_TRAINING ){
 		Sys->no_appear = 1 ;
-		training_set() ;
+		TrainingWorkSet() ;
 	}
 #endif
 }
 
 /* the round's call, then the fight's, and the stage's song */
-static void fight_call( void )
+static void body_round( void )
 {
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_NETWORK ){
-		switch( net_key_trans() ){
+		switch( match_IO_read() ){
 		case 1 :
-			net_key_set() ;
+			match_IO_get() ;
 			replay_rec_net() ;
 			break ;
 		case 0 :
-			ver_disp() ;
+			patch_version_disp() ;
 			SysTransSet( game_disp ) ;
 			return ;
 		case -1 :
-			net_game_end( 0 ) ;
+			ret_lobby_init( 0 ) ;
 			return ;
 		}
 	} else if( Sys->home_mode == HOME_REPLAY && replay_file.head.flag & 0x10 ){
 		replay_play() ;
 	}
-	ver_disp() ;
+	patch_version_disp() ;
 #endif
 	if( !Sys->join_flag ){
 		switch( Sys->routine_2 ){
@@ -655,7 +655,7 @@ static void fight_call( void )
 			Sys->timer3 = 120 ;
 			if( !( ( pl_work[0].cpu_flag && ( pl_work[0].pl_type == PL_SHIN_GOUKI || pl_work[0].pl_type == PL_GOD_RUGAL ) )
 			 || ( pl_work[1].cpu_flag && ( pl_work[1].pl_type == PL_SHIN_GOUKI || pl_work[1].pl_type == PL_GOD_RUGAL ) ) ) ){
-				call_round_set() ;
+				dm09_round_set() ;
 				Sys->timer3 = 120 ;
 			} else {
 #ifdef TARGET_DC
@@ -671,7 +671,7 @@ static void fight_call( void )
 			if( -- Sys->timer3 ) break ;
 			Sys->routine_2 ++ ;
 			Sys->timer3 = 30 ;
-			call_fight_set() ;
+			dm09_fight_set() ;
 		case 4 :
 			pl_vital_fill() ;
 			if( -- Sys->timer3 ) break ;
@@ -685,7 +685,7 @@ static void fight_call( void )
 			else if( stage_no == 9 ){
 				if( pl_work[0].pl_type == PL_SHIN_GOUKI || pl_work[1].pl_type == PL_SHIN_GOUKI ) bgm_load( BGM_ST09 ) ;
 				else if( pl_work[0].pl_type == PL_GOD_RUGAL || pl_work[1].pl_type == PL_GOD_RUGAL ) bgm_load( BGM_ST0A ) ;
-				else bgm_load( ( random() & 1 ) + BGM_ST09 ) ;
+				else bgm_load( ( Rnd() & 1 ) + BGM_ST09 ) ;
 			} else if( stage_no == 10 ){
 				bgm_load( BGM_ST0B ) ;
 			} else {
@@ -701,7 +701,7 @@ static void fight_call( void )
 			else if( stage_no == 9 ){
 				if( pl_work[0].pl_type == PL_SHIN_GOUKI || pl_work[1].pl_type == PL_SHIN_GOUKI ) bgm_req( BGM_ST09 ) ;
 				else if( pl_work[0].pl_type == PL_GOD_RUGAL || pl_work[1].pl_type == PL_GOD_RUGAL ) bgm_req( BGM_ST0A ) ;
-				else bgm_req( ( random() & 1 ) + BGM_ST09 ) ;
+				else bgm_req( ( Rnd() & 1 ) + BGM_ST09 ) ;
 			} else if( stage_no == 10 ){
 				bgm_req( BGM_ST0B ) ;
 			} else {
@@ -711,16 +711,16 @@ static void fight_call( void )
 			break ;
 		}
 #ifdef TARGET_DC
-		tr_gauge_move() ;
+		training_check() ;
 #endif
-		play_move() ;
+		game_move_sub() ;
 		play_disp() ;
 	}
 	SysTransSet( game_disp ) ;
 }
 
 /* the fight, until a round's end */
-static void fight_main( void )
+static void body_main( void )
 {
 	PLAYER_WORK *pl, *em ;
 	Sint8 side ;
@@ -732,23 +732,23 @@ static void fight_main( void )
 		pause_main() ;
 		if( !pause_work.pause_flag ) return ;
 		if( task_wait ) return ;
-		if( Sys->home_mode == HOME_SURVIVAL ) surv_time_disp() ;
+		if( Sys->home_mode == HOME_SURVIVAL ) suv_disp_timer() ;
 		if( pause_work.pause_flag || !Sys->routine_1 ){
 			SysTransSet( game_disp ) ;
 			return ;
 		}
 	}
 	if( Sys->home_mode == HOME_NETWORK ){
-		switch( net_key_trans() ){
+		switch( match_IO_read() ){
 		case 1 :
-			net_key_set() ;
+			match_IO_get() ;
 			replay_rec_net() ;
 			break ;
 		case 0 :
 			SysTransSet( game_disp ) ;
 			return ;
 		case -1 :
-			net_game_end( 0 ) ;
+			ret_lobby_init( 0 ) ;
 			return ;
 		}
 	} else if( Sys->home_mode == HOME_REPLAY && replay_file.head.flag & 0x10 ){
@@ -760,7 +760,7 @@ static void fight_main( void )
 	speed_move() ;
 again :	/* once more while unk_118 asks for another frame */
 #ifdef TARGET_DC
-	tr_gauge_move() ;
+	training_check() ;
 #endif
 	round_finish_ck() ;
 	if( Sys->round_over ){
@@ -773,7 +773,7 @@ again :	/* once more while unk_118 asks for another frame */
 		Sys->entry_stop = 1 ;
 		Sys->fight_stop = 1 ;
 		Sys->finish_se_flag = 0 ;
-		round_win_set() ;
+		game_round_next() ;
 		call_finish_set( Sys->round_result ) ;
 		if( Sys->win_side != 3 ){
 			side = Sys->win_side & 1 ? 0 : 1 ;
@@ -782,27 +782,27 @@ again :	/* once more while unk_118 asks for another frame */
 			Sys->lose_pl_type = em->team_pl_type[em->team_order[em->team_no]] ;
 		}
 	}
-	cpu_level_frame() ;
-	play_move() ;
+	nando_move() ;
+	game_move_sub() ;
 	if( Sys->speed_extra && !Sys->round_over ){
 		Sys->speed_extra = 0 ;
 		Sys->frame_disp_flag = 1 ;
 		goto again ;
 	}
 	play_disp() ;
-	round_end_se() ;
+	akebono_pull() ;
 trans :
 	SysTransSet( game_disp ) ;
 }
 
 /* the round's end, until the fighters' poses are done */
-static void fight_finish( void )
+static void body_wait( void )
 {
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_NETWORK ){
-		switch( net_key_trans() ){
+		switch( match_IO_read() ){
 		case 1 :
-			net_key_set() ;
+			match_IO_get() ;
 			replay_rec_net() ;
 			break ;
 		case 0 :
@@ -810,7 +810,7 @@ static void fight_finish( void )
 			SysTransSet( game_disp ) ;
 			return ;
 		case -1 :
-			net_game_end( 0 ) ;
+			ret_lobby_init( 0 ) ;
 			return ;
 		}
 	} else if( Sys->home_mode == HOME_REPLAY && replay_file.head.flag & 0x10 ){
@@ -825,12 +825,12 @@ static void fight_finish( void )
 			if( !Sys->slow_cnt && !Sys->finish_se_flag ){
 				Sys->finish_se_flag = 1 ;
 				if( Sys->finish_type ){
-					if( Sys->finish_type == 1 ) se_req( 0x8b, 8 ) ;
-					else se_req( 0x8a, 8 ) ;
+					if( Sys->finish_type == 1 ) CpSnd_na_vo_Req( 0x8b, 8 ) ;
+					else CpSnd_na_vo_Req( 0x8a, 8 ) ;
 				}
 			}
 		}
-		if( bonus_finish_ck() || !Sys->timer5 ){
+		if( next_score_ck() || !Sys->timer5 ){
 			Sys->routine_1 ++ ;
 			Sys->routine_2 = 0 ;
 			Sys->timer7 = 1 ;
@@ -838,36 +838,36 @@ static void fight_finish( void )
 			else Sys->timer4 = 300 ;
 			Sys->timer6 = 16 ;
 			Sys->timer4 += Sys->timer6 ;
-			bonus_round_calc( Sys->winner ) ;
+			ClearBonusCalc( Sys->winner ) ;
 			pl_win_set() ;
 #ifdef CVS2_REV2
 			boss_select_clr() ;
 #endif
 		}
 	}
-	play_move() ;
+	game_move_sub() ;
 	play_disp() ;
 	SysTransSet( game_disp ) ;
 }
 
 /* the round's bonuses shown, a key hurrying them, and the fade out */
-static void fight_bonus( void )
+static void body_score( void )
 {
 #ifdef TARGET_DC
 	PLAYER_WORK *w ;
 	int i ;
 
 	if( Sys->home_mode == HOME_NETWORK ){
-		switch( net_key_trans() ){
+		switch( match_IO_read() ){
 		case 1 :
-			net_key_set() ;
+			match_IO_get() ;
 			replay_rec_net() ;
 			break ;
 		case 0 :
 			SysTransSet( game_disp ) ;
 			return ;
 		case -1 :
-			net_game_end( 0 ) ;
+			ret_lobby_init( 0 ) ;
 			return ;
 		}
 	} else if( Sys->home_mode == HOME_REPLAY && replay_file.head.flag & 0x10 ){
@@ -878,7 +878,7 @@ static void fight_bonus( void )
 	case 0 :
 		Sys->routine_2 ++ ;
 		Sys->timer5 = 180 ;
-		bonus_round_disp( Sys->winner, 0 ) ;
+		SignBoardSet( Sys->winner, 0 ) ;
 #ifdef TARGET_DC
 		/* survival: the winner's vitality bonus, kept to its most */
 		if( Sys->home_mode == HOME_SURVIVAL ){
@@ -917,7 +917,7 @@ static void fight_bonus( void )
 		if( play_sw_ck() ) Sys->timer4 = 151 ;
 		if( -- Sys->timer4 == 150 ){
 			Sys->routine_2 ++ ;
-			bonus_round_disp( Sys->winner, 1 ) ;
+			SignBoardSet( Sys->winner, 1 ) ;
 		}
 #ifdef CVS2_REV2
 		boss_select_clr() ;
@@ -933,7 +933,7 @@ static void fight_bonus( void )
 	case 4 :
 		if( play_sw_ck() ){
 			Sys->timer4 = 60 ;
-			bonus_end( Sys->winner ) ;
+			SignBoardErase( Sys->winner ) ;
 		}
 		if( Sys->timer4 == 60 ) Sys->routine_2 ++ ;
 		Sys->timer4 -- ;
@@ -980,7 +980,7 @@ static void fight_bonus( void )
 #ifdef TARGET_DC
 			else if( Sys->home_mode ) fade_set( 0, 32, 6 ) ;
 #endif
-			if( Sys->win_side ) s3l_fade_out_set( 32 ) ;
+			if( Sys->win_side ) sdStreamFadeOutN( 32 ) ;
 			se_all_off() ;
 		}
 		break ;
@@ -999,7 +999,7 @@ static void fight_bonus( void )
 		Sys->routine_1 ++ ;
 		return ;
 	}
-	play_move() ;
+	game_move_sub() ;
 	play_disp() ;
 	SysTransSet( game_disp ) ;
 }
@@ -1008,13 +1008,13 @@ static void fight_bonus( void )
 /*			After a round: the next round, the next match, the	*/
 /*			ending, or the continue								*/
 /*==============================================================*/
-static void fight_next( void )
+static void body_exit( void )
 {
 	PLAYER_WORK *p0, *p1, *pl_w ;
 	int i ;
 
 #ifdef CVS2_REV2
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 #endif
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_VERSUS || Sys->home_mode == HOME_NETWORK ) replay_rec_start() ;
@@ -1054,7 +1054,7 @@ static void fight_next( void )
 			replay_net_end() ;
 			return ;
 		case HOME_NETWORK :
-			Sys->net_next_game = net_result_next() ;
+			Sys->net_next_game = ReBattle_Rule_Check() ;
 			if( Sys->win_side != 3 ) Sys->winner = Sys->win_side & 1 ? 0 : 1 ;
 			if( Sys->winner != -1 ){
 				Sys->routine_0 ++ ;
@@ -1108,11 +1108,11 @@ static void fight_next( void )
 			}
 			if( Sys->vs_flag || pl_work[Sys->winner].cpu_flag || !Sys->straight_flag ) Sys->straight_cnt = 0 ;
 			Sys->boss_flag = 0 ;
-			sel_cpu_set( &pl_work[Sys->winner] ) ;
+			next_stage_set( &pl_work[Sys->winner] ) ;
 #ifdef CVS2_REV2
-			if( Sys->play_side && !Sys->low_mem ) pl_file_load( 1 << ( 1 - Sys->winner ) ) ;
+			if( Sys->play_side && !Sys->low_mem ) load_player_face( 1 << ( 1 - Sys->winner ) ) ;
 #else
-			if( Sys->play_side ) pl_file_load( 1 << ( 1 - Sys->winner ) ) ;
+			if( Sys->play_side ) load_player_face( 1 << ( 1 - Sys->winner ) ) ;
 #endif
 			if( Sys->talk_fight_flag ){
 				Sys->routine_0 = 4 ;
@@ -1152,7 +1152,7 @@ static void fight_next( void )
 				pl_w->vital_bonus = 0 ;
 			}
 #endif
-			pl_work_clear( i ) ;
+			Player_work_init( i ) ;
 		}
 		if( Sys->winner == -1 ){
 			pl_data_copy( &pl_work[0] ) ;
@@ -1166,17 +1166,17 @@ static void fight_next( void )
 			pl_data_set( &pl_work[0] ) ;
 		}
 		pl_sound_load() ;
-		cpu_level_win() ;
+		round_end_nando() ;
 		tex_req_no = 8 ;
 		fade_set( 0, 32, 5 ) ;
 	}
 }
 
 /* the winner's scene after a match won */
-static void play_win( void )
+static void clear_demo( void )
 {
 #ifdef TARGET_DC
-	if( Sys->home_mode == HOME_SURVIVAL ) surv_end_task() ;
+	if( Sys->home_mode == HOME_SURVIVAL ) SurvivalClearDemo() ;
 	else win_main() ;
 #else
 	win_main() ;
@@ -1184,7 +1184,7 @@ static void play_win( void )
 }
 
 /* the ending's talks, then the next match's start */
-static void play_end_talk( void )
+static void boss_demo( void )
 {
 	PLAYER_WORK *pl_w ;
 
@@ -1194,7 +1194,7 @@ static void play_end_talk( void )
 		Sys->routine_1 ++ ;
 		break ;
 	case 1 :
-		if( !talk2_main() ) break ;
+		if( !Dm22_set() ) break ;
 		Sys->routine_1 ++ ;
 		break ;
 	case 2 :
@@ -1206,7 +1206,7 @@ static void play_end_talk( void )
 		Sys->routine_1 ++ ;
 	case 4 :
 		if( Sys->talk_no == 2 ){
-			if( !talk4_main() ) break ;
+			if( !Dm24_set() ) break ;
 		} else {
 			if( !talk5_main() ) break ;
 		}
@@ -1215,7 +1215,7 @@ static void play_end_talk( void )
 		pl_w->team_order[0] = 0 ;
 		pl_w->team_order[1] = 1 ;
 		pl_w->team_order[2] = 2 ;
-		work_init() ;
+		Work_init_all() ;
 		Sys->routine_0 = 0 ;
 		Sys->routine_1 = 0 ;
 		Sys->routine_2 = 0 ;
@@ -1230,23 +1230,23 @@ static void play_end_talk( void )
 static void play_cont( void )
 {
 #ifdef TARGET_DC
-	vs_end_main() ;
+	VersusResult() ;
 #else
 	play_exit() ;
 #endif
 }
 
-static void play_over( void )
+static void replay_resave( void )
 {
 #ifdef TARGET_DC
-	replay_end_main() ;
+	ReplayResult() ;
 #else
 	play_exit() ;
 #endif
 }
 
 /* empty; on the Dreamcast, the network game's continue */
-static void play_null( void )
+static void net_wait( void )
 {
 #ifdef TARGET_DC
 	switch( net_cont() ){
@@ -1284,8 +1284,8 @@ static void play_null( void )
 		}
 		break ;
 	}
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
 	SysTransSet( scene_disp_h ) ;
 #endif
 }
@@ -1307,7 +1307,7 @@ void round_init( void )
 	Sys->unk_13c = 0 ;
 	Sys->no_appear = 0 ;
 	Sys->play_timer = 0 ;
-	time_speed_set() ;
+	round_timer_set() ;
 	round_time_set() ;
 #ifdef TARGET_DC
 	if( Sys->round_time_no < 2 ) Sys->time_frame = 0 ;
@@ -1334,7 +1334,7 @@ static int play_sw_ck( void )
 }
 
 /* the frames of the clock's count, by the time speed setting */
-static void time_speed_set( void )
+static void round_timer_set( void )
 {
 	Sys->time_frame = time_speed_tbl[Sys->time_speed] ;
 }
@@ -1346,7 +1346,7 @@ static void round_time_set( void )
 }
 
 /* the clock's tenths of a second */
-Sint16 time_tenth_get( void )
+Sint16 round_timer_calc( void )
 {
 	return ( Sys->time_frame * 10 - 1 ) / time_speed_tbl[Sys->time_speed] % 10 ;
 }
@@ -1355,7 +1355,7 @@ Sint16 time_tenth_get( void )
 /*			A frame of the fight: the fighters, their hits,		*/
 /*			the screen and the works' lists						*/
 /*==============================================================*/
-static void play_move( void )
+static void game_move_sub( void )
 {
 	Sys->pl_stop = 0 ;
 	if( Sys->slow_cnt != 0 ){
@@ -1368,7 +1368,7 @@ static void play_move( void )
 	}
 	move_player_work() ;
 	if( !Sys->pl_stop ){
-		push_ck_all() ;
+		oshi_move() ;
 		hit_ck0() ;
 		pl_col_move() ;
 		scr_move() ;
@@ -1377,18 +1377,18 @@ static void play_move( void )
 		if( !( pl_work[0].sa_stop_flag | pl_work[1].sa_stop_flag ) ){
 			stg_ef_move() ;
 			shot_list_move( W_SHOT ) ;
-			work_list_move( 1 ) ;
-			work_list_move( 4 ) ;
-			work_list_move( 7 ) ;
+			Work_move( 1 ) ;
+			Work_move( 4 ) ;
+			Work_move( 7 ) ;
 		}
-		work_list_move( 0 ) ;
-		work_list_move( 3 ) ;
+		Work_move( 0 ) ;
+		Work_move( 3 ) ;
 	}
-	work_list_move( 2 ) ;
-	work_list_move( 5 ) ;
-	work_list_move( 6 ) ;
+	Work_move( 2 ) ;
+	Work_move( 5 ) ;
+	Work_move( 6 ) ;
 #ifdef TARGET_DC
-	surv_time_disp() ;
+	suv_disp_timer() ;
 #endif
 	net_msg_ck() ;
 }
@@ -1412,7 +1412,7 @@ static void round_finish_ck( void )
 {
 	if( Sys->round_time_no != 3 && !Sys->finish_timer && !( pl_work[0].sa_stop_flag | pl_work[1].sa_stop_flag ) ){
 		if( -- Sys->time_frame < 0 ){
-			time_speed_set() ;
+			round_timer_set() ;
 			if( -- Sys->round_time < 0 ){
 				Sys->round_over = 1 ;
 				Sys->time_over = 1 ;
@@ -1437,7 +1437,7 @@ static void round_finish_ck( void )
 /*			counted, the loser's next member, and the files of	*/
 /*			the next fight asked for							*/
 /*==============================================================*/
-static void round_win_set( void )
+static void game_round_next( void )
 {
 	PLAYER_WORK *pl_w, *em ;
 	int rate0, rate1, vital ;
@@ -1526,7 +1526,7 @@ static void round_win_set( void )
 		}
 	}
 #endif
-	if( Sys->winner != -1 ) cpu_level_win() ;
+	if( Sys->winner != -1 ) round_end_nando() ;
 	if( !Sys->win_side ){
 		if( !Sys->winner ) pl_data_req( em, em->load_pl_type, 1 ) ;
 		else pl_data_req( pl_w, pl_w->load_pl_type, 1 ) ;
@@ -1835,7 +1835,7 @@ static void speed_move( void )
 /*			wins: the stage, the groove, the members, their		*/
 /*			ratios and colours									*/
 /*==============================================================*/
-void sel_cpu_set( PLAYER_WORK *pl )
+void next_stage_set( PLAYER_WORK *pl )
 {
 	static Sint8 ratio_tbl[18] = {	/* the ratios less one, three to a team: of three members, then of two */
 		1, 0, 0,	0, 1, 0,	0, 0, 1,
@@ -1847,7 +1847,7 @@ void sel_cpu_set( PLAYER_WORK *pl )
 #ifdef TARGET_DC
 	/* survival's next fighter, and training's stage */
 	if( Sys->home_mode == HOME_SURVIVAL ){
-		surv_enemy_set( pl ) ;
+		suv_stage_set( pl ) ;
 		return ;
 	}
 	if( Sys->home_mode == HOME_TRAINING ){
@@ -1860,9 +1860,9 @@ void sel_cpu_set( PLAYER_WORK *pl )
 	if( 0 ) em = pl->em_w ;	/* left out of the build */
 	i = 0 ;
 	n = 0 ;
-	rnd = random() % 3 ;
+	rnd = Rnd() % 3 ;
 	no = pl->stage_cnt ;
-	boss_ck( pl ) ;
+	CpuHereCheck( pl ) ;
 	if( Sys->boss_flag ) return ;
 	if( no < 5 ){
 		stage_no = stage_tbl[pl->route_no * 5 + no] ;
@@ -1912,7 +1912,7 @@ void sel_cpu_set( PLAYER_WORK *pl )
 			stage_no = 8 ;
 		}
 	} else {
-		boss_team_set( pl ) ;
+		BossBattleSet( pl ) ;
 	}
 }
 
@@ -1959,8 +1959,8 @@ static void vs_member_set( void )
 	Sys->timer7 = 0 ;
 	switch( Sys->routine_2 ){
 	case 0 :
-		vs_order( &pl_work[0] ) ;
-		vs_order( &pl_work[1] ) ;
+		oder_sel_sub( &pl_work[0] ) ;
+		oder_sel_sub( &pl_work[1] ) ;
 		if( Sys->routine_3 == 3 ){
 			Sys->timer5 = 60 ;
 			Sys->routine_2 ++ ;
@@ -1974,9 +1974,9 @@ static void vs_member_set( void )
 
 /* a side's order: a member a key, start or the time for the rest in turn */
 #ifdef TARGET_US
-static void vs_order( register PLAYER_WORK *w )	/* w held in a register, as the US build has it */
+static void oder_sel_sub( register PLAYER_WORK *w )	/* w held in a register, as the US build has it */
 #else
-static void vs_order( PLAYER_WORK *w )
+static void oder_sel_sub( PLAYER_WORK *w )
 #endif
 {
 	Sint8 no, i, j ;
@@ -2023,7 +2023,7 @@ static void vs_order( PLAYER_WORK *w )
 #endif
 				Sys->timer7 |= 1 << w->pl_index ;
 				vs_mark_set( w ) ;
-				sys_se_req( w->pl_index + 120, 8 ) ;
+				CpSnd_cm_sd_Req( w->pl_index + 120, 8 ) ;
 #ifdef CVS2_REV2
 				if( Sys->low_mem ) pl_data_req( w, w->team_pl_type[0], 0 ) ;
 #endif
@@ -2035,7 +2035,7 @@ static void vs_order( PLAYER_WORK *w )
 		if( w->side_sw->on & KEY_START ){	/* start: the rest in the order they are */
 			Sys->timer7 |= 1 << w->pl_index ;
 			vs_mark_set( w ) ;
-			sys_se_req( w->pl_index + 120, 8 ) ;
+			CpSnd_cm_sd_Req( w->pl_index + 120, 8 ) ;
 #ifdef CVS2_REV2
 			if( Sys->low_mem ){
 				if( !ORDER_WK( w )->cnt ) pl_data_req( w, w->team_pl_type[0], 0 ) ;
@@ -2051,7 +2051,7 @@ static void vs_order( PLAYER_WORK *w )
 		if( ( no = order_key_get( w ) ) < 0 ) break ;
 #endif
 		else if( ORDER_WK( w )->member[no] < 0 ) break ;
-		sys_se_req( w->pl_index + 120, 8 ) ;
+		CpSnd_cm_sd_Req( w->pl_index + 120, 8 ) ;
 		vs_mark_set( w ) ;
 		ORDER_WK( w )->step ++ ;
 		ORDER_WK( w )->timer = 16 ;
@@ -2158,8 +2158,8 @@ static Uint8 color_used_ck( int side, int no, int chr, int col )
 /****************************************************************/
 void fight_move( void )
 {
-	cpu_level_frame() ;
-	play_move() ;
+	nando_move() ;
+	game_move_sub() ;
 	play_disp() ;
 	SysTransSet( game_disp ) ;
 }
@@ -2239,7 +2239,7 @@ static void play_ending_set( void )
 /* the member fighting now's palette line and colour's name */
 #ifdef TARGET_DC
 /* survival's time so far, in minutes, seconds and hundredths, on the side that plays */
-static void surv_time_disp( void )
+static void suv_disp_timer( void )
 {
 	char str[16] ;
 	int min, sec, frame, time ;
@@ -2257,8 +2257,8 @@ static void surv_time_disp( void )
 		frame = min ;
 	}
 	sprintf( str, "%02d'%02d\"%02d", min, sec, frame ) ;
-	if( Sys->entry_side == 1 ) STrPrint( 440, 404, 9, "%s", str ) ;
-	else STrPrint( 64, 404, 9, "%s", str ) ;
+	if( Sys->entry_side == 1 ) GTrPrint( 440, 404, 9, "%s", str ) ;
+	else GTrPrint( 64, 404, 9, "%s", str ) ;
 }
 #endif
 
@@ -2324,13 +2324,13 @@ static void tr_gauge_inc( int side )
 	if( w->gauge_fill_cnt ){
 		w->gauge_fill_cnt -- ;
 	} else {
-		pl_gauge_add( w, 1 ) ;
-		if( !w->max_timer ) pl_charge_add( w ) ;
+		super_calc( w, 1 ) ;
+		if( !w->max_timer ) sp_gauge_up( w ) ;
 	}
 }
 
 /* the training's gauge setting, each frame: 2 refilled, 3 kept full by the groove */
-static void tr_gauge_move( void )
+static void training_check( void )
 {
 	PLAYER_WORK *w ;
 	int i ;
@@ -2343,11 +2343,11 @@ static void tr_gauge_move( void )
 				w = &pl_work[i] ;
 				switch( w->groove_type ){
 				case 0 :
-					pl_gauge_add( w, 168 ) ;
+					super_calc( w, 168 ) ;
 					break ;
 				case 1 :
 					if( w->routine_1 || w->routine_2 != 8 ){
-						pl_gauge_add( w, 144 ) ;
+						super_calc( w, 144 ) ;
 						if( w->orig_combo_timer > 1 ){
 							w->orig_combo_timer = w->gauge ;
 							w->orig_combo_wait = 3 ;
@@ -2355,17 +2355,17 @@ static void tr_gauge_move( void )
 					}
 					break ;
 				case 2 :
-					pl_gauge_add( w, 192 ) ;
+					super_calc( w, 192 ) ;
 					break ;
 				case 3 :
 					if( w->vitality >= 0 && w->gauge != 100 ){
-						pl_gauge_add( w, 100 ) ;
-						pl_charge_add( w ) ;
+						super_calc( w, 100 ) ;
+						sp_gauge_up( w ) ;
 					}
 					break ;
 				case 4 :
 					if( w->max_timer == 0 ){
-						pl_gauge_add( w, 216 ) ;
+						super_calc( w, 216 ) ;
 					} else if( w->gauge < 216 ){
 						w->gauge = 216 ;
 						pl_gauge_se_set( w ) ;
@@ -2374,8 +2374,8 @@ static void tr_gauge_move( void )
 					break ;
 				case 5 :
 					if( w->vitality >= 0 && w->gauge != 72 ){
-						pl_gauge_add( w, 72 ) ;
-						pl_charge_add( w ) ;
+						super_calc( w, 72 ) ;
+						sp_gauge_up( w ) ;
 					}
 					break ;
 				case -1 :

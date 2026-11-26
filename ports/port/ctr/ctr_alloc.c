@@ -1,11 +1,13 @@
 /*
  * ctr_alloc.c  An allocation that fails stops the program, saying what it wanted, rather than leave a NULL to
- * crash on later; what can do without the memory asks with host_try_malloc
+ * crash on later (on the game's thread, once the arcade's ROM cache has given back what it can); what can do
+ * without the memory asks with host_try_malloc
  */
 
 #include <malloc.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include <3ds.h>
 
@@ -48,9 +50,14 @@ static void out_of_memory(const char* what, size_t bytes, const void* caller) {
     ctr_stop(text);
 }
 
+/* on the game's thread (the main one), the arcade's ROM cache made smaller for what failed, before it stops */
+static void* from_rom_cache(size_t bytes) {
+    return threadGetCurrent() == NULL ? naomi_rom_room(bytes) : NULL;
+}
+
 void* __wrap_malloc(size_t bytes) {
     void* p = __real_malloc(bytes);
-    if (p == NULL && bytes != 0) {
+    if (p == NULL && bytes != 0 && (p = from_rom_cache(bytes)) == NULL) {
         out_of_memory("malloc", bytes, __builtin_return_address(0));
     }
     return p;
@@ -59,7 +66,11 @@ void* __wrap_malloc(size_t bytes) {
 void* __wrap_calloc(size_t n, size_t size) {
     void* p = __real_calloc(n, size);
     if (p == NULL && n != 0 && size != 0) {
-        out_of_memory("calloc", n * size, __builtin_return_address(0));
+        if (size <= (size_t)-1 / n && (p = from_rom_cache(n * size)) != NULL) {
+            memset(p, 0, n * size);
+        } else {
+            out_of_memory("calloc", n * size, __builtin_return_address(0));
+        }
     }
     return p;
 }
@@ -67,9 +78,21 @@ void* __wrap_calloc(size_t n, size_t size) {
 void* __wrap_realloc(void* old, size_t bytes) {
     void* p = __real_realloc(old, bytes);
     if (p == NULL && bytes != 0) {
-        out_of_memory("realloc", bytes, __builtin_return_address(0));
+        size_t had = old != NULL ? malloc_usable_size(old) : 0;
+        if ((p = from_rom_cache(bytes)) != NULL) {
+            memcpy(p, old, had < bytes ? had : bytes);
+            free(old);
+        } else {
+            out_of_memory("realloc", bytes, __builtin_return_address(0));
+        }
     }
     return p;
+}
+
+/* what a large allocation can have: the heap never taken, and the free chunk at its top */
+uint32_t ctr_heap_free(void) {
+    struct mallinfo mi = mallinfo();
+    return (uint32_t)(__ctru_heap_size - mi.arena) + (uint32_t)mi.keepcost;
 }
 
 void* host_try_malloc(size_t bytes) {

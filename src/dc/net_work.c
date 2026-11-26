@@ -312,5 +312,5 @@ Uint8 net_card_busy ;
 Sint16 unk_8C273BFE ;
 Sint16 unk_8C273C00 ;
 Sint16 net_kbd_on ;
-char net_ver_buf[8] ;	/* a version: sys_version from home_work_init, sent with 0x6861, then the one the server answers with */
+char net_ver_buf[8] ;	/* a version: sys_version from nwInit_WorkReset, sent with 0x6861, then the one the server answers with */
 Uint8 net_mes_decided ;

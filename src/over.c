@@ -14,26 +14,26 @@ extern int card_sv_main( void ) ;	/* the save run: 0 once done */
 extern void card_sv_init( void ) ;	/* the save started */
 #endif
 
-static void over_0( void ) ;
-static void over_1( void ) ;
-static void over_2( void ) ;
+static void gameover_load( void ) ;
+static void gameover_init( void ) ;
+static void gameover_move( void ) ;
 static void over_3( void ) ;
-static void over_4( void ) ;
-static void over_ef_0( PLAYER_WORK *ew ) ;
-static void over_ef_1( PLAYER_WORK *ew ) ;
-static void over_ef0_set( void ) ;
-static void over_score_set( void ) ;
-static void over_back_set( void ) ;
-static void over_back_main( PLAYER_WORK *ew ) ;
-static void over_name_set( void ) ;
-static void over_light_set( void ) ;
-static void over_move_set( PLAYER_WORK *ew, VEC3 *v ) ;
-static void over_turn_set( PLAYER_WORK *ew, VEC3 *v ) ;
-static void over_move( PLAYER_WORK *ew ) ;
-static void over_name_main( PLAYER_WORK *ew ) ;
-static void over_name_0( PLAYER_WORK *ew ) ;
-static void over_name_1( PLAYER_WORK *ew ) ;
-static void over_name_2( PLAYER_WORK *ew ) ;
+static void gameover_exit( void ) ;
+static void gover_set_0000( PLAYER_WORK *ew ) ;
+static void gover_set_0001( PLAYER_WORK *ew ) ;
+static void gemeover_set00( void ) ;
+static void gemeover_set01( void ) ;
+static void sand_storm_set( void ) ;
+static void sand_storm( PLAYER_WORK *ew ) ;
+static void name_entry_set( void ) ;
+static void name_entry_set2( void ) ;
+static void mdl_pos_set( PLAYER_WORK *ew, VEC3 *v ) ;
+static void mdl_rot_set( PLAYER_WORK *ew, VEC3 *v ) ;
+static void rate_add( PLAYER_WORK *ew ) ;
+static void name_entry_move( PLAYER_WORK *ew ) ;
+static void entry_mv00( PLAYER_WORK *ew ) ;
+static void entry_mv02( PLAYER_WORK *ew ) ;
+static void entry_mv03( PLAYER_WORK *ew ) ;
 
 static Sint8 over_side ;	/* the side whose score is shown */
 static Sint32 over_score ;	/* and the score */
@@ -83,35 +83,35 @@ static Uint8 over_letter_no[56] = {
 /****************************************************************/
 /*			The game over scene, run each frame					*/
 /****************************************************************/
-void over_main( void )
+void GameoverMainMove( void )
 {
 	static void ( *over_jmp[5] )( void ) = {
-		over_0, over_1, over_2, over_3, over_4,
+		gameover_load, gameover_init, gameover_move, over_3, gameover_exit,
 	} ;
 
 	over_jmp[Sys->routine_0]() ;
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
 /*==============================================================*/
 /*			The start with the scene's files and set-up			*/
 /*==============================================================*/
-static void over_0( void )
+static void gameover_load( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_0 = 2 ;
 	Sys->entry_stop = 1 ;
 	Sys->name_stop = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
-	fade_init() ;
+	screen_init() ;
 #ifdef CVS2_REV2
 	if( Sys->low_mem ){
 		memcpy( ( void * )RAM_ADRS( 0x0c860000 ), ( void * )RAM_ADRS( 0x0c560000 ), 0x130000 ) ;
@@ -150,7 +150,7 @@ static void over_0( void )
 /*==============================================================*/
 /*			The start, from the continue						*/
 /*==============================================================*/
-static void over_1( void )
+static void gameover_init( void )
 {
 	Sys->routine_0 ++ ;
 	Sys->entry_stop = 1 ;
@@ -174,14 +174,14 @@ static void over_1( void )
 #else
 	over_score = pl_work[over_side].gp_point ;
 #endif
-	if( Sys->code_flag || !Sys->cont_enable ) cont_bg_set() ;
+	if( Sys->code_flag || !Sys->cont_enable ) continue_fade() ;
 }
 
 /*==============================================================*/
 /*			The words and the score, then the name entry for a	*/
 /*			side in it											*/
 /*==============================================================*/
-static void over_2( void )
+static void gameover_move( void )
 {
 	int side ;	/* worked out and not used */
 
@@ -200,7 +200,7 @@ static void over_2( void )
 				if( Sys->name_side ){
 					Sys->routine_1 ++ ;
 					Sys->timer0 = 120 ;
-					over_name_set() ;
+					name_entry_set() ;
 #ifdef TARGET_DC
 					bgm_load( BGM_NAME ) ;
 #else
@@ -210,7 +210,7 @@ static void over_2( void )
 				}
 				Sys->name_stop = 0 ;
 			}
-			over_back_set() ;
+			sand_storm_set() ;
 #ifdef TARGET_DC
 			bgm_load( BGM_OVER ) ;
 #else
@@ -225,8 +225,8 @@ static void over_2( void )
 			Sys->timer0 = 240 ;
 		}
 		if( Sys->timer0 == 60 ){
-			over_ef0_set() ;
-			over_score_set() ;
+			gemeover_set00() ;
+			gemeover_set01() ;
 		}
 		break ;
 	case 3 :
@@ -241,7 +241,7 @@ static void over_2( void )
 		if( !Sys->name_side ){
 			Sys->timer0 = 120 ;
 			Sys->routine_1 ++ ;
-			over_back_set() ;
+			sand_storm_set() ;
 #ifdef TARGET_DC
 			bgm_load( BGM_OVER ) ;
 #else
@@ -255,13 +255,13 @@ static void over_2( void )
 			Sys->timer0 = 240 ;
 		}
 		if( Sys->timer0 == 60 ){
-			over_ef0_set() ;
-			over_score_set() ;
+			gemeover_set00() ;
+			gemeover_set01() ;
 		}
 		break ;
 	case 6 :
 		if( -- Sys->timer0 <= 0 ){
-			work_init() ;
+			Work_init_all() ;
 			Sys->routine_0 ++ ;
 			Sys->routine_1 = 0 ;
 			Sys->routine_3 = 0 ;
@@ -288,9 +288,9 @@ static void over_3( void )
 /*==============================================================*/
 /*			On to the attract									*/
 /*==============================================================*/
-static void over_4( void )
+static void gameover_exit( void )
 {
-	stream_stop() ;
+	sdStreamStopN() ;
 	Sys->scene_no = 6 ;
 	Sys->routine_0 = 0 ;
 	Sys->routine_1 = 0 ;
@@ -308,10 +308,10 @@ static void over_4( void )
 /****************************************************************/
 /*			A model's frame, by its kind						*/
 /****************************************************************/
-static void over_ef_main( PLAYER_WORK *ew )
+static void gover_set_move( PLAYER_WORK *ew )
 {
 	static void ( *over_ef_tbl[2] )( PLAYER_WORK *ew ) = {
-		over_ef_0, over_ef_1,
+		gover_set_0000, gover_set_0001,
 	} ;
 
 	/* an effect's bytes: sub_no its routine (over_ef_tbl), type its number, sub_type its row */
@@ -322,7 +322,7 @@ static void over_ef_main( PLAYER_WORK *ew )
 /*			Kind 0: a word, which comes in turning, and parts	*/
 /*			from the other as it grows wide						*/
 /*==============================================================*/
-static void over_ef_0( PLAYER_WORK *ew )
+static void gover_set_0000( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -373,7 +373,7 @@ static void over_ef_0( PLAYER_WORK *ew )
 		}
 		break ;
 	case 4 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -382,7 +382,7 @@ static void over_ef_0( PLAYER_WORK *ew )
 /*			Kind 1: a letter or a digit of the score, which		*/
 /*			fades in and out									*/
 /*==============================================================*/
-static void over_ef_1( PLAYER_WORK *ew )
+static void gover_set_0001( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -420,7 +420,7 @@ static void over_ef_1( PLAYER_WORK *ew )
 		}
 		break ;
 	case 4 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -428,14 +428,14 @@ static void over_ef_1( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The two words										*/
 /*==============================================================*/
-static void over_ef0_set( void )
+static void gemeover_set00( void )
 {
 	PLAYER_WORK *w ;
 	Sint8 i ;
 
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		w->work_func = over_ef_main ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		w->work_func = gover_set_move ;
 		w->disp_flag = 0 ;
 		w->sub_no = 0 ;
 		w->type = i ;
@@ -468,7 +468,7 @@ static Sint32 over_word_no[8] = { 0x7e, 0x87, 0x89, 0x7c, 0x8a, 0x8c, 0x83, 0x8b
 /*			The score: its word, its sign, its seven digits		*/
 /*			and its mark										*/
 /*==============================================================*/
-static void over_score_set( void )
+static void gemeover_set01( void )
 {
 	PLAYER_WORK *w ;
 	Sint32 score, div, n ;
@@ -479,8 +479,8 @@ static void over_score_set( void )
 	if( Sys->vs_flag ) return ;
 #endif
 	for( i = 0 ; i < 8 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		w->work_func = over_ef_main ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		w->work_func = gover_set_move ;
 		w->disp_flag = 0 ;
 		w->sub_no = 1 ;
 		w->pos.x = over_word_x[i] ;
@@ -500,8 +500,8 @@ static void over_score_set( void )
 	}
 	score = over_score ;
 	if( score < 0 ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		w->work_func = over_ef_main ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		w->work_func = gover_set_move ;
 		w->disp_flag = 0 ;
 		w->sub_no = 1 ;
 		w->pos.x = -3.024f ;
@@ -520,8 +520,8 @@ static void over_score_set( void )
 	}
 	div = 1000000 ;
 	for( i = 0 ; i < 7 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		w->work_func = over_ef_main ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		w->work_func = gover_set_move ;
 		w->disp_flag = 0 ;
 		w->sub_no = 1 ;
 		w->pos.x = over_digit_x[i] ;
@@ -542,8 +542,8 @@ static void over_score_set( void )
 		w->obj_no = w->rate_x ;
 		w->obj = cont_head->obj[( Sint16 )w->rate_x] ;
 	}
-	if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	w->work_func = over_ef_main ;
+	if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	w->work_func = gover_set_move ;
 	w->disp_flag = 0 ;
 	w->sub_no = 1 ;
 	w->pos.x = 3.496f ;
@@ -563,19 +563,19 @@ static void over_score_set( void )
 /*==============================================================*/
 /*			The background										*/
 /*==============================================================*/
-static void over_back_set( void )
+static void sand_storm_set( void )
 {
 	PLAYER_WORK *w ;
 
-	if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	w->work_func = over_back_main ;
+	if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	w->work_func = sand_storm ;
 	Sys->timer3 = -1 ;
 }
 
 /*==============================================================*/
 /*			The background's texture, swaying					*/
 /*==============================================================*/
-static void over_back_main( PLAYER_WORK *ew )
+static void sand_storm( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -601,36 +601,36 @@ static void over_back_main( PLAYER_WORK *ew )
 /*			The name entry's board: its rank and groove, the	*/
 /*			letters and the wheels of letters by them			*/
 /*==============================================================*/
-static void over_name_set( void )
+static void name_entry_set( void )
 {
 	PLAYER_WORK *pw, *w ;
 	int i, j ;
 
 	if( Sys->name_side & 1 ) pw = &pl_work[0] ;
 	else pw = &pl_work[1] ;
-	if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	w->work_func = over_name_main ;
+	if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	w->work_func = name_entry_move ;
 	w->sub_no = 0 ;
 	w->type = 0 ;
 	w->sub_type = 0 ;
 	w->ef_w = pw ;
-	if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	w->work_func = over_name_main ;
+	if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	w->work_func = name_entry_move ;
 	w->sub_no = 0 ;
 	w->type = 1 ;
 	w->sub_type = pw->rank.groove ;
 	w->ef_w = pw ;
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		w->work_func = over_name_main ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		w->work_func = name_entry_move ;
 		w->sub_no = 1 ;
 		w->type = i ;
 		w->sub_type = 0 ;
 		w->ef_w = pw ;
 	}
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		w->work_func = over_name_main ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		w->work_func = name_entry_move ;
 		w->sub_no = 2 ;
 		w->type = i ;
 		w->sub_type = 0 ;
@@ -638,21 +638,21 @@ static void over_name_set( void )
 	}
 	for( j = 1 ; j < 8 ; j ++ ){
 		for( i = 0 ; i < 3 ; i ++ ){
-			if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-			w->work_func = over_name_main ;
+			if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+			w->work_func = name_entry_move ;
 			w->sub_no = 2 ;
 			w->type = i ;
 			w->sub_type = j ;
 			w->ef_w = pw ;
 		}
 	}
-	over_light_set() ;
+	name_entry_set2() ;
 }
 
 /*==============================================================*/
 /*			The lights over the name's three letters			*/
 /*==============================================================*/
-static void over_light_set( void )
+static void name_entry_set2( void )
 {
 	PLAYER_WORK *pw, *w ;
 	Sint8 side ;
@@ -666,8 +666,8 @@ static void over_light_set( void )
 		side = 2 ;
 	}
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		w->work_func = over_name_main ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		w->work_func = name_entry_move ;
 		w->sub_no = 3 ;
 		w->type = i ;
 		w->sub_type = 0 ;
@@ -679,7 +679,7 @@ static void over_light_set( void )
 /*==============================================================*/
 /*			A move from v[0] to v[1] over timer0's frames		*/
 /*==============================================================*/
-static void over_move_set( PLAYER_WORK *ew, VEC3 *v )
+static void mdl_pos_set( PLAYER_WORK *ew, VEC3 *v )
 {
 	ew->pos.x = v[0].x ;
 	ew->pos.y = v[0].y ;
@@ -692,7 +692,7 @@ static void over_move_set( PLAYER_WORK *ew, VEC3 *v )
 /*==============================================================*/
 /*			And a turn										*/
 /*==============================================================*/
-static void over_turn_set( PLAYER_WORK *ew, VEC3 *v )
+static void mdl_rot_set( PLAYER_WORK *ew, VEC3 *v )
 {
 	ew->rot.x = 0.0f ;
 	ew->rot.y = v[0].y ;
@@ -704,7 +704,7 @@ static void over_turn_set( PLAYER_WORK *ew, VEC3 *v )
 /*==============================================================*/
 /*			The move and turn's frame							*/
 /*==============================================================*/
-static void over_move( PLAYER_WORK *ew )
+static void rate_add( PLAYER_WORK *ew )
 {
 	ew->pos.x += ew->spd.x ;
 	ew->pos.y += ew->spd.y ;
@@ -716,18 +716,18 @@ static void over_move( PLAYER_WORK *ew )
 /****************************************************************/
 /*			A model of the name entry's board, by its kind		*/
 /****************************************************************/
-static void over_name_main( PLAYER_WORK *ew )
+static void name_entry_move( PLAYER_WORK *ew )
 {
 	switch( ew->sub_no ){
 	case 0 :
 	case 1 :
-		over_name_0( ew ) ;
+		entry_mv00( ew ) ;
 		break ;
 	case 2 :
-		over_name_1( ew ) ;
+		entry_mv02( ew ) ;
 		break ;
 	case 3 :
-		over_name_2( ew ) ;
+		entry_mv03( ew ) ;
 		break ;
 	}
 }
@@ -736,7 +736,7 @@ static void over_name_main( PLAYER_WORK *ew )
 /*			Kinds 0 and 1: the rank, the groove and the rank's	*/
 /*			number												*/
 /*==============================================================*/
-static void over_name_0( PLAYER_WORK *ew )
+static void entry_mv00( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pw = ew->ef_w ;
 	Uint16 n ;
@@ -748,8 +748,8 @@ static void over_name_0( PLAYER_WORK *ew )
 		ew->timer0 = 120 ;
 		ew->obj_flag |= OBJ_POS | OBJ_ROT_Y | OBJ_ROT_Z | OBJ_TRNSL ;
 		ew->col.a = 1.0f ;
-		over_move_set( ew, &over_name_pos[0] ) ;
-		over_turn_set( ew, &over_name_rot[0] ) ;
+		mdl_pos_set( ew, &over_name_pos[0] ) ;
+		mdl_rot_set( ew, &over_name_rot[0] ) ;
 		if( !ew->sub_no ){
 			n = over_name_no[ew->type + ew->sub_type] ;
 		} else {
@@ -771,7 +771,7 @@ static void over_name_0( PLAYER_WORK *ew )
 		ew->obj = cont_head->obj[n] ;
 		break ;
 	case 1 :
-		over_move( ew ) ;
+		rate_add( ew ) ;
 		if( -- ew->timer0 <= 0 ){
 			ew->routine_0 ++ ;
 			Sys->name_stop = 0 ;
@@ -788,15 +788,15 @@ static void over_name_0( PLAYER_WORK *ew )
 			ew->routine_0 ++ ;
 			ew->timer0 = 100 ;
 			ew->acc.x = -1.0f / ew->timer0 ;
-			over_move_set( ew, &over_name_pos[1] ) ;
-			over_turn_set( ew, &over_name_rot[1] ) ;
+			mdl_pos_set( ew, &over_name_pos[1] ) ;
+			mdl_rot_set( ew, &over_name_rot[1] ) ;
 		}
 		break ;
 	case 4 :
-		over_move( ew ) ;
+		rate_add( ew ) ;
 		ew->col.a += ew->acc.x ;
 		if( -- ew->timer0 <= 0 ){
-			work_free( ew ) ;
+			Push_work( ew ) ;
 		}
 		break ;
 	}
@@ -815,7 +815,7 @@ static VEC3 over_light_pos[3] = {
 /*			Kind 2: a letter of the name (row 0) or of the		*/
 /*			wheel round it										*/
 /*==============================================================*/
-static void over_name_1( PLAYER_WORK *ew )
+static void entry_mv02( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pw = ew->ef_w ;
 	Sint32 c ;
@@ -828,8 +828,8 @@ static void over_name_1( PLAYER_WORK *ew )
 		ew->timer0 = 120 ;
 		ew->obj_flag |= OBJ_POS | OBJ_ROT_Y | OBJ_ROT_Z | OBJ_SCALE | OBJ_TRNSL | OBJ_FADE ;
 		ew->col.a = 1.0f ;
-		over_move_set( ew, &over_letter_pos[ew->type * 3] ) ;
-		over_turn_set( ew, &over_letter_rot[0] ) ;
+		mdl_pos_set( ew, &over_letter_pos[ew->type * 3] ) ;
+		mdl_rot_set( ew, &over_letter_rot[0] ) ;
 		ew->pos.y += over_row_y[ew->sub_type] ;
 		if( !ew->sub_type ){
 			ew->scale.x = 1.0f ;
@@ -848,7 +848,7 @@ static void over_name_1( PLAYER_WORK *ew )
 		ew->pos.z -= 0.1f ;
 		break ;
 	case 1 :
-		over_move( ew ) ;
+		rate_add( ew ) ;
 		if( -- ew->timer0 <= 0 ){
 			ew->routine_0 ++ ;
 		}
@@ -864,8 +864,8 @@ static void over_name_1( PLAYER_WORK *ew )
 			ew->routine_0 ++ ;
 			ew->timer0 = 100 ;
 			ew->acc.x = -1.0f / ew->timer0 ;
-			over_move_set( ew, &over_letter_pos[ew->type * 3 + 1] ) ;
-			over_turn_set( ew, &over_letter_rot[1] ) ;
+			mdl_pos_set( ew, &over_letter_pos[ew->type * 3 + 1] ) ;
+			mdl_rot_set( ew, &over_letter_rot[1] ) ;
 			ew->pos.y += over_row_y[ew->sub_type] ;
 			if( ew->sub_type ){
 				ew->pos.x += over_row_x[ew->sub_type] ;
@@ -874,10 +874,10 @@ static void over_name_1( PLAYER_WORK *ew )
 		}
 		break ;
 	case 4 :
-		over_move( ew ) ;
+		rate_add( ew ) ;
 		ew->col.a += ew->acc.x ;
 		if( -- ew->timer0 <= 0 ){
-			work_free( ew ) ;
+			Push_work( ew ) ;
 			return ;
 		}
 		break ;
@@ -907,7 +907,7 @@ static void over_name_1( PLAYER_WORK *ew )
 /*			Kind 3: a light over a letter of the name as it is	*/
 /*			entered, which brightens and fades					*/
 /*==============================================================*/
-static void over_name_2( PLAYER_WORK *ew )
+static void entry_mv03( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pw = ew->ef_w ;
 	Uint16 n ;
@@ -936,7 +936,7 @@ static void over_name_2( PLAYER_WORK *ew )
 		ew->spd.x = -1.0f / ew->timer0 ;
 	case 2 :
 		if( -- ew->timer0 <= 0 ){
-			work_free( ew ) ;
+			Push_work( ew ) ;
 		}
 		break ;
 	}

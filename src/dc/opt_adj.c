@@ -7,31 +7,31 @@
 
 extern void disp_adjust_set( void ) ;
 
-void opt_adj( void ) ;
+void display_adjust_move( void ) ;
 static void opt_adj_set( void ) ;
 static void opt_adj_obj_main( PLAYER_WORK *w ) ;
-static void opt_adj_obj_0( PLAYER_WORK *w ) ;
-static void opt_adj_obj_1( PLAYER_WORK *w ) ;
-static void opt_adj_obj_2( PLAYER_WORK *w ) ;
-static void opt_adj_obj_3( PLAYER_WORK *w ) ;
-static void opt_adj_obj_4( PLAYER_WORK *w ) ;
-static void opt_adj_obj_5( PLAYER_WORK *w ) ;
-static void opt_adj_obj_6( PLAYER_WORK *w ) ;
-static void opt_adj_obj_7( PLAYER_WORK *w ) ;
-static void opt_adj_obj_set( void ) ;
+static void adj_model_000( PLAYER_WORK *w ) ;
+static void adj_model_001( PLAYER_WORK *w ) ;
+static void adj_model_002( PLAYER_WORK *w ) ;
+static void adj_model_003( PLAYER_WORK *w ) ;
+static void adj_model_004( PLAYER_WORK *w ) ;
+static void adj_model_005( PLAYER_WORK *w ) ;
+static void adj_model_006( PLAYER_WORK *w ) ;
+static void adj_model_007( PLAYER_WORK *w ) ;
+static void display_set00( void ) ;
 static void opt_adj_obj_7_set( PLAYER_WORK *w ) ;
 
 static Sint8 opt_adj_w[2] ;	/* the position being set, x and y, -10 to 10 */
 static Sint8 opt_adj_old[2] ;	/* and as the page opened */
 
-void opt_adj( void )
+void display_adjust_move( void )
 {
 	Uint16 sw ;
 
 	switch( Sys->routine_3 ){
 	case 0:
 		Sys->routine_3 ++ ;
-		opt_scene_init() ;
+		cs_option_init_sub() ;
 		scene_file_set( SCENE_OPT_ADJ ) ;
 		scene_file_set( SCENE_COMMON ) ;
 		opt_adj_w[0] = option_w.adjust_x ;
@@ -40,11 +40,11 @@ void opt_adj( void )
 		opt_adj_old[1] = opt_adj_w[1] ;
 		break ;
 	case 1:
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		Sys->routine_3 ++ ;
 		Sys->timer3 = 0 ;
-		opt_disp_set() ;
-		opt_adj_obj_set() ;
+		option_set_common() ;
+		display_set00() ;
 		Sys->timer0 = 20 ;
 		fade_set( -1, Sys->timer0, 0 ) ;
 		break ;
@@ -150,15 +150,15 @@ static void opt_adj_set( void )
 static void opt_adj_obj_main( PLAYER_WORK *w )
 {
 	static void ( *opt_adj_obj_jmp[] )( PLAYER_WORK *w ) = {
-		opt_adj_obj_0, opt_adj_obj_1, opt_adj_obj_2, opt_adj_obj_3, opt_adj_obj_4, opt_adj_obj_5,
-		opt_adj_obj_6, opt_adj_obj_7,
+		adj_model_000, adj_model_001, adj_model_002, adj_model_003, adj_model_004, adj_model_005,
+		adj_model_006, adj_model_007,
 	} ;
 
 	opt_adj_obj_jmp[MENU_WK( w )->type]( w ) ;
 }
 
 /* the cursor: it moves to its row after six frames */
-static void opt_adj_obj_0( PLAYER_WORK *w )
+static void adj_model_000( PLAYER_WORK *w )
 {
 	static Float pos_y[4] = { 0.0f, 0.0f, -742.0f, -864.0f } ;
 
@@ -186,13 +186,13 @@ static void opt_adj_obj_0( PLAYER_WORK *w )
 		w->pos.y = pos_y[Sys->timer2] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the cursor's mark: it turns in to its row, then spins there */
-static void opt_adj_obj_1( PLAYER_WORK *w )
+static void adj_model_001( PLAYER_WORK *w )
 {
 	static Float pos[4][2] = {
 		{ -420.0f, 400.0f }, { -420.0f, 400.0f }, { -420.0f, -296.0f }, { -220.0f, -412.0f },
@@ -244,14 +244,14 @@ static void opt_adj_obj_1( PLAYER_WORK *w )
 		w->pos.y = pos[Sys->timer2][1] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* an arrow beside the picture (unk_00: up, down, left, right): lit while the position is set, it
    jumps out and back as its key moves the picture */
-static void opt_adj_obj_2( PLAYER_WORK *w )
+static void adj_model_002( PLAYER_WORK *w )
 {
 	static Float move[4][2] = { { 0.0f, 120.0f }, { 0.0f, -120.0f }, { -120.0f, 0.0f }, { 120.0f, 0.0f } } ;
 	Uint16 sw ;
@@ -314,13 +314,13 @@ static void opt_adj_obj_2( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a value's sign (unk_00: x or y) */
-static void opt_adj_obj_3( PLAYER_WORK *w )
+static void adj_model_003( PLAYER_WORK *w )
 {
 	static Float pos_y[2] = { 0.0f, -140.0f } ;
 
@@ -347,13 +347,13 @@ static void opt_adj_obj_3( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a value's digit (unk_00: x or y; unk_01: the ones or the tens, shown only when not 0) */
-static void opt_adj_obj_4( PLAYER_WORK *w )
+static void adj_model_004( PLAYER_WORK *w )
 {
 	static Float pos[2][2][2] = {
 		{ { 80.0f, 0.0f }, { 0.0f, 0.0f } }, { { 80.0f, -140.0f }, { 0.0f, -140.0f } },
@@ -397,13 +397,13 @@ static void opt_adj_obj_4( PLAYER_WORK *w )
 		w->disp_flag = 0 ;
 		return ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a row's name, lit while the cursor is on it */
-static void opt_adj_obj_5( PLAYER_WORK *w )
+static void adj_model_005( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -437,13 +437,13 @@ static void opt_adj_obj_5( PLAYER_WORK *w )
 		w->col = menu_col_tbl[5] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the frame of the picture, moved with the position */
-static void opt_adj_obj_6( PLAYER_WORK *w )
+static void adj_model_006( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -459,13 +459,13 @@ static void opt_adj_obj_6( PLAYER_WORK *w )
 		w->pos.y = w->spd.y - ( opt_adj_w[1] - opt_adj_old[1] ) * 2.0f ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* an arrow's trail: it waits, then flies out and fades, and comes back */
-static void opt_adj_obj_7( PLAYER_WORK *w )
+static void adj_model_007( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -504,12 +504,12 @@ static void opt_adj_obj_7( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
-static void opt_adj_obj_set( void )
+static void display_set00( void )
 {
 	/* the model, the kind and the two numbers kept in unk_00 and unk_01 */
 	static struct {
@@ -527,7 +527,7 @@ static void opt_adj_obj_set( void )
 	int i ;
 
 	for( i = 0 ; i < sizeof( adj_tbl ) / sizeof( adj_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_adj_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -544,7 +544,7 @@ static void opt_adj_obj_set( void )
 		w->timer0 = 0 ;
 		w->timer1 = 0 ;
 	}
-	opt_panel_set( 27 ) ;
+	option_bg_set( 27 ) ;
 }
 
 /* an arrow's two trails */
@@ -554,7 +554,7 @@ static void opt_adj_obj_7_set( PLAYER_WORK *w )
 	int i ;
 
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		ew->work_func = opt_adj_obj_main ;
 		ew->obj_flag = OBJ_POS | OBJ_TRNSL | OBJ_FADE ;
 		ew->disp_flag = 0 ;

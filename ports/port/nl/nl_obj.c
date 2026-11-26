@@ -1175,6 +1175,15 @@ static __attribute__((noinline, cold)) int gpu_setup(void) {
     return 1;
 }
 
+/* when the board stops, before a restart forgets them */
+void nl_obj_free_all(void) {
+    free(meshes_at);
+    free(making);
+    meshes_at = NULL;
+    making = NULL;
+    meshes = NULL;
+}
+
 /* the group at p for the GPU to draw: 0 to draw it here, as a lit one whose light isn't finite (a model scaled to 0) */
 static int gpu_group(const uint8_t* p, const GROUP* g) {
     int kind = g->xf.vtxcol ? RD_GPU_VTXCOL : g->xf.lit ? RD_GPU_LIT : RD_GPU_UNLIT, k;

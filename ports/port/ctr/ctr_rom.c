@@ -611,7 +611,7 @@ void ctr_rom_poll(void) {
 static void unpack_progress(uint32_t done, uint32_t total) {
     const uint32_t width = 30;
     uint32_t i, n = done * width / total;
-    printf("\x1b[14;1H[");
+    printf("\x1b[u[");      /* where the screen's text left the cursor */
     for (i = 0; i < width; i++) {
         putchar(i < n ? '#' : '-');
     }
@@ -621,12 +621,13 @@ static void unpack_progress(uint32_t done, uint32_t total) {
     ctr_render_alive();
 }
 
-/* a long unpack's screen: its text, then the bar of unpack_progress */
+/* a long unpack's screen: its text, and a line below it the bar of unpack_progress, from its first; NULL when it is
+   done. The GPU watch's 10 s check is held while it is up */
 void ctr_unpack_screen(const char* text) {
     consoleClear();
+    ctr_render_hold(text != NULL);
     if (text != NULL) {
-        printf("%s", text);
-        unpack_progress(0, 1);
+        printf("%s\n\x1b[s", text);
     }
 }
 
@@ -669,6 +670,19 @@ static void bench(void) {
     free(buf);
 }
 
+int ctr_card_free_mb(void) {
+    FS_ArchiveResource sd;
+    return R_SUCCEEDED(FSUSER_GetArchiveResource(&sd, SYSTEM_MEDIATYPE_SD))
+               ? (int)((u64)sd.freeClusters * sd.clusterSize >> 20) : -1;
+}
+
+void ctr_pause(int ms) {
+    for (; ms > 0 && aptMainLoop(); ms -= 50) {
+        ctr_render_alive();
+        svcSleepThread(50000000LL);
+    }
+}
+
 /* the decrypted image of the data at data, made from the CHD the first time */
 static int rom_open(const char* data) {
     char image[1100], path[1200];
@@ -692,20 +706,23 @@ static int rom_open(const char* data) {
         consoleClear();
         printf("Capcom vs. SNK 2\n\nONE-TIME DECRYPTION\n\nThe GD-ROM's game image is decrypted\ninto %s\n"
                "(159 MB), so the game can read any\npart of it quickly.\n\nThis happens only once. Please don't\n"
-               "turn off the 3DS or take out the\nSD card.\n", image);
+               "turn off the 3DS or take out the\nSD card.\n\n\x1b[s", image);
         unpack_progress(0, 1);
+        ctr_render_hold(1);
         host_log("decrypting the GD-ROM's image into %s", path);
         if (R_SUCCEEDED(FSUSER_GetArchiveResource(&sd, SYSTEM_MEDIATYPE_SD))) {
             host_log("SD card: %lu MB free of %lu MB", (unsigned long)((u64)sd.freeClusters * sd.clusterSize >> 20),
                      (unsigned long)((u64)sd.totalClusters * sd.clusterSize >> 20));
         }
         if (!naomi_rom_make_image(data, image, unpack_progress) || !open_raw(path, &fh_main)) {
+            ctr_render_hold(0);
             host_log("could not decrypt the GD-ROM's image into %s", path);
             ctr_rom_error = "The GD-ROM's image could not be decrypted onto the SD card: see " CTR_HOME "/" CTR_LOG
                             ". It needs 160 MB free.";
             consoleClear();
             return 0;
         }
+        ctr_render_hold(0);
         consoleClear();
     }
     if (R_FAILED(FSFILE_GetSize(fh_main, &size)) || !open_raw(path, &fh_thread)) {

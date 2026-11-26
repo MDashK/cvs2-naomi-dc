@@ -85,6 +85,8 @@ static int32_t alfo_tab[8][256];                    /* attenuation units */
 
 static const int adpcm_scale[8] = { 230, 230, 230, 230, 307, 409, 512, 614 };
 
+static int tables_made;
+
 static void make_tables(void) {
     int i, j;
     for (i = 0; i < 64; i++) {
@@ -141,16 +143,21 @@ static int oct_of(int c) {
     return oct >= 8 ? oct - 16 : oct;
 }
 
-static int eff_rate(int c, int r) {
-    int krs = (CR(c, 0x14) >> 10) & 15, rate;
+/* an envelope rate as the channel's key scaling makes it, from its registers 0x14 and 0x18 */
+static int rate_of(uint32_t r14, uint32_t r18, int r) {
+    int krs = (r14 >> 10) & 15, oct = (r18 >> 11) & 15, rate;
     if (r == 0) {
         return 0;
     }
     rate = 2 * r;
     if (krs != 15) {
-        rate += oct_of(c) + 2 * krs + ((CR(c, 0x18) >> 9) & 1);
+        rate += (oct >= 8 ? oct - 16 : oct) + 2 * krs + ((r18 >> 9) & 1);
     }
     return rate < 0 ? 0 : rate > 63 ? 63 : rate;
+}
+
+static int eff_rate(int c, int r) {
+    return rate_of(CR(c, 0x14), CR(c, 0x18), r);
 }
 
 /* the source of a channel's samples, read once a chunk */
@@ -1557,8 +1564,30 @@ void aica_arm_write16(uint32_t a, uint32_t v) {
 
 void aica_arm_write8(uint32_t a, uint32_t v) {
     IO_COUNT();
+    if (a == 0x802D04u && aica_write_log == NULL && trace == NULL) {
+        /* INTCLEAR, which the driver writes four times in each FIQ. Every change to what update_irq reads calls it,
+           so it would find the line as it is, unless a reset of the CPU has dropped the line since */
+        reg[0x2D04] = (uint8_t)v;
+        if (arm7_fiq_line() != (intreq != 0)) {
+            update_irq();
+        }
+        return;
+    }
     if ((a & 0xFFFF8000u) == 0x800000u) {
         write_reg16(a & 0x7FFE, v << (a & 1) * 8, 0xFFu << (a & 1) * 8);
+    }
+}
+
+void aica_arm_intclear(uint32_t v, int n) {
+    int i;
+    if (aica_write_log == NULL && trace == NULL) {
+        for (i = 1; i < n; i++) {
+            IO_COUNT();
+        }
+        n = 1;                      /* the same value again leaves all as the first left it */
+    }
+    for (i = 0; i < n; i++) {
+        aica_arm_write8(0x802D04u, v);
     }
 }
 
@@ -1644,11 +1673,10 @@ void aica_sh4_write32(uint32_t addr, uint32_t v) {
 /* ---- the whole ---- */
 
 int aica_init(int ram_8mb) {
-    static int tables;
     uint32_t size = ram_8mb ? 8u << 20 : 2u << 20;
-    if (!tables) {
+    if (!tables_made) {
         make_tables();
-        tables = 1;
+        tables_made = 1;
     }
     /* the NAOMI's size for both, so that a switch either way finds it whole (a build with the Dreamcast's RAM alone
        has no switch) */
@@ -1937,8 +1965,69 @@ static void limit(int32_t* l, int32_t* r) {
     }
 }
 
-/* add: the music mixed by the host (the Dreamcast's ADX), or NULL: added after the master volume, before the
-   limiter, so that it sees the whole sum */
+/* the gain of a channel held as aica_held found it, i samples after its key off: its release as eg_step runs it */
+int32_t aica_held_release(const AICA_HELD* h, int i) {
+    int64_t eg = (int64_t)h->eg + (int64_t)h->rel * (i + 1);
+    int32_t att;
+    if (h->direct || eg >= 0x3FF << 16) {
+        return 0;
+    }
+    att = (int32_t)(eg >> 16) + h->tl;
+    return att >= 1024 ? 0 : att_gain[att];
+}
+
+/* a channel's gains once its envelope holds, from its registers: its key on, the attack, and decay 1 run as
+   eg_step runs them until the level stops moving (decay 2 at rate 0, or decay 1 at rate 0). A host's own stream
+   played as two of the channels would play it */
+void aica_held(uint32_t r10, uint32_t r14, uint32_t r18, uint32_t r24, uint32_t r28, AICA_HELD* h) {
+    int32_t eg = rate_of(r14, r18, r10 & 31) >= 62 ? 0 : 0x3FF << 16, att;
+    int state = EG_ATTACK, i, disdl = (r24 >> 8) & 15, dipan = r24 & 31;
+    if (!tables_made) {
+        make_tables();
+        tables_made = 1;
+    }
+    for (i = 0; i < AICA_RATE; i++) {
+        if (state == EG_ATTACK) {
+            eg -= (int32_t)attack_step[rate_of(r14, r18, r10 & 31)];
+            if (eg <= 0) {
+                eg = 0;
+                state = EG_DECAY1;
+            }
+        } else if (state == EG_DECAY1) {
+            uint32_t d = decay_step[rate_of(r14, r18, (r10 >> 6) & 31)];
+            if (d == 0) {
+                break;
+            }
+            eg += (int32_t)d;
+            if (eg >= (int32_t)(((r14 >> 5) & 31) << 5) << 16) {
+                state = EG_DECAY2;
+            }
+        } else if (decay_step[rate_of(r14, r18, (r10 >> 11) & 31)] == 0) {
+            break;
+        } else {
+            eg += (int32_t)decay_step[rate_of(r14, r18, (r10 >> 11) & 31)];
+        }
+        if (eg >= 0x3FF << 16) {
+            eg = 0x3FF << 16;
+            break;
+        }
+    }
+    att = (eg >> 16) + (int32_t)(((r28 >> 8) & 0xFF) << 2);
+    h->g = (r28 & 0x40) ? 0x8000 : att >= 1024 ? 0 : att_gain[att];
+    h->eg = eg;
+    h->rel = (int32_t)decay_step[rate_of(r14, r18, r14 & 31)];
+    h->tl = (int32_t)(((r28 >> 8) & 0xFF) << 2);
+    h->direct = (r28 & 0x40) != 0;
+    h->gl = h->gr = level_gain[disdl];
+    if (dipan & 0x10) {
+        h->gr = h->gr * pan_gain[dipan & 15] >> 15;
+    } else {
+        h->gl = h->gl * pan_gain[dipan & 15] >> 15;
+    }
+}
+
+/* add: the host's own stream (the Dreamcast's ADX music, as its two AICA channels play it), or NULL: mixed among
+   the channels, before the master volume, the limiter and the clamp */
 void aica_render_with(int16_t* out, int n, const int16_t* add) {
     while (n > 0) {
         int len = n < chunk ? n : chunk, i, c, mvol = reg16(0x2800) & 15;
@@ -1988,6 +2077,10 @@ void aica_render_with(int16_t* out, int n, const int16_t* add) {
 #endif
         for (i = 0; i < len; i++) {
             int32_t l = mix_l[i], r = mix_r[i], g;
+            if (add != NULL) {
+                l += add[i * 2];
+                r += add[i * 2 + 1];
+            }
 #ifdef AICA_DSP_JIT
             if (dsp_fast) {
                 dsp_fast_sample(mixs[i], &l, &r);
@@ -2017,10 +2110,6 @@ void aica_render_with(int16_t* out, int n, const int16_t* add) {
             g = level_gain[mvol];
             l = (int32_t)((int64_t)l * g >> 15);
             r = (int32_t)((int64_t)r * g >> 15);
-            if (add != NULL) {
-                l += add[i * 2];
-                r += add[i * 2 + 1];
-            }
             if (limit_on) {
                 limit(&l, &r);
             }

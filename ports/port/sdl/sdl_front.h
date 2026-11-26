@@ -36,6 +36,10 @@ static inline SDL_Gamepad* pad_open_added(const SDL_Event* e) {
     return SDL_OpenGamepad(e->gdevice.which);
 }
 
+static inline uint64_t thread_id(void) {
+    return SDL_GetCurrentThreadID();
+}
+
 #else
 
 #include <SDL.h>
@@ -48,6 +52,8 @@ static inline SDL_Gamepad* pad_open_added(const SDL_Event* e) {
 #define SDL_EVENT_GAMEPAD_REMOVED SDL_CONTROLLERDEVICEREMOVED
 #define SDL_EVENT_GAMEPAD_BUTTON_DOWN SDL_CONTROLLERBUTTONDOWN
 #define SDL_EVENT_GAMEPAD_AXIS_MOTION SDL_CONTROLLERAXISMOTION
+#define SDL_EVENT_MOUSE_MOTION SDL_MOUSEMOTION
+#define SDL_EVENT_MOUSE_BUTTON_DOWN SDL_MOUSEBUTTONDOWN
 #define gdevice cdevice
 #define gbutton cbutton
 #define gaxis caxis
@@ -121,6 +127,10 @@ static inline SDL_GameController* pad_open_added(const SDL_Event* e) {
     return SDL_GameControllerOpen(e->cdevice.which);
 }
 
+static inline uint64_t thread_id(void) {
+    return SDL_ThreadID();
+}
+
 #endif
 
 /* in the renderer's logical coordinates */
@@ -136,5 +146,10 @@ static inline void render_at(SDL_Renderer* r, SDL_Texture* t, int x, int y, int 
 static inline int key_held(SDL_Scancode k) {
     return SDL_GetKeyboardState(NULL)[k] != 0;
 }
+
+/* main_sdl.c's own screens, drawn in the window: which version to play (0 the arcade, 1 the Dreamcast, -1 quit),
+   and why the game stops, until a key or button */
+int sdl_ask(const char* text);
+void sdl_stop(const char* text);
 
 #endif

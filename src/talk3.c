@@ -61,11 +61,11 @@ typedef struct {
 
 #define TALK3_WK( w )	( ( TALK3_LOCAL * )&( w )->rate_x )
 
-extern Sint32 talk_skip_ck( Sint32 mode ) ;
-extern void staff_na_init( void ) ;
-extern void staff_na_fade_set( Sint8 in, Uint8 no, Sint16 time ) ;
-extern void staff_na_fade( void ) ;
-extern void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col ) ;
+extern Sint32 CheckDemoCut( Sint32 mode ) ;
+extern void ending_sl_vo_work_init( void ) ;
+extern void ending_sl_vo_init( Sint8 in, Uint8 no, Sint16 time ) ;
+extern void ending_sl_vo_move( void ) ;
+extern void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col ) ;
 
 static void talk3_init( void ) ;
 static void talk3_init2( void ) ;
@@ -456,12 +456,12 @@ Sint32 talk3_main( void )
 	if( Sys->timer1 == 0 ){
 		if( Sys->timer4 < 3 ) mode = 1 ;
 		else mode = 2 ;
-		if( talk_skip_ck( mode ) ) Sys->exit_flag = 3 ;
+		if( CheckDemoCut( mode ) ) Sys->exit_flag = 3 ;
 	}
 	if( !Sys->talk_skip ){
-		work_list_move( 5 ) ;
-		work_list_move( 3 ) ;
-		work_list_move( 6 ) ;
+		Work_move( 5 ) ;
+		Work_move( 3 ) ;
+		Work_move( 6 ) ;
 	}
 	SysTransSet( scene_disp_c ) ;
 	return 0 ;
@@ -483,15 +483,15 @@ static void talk3_init( void )
 	Sys->name_stop = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
 	talk3_cam_init() ;
 	talk3_msg_init() ;
-	staff_na_init() ;
+	ending_sl_vo_work_init() ;
 	country_file2_load() ;
 	scene_sound_load( 0 ) ;
 	scene_file_set( SCENE_TALK_3 ) ;
@@ -500,11 +500,11 @@ static void talk3_init( void )
 /* once the files are in: the models, the song in the later kinds, the fade in and the narrator */
 static void talk3_init2( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->exit_flag ++ ;
 	talk3_obj_set() ;
 	if( Sys->timer1 ){
-		stream_stop() ;
+		sdStreamStopN() ;
 #ifdef TARGET_DC
 		bgm_load( BGM_END2 ) ;
 #else
@@ -513,7 +513,7 @@ static void talk3_init2( void )
 	}
 	fade_set( -1, 20, 0 ) ;
 	if( talk3_cam_key_tbl[Sys->timer1][Sys->timer4].na >= 0 ){
-		na_req( talk3_cam_key_tbl[Sys->timer1][Sys->timer4].na, 8, 0 ) ;
+		CpSnd_sl_vo_Req( talk3_cam_key_tbl[Sys->timer1][Sys->timer4].na, 8, 0 ) ;
 	}
 }
 
@@ -526,22 +526,22 @@ static void talk3_move( void )
 		if( talk3_cam_key_tbl[Sys->timer1][Sys->timer4].fade ){
 			if( Sys->timer1 == 0 ){
 				fade_set( 0xffff0000, 175, 1 ) ;
-				s3l_fade_out_set( 191 ) ;
+				sdStreamFadeOutN( 191 ) ;
 			} else {
 				fade_set( 0xffff0000, 60, 1 ) ;
-				s3l_fade_out_set( 60 ) ;
+				sdStreamFadeOutN( 60 ) ;
 			}
-			staff_na_fade_set( 0, 2, 60 ) ;
+			ending_sl_vo_init( 0, 2, 60 ) ;
 		}
 		if( talk3_cam_key_tbl[Sys->timer1][Sys->timer4].na >= 0 ){
-			na_req( talk3_cam_key_tbl[Sys->timer1][Sys->timer4].na, 8, 0 ) ;
+			CpSnd_sl_vo_Req( talk3_cam_key_tbl[Sys->timer1][Sys->timer4].na, 8, 0 ) ;
 		}
 		if( Sys->timer2 == -1 ){
 			Sys->exit_flag ++ ;
 			return ;
 		}
 	}
-	staff_na_fade() ;
+	ending_sl_vo_move() ;
 	talk3_cam_move() ;
 	talk3_msg_move() ;
 }
@@ -555,16 +555,16 @@ static void talk3_end( void )
 		if( Sys->timer4 < 3 ) Sys->talk_bgm_flag = 1 ;
 		else {
 			Sys->talk_bgm_flag = 0 ;
-			stream_stop() ;
+			sdStreamStopN() ;
 		}
 	} else {
-		stream_stop() ;
+		sdStreamStopN() ;
 		Sys->talk_bgm_flag = 0 ;
 	}
 	Sys->exit_flag = 0 ;
 	Sys->timer1 = Sys->timer5 = Sys->timer6 = Sys->timer2 = Sys->timer3 = Sys->timer4 = 0 ;
-	work_list_kill( 5 ) ;
-	work_list_kill( 3 ) ;
+	Work_chain_init( 5 ) ;
+	Work_chain_init( 3 ) ;
 }
 
 /****************************************************************/
@@ -658,7 +658,7 @@ static void talk3_msg_init( void )
 {
 	Sys->timer5 = 0 ;
 	Sys->timer6 = talk3_msg_tbl[Sys->timer1][Sys->timer5].time ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 }
 
 static void talk3_msg_move( void )
@@ -676,7 +676,7 @@ static void talk3_msg_move( void )
 		pos = talk3_msg_tbl[Sys->timer1][Sys->timer5].pos ;
 		if( pos == 1 ) col = 0 ;
 		else col = 3 ;
-		mes_pos_put( line, pos, col ) ;
+		dm_mes_put00( line, pos, col ) ;
 	}
 }
 
@@ -694,7 +694,7 @@ static void talk3_obj_set( void )
 	for( i = 0 ; ; i ++ ){
 		obj = &talk3_obj_tbl[Sys->timer1][i] ;
 		if( obj->obj < 0 ) return ;
-		if( ( ew = work_get( 0, list[obj->list], 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, list[obj->list], 1 ) ) == 0 ) return ;
 		TALK3_WK( ew )->obj = obj->obj ;
 		ew->work_func = talk3_obj_move ;
 		ew->sub_no = obj->no ;
@@ -837,7 +837,7 @@ static void talk3_obj_key( PLAYER_WORK *ew )
 
 static void talk3_obj_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /* at its key, or moved to its place, size, turn and colour from the key before */

@@ -6,8 +6,8 @@
 #include "scr.h"
 #include "op.h"
 
-static void title_set( void ) ;
-static void title_move( PLAYER_WORK *w ) ;
+static void dm15_00_set( void ) ;
+static void dm15_00_00( PLAYER_WORK *w ) ;
 
 /* the camera and work list of the models that turn, and those of the others */
 #ifdef TARGET_DC
@@ -33,16 +33,16 @@ static const VEC3 title_cam_tbl[4] = {
 /*==============================================================*/
 /*	The scene, its models and its cameras set up				*/
 /*==============================================================*/
-void title_init( void )
+void TitleLogoDispInit( void )
 {
-	fade_init() ;
+	screen_init() ;
 	back_color_set( 1 ) ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
-	fog_set( 0 ) ;
+	Work_init_all() ;
+	fog_init( 0 ) ;
 	scene_load( SCENE_OPENING_6 ) ;
-	title_set() ;
+	dm15_00_set() ;
 	cam_work[CAM_TURN].eye = title_cam_tbl[0] ;
 	cam_work[CAM_TURN].target = title_cam_tbl[1] ;
 	cam_work[CAM_TURN].fov = 55.0f ;
@@ -67,7 +67,7 @@ void title_init( void )
 /*==============================================================*/
 /*	The turning models' camera, bobbing up and down				*/
 /*==============================================================*/
-void title_cam_move( void )
+void TitleLogoCamMove( void )
 {
 	cam_work[CAM_TURN].bob.x += 0.6f ;
 	if( cam_work[CAM_TURN].bob.x >= 360.0f ) cam_work[CAM_TURN].bob.x -= 360.0f ;
@@ -78,7 +78,7 @@ void title_cam_move( void )
 /*==============================================================*/
 /*	The models, from a table, each in its camera's list			*/
 /*==============================================================*/
-static void title_set( void )
+static void dm15_00_set( void )
 {
 	/* each: its model, routine, keys, path, pl_type, rate_x, rate_y and whether it turns */
 	static const Uint8 tbl[] = {
@@ -98,11 +98,11 @@ static void title_set( void )
 	p = tbl ;
 	for( i = 0 ; i < 8 ; i ++ ){
 		if( p[7] == 0 ){
-			if( ( w = work_get( 0, CAM_FLAT, 1 ) ) == 0 ) return ;
+			if( ( w = Pull_work( 0, CAM_FLAT, 1 ) ) == 0 ) return ;
 		} else {
-			if( ( w = work_get( 0, CAM_TURN, 1 ) ) == 0 ) return ;
+			if( ( w = Pull_work( 0, CAM_TURN, 1 ) ) == 0 ) return ;
 		}
-		w->work_func = title_move ;
+		w->work_func = dm15_00_00 ;
 		/* a model's bytes: dir its model, type its routine and place */
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
@@ -158,7 +158,7 @@ static const OP_TKEY3 title_tone_key[8] = {
 /*	made to blink or see-through by its keys, over and over;	*/
 /*	the ones that turn are sized and turned on y				*/
 /*==============================================================*/
-static void title_move( PLAYER_WORK *w )
+static void dm15_00_00( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -180,8 +180,8 @@ static void title_move( PLAYER_WORK *w )
 			w->pos.x *= 10.0f ;
 			w->pos.y *= 10.0f ;
 			w->pos.z *= 10.0f ;
-			na_req( 4, 8, 0 ) ;
-			na_req( 1, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 4, 8, 0 ) ;
+			CpSnd_sl_vo_Req( 1, 8, 0 ) ;
 			break ;
 		case 2:
 			w->pos = title_pos_tbl[w->type] ;
@@ -268,7 +268,7 @@ static void title_move( PLAYER_WORK *w )
 		case 5:
 			if( Sys->country != 0 ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		default:

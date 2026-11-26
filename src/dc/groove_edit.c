@@ -12,79 +12,79 @@ extern unsigned long strlen( const char *s ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
 extern void home_win_disp( VEC3 pos, VEC2 cen ) ;	/* the warnings' window */
 extern void home_menu_return( void ) ;
-extern void sel_back_set( void ) ;	/* the select's background */
+extern void sel_item00_set( void ) ;	/* the select's background */
 
 /* the pages' works, at the end */
-void edit_mode_obj_set( void ) ;
-void edit_gauge_obj_set( void ) ;
-void edit_system_obj_set( void ) ;
-void edit_sub_obj_set( void ) ;
+void gr_menu_set01( void ) ;
+void gr_menu_set02( void ) ;
+void gr_menu_set03( void ) ;
+void gr_menu_set04( void ) ;
 
 
 void groove_edit( void ) ;
-static void edit_init( void ) ;
-static void edit_scene_set( void ) ;
-static void edit_menu( void ) ;
-static void edit_mode( void ) ;
-static void edit_page( void ) ;
-static void edit_gauge_init( void ) ;
-static void edit_gauge_sel( void ) ;
-static void edit_system_init( void ) ;
-static void edit_system_sel( void ) ;
-static void edit_sub_init( void ) ;
-static void edit_sub_sel( void ) ;
-static void edit_sub_ck( void ) ;
-static void edit_over_ck( void ) ;
-static void edit_over_disp( void ) ;
+static void groove_edit00( void ) ;
+static void groove_edit00_sub( void ) ;
+static void groove_edit01( void ) ;
+static void groove_edit02( void ) ;
+static void mode_edit( void ) ;
+static void mode_edit_0000( void ) ;
+static void mode_edit_0001( void ) ;
+static void mode_edit_0002( void ) ;
+static void mode_edit_0003( void ) ;
+static void mode_edit_0004( void ) ;
+static void mode_edit_0005( void ) ;
+static void subsystem_check( void ) ;
+static void mode_edit_0006( void ) ;
+static void mode_edit_0007( void ) ;
 static void edit_win_set( void ) ;
-static void edit_msg_disp( char **msg ) ;
-static void edit_page_exit( void ) ;
+static void ge_warning_disp( char **msg ) ;
+static void mode_edit_0008( void ) ;
 static void edit_page_end( void ) ;
-static void edit_save( void ) ;
-static void edit_load( void ) ;
-static void edit_quit( void ) ;
-static void edit_fade( void ) ;
-static void edit_return( void ) ;
+static void mode_save( void ) ;
+static void mode_load( void ) ;
+static void groove_edit03( void ) ;
+static void groove_edit04( void ) ;
+static void groove_edit05( void ) ;
 static void edit_get( Sint8 no ) ;
-static void edit_get_all( Sint8 no ) ;
+static void copy_groove_work( Sint8 no ) ;
 static void edit_put( Sint8 from, Sint8 to ) ;
-static void edit_put_all( Sint8 no ) ;
+static void restore_groove_work( Sint8 no ) ;
 static void edit_put_one( Sint16 from, Sint8 to ) ;
 static void edit_copy( Sint8 from, Sint8 to ) ;
-static Sint8 edit_point_add( Sint8 page, Sint8 dir ) ;
+static Sint8 possibility_buy_goods( Sint8 page, Sint8 dir ) ;
 static void edit_point_ck( void ) ;
 int groove_net_ck( EDIT_GROOVE *gr ) ;
 void edit_obj_main( PLAYER_WORK *w ) ;
-void edit_obj_0( PLAYER_WORK *w ) ;
-void edit_obj_1( PLAYER_WORK *w ) ;
-void edit_obj_2( PLAYER_WORK *w ) ;
-void edit_obj_3( PLAYER_WORK *w ) ;
-static int edit_obj_end_ck( PLAYER_WORK *w ) ;
-void edit_obj_4( PLAYER_WORK *w ) ;
-void edit_obj_5( PLAYER_WORK *w ) ;
-void edit_obj_6( PLAYER_WORK *w ) ;
-void edit_obj_7( PLAYER_WORK *w ) ;
-static int edit_obj_page_ck( PLAYER_WORK *w ) ;
-void edit_obj_8( PLAYER_WORK *w ) ;
-void edit_obj_9( PLAYER_WORK *w ) ;
-static void edit_obj_9_set( PLAYER_WORK *w ) ;
+void ge_model_000( PLAYER_WORK *w ) ;
+void ge_model_001( PLAYER_WORK *w ) ;
+void ge_model_002( PLAYER_WORK *w ) ;
+void ge_model_003( PLAYER_WORK *w ) ;
+static int ex_sel_dead_check( PLAYER_WORK *w ) ;
+void ge_model_004( PLAYER_WORK *w ) ;
+void ge_model_005( PLAYER_WORK *w ) ;
+void ge_model_006( PLAYER_WORK *w ) ;
+void ge_model_007( PLAYER_WORK *w ) ;
+static int edit_dead_check( PLAYER_WORK *w ) ;
+void ge_model_008( PLAYER_WORK *w ) ;
+void ge_model_009( PLAYER_WORK *w ) ;
+static void ge_model_009_sub( PLAYER_WORK *w ) ;
 static void edit_obj_9_blink( PLAYER_WORK *w ) ;
-void edit_obj_10( PLAYER_WORK *w ) ;
-void edit_obj_11( PLAYER_WORK *w ) ;
+void ge_model_010( PLAYER_WORK *w ) ;
+void ge_model_011( PLAYER_WORK *w ) ;
 static void edit_obj_system_col( PLAYER_WORK *w ) ;
-void edit_obj_12( PLAYER_WORK *w ) ;
+void ge_model_012( PLAYER_WORK *w ) ;
 static void edit_obj_sub_col( PLAYER_WORK *w ) ;
-void edit_obj_13( PLAYER_WORK *w ) ;
-void edit_obj_14( PLAYER_WORK *w ) ;
-void edit_obj_15( PLAYER_WORK *w ) ;
-void edit_obj_16( PLAYER_WORK *w ) ;
-static void edit_obj_16_anim( PLAYER_WORK *w ) ;
-void edit_obj_18( PLAYER_WORK *w ) ;
-void edit_obj_19( PLAYER_WORK *w ) ;
-void edit_obj_20( PLAYER_WORK *w ) ;
+void ge_model_013( PLAYER_WORK *w ) ;
+void ge_model_014( PLAYER_WORK *w ) ;
+void ge_model_015( PLAYER_WORK *w ) ;
+void ge_model_016( PLAYER_WORK *w ) ;
+static void ge_model_017_sub( PLAYER_WORK *w ) ;
+void ge_model_018( PLAYER_WORK *w ) ;
+void ge_model_019( PLAYER_WORK *w ) ;
+void ge_model_020( PLAYER_WORK *w ) ;
 static void edit_obj_20_col( PLAYER_WORK *w ) ;
-static void edit_help_disp( Sint8 page ) ;
-static void edit_obj_set( void ) ;
+static void ge_mes_disp( Sint8 page ) ;
+static void gr_menu_set00( void ) ;
 
 /* the edit's works' places and sizes */
 VEC3 edit_pos[16] = {
@@ -199,48 +199,48 @@ EDIT_GROOVE edit_old[2] ;	/* the grooves as they were read */
 void groove_edit( void )
 {
 	static void ( *groove_edit_jmp[] )( void ) = {
-		edit_init, edit_menu, edit_mode, edit_quit, edit_fade, edit_return,
+		groove_edit00, groove_edit01, groove_edit02, groove_edit03, groove_edit04, groove_edit05,
 	} ;
 
 	groove_edit_jmp[Sys->routine_0]() ;
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
 	SysTransSet( scene_disp_c ) ;
 }
 
 /* started once the files are read */
-static void edit_init( void )
+static void groove_edit00( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_0 ++ ;
 	Sys->routine_1 = 0 ;
 	Sys->routine_2 = 0 ;
 	edit_no = 0 ;
 	Sys->routine_3 = edit_no ;
 	edit_back = 0 ;
-	edit_scene_set() ;
-	edit_get_all( 2 ) ;
+	groove_edit00_sub() ;
+	copy_groove_work( 2 ) ;
 	edit_old[0] = edit_groove[0] ;
 	edit_old[1] = edit_groove[1] ;
 }
 
-static void edit_scene_set( void )
+static void groove_edit00_sub( void )
 {
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 3 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 	scene_file_set( SCENE_GROOVE_EDIT ) ;
 	scene_file_set( SCENE_COMMON ) ;
 }
 
 /* the menu: edit, save or load a groove, or leave */
-static void edit_menu( void )
+static void groove_edit01( void )
 {
 	Uint16 sw ;
 
@@ -250,7 +250,7 @@ static void edit_menu( void )
 		Sys->timer0 = 30 ;
 		fade_set( -1, Sys->timer0, 0 ) ;
 		Sys->timer3 = 0 ;
-		edit_obj_set() ;
+		gr_menu_set00() ;
 		break ;
 	case 1:
 		Sys->timer0 -- ;
@@ -268,7 +268,7 @@ static void edit_menu( void )
 			case 0:
 			case 1:
 			case 2:
-				edit_mode_obj_set() ;
+				gr_menu_set01() ;
 				Sys->routine_1 = 3 ;
 				Sys->timer0 = 8 ;
 				return ;
@@ -330,7 +330,7 @@ static void edit_menu( void )
 				edit_yes &= 1 ;
 			}
 		}
-		edit_msg_disp( edit_msg[3] ) ;
+		ge_warning_disp( edit_msg[3] ) ;
 		yes_no_disp( edit_yes, 292 ) ;
 		break ;
 	case 5:
@@ -338,7 +338,7 @@ static void edit_menu( void )
 			menu_se_cancel( 0 ) ;
 			Sys->routine_1 = 2 ;
 		}
-		edit_msg_disp( edit_msg[1] ) ;
+		ge_warning_disp( edit_msg[1] ) ;
 		break ;
 	case 7:
 		Sys->timer0 -- ;
@@ -363,26 +363,26 @@ static void edit_menu( void )
 }
 
 /* the menu's choice: edit, save or load */
-static void edit_mode( void )
+static void groove_edit02( void )
 {
-	static void ( *edit_mode_jmp[] )( void ) = { edit_page, edit_save, edit_load } ;
+	static void ( *edit_mode_jmp[] )( void ) = { mode_edit, mode_save, mode_load } ;
 
 	edit_mode_jmp[Sys->routine_2]() ;
 }
 
 /* the edit's pages */
-static void edit_page( void )
+static void mode_edit( void )
 {
 	static void ( *edit_page_jmp[] )( void ) = {
-		edit_gauge_init, edit_gauge_sel, edit_system_init, edit_system_sel, edit_sub_init, edit_sub_sel,
-		edit_over_ck, edit_over_disp, edit_page_exit, edit_page_end,
+		mode_edit_0000, mode_edit_0001, mode_edit_0002, mode_edit_0003, mode_edit_0004, mode_edit_0005,
+		mode_edit_0006, mode_edit_0007, mode_edit_0008, edit_page_end,
 	} ;
 
 	edit_page_jmp[Sys->routine_1]() ;
 }
 
 /* the gauges' page */
-static void edit_gauge_init( void )
+static void mode_edit_0000( void )
 {
 	Sys->routine_3 = edit_no ;
 	if( Sys->timer1 ) Sys->timer1 -- ;
@@ -393,15 +393,15 @@ static void edit_gauge_init( void )
 		Sys->timer3 = 0 ;
 		if( edit_gauge[edit_no] < 0 ) edit_gauge[edit_no] = 6 ;
 		edit_cursor = 0 ;
-		edit_gauge_obj_set() ;
+		gr_menu_set02() ;
 	}
 }
 
-static void edit_gauge_sel( void )
+static void mode_edit_0001( void )
 {
 	Uint16 sw ;
 
-	edit_help_disp( 0 ) ;
+	ge_mes_disp( 0 ) ;
 	if( Sys->timer1 ){
 		Sys->timer1 -- ;
 		return ;
@@ -436,7 +436,7 @@ static void edit_gauge_sel( void )
 			fade_set( -1, 20, 1 ) ;
 			break ;
 		default:
-			if( ( edit_flag = edit_point_add( 0, 0 ) ) ) edit_gauge[edit_no] = edit_cursor ;
+			if( ( edit_flag = possibility_buy_goods( 0, 0 ) ) ) edit_gauge[edit_no] = edit_cursor ;
 			break ;
 		}
 		return ;
@@ -486,7 +486,7 @@ static void edit_gauge_sel( void )
 }
 
 /* the system's page */
-static void edit_system_init( void )
+static void mode_edit_0002( void )
 {
 	if( Sys->timer1 ){
 		Sys->timer1 -- ;
@@ -496,14 +496,14 @@ static void edit_system_init( void )
 	Sys->timer1 = 21 ;
 	fade_set( -1, Sys->timer1, 0 ) ;
 	edit_cursor = 0 ;
-	edit_system_obj_set() ;
+	gr_menu_set03() ;
 }
 
-static void edit_system_sel( void )
+static void mode_edit_0003( void )
 {
 	Uint16 sw ;
 
-	edit_help_disp( 1 ) ;
+	ge_mes_disp( 1 ) ;
 	if( Sys->timer1 ){
 		Sys->timer1 -- ;
 		return ;
@@ -535,9 +535,9 @@ static void edit_system_sel( void )
 			break ;
 		default:
 			if( edit_system[edit_no][edit_cursor] ){
-				if( ( edit_flag = edit_point_add( 1, -1 ) ) ) edit_system[edit_no][edit_cursor] -- ;
+				if( ( edit_flag = possibility_buy_goods( 1, -1 ) ) ) edit_system[edit_no][edit_cursor] -- ;
 			} else {
-				if( ( edit_flag = edit_point_add( 1, 1 ) ) ) edit_system[edit_no][edit_cursor] ++ ;
+				if( ( edit_flag = possibility_buy_goods( 1, 1 ) ) ) edit_system[edit_no][edit_cursor] ++ ;
 			}
 			edit_system[edit_no][edit_cursor] &= 1 ;
 			break ;
@@ -585,10 +585,10 @@ static void edit_system_sel( void )
 				}
 			} else {
 				if( sw & KEY_LEFT ){
-					if( ( edit_flag = edit_point_add( 1, -1 ) ) ) edit_system[edit_no][edit_cursor] -- ;
+					if( ( edit_flag = possibility_buy_goods( 1, -1 ) ) ) edit_system[edit_no][edit_cursor] -- ;
 				}
 				if( sw & KEY_RIGHT ){
-					if( ( edit_flag = edit_point_add( 1, 1 ) ) ) edit_system[edit_no][edit_cursor] ++ ;
+					if( ( edit_flag = possibility_buy_goods( 1, 1 ) ) ) edit_system[edit_no][edit_cursor] ++ ;
 				}
 				edit_system[edit_no][edit_cursor] &= 1 ;
 			}
@@ -597,7 +597,7 @@ static void edit_system_sel( void )
 }
 
 /* the sub system's page */
-static void edit_sub_init( void )
+static void mode_edit_0004( void )
 {
 	if( Sys->timer1 ){
 		Sys->timer1 -- ;
@@ -608,14 +608,14 @@ static void edit_sub_init( void )
 	fade_set( -1, Sys->timer1, 0 ) ;
 	Sys->timer3 = 0 ;
 	edit_cursor = 0 ;
-	edit_sub_obj_set() ;
+	gr_menu_set04() ;
 }
 
-static void edit_sub_sel( void )
+static void mode_edit_0005( void )
 {
 	Uint16 sw ;
 
-	edit_help_disp( 2 ) ;
+	ge_mes_disp( 2 ) ;
 	if( Sys->timer1 ){
 		Sys->timer1 -- ;
 		return ;
@@ -648,12 +648,12 @@ static void edit_sub_sel( void )
 			break ;
 		default:
 			if( edit_sub[edit_no][edit_cursor] ){
-				if( ( edit_flag = edit_point_add( 2, -1 ) ) ) edit_sub[edit_no][edit_cursor] -- ;
+				if( ( edit_flag = possibility_buy_goods( 2, -1 ) ) ) edit_sub[edit_no][edit_cursor] -- ;
 			} else {
-				if( ( edit_flag = edit_point_add( 2, 1 ) ) ) edit_sub[edit_no][edit_cursor] ++ ;
+				if( ( edit_flag = possibility_buy_goods( 2, 1 ) ) ) edit_sub[edit_no][edit_cursor] ++ ;
 			}
 			edit_sub[edit_no][edit_cursor] &= 1 ;
-			edit_sub_ck() ;
+			subsystem_check() ;
 			break ;
 		}
 		return ;
@@ -700,19 +700,19 @@ static void edit_sub_sel( void )
 				return ;
 			}
 			if( sw & KEY_LEFT ){
-				if( ( edit_flag = edit_point_add( 2, -1 ) ) ) edit_sub[edit_no][edit_cursor] -- ;
+				if( ( edit_flag = possibility_buy_goods( 2, -1 ) ) ) edit_sub[edit_no][edit_cursor] -- ;
 			}
 			if( sw & KEY_RIGHT ){
-				if( ( edit_flag = edit_point_add( 2, 1 ) ) ) edit_sub[edit_no][edit_cursor] ++ ;
+				if( ( edit_flag = possibility_buy_goods( 2, 1 ) ) ) edit_sub[edit_no][edit_cursor] ++ ;
 			}
 			edit_sub[edit_no][edit_cursor] &= 1 ;
-			edit_sub_ck() ;
+			subsystem_check() ;
 		}
 	} else Sys->timer0 -- ;
 }
 
 /* the step and the run, and the roll and the dodge, can't both be had: the other one is let go */
-static void edit_sub_ck( void )
+static void subsystem_check( void )
 {
 	switch( edit_cursor ){
 	case 0:
@@ -744,7 +744,7 @@ static void edit_sub_ck( void )
 }
 
 /* back to the menu: warned first when the points are over the network game's limit */
-static void edit_over_ck( void )
+static void mode_edit_0006( void )
 {
 	if( edit_point[edit_no] > 4000 ){
 		edit_yes = 1 ;
@@ -752,7 +752,7 @@ static void edit_over_ck( void )
 	} else Sys->routine_1 = 8 ;
 }
 
-static void edit_over_disp( void )
+static void mode_edit_0007( void )
 {
 	char str[128] ;
 	char **msg ;
@@ -778,7 +778,7 @@ static void edit_over_disp( void )
 		msg = edit_msg[1] ;
 		if( menu_decide() || menu_cancel() ) Sys->routine_1 = edit_ret ;
 	}
-	edit_msg_disp( msg ) ;
+	ge_warning_disp( msg ) ;
 }
 
 /* the warnings' window */
@@ -796,7 +796,7 @@ static void edit_win_set( void )
 }
 
 /* a warning's three lines, each centred */
-static void edit_msg_disp( char **msg )
+static void ge_warning_disp( char **msg )
 {
 	char str[128] ;
 
@@ -812,7 +812,7 @@ static void edit_msg_disp( char **msg )
 }
 
 /* the pages left for the menu */
-static void edit_page_exit( void )
+static void mode_edit_0008( void )
 {
 	Sys->routine_1 ++ ;
 	Sys->timer1 = 21 ;
@@ -829,7 +829,7 @@ static void edit_page_end( void )
 }
 
 /* a groove saved to the memory card */
-static void edit_save( void )
+static void mode_save( void )
 {
 	switch( Sys->routine_1 ){
 	case 0:
@@ -837,25 +837,25 @@ static void edit_save( void )
 		if( Sys->routine_3 != edit_no ){
 			edit_copy( edit_no, edit_no + 2 ) ;
 			edit_put_one( Sys->routine_3, edit_no ) ;
-		} else edit_put_all( edit_no ) ;
-		card_init() ;
+		} else restore_groove_work( edit_no ) ;
+		memory_card_move_init() ;
 		break ;
 	case 1:
-		if( !card_main( CARD_GROOVE | CARD_SAVE ) ) break ;
+		if( !memory_card_move( CARD_GROOVE | CARD_SAVE ) ) break ;
 		else {
 			Sys->routine_1 ++ ;
 			if( card_w.result > 0 ){
-				edit_get_all( edit_no ) ;
+				copy_groove_work( edit_no ) ;
 				edit_old[edit_no] = edit_groove[edit_no] ;
 			} else if( Sys->routine_3 != edit_no ) edit_copy( edit_no + 2, edit_no ) ;
 			break ;
 		}
 	case 2:
 		Sys->routine_1 ++ ;
-		edit_scene_set() ;
+		groove_edit00_sub() ;
 		break ;
 	case 3:
-		if( load_ck() ) break ;
+		if( LoadBusyCheck() ) break ;
 		else {
 			Sys->routine_0 = 1 ;
 			Sys->routine_1 = 0 ;
@@ -866,28 +866,28 @@ static void edit_save( void )
 }
 
 /* a groove loaded from the memory card */
-static void edit_load( void )
+static void mode_load( void )
 {
 	switch( Sys->routine_1 ){
 	case 0:
 		Sys->routine_1 ++ ;
-		card_init() ;
+		memory_card_move_init() ;
 	case 1:
-		if( !card_main( CARD_GROOVE | CARD_LOAD ) ) break ;
+		if( !memory_card_move( CARD_GROOVE | CARD_LOAD ) ) break ;
 		else {
 			Sys->routine_1 ++ ;
 			if( card_w.result > 0 ){
-				edit_get_all( edit_no ) ;
+				copy_groove_work( edit_no ) ;
 				edit_old[edit_no] = edit_groove[edit_no] ;
 			}
 			break ;
 		}
 	case 2:
 		Sys->routine_1 ++ ;
-		edit_scene_set() ;
+		groove_edit00_sub() ;
 		break ;
 	case 3:
-		if( load_ck() ) break ;
+		if( LoadBusyCheck() ) break ;
 		else {
 			Sys->routine_1 ++ ;
 			Sys->routine_0 = 1 ;
@@ -899,7 +899,7 @@ static void edit_load( void )
 }
 
 /* leaving: warned first if a groove changed since it was read */
-static void edit_quit( void )
+static void groove_edit03( void )
 {
 	char str[128] ;
 	Sint8 flag ;
@@ -1002,7 +1002,7 @@ static void edit_quit( void )
 			}
 		}
 		yes_no_disp( edit_yes, 298 ) ;
-		edit_msg_disp( edit_msg[2] ) ;
+		ge_warning_disp( edit_msg[2] ) ;
 		break ;
 	case 2:
 		Sys->routine_0 = 4 ;
@@ -1012,7 +1012,7 @@ static void edit_quit( void )
 	}
 }
 
-static void edit_fade( void )
+static void groove_edit04( void )
 {
 	if( Sys->timer0 == 31 ){
 		fade_set( -1, 30, 1 ) ;
@@ -1022,13 +1022,13 @@ static void edit_fade( void )
 }
 
 /* back to the mode menu */
-static void edit_return( void )
+static void groove_edit05( void )
 {
 	Sys->timer0 -- ;
 	if( Sys->timer0 > 0 ) return ;
 	Sys->task_step = 0 ;
-	work_list_kill( 5 ) ;
-	edit_put_all( 2 ) ;
+	Work_chain_init( 5 ) ;
+	restore_groove_work( 2 ) ;
 	home_menu_return() ;
 }
 
@@ -1059,7 +1059,7 @@ static void edit_get( Sint8 no )
 }
 
 /* a groove, or with 2 both */
-static void edit_get_all( Sint8 no )
+static void copy_groove_work( Sint8 no )
 {
 	edit_flag = 1 ;
 	switch( no ){
@@ -1100,7 +1100,7 @@ static void edit_put( Sint8 from, Sint8 to )
 }
 
 /* a groove's edit written back, or with 2 both */
-static void edit_put_all( Sint8 no )
+static void restore_groove_work( Sint8 no )
 {
 	edit_flag = 1 ;
 	switch( no ){
@@ -1131,7 +1131,7 @@ static void edit_copy( Sint8 from, Sint8 to )
 }
 
 /* the choice the cursor is on bought, or let go, on a page: 1 if done */
-static Sint8 edit_point_add( Sint8 page, Sint8 dir )
+static Sint8 possibility_buy_goods( Sint8 page, Sint8 dir )
 {
 	Sint16 *cost ;
 	Sint16 point ;
@@ -1197,16 +1197,16 @@ int groove_net_ck( EDIT_GROOVE *gr )
 void edit_obj_main( PLAYER_WORK *w )
 {
 	static void ( *edit_obj_jmp[] )( PLAYER_WORK *w ) = {
-		edit_obj_0, edit_obj_1, edit_obj_2, edit_obj_3, edit_obj_4, edit_obj_5, edit_obj_6, edit_obj_7,
-		edit_obj_8, edit_obj_9, edit_obj_10, edit_obj_11, edit_obj_12, edit_obj_13, edit_obj_14, edit_obj_15,
-		edit_obj_16, edit_obj_16, edit_obj_18, edit_obj_19, edit_obj_20,
+		ge_model_000, ge_model_001, ge_model_002, ge_model_003, ge_model_004, ge_model_005, ge_model_006, ge_model_007,
+		ge_model_008, ge_model_009, ge_model_010, ge_model_011, ge_model_012, ge_model_013, ge_model_014, ge_model_015,
+		ge_model_016, ge_model_016, ge_model_018, ge_model_019, ge_model_020,
 	} ;
 
 	edit_obj_jmp[MENU_WK( w )->type]( w ) ;
 }
 
 /* shown until the menu is done */
-void edit_obj_0( PLAYER_WORK *w )
+void ge_model_000( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1216,13 +1216,13 @@ void edit_obj_0( PLAYER_WORK *w )
 		opt_obj_end_ck( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a choice of the menu (item), lit while the cursor is on it */
-void edit_obj_1( PLAYER_WORK *w )
+void ge_model_001( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1247,13 +1247,13 @@ void edit_obj_1( PLAYER_WORK *w )
 		else w->col = menu_col_tbl[5] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the menu's cursor */
-void edit_obj_2( PLAYER_WORK *w )
+void ge_model_002( PLAYER_WORK *w )
 {
 	static Float pos_y[4] = { 0.0f, -30.0f, -60.0f, -90.0f } ;
 
@@ -1280,13 +1280,13 @@ void edit_obj_2( PLAYER_WORK *w )
 		w->pos.y = pos_y[Sys->routine_2] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the menu's choice spun in beside it, then turning */
-void edit_obj_3( PLAYER_WORK *w )
+void ge_model_003( PLAYER_WORK *w )
 {
 	static Float pos_y[4] = { 35.0f, 9.0f, -18.0f, -44.0f } ;
 
@@ -1334,13 +1334,13 @@ void edit_obj_3( PLAYER_WORK *w )
 		w->pos.y = pos_y[Sys->routine_2] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* 1, with the work ended, once the menu has left the choice of groove */
-static int edit_obj_end_ck( PLAYER_WORK *w )
+static int ex_sel_dead_check( PLAYER_WORK *w )
 {
 	if( Sys->routine_1 != 3 ){
 		w->routine_0 = 99 ;
@@ -1351,7 +1351,7 @@ static int edit_obj_end_ck( PLAYER_WORK *w )
 }
 
 /* a groove to choose (item), lit while the cursor is on it */
-void edit_obj_4( PLAYER_WORK *w )
+void ge_model_004( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1361,14 +1361,14 @@ void edit_obj_4( PLAYER_WORK *w )
 		if( MENU_WK( w )->item == edit_no ) w->col = menu_col_tbl[7] ;
 		else w->col = menu_col_tbl[5] ;
 	case 1:
-		if( edit_obj_end_ck( w ) ) break ;
+		if( ex_sel_dead_check( w ) ) break ;
 		if( MENU_WK( w )->no == edit_no ) break ;
 		w->routine_0 ++ ;
 		w->timer0 = 6 ;
 		MENU_WK( w )->no = edit_no ;
 		break ;
 	case 2:
-		if( edit_obj_end_ck( w ) ) break ;
+		if( ex_sel_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 > 0 ) break ;
 		w->routine_0 = 1 ;
@@ -1376,13 +1376,13 @@ void edit_obj_4( PLAYER_WORK *w )
 		else w->col = menu_col_tbl[5] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the grooves' cursor */
-void edit_obj_5( PLAYER_WORK *w )
+void ge_model_005( PLAYER_WORK *w )
 {
 	static Float pos_y[2] = { 0.0f, -3.5f } ;
 
@@ -1393,27 +1393,27 @@ void edit_obj_5( PLAYER_WORK *w )
 		MENU_WK( w )->no = edit_no ;
 		w->pos.y = pos_y[edit_no] ;
 	case 1:
-		if( edit_obj_end_ck( w ) ) break ;
+		if( ex_sel_dead_check( w ) ) break ;
 		if( MENU_WK( w )->no == edit_no ) break ;
 		w->routine_0 ++ ;
 		w->timer0 = 6 ;
 		MENU_WK( w )->no = edit_no ;
 		break ;
 	case 2:
-		if( edit_obj_end_ck( w ) ) break ;
+		if( ex_sel_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 > 0 ) break ;
 		w->routine_0 = 1 ;
 		w->pos.y = pos_y[edit_no] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the groove chosen spun in beside them, then turning */
-void edit_obj_6( PLAYER_WORK *w )
+void ge_model_006( PLAYER_WORK *w )
 {
 	static Float pos_y[2] = { -1.2f, -4.5f } ;
 
@@ -1437,7 +1437,7 @@ void edit_obj_6( PLAYER_WORK *w )
 		w->spd.y = ( w->spd.y - w->pos.y ) / w->timer0 ;
 		w->spd.z = ( w->spd.z - w->pos.z ) / w->timer0 ;
 	case 1:
-		if( edit_obj_end_ck( w ) ) break ;
+		if( ex_sel_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 < 0 ){
 			w->routine_0 ++ ;
@@ -1453,7 +1453,7 @@ void edit_obj_6( PLAYER_WORK *w )
 		w->pos.z = w->pos.z + w->spd.z ;
 		break ;
 	case 2:
-		if( edit_obj_end_ck( w ) ) break ;
+		if( ex_sel_dead_check( w ) ) break ;
 		w->timer1 += 4 ;
 		if( w->timer1 > 360 ) w->timer1 = 0 ;
 		w->rot.x = w->timer1 * 2 ;
@@ -1461,29 +1461,29 @@ void edit_obj_6( PLAYER_WORK *w )
 		w->pos.y = pos_y[edit_no] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* shown while the grooves are chosen */
-void edit_obj_7( PLAYER_WORK *w )
+void ge_model_007( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
 		w->routine_0 ++ ;
 		w->disp_flag = 1 ;
 	case 1:
-		edit_obj_end_ck( w ) ;
+		ex_sel_dead_check( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* 1, with the work ended, once the menu is done or has gone to one of the page's ends, the steps rate_gx and rate_gy */
-static int edit_obj_page_ck( PLAYER_WORK *w )
+static int edit_dead_check( PLAYER_WORK *w )
 {
 	if( opt_obj_end_ck( w ) ) return 1 ;
 	if( Sys->routine_1 == ( Sint8 )w->rate_gx || Sys->routine_1 == ( Sint8 )w->rate_gy ){	/* steps, Sint8 like routine_1 */
@@ -1495,23 +1495,23 @@ static int edit_obj_page_ck( PLAYER_WORK *w )
 }
 
 /* shown while its page is */
-void edit_obj_8( PLAYER_WORK *w )
+void ge_model_008( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
 		w->routine_0 ++ ;
 		w->disp_flag = 1 ;
 	case 1:
-		edit_obj_page_ck( w ) ;
+		edit_dead_check( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the page's cursor (timer2 the page): on a choice, or on the moves under them */
-void edit_obj_9( PLAYER_WORK *w )
+void ge_model_009( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1525,9 +1525,9 @@ void edit_obj_9( PLAYER_WORK *w )
 		if( !w->timer2 ) w->scale.y = 0.95f ;
 		else w->scale.y = 1.0f ;
 		w->scale.z = 1.0f ;
-		edit_obj_9_set( w ) ;
+		ge_model_009_sub( w ) ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( MENU_WK( w )->no != edit_cursor ){
 			w->routine_0 ++ ;
 			w->timer0 = 6 ;
@@ -1537,20 +1537,20 @@ void edit_obj_9( PLAYER_WORK *w )
 		edit_obj_9_blink( w ) ;
 		break ;
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 > 0 ) break ;
 		w->routine_0 = 1 ;
-		edit_obj_9_set( w ) ;
+		ge_model_009_sub( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the cursor's model, size and place for the choice it is on */
-static void edit_obj_9_set( PLAYER_WORK *w )
+static void ge_model_009_sub( PLAYER_WORK *w )
 {
 	static VEC2 pos_tbl[3][13] = {
 		{
@@ -1630,7 +1630,7 @@ static void edit_obj_9_blink( PLAYER_WORK *w )
 }
 
 /* the page's title spun in, then turning */
-void edit_obj_10( PLAYER_WORK *w )
+void ge_model_010( PLAYER_WORK *w )
 {
 	static Float to_tbl[3][2] = { { -75.0f, -100.0f }, { -79.5f, -100.0f }, { -71.0f, -90.0f } } ;
 	static Float y_tbl[3][13] = {
@@ -1677,7 +1677,7 @@ void edit_obj_10( PLAYER_WORK *w )
 		w->spd.y = ( w->spd.y - w->pos.y ) / w->timer0 ;
 		w->spd.z = ( w->spd.z - w->pos.z ) / w->timer0 ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 < 0 ){
 			w->routine_0 ++ ;
@@ -1692,7 +1692,7 @@ void edit_obj_10( PLAYER_WORK *w )
 		w->pos.z = w->pos.z + w->spd.z ;
 		break ;
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer1 += 4 ;
 		if( w->timer1 > 360 ) w->timer1 = 0 ;
 		w->rot.x = w->timer1 * 2 ;
@@ -1700,13 +1700,13 @@ void edit_obj_10( PLAYER_WORK *w )
 		w->pos.y = y_tbl[w->timer2][edit_cursor] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a choice of a page (item): lit under the cursor; on the gauges', the gauge had shown too */
-void edit_obj_11( PLAYER_WORK *w )
+void ge_model_011( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1728,7 +1728,7 @@ void edit_obj_11( PLAYER_WORK *w )
 			break ;
 		}
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( MENU_WK( w )->no != edit_cursor ){
 			w->routine_0 ++ ;
 			w->timer0 = 6 ;
@@ -1744,7 +1744,7 @@ void edit_obj_11( PLAYER_WORK *w )
 		}
 		break ;
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 > 0 ) break ;
 		w->routine_0 = 1 ;
@@ -1758,7 +1758,7 @@ void edit_obj_11( PLAYER_WORK *w )
 		else w->col = menu_col_tbl[5] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1773,7 +1773,7 @@ static void edit_obj_system_col( PLAYER_WORK *w )
 	else w->col = menu_col_tbl[5] ;
 }
 
-void edit_obj_12( PLAYER_WORK *w )
+void ge_model_012( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1783,7 +1783,7 @@ void edit_obj_12( PLAYER_WORK *w )
 		w->routine_1 = 0 ;
 		w->timer1 = 0 ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( ( Sint8 )MENU_WK( w )->sub != edit_cursor ){	/* the cursor it last saw */
 			w->routine_0 ++ ;
 			w->timer0 = 6 ;
@@ -1793,7 +1793,7 @@ void edit_obj_12( PLAYER_WORK *w )
 		edit_obj_system_col( w ) ;
 		break ;
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 > 0 ) break ;
 		w->routine_0 = 1 ;
@@ -1801,7 +1801,7 @@ void edit_obj_12( PLAYER_WORK *w )
 		edit_obj_system_col( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1816,7 +1816,7 @@ static void edit_obj_sub_col( PLAYER_WORK *w )
 	else w->col = menu_col_tbl[5] ;
 }
 
-void edit_obj_13( PLAYER_WORK *w )
+void ge_model_013( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1826,7 +1826,7 @@ void edit_obj_13( PLAYER_WORK *w )
 		w->routine_1 = 0 ;
 		w->timer1 = 0 ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( ( Sint8 )MENU_WK( w )->sub != edit_cursor ){	/* the cursor it last saw */
 			w->routine_0 ++ ;
 			w->timer0 = 6 ;
@@ -1836,7 +1836,7 @@ void edit_obj_13( PLAYER_WORK *w )
 		edit_obj_sub_col( w ) ;
 		break ;
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 > 0 ) break ;
 		w->routine_0 = 1 ;
@@ -1844,13 +1844,13 @@ void edit_obj_13( PLAYER_WORK *w )
 		edit_obj_sub_col( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a sub system ability's mark, opened while it is had */
-void edit_obj_14( PLAYER_WORK *w )
+void ge_model_014( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1862,7 +1862,7 @@ void edit_obj_14( PLAYER_WORK *w )
 		w->scale.y = 0.0f ;
 		w->scale.z = 1.0f ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( edit_sub[edit_no][MENU_WK( w )->item] ) break ;
 		else {
 			w->routine_0 ++ ;
@@ -1871,7 +1871,7 @@ void edit_obj_14( PLAYER_WORK *w )
 			break ;
 		}
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 < 0 ){
 			w->routine_0 ++ ;
@@ -1880,7 +1880,7 @@ void edit_obj_14( PLAYER_WORK *w )
 		w->scale.y = w->scale.y + w->spd.y ;
 		break ;
 	case 3:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( edit_sub[edit_no][MENU_WK( w )->item] ){
 			w->routine_0 ++ ;
 			w->timer0 = 10 ;
@@ -1888,7 +1888,7 @@ void edit_obj_14( PLAYER_WORK *w )
 		}
 		break ;
 	case 4:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 < 0 ){
 			w->routine_0 = 1 ;
@@ -1897,13 +1897,13 @@ void edit_obj_14( PLAYER_WORK *w )
 		w->scale.y = w->scale.y + w->spd.y ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a gauge (item): lit under the cursor, and marked while it is the groove's */
-void edit_obj_15( PLAYER_WORK *w )
+void ge_model_015( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1914,14 +1914,14 @@ void edit_obj_15( PLAYER_WORK *w )
 		else if( edit_gauge[edit_no] == MENU_WK( w )->item ) w->col = menu_col_tbl[13] ;
 		else w->col = menu_col_tbl[5] ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( MENU_WK( w )->no == edit_cursor ) break ;
 		w->routine_0 ++ ;
 		w->timer0 = 6 ;
 		MENU_WK( w )->no = edit_cursor ;
 		break ;
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 > 0 ) break ;
 		w->routine_0 = 1 ;
@@ -1930,13 +1930,13 @@ void edit_obj_15( PLAYER_WORK *w )
 		else w->col = menu_col_tbl[5] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a gauge's picture, shown under the cursor; with kind 17 it moves */
-void edit_obj_16( PLAYER_WORK *w )
+void ge_model_016( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1947,31 +1947,31 @@ void edit_obj_16( PLAYER_WORK *w )
 		else w->disp_flag = 0 ;
 		w->timer1 = 0 ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( MENU_WK( w )->no != edit_cursor ){
 			w->routine_0 ++ ;
 			w->timer0 = 6 ;
 			MENU_WK( w )->no = edit_cursor ;
 		}
-		if( MENU_WK( w )->type == 17 ) edit_obj_16_anim( w ) ;
+		if( MENU_WK( w )->type == 17 ) ge_model_017_sub( w ) ;
 		break ;
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 <= 0 ){
 			w->routine_0 = 1 ;
 			if( MENU_WK( w )->item == edit_cursor ) w->disp_flag = 1 ;
 			else w->disp_flag = 0 ;
 		}
-		if( MENU_WK( w )->type == 17 ) edit_obj_16_anim( w ) ;
+		if( MENU_WK( w )->type == 17 ) ge_model_017_sub( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
-static void edit_obj_16_anim( PLAYER_WORK *w )
+static void ge_model_017_sub( PLAYER_WORK *w )
 {
 	static Sint16 anim_tbl[6] = { 0, 1, 2, 3, 4, 5 } ;
 
@@ -1986,25 +1986,25 @@ static void edit_obj_16_anim( PLAYER_WORK *w )
 }
 
 /* the moves under a page's choices, lit while the cursor is on one */
-void edit_obj_18( PLAYER_WORK *w )
+void ge_model_018( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
 		w->routine_0 ++ ;
 		w->disp_flag = 1 ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		if( edit_cursor >= page_max[w->timer2] ) w->col = menu_col_tbl[7] ;
 		else w->col = menu_col_tbl[5] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a move's arrow (model 18 or 19), lit while the cursor is on its move */
-void edit_obj_19( PLAYER_WORK *w )
+void ge_model_019( PLAYER_WORK *w )
 {
 	Float a ;
 	Sint8 max ;
@@ -2017,7 +2017,7 @@ void edit_obj_19( PLAYER_WORK *w )
 		w->obj_flag |= OBJ_TRNSL ;
 		w->spd.x = w->pos.x ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		max = page_max[w->timer2] ;
 		if( edit_cursor >= max ){
 			a = w->col.a ;
@@ -2037,13 +2037,13 @@ void edit_obj_19( PLAYER_WORK *w )
 		obj_slide_x( w, w->rate_x - 18 ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the groove's points out of 4000, slid in */
-void edit_obj_20( PLAYER_WORK *w )
+void ge_model_020( PLAYER_WORK *w )
 {
 	char str[80] ;
 	float y ;
@@ -2055,19 +2055,19 @@ void edit_obj_20( PLAYER_WORK *w )
 		w->acc = w->pos ;
 		w->pos.x = 12.0f ;
 		w->timer0 = 30 ;
-		call_line_set( &w->spd, &w->acc, call_vec_to( w->pos, w->acc ), w->timer0 ) ;
+		dm09_sp_calc_us( &w->spd, &w->acc, dm09_dist_calc( w->pos, w->acc ), w->timer0 ) ;
 		edit_obj_20_col( w ) ;
 	case 1:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		w->timer0 -- ;
 		if( w->timer0 < 0 ){
 			w->routine_0 ++ ;
 			break ;
 		}
-		call_vec_move( &w->pos, &w->spd, &w->acc ) ;
+		dm09_pos_add( &w->pos, &w->spd, &w->acc ) ;
 		break ;
 	case 2:
-		if( edit_obj_page_ck( w ) ) break ;
+		if( edit_dead_check( w ) ) break ;
 		edit_obj_20_col( w ) ;
 		font_scale_set( 1.2f ) ;
 		font_col_set( FONT_GREY ) ;
@@ -2080,7 +2080,7 @@ void edit_obj_20( PLAYER_WORK *w )
 		font_print( 410.0f, y, 11.0f, str ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -2093,7 +2093,7 @@ static void edit_obj_20_col( PLAYER_WORK *w )
 }
 
 /* the help of the choice the cursor is on, and its cost */
-static void edit_help_disp( Sint8 page )
+static void ge_mes_disp( Sint8 page )
 {
 	char **help ;
 	char str[128] ;
@@ -2126,7 +2126,7 @@ static void edit_help_disp( Sint8 page )
 }
 
 /* the menu's works */
-static void edit_obj_set( void )
+static void gr_menu_set00( void )
 {
 	/* the model, the kind and the colour */
 	static struct {
@@ -2143,7 +2143,7 @@ static void edit_obj_set( void )
 	int i ;
 
 	for( i = 0 ; i < sizeof( obj_tbl ) / sizeof( obj_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = obj_tbl[i].model ;
@@ -2161,7 +2161,7 @@ static void edit_obj_set( void )
 		MENU_WK( w )->item = 0 ;
 	}
 	for( i = 0 ; i < sizeof( menu_tbl ) / sizeof( menu_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -2178,13 +2178,13 @@ static void edit_obj_set( void )
 		w->timer1 = 0 ;
 	}
 	if( !edit_back ){
-		sel_back_set() ;
+		sel_item00_set() ;
 		edit_back = 1 ;
 	}
 }
 
 /* the mode's page: its pieces, and the choices of what to edit */
-void edit_mode_obj_set( void )
+void gr_menu_set01( void )
 {
 	/* the model, the kind, the colour and the place */
 	static struct {
@@ -2202,7 +2202,7 @@ void edit_mode_obj_set( void )
 	int i ;
 
 	for( i = 0 ; i < sizeof( mode_tbl ) / sizeof( mode_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = mode_tbl[i].model ;
@@ -2218,7 +2218,7 @@ void edit_mode_obj_set( void )
 		MENU_WK( w )->item = 0 ;
 	}
 	for( i = 0 ; i < sizeof( mode_menu_tbl ) / sizeof( mode_menu_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -2237,7 +2237,7 @@ void edit_mode_obj_set( void )
 }
 
 /* the gauge's page: its pieces, the gauges to choose from and each one's parts */
-void edit_gauge_obj_set( void )
+void gr_menu_set02( void )
 {
 	/* the model, the kind and the colour */
 	static struct {
@@ -2269,7 +2269,7 @@ void edit_gauge_obj_set( void )
 	int i ;
 
 	for( i = 0 ; i < sizeof( gauge_tbl ) / sizeof( gauge_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = gauge_tbl[i].model ;
@@ -2304,7 +2304,7 @@ void edit_gauge_obj_set( void )
 		w->rate_gy = 5 ;
 	}
 	for( i = 0 ; i < sizeof( gauge_menu_tbl ) / sizeof( gauge_menu_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -2324,7 +2324,7 @@ void edit_gauge_obj_set( void )
 		w->rate_gy = 5 ;
 	}
 	for( i = 0 ; i < sizeof( gauge_part_tbl ) / sizeof( gauge_part_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -2365,7 +2365,7 @@ void edit_gauge_obj_set( void )
 }
 
 /* the system's page: its pieces, the abilities and their marks, on or off */
-void edit_system_obj_set( void )
+void gr_menu_set03( void )
 {
 	/* the model, the kind and the colour */
 	static struct {
@@ -2400,7 +2400,7 @@ void edit_system_obj_set( void )
 	int i ;
 
 	for( i = 0 ; i < sizeof( system_tbl ) / sizeof( system_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = system_tbl[i].model ;
@@ -2435,7 +2435,7 @@ void edit_system_obj_set( void )
 		w->rate_gy = 5 ;
 	}
 	for( i = 0 ; i < sizeof( system_menu_tbl ) / sizeof( system_menu_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -2455,7 +2455,7 @@ void edit_system_obj_set( void )
 		w->rate_gy = 5 ;
 	}
 	for( i = 0 ; i < sizeof( system_mark_tbl ) / sizeof( system_mark_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -2480,7 +2480,7 @@ void edit_system_obj_set( void )
 }
 
 /* the sub system's page: its pieces, the abilities, their marks and the moves they give */
-void edit_sub_obj_set( void )
+void gr_menu_set04( void )
 {
 	/* the model, the kind and the colour */
 	static struct {
@@ -2531,7 +2531,7 @@ void edit_sub_obj_set( void )
 	int i ;
 
 	for( i = 0 ; i < sizeof( sub_tbl ) / sizeof( sub_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = sub_tbl[i].model ;
@@ -2569,7 +2569,7 @@ void edit_sub_obj_set( void )
 		w->rate_gy = 3 ;
 	}
 	for( i = 0 ; i < sizeof( sub_menu_tbl ) / sizeof( sub_menu_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -2589,7 +2589,7 @@ void edit_sub_obj_set( void )
 		w->rate_gy = 3 ;
 	}
 	for( i = 0 ; i < sizeof( sub_mark_tbl ) / sizeof( sub_mark_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -2612,7 +2612,7 @@ void edit_sub_obj_set( void )
 		w->rate_gy = 3 ;
 	}
 	for( i = 0 ; i < sizeof( sub_move_tbl ) / sizeof( sub_move_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = edit_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;

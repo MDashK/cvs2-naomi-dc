@@ -3,6 +3,7 @@
  * from a script that waits on the game's memory, and the game's work dumped each game frame (tools/hunt)
  *
  *   CVS2_HUNT=script  CVS2_HUNT_SYMS=name=addr,...  CVS2_HUNT_DUMP=name:len,...  CVS2_HUNT_TRACE=file
+ *   CVS2_HUNT_LOG=0: no line for each step of the script
  */
 
 #include <stdio.h>
@@ -36,6 +37,7 @@ static struct {
 static int ndumps;
 static FILE* trace;
 static int tracing;
+static int quiet;                   /* CVS2_HUNT_LOG=0 */
 static uint32_t timer_addr, last_timer = 0xFFFFFFFF;
 
 static uint32_t sym(const char* name) {
@@ -206,6 +208,7 @@ int hunt_init(void) {
         s = strchr(s, ',');
         s = s ? s + 1 : NULL;
     }
+    quiet = getenv("CVS2_HUNT_LOG") != NULL && strcmp(getenv("CVS2_HUNT_LOG"), "0") == 0;
     timer_addr = sym("sys_work") + 0x18;    /* vblank_cnt, till a timer op names another */
     load(script);
     if (getenv("CVS2_HUNT_TRACE") != NULL) {
@@ -296,7 +299,7 @@ int hunt_frame(HOST_INPUT* in, unsigned frame) {
             break;
         }
     }
-    if (pc != logged) {
+    if (pc != logged && !quiet) {
         logged = pc;
         fprintf(stderr, "hunt: frame %u timer %u line %d\n", frame, (unsigned)timer, pc < nops ? ops[pc].line : -1);
     }

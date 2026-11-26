@@ -1,7 +1,7 @@
 /* E. Honda (fighter 06): the computer's play, the scripts CMD_SUB runs and SUB_RETURN leaves. A
    part of EM06_DAT.BIN on the Dreamcast; PL_ADRS's cpu_sub_adrs points here.
 
-   em06_sub_tbl  a script for each number CMD_SUB takes (cpu_cmd_12)
+   em06_sub_tbl  a script for each number CMD_SUB takes (em_readc)
    em06_sub_NN   a script, in cpu_cmd.h's commands: first what it does when the fighter gets up
                  (RC_), last the command that says what runs next (GO_, or SUB_RETURN), then
                  CMD_FILL to four bytes */

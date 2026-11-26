@@ -4,39 +4,39 @@
    place and tells him so (his timer1). */
 #include "player.h"
 #include "ef_char.h"
-#include "pl22_def.h"
+#include "pl16_def.h"
 
-static void shot_main( PLAYER_WORK *ew ) ;
+static void pshl16_move( PLAYER_WORK *ew ) ;
 static void shippu_main( PLAYER_WORK *ew ) ;
-static void shippu_init( PLAYER_WORK *ew ) ;
-static void shippu_move( PLAYER_WORK *ew ) ;
-static void reppu_main( PLAYER_WORK *ew ) ;
-static void reppu_init( PLAYER_WORK *ew ) ;
-static void reppu_move( PLAYER_WORK *ew ) ;
+static void type00_int( PLAYER_WORK *ew ) ;
+static void type00_mov( PLAYER_WORK *ew ) ;
+static void type01_move( PLAYER_WORK *ew ) ;
+static void type01_int( PLAYER_WORK *ew ) ;
+static void type01_mov( PLAYER_WORK *ew ) ;
 static void reppu_hit( PLAYER_WORK *ew ) ;
-static void reppu_hit_0( PLAYER_WORK *ew ) ;
-static void reppu_hit_1( PLAYER_WORK *ew ) ;
-static void gust_main( PLAYER_WORK *ew ) ;
-static void gust_init( PLAYER_WORK *ew ) ;
-static void gust_move( PLAYER_WORK *ew ) ;
-static void storm_main( PLAYER_WORK *ew ) ;
-static void storm_init( PLAYER_WORK *ew ) ;
-static void storm_move( PLAYER_WORK *ew ) ;
-static void storm2_main( PLAYER_WORK *ew ) ;
-static void storm2_init( PLAYER_WORK *ew ) ;
-static void storm2_move( PLAYER_WORK *ew ) ;
-static void storm_hit( PLAYER_WORK *ew ) ;
-static void reppu_free( PLAYER_WORK *ew ) ;
+static void type01_die0( PLAYER_WORK *ew ) ;
+static void type01_die1( PLAYER_WORK *ew ) ;
+static void type02_move( PLAYER_WORK *ew ) ;
+static void type02_int( PLAYER_WORK *ew ) ;
+static void type02_mov( PLAYER_WORK *ew ) ;
+static void type03_move( PLAYER_WORK *ew ) ;
+static void type03_int( PLAYER_WORK *ew ) ;
+static void type03_mov( PLAYER_WORK *ew ) ;
+static void type04_move( PLAYER_WORK *ew ) ;
+static void type04_int( PLAYER_WORK *ew ) ;
+static void type04_mov( PLAYER_WORK *ew ) ;
+static void pshl16_die( PLAYER_WORK *ew ) ;
+static void pshl16_ers( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			A shot of Geese's set, by type						*/
 /****************************************************************/
-PLAYER_WORK *shl22_reppu_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
+PLAYER_WORK *pshl16_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
-		ew->work_func = shot_main ;
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		ew->work_func = pshl16_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -59,18 +59,18 @@ PLAYER_WORK *shl22_reppu_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 /*			Each frame, by type; gone once his work is another	*/
 /*			fighter's											*/
 /*==============================================================*/
-static void shot_main( PLAYER_WORK *ew )
+static void pshl16_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		shippu_main,
-		reppu_main,
-		gust_main,
-		storm_main,
-		storm2_main
+		type01_move,
+		type02_move,
+		type03_move,
+		type04_move
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->type]( ew ) ;
 }
 
@@ -80,10 +80,10 @@ static void shot_main( PLAYER_WORK *ew )
 static void shippu_main( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		shippu_init,
-		shippu_move,
+		type00_int,
+		type00_mov,
 		reppu_hit,
-		reppu_free
+		pshl16_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -92,7 +92,7 @@ static void shippu_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			Before him, down at a slant by strength				*/
 /*--------------------------------------------------------------*/
-static void shippu_init( PLAYER_WORK *ew )
+static void type00_int( PLAYER_WORK *ew )
 {
 	static Sint32 spd_tbl[6] = {
 		-0x28000, -0x30000,
@@ -108,10 +108,10 @@ static void shippu_init( PLAYER_WORK *ew )
 	ew->shell_vs_refrect = 1 ;
 	ew->baigaeshi_ok = 1 ;
 	ew->repel_ok = 1 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, w->atck_level ) ;
+	shell_char_set( ew, tbl, w->atck_level ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->rate_x = spd_tbl[ew->atck_level * 2] ;
 	ew->rate_gx = 0 ;
@@ -140,14 +140,14 @@ static void shippu_init( PLAYER_WORK *ew )
 /*			Its flight, till it leaves the screen or reaches	*/
 /*			the floor											*/
 /*--------------------------------------------------------------*/
-static void shippu_move( PLAYER_WORK *ew )
+static void type00_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
-	pl_move( ew ) ;
-	ef_char_move( ew ) ;
-	if( !scr_in_x_ck( ew ) ){
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	pl_rate_add( ew ) ;
+	shell_char_move( ew ) ;
+	if( !screen_lr_ck( ew ) ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 		ew->be_flag = 2 ;
@@ -162,13 +162,13 @@ static void shippu_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The Reppuken, by step								*/
 /*==============================================================*/
-static void reppu_main( PLAYER_WORK *ew )
+static void type01_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		reppu_init,
-		reppu_move,
+		type01_int,
+		type01_mov,
 		reppu_hit,
-		reppu_free
+		pshl16_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -177,7 +177,7 @@ static void reppu_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			Before him on the floor, its speed by strength		*/
 /*--------------------------------------------------------------*/
-static void reppu_init( PLAYER_WORK *ew )
+static void type01_int( PLAYER_WORK *ew )
 {
 	static Sint32 spd_tbl[3] = { -0x40000, -0x50000, -0x60000 } ;
 	PLAYER_WORK *w = ew->master_w ;
@@ -189,10 +189,10 @@ static void reppu_init( PLAYER_WORK *ew )
 	ew->shell_vs_refrect = 1 ;
 	ew->baigaeshi_ok = 1 ;
 	ew->repel_ok = 1 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, w->atck_level + 3 ) ;
+	shell_char_set( ew, tbl, w->atck_level + 3 ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->rate_x = spd_tbl[ew->atck_level] ;
 	ew->rate_gx = 0 ;
@@ -219,16 +219,16 @@ static void reppu_init( PLAYER_WORK *ew )
 /*			Its run, till it leaves the screen; in his			*/
 /*			entrance, till it passes the opponent's place		*/
 /*--------------------------------------------------------------*/
-static void reppu_move( PLAYER_WORK *ew )
+static void type01_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
 	Uint8 past ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
-	pl_move_x( ew ) ;
-	ef_char_move( ew ) ;
-	if( !scr_in_x_ck( ew ) ){
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	pl_rate_add_x( ew ) ;
+	shell_char_move( ew ) ;
+	if( !screen_lr_ck( ew ) ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 		ew->be_flag = 2 ;
@@ -253,8 +253,8 @@ static void reppu_move( PLAYER_WORK *ew )
 static void reppu_hit( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		reppu_hit_0,
-		reppu_hit_1
+		type01_die0,
+		type01_die1
 	} ;
 
 	tbl[ew->routine_1]( ew ) ;
@@ -263,7 +263,7 @@ static void reppu_hit( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			Its shot no longer out, and its burst				*/
 /*--------------------------------------------------------------*/
-static void reppu_hit_0( PLAYER_WORK *ew )
+static void type01_die0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
@@ -282,42 +282,42 @@ static void reppu_hit_0( PLAYER_WORK *ew )
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
 	if( ew->type == 0 ){
-		ef_char_set( ew, tbl, 14 ) ;
+		shell_char_set( ew, tbl, 14 ) ;
 		ew->scale.x *= 0.8f ;
 		ew->scale.y *= 0.8f ;
 	}
-	else ef_char_set( ew, tbl, 13 ) ;
+	else shell_char_set( ew, tbl, 13 ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			The burst, till its animation ends					*/
 /*--------------------------------------------------------------*/
-static void reppu_hit_1( PLAYER_WORK *ew )
+static void type01_die1( PLAYER_WORK *ew )
 {
 	if( ew->cg_end_flag < 0 ){
 		ew->routine_0 ++ ;
 		ew->routine_1 = 0 ;
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 }
 
 /*==============================================================*/
 /*			The gust at his hand, by step						*/
 /*==============================================================*/
-static void gust_main( PLAYER_WORK *ew )
+static void type02_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		gust_init,
-		gust_move,
+		type02_int,
+		type02_mov,
 		reppu_hit,
-		reppu_free
+		pshl16_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
-static void gust_init( PLAYER_WORK *ew )
+static void type02_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -328,10 +328,10 @@ static void gust_init( PLAYER_WORK *ew )
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, 6 ) ;
+	shell_char_set( ew, tbl, 6 ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->rate_x = 0 ;
 	ew->rate_gx = 0 ;
@@ -355,13 +355,13 @@ static void gust_init( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			Till the Reppuken is thrown or his move is past		*/
 /*--------------------------------------------------------------*/
-static void gust_move( PLAYER_WORK *ew )
+static void type02_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
-	ef_char_move( ew ) ;
-	if( PL22_LW( w )->reppu_flag ){
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	shell_char_move( ew ) ;
+	if( PL16_LW( w )->reppu_flag ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 		ew->be_flag = 2 ;
@@ -382,13 +382,13 @@ static void gust_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The Raging Storm's blast, by step					*/
 /*==============================================================*/
-static void storm_main( PLAYER_WORK *ew )
+static void type03_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		storm_init,
-		storm_move,
-		storm_hit,
-		reppu_free
+		type03_int,
+		type03_mov,
+		pshl16_die,
+		pshl16_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -397,7 +397,7 @@ static void storm_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			At him, unbeatable									*/
 /*--------------------------------------------------------------*/
-static void storm_init( PLAYER_WORK *ew )
+static void type03_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -409,11 +409,11 @@ static void storm_init( PLAYER_WORK *ew )
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	ew->vitality = 255 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, 15 ) ;
+	shell_char_set( ew, tbl, 15 ) ;
 	ew->rate_x = 0 ;
 	ew->rate_gx = 0 ;
 	ew->rate_y = 0 ;
@@ -438,12 +438,12 @@ static void storm_init( PLAYER_WORK *ew )
 /*			With him while his move (special 8) goes on, ready	*/
 /*			to hit again once it has hit						*/
 /*--------------------------------------------------------------*/
-static void storm_move( PLAYER_WORK *ew )
+static void type03_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
-	if( PL22_LW( w )->storm_end_flag ){
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	if( PL16_LW( w )->storm_end_flag ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 		ew->be_flag = 2 ;
@@ -465,13 +465,13 @@ static void storm_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			A blast no move throws, by step						*/
 /*==============================================================*/
-static void storm2_main( PLAYER_WORK *ew )
+static void type04_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		storm2_init,
-		storm2_move,
-		storm_hit,
-		reppu_free
+		type04_int,
+		type04_mov,
+		pshl16_die,
+		pshl16_ers
 	} ;
 
 	tbl[ew->routine_0]( ew ) ;
@@ -480,7 +480,7 @@ static void storm2_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			At him for 4 frames, its picture by sub_type		*/
 /*--------------------------------------------------------------*/
-static void storm2_init( PLAYER_WORK *ew )
+static void type04_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -491,11 +491,11 @@ static void storm2_init( PLAYER_WORK *ew )
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	if( !ew->sub_type ) ef_char_set( ew, tbl, ew->atck_level + 7 ) ;
-	else ef_char_set( ew, tbl, ew->atck_level + 10 ) ;
+	if( !ew->sub_type ) shell_char_set( ew, tbl, ew->atck_level + 7 ) ;
+	else shell_char_set( ew, tbl, ew->atck_level + 10 ) ;
 	ew->rate_x = 0 ;
 	ew->rate_gx = 0 ;
 	ew->rate_y = 0 ;
@@ -520,12 +520,12 @@ static void storm2_init( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			Till its time is up or his move is past				*/
 /*--------------------------------------------------------------*/
-static void storm2_move( PLAYER_WORK *ew )
+static void type04_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
-	if( PL22_LW( w )->storm_end_flag ){
+	if( pshl_hit_stop_ck( ew ) ) return ;
+	if( PL16_LW( w )->storm_end_flag ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 		ew->be_flag = 2 ;
@@ -551,7 +551,7 @@ static void storm2_move( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			Its hit: its shot no longer out						*/
 /*--------------------------------------------------------------*/
-static void storm_hit( PLAYER_WORK *ew )
+static void pshl16_die( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
@@ -568,7 +568,7 @@ static void storm_hit( PLAYER_WORK *ew )
 }
 
 /*--------------------------------------------------------------*/
-static void reppu_free( PLAYER_WORK *ew )
+static void pshl16_ers( PLAYER_WORK *ew )
 {
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }

@@ -2,7 +2,7 @@
    his kick goes on and then is seen to its end. */
 #include "player.h"
 #include "ef_char.h"
-#include "pl21_def.h"
+#include "pl15_def.h"
 
 static void shot_main( PLAYER_WORK *ew ) ;
 static void haki_main( PLAYER_WORK *ew ) ;
@@ -20,7 +20,7 @@ PLAYER_WORK *shl21_haki_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
 		ew->work_func = shot_main ;
 		ew->type = 0 ;
 		ew->sub_type = 0 ;
@@ -49,7 +49,7 @@ static void shot_main( PLAYER_WORK *ew )
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->type]( ew ) ;
 }
 
@@ -80,14 +80,14 @@ static void haki_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = ew->vital_old = 0 ;
-	pl_box_change( ew, 0 ) ;
+	pshl_tbl_set( ew, 0 ) ;
 	ew->vitality = 255 ;
 	ew->shell_vs_refrect = 0 ;
 	ew->baigaeshi_ok = 0 ;
 	ew->repel_ok = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, 0 ) ;
+	shell_char_set( ew, tbl, 0 ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->rl_flag = w->rl_flag ;
@@ -156,5 +156,5 @@ static void haki_hit( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 static void haki_free( PLAYER_WORK *ew )
 {
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }

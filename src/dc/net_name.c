@@ -5,15 +5,15 @@
 extern void *memset( void *s, int c, unsigned long n ) ;
 extern char *strcpy( char *s1, const char *s2 ) ;
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
-extern void net_card_names_disp( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
+extern void tk_eff_moji( PLAYER_WORK *w ) ;
 extern void net_name_win( PLAYER_WORK *w ) ;
 extern void net_mdm_mark_set( void ) ;
 extern void net_sel_move_kbd( Uint8 *p, int a, int b ) ;	/* a choice moved by the keys */
-extern void net_bg_set( void ) ;
-extern Sint16 net_decide_ck( void ) ;
+extern void tk_bg_set( void ) ;
+extern Sint16 tk_sw_OK_ck( void ) ;
 extern Sint16 net_cancel_ck( void ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void kb_open( int a, int b, char *str, int c, int d ) ;
 extern Sint32 kb_main( void ) ;
 extern void net_str_clean( char *str, int size ) ;
@@ -38,18 +38,18 @@ Sint32 net_name_sel( NET_FILE *file )
 		file->routine_0 ++ ;
 		memset( net_handle_buf, 0, sizeof( net_handle_buf ) ) ;
 		strcpy( net_handle_buf, net_entry_handle[net_entry_used] ) ;
-		net_bg_set() ;
-		w = net_wk_set( 1, 0x91, net_card_names_disp ) ;
+		tk_bg_set() ;
+		w = tk_eff_set( 1, 0x91, tk_eff_moji ) ;
 		w->type = 1 ;
-		net_wk_set( 1, 0xb2, net_wk_nop ) ;
-		w = net_wk_set( 1, 35, net_name_win ) ;
+		tk_eff_set( 1, 0xb2, tk_eff_dummy ) ;
+		w = tk_eff_set( 1, 35, net_name_win ) ;
 		w->type = 0 ;
 		w->ef_w = (PLAYER_WORK *)file ;
-		w = net_wk_set( 1, 26, net_name_win ) ;
+		w = tk_eff_set( 1, 26, net_name_win ) ;
 		w->type = 1 ;
 		w->ef_w = (PLAYER_WORK *)file ;
 		if( net_login_kind == 1 || net_entry_id_cnt == 0 ){
-			w = net_wk_set( 1, 28, net_wk_nop ) ;
+			w = tk_eff_set( 1, 28, tk_eff_dummy ) ;
 			w->obj_flag |= OBJ_SCALE ;
 			w->pos.x = -141.0f ;
 			w->pos.y = -189.0f ;
@@ -62,8 +62,8 @@ Sint32 net_name_sel( NET_FILE *file )
 	case 1 :
 		net_grid_move( &file->sel_no, &file->ans_no, 2, 2, shut_tbl ) ;
 		if( net_login_kind == 1 || net_entry_id_cnt == 0 ) file->sel_no = 1 ;
-		if( net_decide_ck() ){
-			net_se_req( 0, NET_SE_DECIDE ) ;
+		if( tk_sw_OK_ck() ){
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			if( file->ans_no == 0 ){
 				file->routine_0 ++ ;
 				file->mes_no = 1 ;
@@ -84,7 +84,7 @@ Sint32 net_name_sel( NET_FILE *file )
 		}
 		else if( net_cancel_ck() ){
 			if( net_login_kind != 1 && net_entry_id_cnt ){
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				return 0 ;
 			}
 		}
@@ -100,7 +100,7 @@ Sint32 net_name_sel( NET_FILE *file )
 	case 3 :
 		if( kb_main() ){
 			file->routine_0 = 1 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			net_str_clean( net_handle_buf, 18 ) ;
 		}
 		break ;
@@ -130,7 +130,7 @@ Sint32 net_name_sel( NET_FILE *file )
 			file->routine_1 ++ ;
 			file->mes_no = 2 ;
 			file->timer = 152 ;
-			net_mes_set( 18 ) ;
+			tk_disp_dialog( 18 ) ;
 			break ;
 		case 2 :
 			file->timer -- ;
@@ -161,7 +161,7 @@ Sint32 net_name_sel( NET_FILE *file )
 			file->mes_no = 2 ;
 			file->yes_no = 1 ;
 			file->timer = 32 ;
-			net_mes_set_pict( 19, &file->yes_no ) ;
+			tk_disp_dialog2( 19, &file->yes_no ) ;
 			break ;
 		case 2 :
 			file->timer -- ;
@@ -170,9 +170,9 @@ Sint32 net_name_sel( NET_FILE *file )
 			break ;
 		case 3 :
 			net_sel_move_kbd( &file->yes_no, 1, SEL_UD_STOP ) ;
-			if( net_decide_ck() ){
+			if( tk_sw_OK_ck() ){
 				net_mes_decided = 1 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				if( file->yes_no == 0 ){
 					file->routine_1 ++ ;
 					file->timer = 16 ;
@@ -185,7 +185,7 @@ Sint32 net_name_sel( NET_FILE *file )
 			else if( net_cancel_ck() ){
 				file->routine_1 = 6 ;
 				file->timer = 0 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 			break ;
 		case 4 :

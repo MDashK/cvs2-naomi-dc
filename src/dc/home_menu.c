@@ -11,40 +11,40 @@
 extern void *memset( void *s, int c, unsigned long n ) ;
 extern int soft_reset_ck( int game ) ;
 extern void pause_init( void ) ;
-extern void font_mode_set( int mode ) ;
-extern void stream_stop( void ) ;
+extern void nfInit( int mode ) ;
+extern void sdStreamStopN( void ) ;
 extern void home_help_disp( void ) ;	/* the mode's help */
 extern void home_win_disp( VEC3 pos, VEC2 cen ) ;	/* the warnings' window */
 extern void scene_file_set( int no ) ;
-extern void sel_back_set( void ) ;
-extern void s3l_fade_out_set( Uint16 time ) ;
+extern void sel_item00_set( void ) ;
+extern void sdStreamFadeOutN( Uint16 time ) ;
 extern void game_start( int side ) ;	/* the home attract's: a side starts a game */
 extern void training_init( void ) ;
-extern void replay_menu( void ) ;
+extern void ReplayModeMain( void ) ;
 extern void col_edit( void ) ;
 extern void groove_edit( void ) ;
 extern void net_menu( void ) ;
-void home_obj_3( PLAYER_WORK *w ) ;
-void home_obj_4( PLAYER_WORK *w ) ;
-void home_obj_5( PLAYER_WORK *w ) ;
-void home_obj_6( PLAYER_WORK *w ) ;
-void home_obj_7( PLAYER_WORK *w ) ;
-void home_obj_init( void ) ;
-void home_sub_set( void ) ;
+void cs_menu_003( PLAYER_WORK *w ) ;
+void cs_menu_004( PLAYER_WORK *w ) ;
+void cs_menu_005( PLAYER_WORK *w ) ;
+void cs_menu_006( PLAYER_WORK *w ) ;
+void cs_menu_007( PLAYER_WORK *w ) ;
+void menu_model_set00( void ) ;
+void menu_model_set01( void ) ;
 
 extern Uint8 rp_from_end ;
 
 void home_menu( void ) ;
-void home_menu_start( void ) ;
-void home_menu_init( void ) ;
+void cs_main_menu00( void ) ;
+void cs_main_menu01( void ) ;
 void home_menu_fade( void ) ;
-void home_menu_select( void ) ;
-void home_menu_type( void ) ;
-void home_menu_exit( void ) ;
-void home_menu_decide( void ) ;
-void home_menu_mode( void ) ;
-void home_menu_net_wait( void ) ;
-void home_menu_net( void ) ;
+void cs_main_menu03( void ) ;
+void cs_main_menu31( void ) ;
+void cs_main_menu04( void ) ;
+void cs_main_menu05( void ) ;
+void cs_main_menu06( void ) ;
+void cs_main_menu08( void ) ;
+void cs_main_menu09( void ) ;
 static int home_menu_move( Sint8 dir, Sint8 no ) ;
 static int home_menu_port_ck( void ) ;
 static Sint8 home_decide_side( void ) ;
@@ -57,11 +57,11 @@ int cancel_ck( void ) ;
 void home_menu_return( void ) ;
 int cancel_side_ck( void ) ;
 void home_obj_main( PLAYER_WORK *w ) ;
-void home_obj_0( PLAYER_WORK *w ) ;
-void home_obj_1( PLAYER_WORK *w ) ;
+void cs_menu_000( PLAYER_WORK *w ) ;
+void cs_menu_001( PLAYER_WORK *w ) ;
 static void home_cursor_set( PLAYER_WORK *w ) ;
 static void home_cursor_blink( PLAYER_WORK *w ) ;
-void home_obj_2( PLAYER_WORK *w ) ;
+void cs_menu_002( PLAYER_WORK *w ) ;
 
 static Sint16 unk_8C265250 ;
 static Sint8 mode_no ;		/* the mode the cursor is on */
@@ -148,14 +148,14 @@ char **home_help[16] = {
 void home_menu( void )
 {
 	static void ( *home_menu_jmp[] )( void ) = {
-		home_menu_start, home_menu_init, home_menu_fade, home_menu_select, home_menu_type,
-		home_menu_exit, home_menu_decide, home_menu_mode, home_menu_net_wait, home_menu_net
+		cs_main_menu00, cs_main_menu01, home_menu_fade, cs_main_menu03, cs_main_menu31,
+		cs_main_menu04, cs_main_menu05, cs_main_menu06, cs_main_menu08, cs_main_menu09
 	} ;
 
 	if( !soft_reset_ck( 1 ) ) home_menu_jmp[Sys->task_step]() ;
 	if( Sys->task_step != 7 ){
-		work_list_move( 5 ) ;
-		work_list_move( 3 ) ;
+		Work_move( 5 ) ;
+		Work_move( 3 ) ;
 		SysTransSet( scene_disp_c ) ;
 	}
 }
@@ -167,14 +167,14 @@ static Sint8 mode_right[9] = { 1, 2, 0, 4, 6, 7, 3, 8, 5 } ;
 static Sint8 mode_left[9] = { 2, 0, 1, 6, 3, 8, 4, 5, 7 } ;
 
 /* the menu started, with its music */
-void home_menu_start( void )
+void cs_main_menu00( void )
 {
 	Sys->task_step = 1 ;
 	Sys->timer7 = 1 ;
 }
 
 /* the menu set up: its modes, its works, and the cursor on the mode last played */
-void home_menu_init( void )
+void cs_main_menu01( void )
 {
 	int i ;
 
@@ -206,20 +206,20 @@ void home_menu_init( void )
 	home_menu_move( 0, mode_no ) ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	replay_off() ;
 	sys_conf_set() ;
 	pause_init() ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 	load_init() ;
 	cam_init( 4 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
 	scene_file_set( SCENE_HOME_MENU ) ;
 	scene_file_set( SCENE_COMMON ) ;
-	sel_back_set() ;
-	home_obj_init() ;
+	sel_item00_set() ;
+	menu_model_set00() ;
 	home_obj_set() ;
 	fade_set( -1, Sys->timer0, 0 ) ;
 }
@@ -229,7 +229,7 @@ void home_menu_fade( void )
 {
 	if( -- Sys->timer0 == 0 ){
 		if( Sys->timer7 ){
-			stream_stop() ;
+			sdStreamStopN() ;
 			bgm_load( BGM_MENU ) ;
 		}
 		Sys->task_step = 3 ;
@@ -238,12 +238,12 @@ void home_menu_fade( void )
 }
 
 /* the cursor moved over the modes, and one chosen: those with choices open them */
-void home_menu_select( void )
+void cs_main_menu03( void )
 {
 	Uint16 key ;
 	Sint8 side ;
 
-	random() ;
+	Rnd() ;
 	home_help_disp() ;
 	home_menu_port_ck() ;
 	Sys->routine_1 = 0 ;
@@ -251,7 +251,7 @@ void home_menu_select( void )
 		Sys->timer4 = 0 ;
 		if( ( key = ( sw_work[0].rep | sw_work[1].rep | sw_work[0].on | sw_work[1].on ) & KEY_LEVER ) ){
 			Sys->timer3 = 8 ;
-			sys_se_req( 0x90, 8 ) ;
+			CpSnd_cm_sd_Req( 0x90, 8 ) ;
 			if( key & KEY_UP ){
 				mode_no = mode_up[mode_no] ;
 				Sys->routine_1 = home_menu_move( 0, mode_no ) ;
@@ -272,32 +272,32 @@ void home_menu_select( void )
 		if( cancel_ck() ){
 			Sys->task_step = 5 ;
 			Sys->timer0 = 90 ;
-			sys_se_req( 0x93, 8 ) ;
+			CpSnd_cm_sd_Req( 0x93, 8 ) ;
 			return ;
 		}
 		side = home_decide_side() ;
 		if( !side ) return ;
 		if( Sys->routine_1 ){
-			sys_se_req( 0x94, 8 ) ;
+			CpSnd_cm_sd_Req( 0x94, 8 ) ;
 			return ;
 		}
 		switch( Sys->home_mode ){
 		case HOME_ARCADE: case HOME_VERSUS: case HOME_SURVIVAL:
 			Sys->task_step = 4 ;
-			sys_se_req( 0x92, 8 ) ;
+			CpSnd_cm_sd_Req( 0x92, 8 ) ;
 			Sys->timer1 = 1 ;
 			Sys->battle_type = 0 ;
 			Sys->timer3 = 30 ;
 			Sys->timer4 = 1 ;
-			home_sub_set() ;
+			menu_model_set01() ;
 			break ;
 		case HOME_NETWORK:
 			if( side & 2 ){
-				sys_se_req( 0x94, 8 ) ;
+				CpSnd_cm_sd_Req( 0x94, 8 ) ;
 				break ;
 			}
 			Sys->task_step = 4 ;
-			sys_se_req( 0x92, 8 ) ;
+			CpSnd_cm_sd_Req( 0x92, 8 ) ;
 			Sys->timer1 = 1 ;
 			Sys->timer3 = 30 ;
 			Sys->timer4 = 1 ;
@@ -305,14 +305,14 @@ void home_menu_select( void )
 			break ;
 		case HOME_COLOR_EDIT: case HOME_GROOVE_EDIT:
 			Sys->task_step = 4 ;
-			sys_se_req( 0x92, 8 ) ;
+			CpSnd_cm_sd_Req( 0x92, 8 ) ;
 			Sys->timer1 = 1 ;
 			Sys->timer3 = 30 ;
 			Sys->timer4 = 1 ;
 			Sys->timer5 = 1 ;
 			break ;
 		default:
-			sys_se_req( 0x92, 8 ) ;
+			CpSnd_cm_sd_Req( 0x92, 8 ) ;
 			Sys->task_step = 6 ;
 			Sys->timer0 = 60 ;
 			Sys->pause_side = side ;
@@ -324,14 +324,14 @@ void home_menu_select( void )
 }
 
 /* a mode's choices: the kind of team, or the network's choice, and the mode started */
-void home_menu_type( void )
+void cs_main_menu31( void )
 {
 	Uint16 key ;
 	VEC3 pos ;
 	VEC2 cen ;
 	Sint8 flag, side ;
 
-	random() ;
+	Rnd() ;
 	home_help_disp() ;
 	if( home_menu_port_ck() ){
 		Sys->task_step = 3 ;
@@ -355,14 +355,14 @@ void home_menu_type( void )
 				break ;
 			}
 			Sys->timer1 = 0 ;
-			sys_se_req( 0x93, 8 ) ;
+			CpSnd_cm_sd_Req( 0x93, 8 ) ;
 			return ;
 		}
 		switch( Sys->home_mode ){
 		case HOME_ARCADE: case HOME_VERSUS:
 			if( key & ( KEY_UP | KEY_DOWN ) ){
 				Sys->timer3 = 8 ;
-				sys_se_req( 0x90, 8 ) ;
+				CpSnd_cm_sd_Req( 0x90, 8 ) ;
 				if( key & KEY_UP ) Sys->battle_type -- ;
 				if( key & KEY_DOWN ) Sys->battle_type ++ ;
 				Sys->battle_type = ( Sys->battle_type + 3 ) % 3 ;
@@ -372,7 +372,7 @@ void home_menu_type( void )
 		case HOME_SURVIVAL:
 			if( key & ( KEY_UP | KEY_DOWN ) ){
 				Sys->timer3 = 8 ;
-				sys_se_req( 0x90, 8 ) ;
+				CpSnd_cm_sd_Req( 0x90, 8 ) ;
 				if( key & KEY_UP ) Sys->battle_type -- ;
 				if( key & KEY_DOWN ) Sys->battle_type ++ ;
 				Sys->battle_type &= 1 ;
@@ -382,7 +382,7 @@ void home_menu_type( void )
 		case HOME_NETWORK:
 			if( key & ( KEY_LEFT | KEY_RIGHT ) ){
 				Sys->timer3 = 8 ;
-				sys_se_req( 0x90, 8 ) ;
+				CpSnd_cm_sd_Req( 0x90, 8 ) ;
 				if( key & KEY_LEFT ) Sys->timer5 -- ;
 				if( key & KEY_RIGHT ) Sys->timer5 ++ ;
 				Sys->timer5 &= 1 ;
@@ -395,7 +395,7 @@ void home_menu_type( void )
 			if( side ){
 				if( Sys->home_mode == HOME_NETWORK ){
 					Sys->pause_side = 1 ;
-					sys_se_req( 0x92, 8 ) ;
+					CpSnd_cm_sd_Req( 0x92, 8 ) ;
 					if( Sys->timer5 ){
 						Sys->task_step = 6 ;
 						Sys->timer0 = 60 ;
@@ -405,7 +405,7 @@ void home_menu_type( void )
 						fade_set( -1, 30, 1 ) ;
 					}
 				} else {
-					sys_se_req( 0x92, 8 ) ;
+					CpSnd_cm_sd_Req( 0x92, 8 ) ;
 					Sys->task_step = 6 ;
 					Sys->timer0 = 60 ;
 					Sys->pause_side = side ;
@@ -428,11 +428,11 @@ void home_menu_type( void )
 }
 
 /* cancelled: the fade out, and back to the title */
-void home_menu_exit( void )
+void cs_main_menu04( void )
 {
 	if( Sys->timer0 == 31 ){
 		fade_set( -1, 30, 1 ) ;
-		s3l_fade_out_set( 60 ) ;
+		sdStreamFadeOutN( 60 ) ;
 	}
 	if( -- Sys->timer0 == 0 ){
 		Sys->play_mode = PLAY_DEMO ;
@@ -446,14 +446,14 @@ void home_menu_exit( void )
 }
 
 /* decided: the fade out, and the mode chosen started */
-void home_menu_decide( void )
+void cs_main_menu05( void )
 {
 	int mode ;
 
 	if( Sys->timer0 == 31 ){
 		fade_set( -1, 30, 1 ) ;
 		mode = Sys->home_mode ;
-		if( mode == HOME_ARCADE || mode == HOME_SURVIVAL || mode == HOME_VERSUS || mode == HOME_TRAINING ) s3l_fade_out_set( 60 ) ;
+		if( mode == HOME_ARCADE || mode == HOME_SURVIVAL || mode == HOME_VERSUS || mode == HOME_TRAINING ) sdStreamFadeOutN( 60 ) ;
 	}
 	if( -- Sys->timer0 == 0 ){
 		Sys->task_step = 7 ;
@@ -478,7 +478,7 @@ void home_menu_decide( void )
 			Sys->no_challenge_flag = 1 ;
 			Sys->event_flag = 1 ;
 			Sys->cont_enable = 0 ;
-			stream_stop() ;
+			sdStreamStopN() ;
 			game_start( 3 ) ;
 			break ;
 		case HOME_TRAINING:
@@ -491,10 +491,10 @@ void home_menu_decide( void )
 			break ;
 		case HOME_COLOR_EDIT:
 			match_conf_set() ;
-			pl_work_clear( 0 ) ;
-			pl_work_clear( 1 ) ;
-			entry_init( &pl_work[0] ) ;
-			entry_init( &pl_work[1] ) ;
+			Player_work_init( 0 ) ;
+			Player_work_init( 1 ) ;
+			to_game_init( &pl_work[0] ) ;
+			to_game_init( &pl_work[1] ) ;
 			break ;
 		case HOME_REPLAY:
 			break ;
@@ -510,13 +510,13 @@ void home_menu_decide( void )
 }
 
 /* the modes that run in the menu's task */
-void home_menu_mode( void )
+void cs_main_menu06( void )
 {
 	switch( Sys->home_mode ){
 	case HOME_ARCADE: case HOME_SURVIVAL: case HOME_VERSUS: case HOME_TRAINING:
 		break ;
 	case HOME_REPLAY:
-		replay_menu() ;
+		ReplayModeMain() ;
 		break ;
 	case HOME_COLOR_EDIT:
 		col_edit() ;
@@ -534,18 +534,18 @@ void home_menu_mode( void )
 }
 
 /* the network: the fade out, then its start */
-void home_menu_net_wait( void )
+void cs_main_menu08( void )
 {
 	Sys->timer0 -- ;
 	if( Sys->timer0 <= 0 ){
 		Sys->task_step = 9 ;
-		card_init() ;
+		memory_card_move_init() ;
 	}
 }
 
-void home_menu_net( void )
+void cs_main_menu09( void )
 {
-	if( card_main( CARD_SYS | CARD_SAVE ) ){
+	if( memory_card_move( CARD_SYS | CARD_SAVE ) ){
 		Sys->task_step = 6 ;
 		Sys->timer0 = 2 ;
 	}
@@ -628,7 +628,7 @@ static void home_obj_set( void )
 
 	i = 0 ;
 	if( !option_w.edit_open ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = home_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = 2 ;
@@ -644,7 +644,7 @@ static void home_obj_set( void )
 		w->obj_flag = OBJ_POS ;
 	}
 	for( ; mode_skip[i] != -1 ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = home_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = 2 ;
@@ -725,7 +725,7 @@ int cancel_side_ck( void )
 void home_obj_main( PLAYER_WORK *w )
 {
 	static void ( *home_obj_jmp[] )( PLAYER_WORK *w ) = {
-		home_obj_0, home_obj_1, home_obj_2, home_obj_3, home_obj_4, home_obj_5, home_obj_6, home_obj_7,
+		cs_menu_000, cs_menu_001, cs_menu_002, cs_menu_003, cs_menu_004, cs_menu_005, cs_menu_006, cs_menu_007,
 	} ;
 
 	/* a model's bytes: sub_no its routine (home_obj_jmp), sub_type the mode or choice it stands for */
@@ -733,7 +733,7 @@ void home_obj_main( PLAYER_WORK *w )
 }
 
 /* the modes' frame, grey while a mode's choices are open */
-void home_obj_0( PLAYER_WORK *w )
+void cs_menu_000( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -748,7 +748,7 @@ void home_obj_0( PLAYER_WORK *w )
 }
 
 /* the cursor: on its mode, blinking, and stretched open over a mode's choices */
-void home_obj_1( PLAYER_WORK *w )
+void cs_menu_001( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -847,7 +847,7 @@ static void home_cursor_blink( PLAYER_WORK *w )
 }
 
 /* a piece that follows the work in master_w, in front of it */
-void home_obj_2( PLAYER_WORK *w )
+void cs_menu_002( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 
@@ -869,7 +869,7 @@ void home_obj_2( PLAYER_WORK *w )
 }
 
 /* a piece that follows the work in master_w, in front of it, scaled */
-void home_obj_3( PLAYER_WORK *w )
+void cs_menu_003( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 
@@ -892,7 +892,7 @@ void home_obj_3( PLAYER_WORK *w )
 
 /* the mode's picture, from the modes' texture, three across, at the cursor; full size while the
    cursor blinks, and opened with it */
-void home_obj_4( PLAYER_WORK *w )
+void cs_menu_004( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 	Sint16 x, y ;
@@ -922,7 +922,7 @@ void home_obj_4( PLAYER_WORK *w )
 
 /* a choice of a mode (sub_type): slid in from the right, lit while chosen, and slid out once the
    choices close */
-void home_obj_5( PLAYER_WORK *w )
+void cs_menu_005( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -933,7 +933,7 @@ void home_obj_5( PLAYER_WORK *w )
 		w->acc = w->pos ;
 		w->acc.x = 0.0f ;
 		w->timer0 = 30 ;
-		call_stop_set( &w->spd, &w->acc, call_vec_to( w->pos, w->acc ), w->timer0 ) ;
+		dm09_sp_calc_ss( &w->spd, &w->acc, dm09_dist_calc( w->pos, w->acc ), w->timer0 ) ;
 		if( Sys->battle_type != w->sub_type ){
 			w->col.r = 0.5f ;
 			w->col.a = 1.0f ;
@@ -946,7 +946,7 @@ void home_obj_5( PLAYER_WORK *w )
 			w->acc.x = 1.0f / w->timer0 ;
 			break ;
 		}
-		call_vec_move( &w->pos, &w->spd, &w->acc ) ;
+		dm09_pos_add( &w->pos, &w->spd, &w->acc ) ;
 		break ;
 	case 2:
 		if( Sys->timer1 == 0 ){
@@ -954,7 +954,7 @@ void home_obj_5( PLAYER_WORK *w )
 			w->acc = w->pos ;
 			w->acc.x = 150.0f ;
 			w->timer0 = 30 ;
-			call_start_set( &w->spd, &w->acc, call_vec_to( w->pos, w->acc ), w->timer0 ) ;
+			dm09_sp_calc_as( &w->spd, &w->acc, dm09_dist_calc( w->pos, w->acc ), w->timer0 ) ;
 		} else {
 			if( Sys->battle_type == w->sub_type ){
 				if( w->routine_1 == 0 ){
@@ -985,19 +985,19 @@ void home_obj_5( PLAYER_WORK *w )
 			w->disp_flag = 0 ;
 			break ;
 		}
-		call_vec_move( &w->pos, &w->spd, &w->acc ) ;
+		dm09_pos_add( &w->pos, &w->spd, &w->acc ) ;
 		break ;
 	case 4:
 		w->routine_0 ++ ;
 		break ;
 	case 5:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a choice's name, on the choice in master_w: white while chosen, grey while not */
-void home_obj_6( PLAYER_WORK *w )
+void cs_menu_006( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 
@@ -1018,13 +1018,13 @@ void home_obj_6( PLAYER_WORK *w )
 		}
 		break ;
 	case 2:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a cover on a mode (sub_type) that needs pads: the network's the first, versus's (type 0) both */
-void home_obj_7( PLAYER_WORK *w )
+void cs_menu_007( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1058,7 +1058,7 @@ typedef struct HOME_OBJ_DATA {
 
 /* the menu's works: its frame and grid, the covers on versus and the network, then the cursor and
    the three pieces that follow it */
-void home_obj_init( void )
+void menu_model_set00( void )
 {
 	static VEC3 home_obj_pos[3] = {
 		{ 0.0f, 0.0f, 0.0f }, { 0.0f, -1.0f, -14.0f }, { 0.0f, 0.0f, -112.5f },
@@ -1070,7 +1070,7 @@ void home_obj_init( void )
 	int i, n ;
 
 	for( i = 0 ; i < sizeof( home_obj_data ) / sizeof( home_obj_data[0] ) ; i = i + 1 ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = home_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = home_obj_data[i].model ;
@@ -1086,7 +1086,7 @@ void home_obj_init( void )
 		w->timer1 = w->timer0 = 0 ;
 		w->dir = 0 ;
 	}
-	if( ( cur = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( cur = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	cur->work_func = home_obj_main ;
 	cur->disp_flag = 0 ;
 	cur->rate_x = 3 ;
@@ -1104,7 +1104,7 @@ void home_obj_init( void )
 	cur->dir = 0 ;
 	n = 2 ;
 	for( i = 4 ; i < 7 ; i ++ ){
-		if( ( w = work_get( cur, 3, 2 ) ) == 0 ) return ;
+		if( ( w = Pull_work( cur, 3, 2 ) ) == 0 ) return ;
 		w->work_func = home_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = i ;
@@ -1127,7 +1127,7 @@ void home_obj_init( void )
 }
 
 /* a mode's choices, each with its name: survival's two, and the three kinds of team */
-void home_sub_set( void )
+void menu_model_set01( void )
 {
 	static Sint8 home_sub_type[3] = { 0, 2, 1 } ;
 	static VEC3 home_sub_pos3[3] = {
@@ -1147,7 +1147,7 @@ void home_sub_set( void )
 		model = 8 ;
 	}
 	for( i = 0 ; i < max ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = home_obj_main ;
 		w->disp_flag = 0 ;
 		w->obj_flag |= OBJ_POS | OBJ_FADE ;
@@ -1166,7 +1166,7 @@ void home_sub_set( void )
 		w->col.r = 1.0f ;
 		w->col.g = 0.168f ;
 		w->col.b = 0.0f ;
-		if( ( nw = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( nw = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		nw->work_func = home_obj_main ;
 		nw->disp_flag = 0 ;
 		nw->rate_x = model + i ;

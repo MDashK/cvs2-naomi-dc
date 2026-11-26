@@ -4,12 +4,12 @@
 #include "net_wk.h"
 #include "font.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern void net_mdm_mark_set( void ) ;
 
 extern Sint8 net_mes_ans ;	/* the server's answer to the search */
@@ -43,7 +43,7 @@ void net_search_word( PLAYER_WORK *w )
 				font_print( 284.0f, 276.0f, 2.0f, "‘I‘ð’†" ) ;
 			}
 		}
-		if( net_mes_ans == 12 ) net_wk_free( w ) ;
+		if( net_mes_ans == 12 ) tk_eff_release( w ) ;
 		break ;
 	}
 }
@@ -71,7 +71,7 @@ void net_search_cursor( PLAYER_WORK *w )
 		w->disp_flag = 1 ;
 	case 2 :
 		if( net_mes_ans == 12 ){
-			net_wk_free( w ) ;
+			tk_eff_release( w ) ;
 			break ;
 		}
 		w->pos.x = net_search_cursor_x[*no] ;
@@ -92,7 +92,7 @@ void net_search_cursor( PLAYER_WORK *w )
 		w->routine_0 ++ ;
 	default :
 		net_flash( w ) ;
-		if( net_mes_ans == w->char_side ) net_wk_free( w ) ;	/* char_side: here the work's own number */
+		if( net_mes_ans == w->char_side ) tk_eff_release( w ) ;	/* char_side: here the work's own number */
 		break ;
 	}
 }
@@ -106,10 +106,10 @@ void net_search_frame( Sint8 mode )
 	case 0 :
 		break ;
 	case 1 :
-		w = net_wk_set( 1, 29, net_wk_nop ) ;
+		w = tk_eff_set( 1, 29, tk_eff_dummy ) ;
 		break ;
 	case 2 :
-		w = net_wk_set( 1, 30, net_wk_nop ) ;
+		w = tk_eff_set( 1, 30, tk_eff_dummy ) ;
 		break ;
 	}
 }
@@ -121,18 +121,18 @@ void net_search_set( int mode, Uint8 *p )
 
 	net_mes_ans = -1 ;
 	net_mes_state = 1 ;
-	net_bg_set() ;
+	tk_bg_set() ;
 	net_search_frame( mode ) ;
-	net_mes_set( 12 ) ;
-	w = net_wk_set( 1, 55, net_search_word ) ;
+	tk_disp_dialog( 12 ) ;
+	w = tk_eff_set( 1, 55, net_search_word ) ;
 	w->ef_w = ( PLAYER_WORK * )p ;
 	w->type = mode ;
 	w->char_side = 0 ;
-	w = net_wk_set( 1, 0xaa, net_search_word ) ;
+	w = tk_eff_set( 1, 0xaa, net_search_word ) ;
 	w->ef_w = ( PLAYER_WORK * )p ;
 	w->type = mode ;
 	w->char_side = 1 ;
-	w = net_wk_set( 1, 27, net_search_cursor ) ;
+	w = tk_eff_set( 1, 27, net_search_cursor ) ;
 	w->ef_w = ( PLAYER_WORK * )p ;
 	net_mdm_mark_set() ;
 }

@@ -7,17 +7,17 @@
 extern int sprintf( char *s, const char *fmt, ... ) ;
 
 /* the works of the network game's screens */
-extern void net_wk_nop( PLAYER_WORK *w ) ;
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 extern void net_sel_move( Uint8 *p, int a, int b ) ;	/* a choice moved by the keys */
 extern void net_mdm_mark_set( void ) ;
-extern void net_text_put( Float x, Float y, Float z, char *str ) ;
+extern void nwDispStr_Html( Float x, Float y, Float z, char *str ) ;
 extern void net_card_cursor( PLAYER_WORK *w ) ;
 extern void net_card_yn_cursor( PLAYER_WORK *w ) ;
 extern void net_card_win( PLAYER_WORK *w ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 
 static Float net_gauge_add ;	/* the gauge's step */
 static Float net_gauge_val ;	/* the gauge, 0 to 100; 200 and more closes it */
@@ -27,8 +27,8 @@ extern char net_entry_handle[3][18] ;
 extern Uint8 net_entry_used ;	/* the entry used */
 extern char net_news_kind_mes[4][768] ;
 
-void net_gauge( PLAYER_WORK *w ) ;
-void net_card_names_disp( PLAYER_WORK *w ) ;
+void tk_bar_mv( PLAYER_WORK *w ) ;
+void tk_eff_moji( PLAYER_WORK *w ) ;
 
 Float net_gauge_pos[8] = { 195.0f, 320.0f, 410.0f, 320.0f, 268.0f, 358.0f, 340.0f, 358.0f } ;
 Float net_card_dummy[6] = { 0.8f, 110.0f, 110.0f, 110.0f, 110.0f, 19.25f } ;	/* not read */
@@ -39,10 +39,10 @@ void net_gauge_set( Uint8 steps )
 {
 	PLAYER_WORK *w ;
 
-	w = net_wk_set( 1, 41, net_gauge ) ;
+	w = tk_eff_set( 1, 41, tk_bar_mv ) ;
 	w->ef_w = (PLAYER_WORK *)&net_gauge_val ;
 	w->type = 0 ;
-	w = net_wk_set( 1, 40, net_gauge ) ;
+	w = tk_eff_set( 1, 40, tk_bar_mv ) ;
 	w->ef_w = (PLAYER_WORK *)&net_gauge_val ;
 	w->type = 1 ;
 	w->obj_flag |= OBJ_SCALE ;
@@ -75,7 +75,7 @@ void net_gauge_close( void )
 }
 
 /* the gauge's works: its bar scaled, and the percent shown */
-void net_gauge( PLAYER_WORK *w )
+void tk_bar_mv( PLAYER_WORK *w )
 {
 	Float *p ;
 	char zen[32] ;
@@ -83,7 +83,7 @@ void net_gauge( PLAYER_WORK *w )
 
 	p = (Float *)w->ef_w ;
 	if( *p >= 200.0f ){
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		return ;
 	}
 	if( w->type == 0 ) return ;
@@ -97,20 +97,20 @@ void net_gauge( PLAYER_WORK *w )
 }
 
 /* the entries' screen */
-void net_card_page_set( void )
+void nwSetEff_CapcomInfomation( void )
 {
 	PLAYER_WORK *w ;
 
-	net_bg_set() ;
-	w = net_wk_set( 1, 8, net_card_names_disp ) ;
+	tk_bg_set() ;
+	w = tk_eff_set( 1, 8, tk_eff_moji ) ;
 	w->type = 2 ;
-	w = net_wk_set( 1, 24, net_wk_nop ) ;
+	w = tk_eff_set( 1, 24, tk_eff_dummy ) ;
 	w->pos.y = 15.0f ;
 	net_mdm_mark_set() ;
 }
 
 /* the entries' names written: all three, the one used, or the news */
-void net_card_names_disp( PLAYER_WORK *w )
+void tk_eff_moji( PLAYER_WORK *w )
 {
 	char zen[32] ;
 	char str[32] ;
@@ -161,30 +161,30 @@ void net_card_names_disp( PLAYER_WORK *w )
 		font_print( 90.0f, 273.0f, 858.0f, net_handle_buf ) ;
 		break ;
 	case 2 :
-		net_text_put( 104.0f, 84.0f, 2.0f, net_news_kind_mes[0] ) ;
+		nwDispStr_Html( 104.0f, 84.0f, 2.0f, net_news_kind_mes[0] ) ;
 		break ;
 	}
 }
 
 /* an entry chosen from the memory card's: the entry, or -1 while it is chosen */
-Sint32 net_card_entry_sel( NET_FILE *file )
+Sint32 nwSetMenu_SelectHandleName( NET_FILE *file )
 {
 	PLAYER_WORK *w ;
 
 	switch( file->routine_0 ){
 	case 0 :
 		file->routine_0 ++ ;
-		net_bg_set() ;
-		w = net_wk_set( 1, 0x90, net_card_names_disp ) ;
+		tk_bg_set() ;
+		w = tk_eff_set( 1, 0x90, tk_eff_moji ) ;
 		w->type = 0 ;
 		if( 0 ) w->type = 0 ;	/* left out of the build */
-		w = net_wk_set( 1, 0x8f, net_card_cursor ) ;
+		w = tk_eff_set( 1, 0x8f, net_card_cursor ) ;
 		w->ef_w = (PLAYER_WORK *)file ;
-		w = net_wk_set( 1, 62, net_card_win ) ;
+		w = tk_eff_set( 1, 62, net_card_win ) ;
 		w->ef_w = (PLAYER_WORK *)file ;
-		w = net_wk_set( 1, 0xab, net_card_win ) ;
+		w = tk_eff_set( 1, 0xab, net_card_win ) ;
 		w->ef_w = (PLAYER_WORK *)file ;
-		w = net_wk_set( 1, 26, net_card_yn_cursor ) ;
+		w = tk_eff_set( 1, 26, net_card_yn_cursor ) ;
 		w->ef_w = (PLAYER_WORK *)file ;
 		net_mdm_mark_set() ;
 		break ;
@@ -194,7 +194,7 @@ Sint32 net_card_entry_sel( NET_FILE *file )
 			file->routine_0 ++ ;
 			file->mes_no = 1 ;
 			file->timer = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 		}
 		break ;
 	case 2 :
@@ -223,12 +223,12 @@ Sint32 net_card_entry_sel( NET_FILE *file )
 			file->routine_0 ++ ;
 			file->mes_no = 4 ;
 			file->timer = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 		}
 		else if( net_trg_ck( KEY_MK ) ){
 			file->routine_0 = 1 ;
 			file->mes_no = 0 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 		}
 		break ;
 	case 5 :

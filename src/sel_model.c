@@ -5,12 +5,12 @@
 #include "player.h"
 #include "select.h"
 
-static void sel_back_move( PLAYER_WORK *w ) ;
+static void sel_item00( PLAYER_WORK *w ) ;
 static void sel_obj1_move( PLAYER_WORK *w ) ;
-static void sel_obj2_move( PLAYER_WORK *w ) ;
-static void sel_obj3_move( PLAYER_WORK *w ) ;
-static void sel_obj4_move( PLAYER_WORK *w ) ;
-static void sel_obj7_move( PLAYER_WORK *w ) ;
+static void sel_item02( PLAYER_WORK *w ) ;
+static void sel_item03( PLAYER_WORK *w ) ;
+static void sel_item04( PLAYER_WORK *w ) ;
+static void sel_item05( PLAYER_WORK *w ) ;
 
 /* the backdrop's light: what each step adds to its angle */
 static const Sint8 sel_back_spd[16] = { 2, 5, 4, 2, 3, 5, 4, 3, 2, 5, 4, 3, 3, 5, 2, 3 } ;
@@ -451,14 +451,14 @@ static const Uint8 *sel_obj1_on_tbl[10] = {
 /****************************************************************/
 /*			The backdrop's three models							*/
 /****************************************************************/
-void sel_back_set( void )
+void sel_item00_set( void )
 {
 	PLAYER_WORK *w ;
 	int i ;
 
 	for( i = 2 ; i >= 0 ; i -- ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-		w->work_func = sel_back_move ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+		w->work_func = sel_item00 ;
 		w->type = i ;
 		w->obj_no = i ;
 		w->obj = common_head->obj[( Sint16 )i] ;	/* the model, by its number as obj_no holds it */
@@ -469,17 +469,17 @@ void sel_back_set( void )
 /*			Nothing calls this one: two more of the				*/
 /*			backdrop's models									*/
 /****************************************************************/
-void sel_back_set2( void )
+void net_item00_set( void )
 {
 	PLAYER_WORK *w ;
 
-	if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	w->work_func = sel_back_move ;
+	if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	w->work_func = sel_item00 ;
 	w->type = 0 ;
 	w->obj_no = 0 ;
 	w->obj = common_head->obj[0] ;
-	if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	w->work_func = sel_back_move ;
+	if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	w->work_func = sel_item00 ;
 	w->type = 3 ;
 	w->obj_no = 1 ;
 	w->obj = common_head->obj[1] ;
@@ -488,7 +488,7 @@ void sel_back_set2( void )
 /****************************************************************/
 /*			The panels' grooves, members and lights				*/
 /****************************************************************/
-void sel_obj1_set( void )
+void sel_item01_set( void )
 {
 	PLAYER_WORK *w ;
 	const Uint8 *p ;
@@ -496,7 +496,7 @@ void sel_obj1_set( void )
 
 	p = sel_obj1_tbl ;
 	for( i = 0 ; i < 71 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		w->work_func = sel_obj1_move ;
 		/* a model's bytes, here and in the other tables: dir its model, type its routine, sub_type its place, sub_no a common model or a groove shown */
 		w->dir = *p ++ ;
@@ -514,7 +514,7 @@ void sel_obj1_set( void )
 /****************************************************************/
 /*			The grooves' names and each side's mark				*/
 /****************************************************************/
-void sel_obj2_set( void )
+void sel_item02_set( void )
 {
 	PLAYER_WORK *w ;
 	const Uint8 *p ;
@@ -535,8 +535,8 @@ void sel_obj2_set( void )
 	p = sel_obj2_tbl ;
 	for( i = 0 ; i < 10 ; i ++ ){
 #endif
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = sel_obj2_move ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = sel_item02 ;
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
 		w->obj = scene_head->obj[w->dir] ;
@@ -549,14 +549,14 @@ void sel_obj2_set( void )
 /****************************************************************/
 /*			Each side's groove's frames							*/
 /****************************************************************/
-void sel_obj3_set( void )
+void sel_item03_set( void )
 {
 	PLAYER_WORK *w ;
 	int i ;
 
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = sel_obj3_move ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = sel_item03 ;
 		if( i < 2 ){
 			w->obj_no = 18 ;
 			w->obj = scene_head->obj[18] ;
@@ -571,7 +571,7 @@ void sel_obj3_set( void )
 /****************************************************************/
 /*			The clock's figures									*/
 /****************************************************************/
-void sel_obj4_set( void )
+void sel_item04_set( void )
 {
 	PLAYER_WORK *w ;
 	const Uint8 *p ;
@@ -579,8 +579,8 @@ void sel_obj4_set( void )
 
 	p = sel_obj4_tbl ;
 	for( i = 0 ; i < 6 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = sel_obj4_move ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = sel_item04 ;
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
 		w->obj = scene_head->obj[w->dir] ;
@@ -593,7 +593,7 @@ void sel_obj4_set( void )
 /****************************************************************/
 /*			The stage select's clock							*/
 /****************************************************************/
-void sel_obj6_set( void )
+void sel_item14_set( void )
 {
 	PLAYER_WORK *w ;
 	const Uint8 *p ;
@@ -601,8 +601,8 @@ void sel_obj6_set( void )
 
 	p = sel_obj6_tbl ;
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = sel_obj4_move ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = sel_item04 ;
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
 		w->obj = scene_head->obj[w->dir] ;
@@ -615,7 +615,7 @@ void sel_obj6_set( void )
 /****************************************************************/
 /*			The title's models									*/
 /****************************************************************/
-void sel_obj7_set( void )
+void sel_item05_set( void )
 {
 	PLAYER_WORK *w ;
 	const Uint8 *p ;
@@ -623,8 +623,8 @@ void sel_obj7_set( void )
 
 	p = sel_obj7_tbl ;
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = sel_obj7_move ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = sel_item05 ;
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
 		w->obj = scene_head->obj[w->dir] ;
@@ -638,7 +638,7 @@ void sel_obj7_set( void )
 /*			A backdrop's model: lit up and down, and			*/
 /*			animated												*/
 /*==============================================================*/
-static void sel_back_move( PLAYER_WORK *w )
+static void sel_item00( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -759,7 +759,7 @@ static void sel_obj1_move( PLAYER_WORK *w )
 			w->scroll_v = 0.0f ;
 			w->timer1 = sel_obj1_wait[w->sub_no] ;
 			w->timer0 = 30 ;
-			w->rate_y = ( random() & 0x78 ) + 30 ;
+			w->rate_y = ( Rnd() & 0x78 ) + 30 ;
 			w->timer2 = 0 ;
 			w->disp_flag = 1 ;
 			break ;
@@ -777,7 +777,7 @@ static void sel_obj1_move( PLAYER_WORK *w )
 			if( sel_w.timer < 120 ) return ;
 			if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 			w->obj_flag |= OBJ_POS ;
@@ -822,7 +822,7 @@ static void sel_obj1_move( PLAYER_WORK *w )
 			w->disp_flag = 1 ;
 			if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 			break ;
@@ -836,7 +836,7 @@ static void sel_obj1_move( PLAYER_WORK *w )
 			w->disp_flag = 1 ;
 			if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 			break ;
@@ -847,7 +847,7 @@ static void sel_obj1_move( PLAYER_WORK *w )
 			}
 			if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 			break ;
@@ -918,7 +918,7 @@ static void sel_obj1_move( PLAYER_WORK *w )
 					w->obj_no = 93 ;
 					w->obj = scene_head->obj[93] ;
 				} else if( ++ w->timer2 > w->rate_y && w->pl_color == 0 ){
-					w->rate_y = ( random() & 0x87 ) + 80 ;
+					w->rate_y = ( Rnd() & 0x87 ) + 80 ;
 					w->timer2 = 0 ;
 					w->rate_gy = 8 ;
 					w->obj_flag |= OBJ_UV_SCROLL ;
@@ -1189,7 +1189,7 @@ static void sel_obj1_move( PLAYER_WORK *w )
 /*			A groove's name, lit while a side's cursor is on	*/
 /*			it, and each side's mark							*/
 /*==============================================================*/
-static void sel_obj2_move( PLAYER_WORK *w )
+static void sel_item02( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1234,7 +1234,7 @@ static void sel_obj2_move( PLAYER_WORK *w )
 			w->rate_gy = 8 ;
 			if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 			break ;
@@ -1261,7 +1261,7 @@ static void sel_obj2_move( PLAYER_WORK *w )
 			w->rate_gy = 8 ;
 			if( !( sys_work.new_side & ( 1 << w->pl_type ) ) ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 			w->timer2 = 0 ;
@@ -1403,7 +1403,7 @@ static void sel_obj2_move( PLAYER_WORK *w )
 /*			A frame round a side's groove: slid in, turned,		*/
 /*			and moved to the groove chosen						*/
 /*==============================================================*/
-static void sel_obj3_move( PLAYER_WORK *w )
+static void sel_item03( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1448,7 +1448,7 @@ static void sel_obj3_move( PLAYER_WORK *w )
 		}
 		if( !( sys_work.new_side & ( 1 << ( w->type & 1 ) ) ) ){
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 		}
 		break ;
 	case 1:
@@ -1533,7 +1533,7 @@ static void sel_obj3_move( PLAYER_WORK *w )
 /*			A figure of the select's clock, and the light		*/
 /*			on a side's ready mark								*/
 /*==============================================================*/
-static void sel_obj4_move( PLAYER_WORK *w )
+static void sel_item04( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1569,7 +1569,7 @@ col3 :
 		case 4:
 			if( sys_work.new_side & ( 1 << w->pl_type ) ) break ;
 			w->disp_flag = 0 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 			return ;
 		}
 		w->disp_flag = 1 ;
@@ -1614,7 +1614,7 @@ col3 :
 /*			The title: flashed in, and its shine swept			*/
 /*			across it											*/
 /*==============================================================*/
-static void sel_obj7_move( PLAYER_WORK *w )
+static void sel_item05( PLAYER_WORK *w )
 {
 	Sint16 n ;
 

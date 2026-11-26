@@ -7,21 +7,21 @@ extern void *memset( void *s, int c, unsigned long n ) ;
 #ifdef TARGET_DC
 extern int soft_reset_ck( int game ) ;
 extern void pause_init( void ) ;
-extern void select_main( void ) ;	/* the home modes' select */
+extern void EasySelectMainMove( void ) ;	/* the home modes' select */
 extern void replay_conf_set( void ) ;	/* the match's settings from the replay's */
 #endif
 
-static void game_init( void ) ;
-static void game_move( void ) ;
+static void game_root_init( void ) ;
+static void game_root_main( void ) ;
 static void game_start( void ) ;
 static void game_select( void ) ;
-static void game_play( void ) ;
-static void game_cont( void ) ;
-static void game_over( void ) ;
-static void game_staff( void ) ;
-static void game_end( void ) ;
-static void com_team_init( void ) ;
-static void com_team_set( PLAYER_WORK *pl ) ;
+static void game_main( void ) ;
+static void continue_main( void ) ;
+static void game_over_main( void ) ;
+static void ending_main( void ) ;
+static void game_exit( void ) ;
+static void make_enemy_tbl( void ) ;
+static void make_enemy_tbl_sub( PLAYER_WORK *pl ) ;
 static Sint8 com_member_ck( Sint8 no, Sint8 side, Sint8 kind ) ;
 
 /****************************************************************/
@@ -30,16 +30,16 @@ static Sint8 com_member_ck( Sint8 no, Sint8 side, Sint8 kind ) ;
 void task_game( void )
 {
 	static void ( *game_jmp[] )( void ) = {
-		game_init,
-		game_move,
+		game_root_init,
+		game_root_main,
 	} ;
 
 	entry_main() ;
 #ifdef TARGET_DC
-	if( !pause_work.pause_flag ) pl_sw_copy() ;
+	if( !pause_work.pause_flag ) sw_set() ;
 	if( !soft_reset_ck( 1 ) ) game_jmp[Sys->task_step]() ;
 #else
-	pl_sw_copy() ;
+	sw_set() ;
 	game_jmp[Sys->task_step]() ;
 	test_sw_ck() ;
 #endif
@@ -48,7 +48,7 @@ void task_game( void )
 /*==============================================================*/
 /*			The game's set-up									*/
 /*==============================================================*/
-static void game_init( void )
+static void game_root_init( void )
 {
 	int i ;
 
@@ -60,7 +60,7 @@ static void game_init( void )
 	Sys->attract_load = 0 ;
 	load_init() ;
 	memset( &sys_work.stage_cnt, 0, SYS_HALF ) ;
-	work_init() ;
+	Work_init_all() ;
 	Sys->disp_line = 8 ;
 #ifdef TARGET_DC
 	if( Sys->cable_type == 1 ) Sys->disp_line = 20 ;
@@ -75,25 +75,25 @@ static void game_init( void )
 	Palette_Init() ;
 	Texture_Init() ;
 	back_color_set( 0 ) ;
-	stream_stop() ;
+	sdStreamStopN() ;
 #ifdef CVS2_REV2
 	sound_all_off() ;
 #endif
-	pl_work_clear( 0 ) ;
-	pl_work_clear( 1 ) ;
-	if( Sys->entry_side & 1 ) pl_code_ck( &pl_work[0] ) ;
-	if( Sys->entry_side & 2 ) pl_code_ck( &pl_work[1] ) ;
+	Player_work_init( 0 ) ;
+	Player_work_init( 1 ) ;
+	if( Sys->entry_side & 1 ) BossModeCk( &pl_work[0] ) ;
+	if( Sys->entry_side & 2 ) BossModeCk( &pl_work[1] ) ;
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_TRAINING ) Sys->no_death_flag = 1 ;
 #endif
 	for( i = 0 ; i < 2 ; i ++ ){
-		pl_work[i].route_no = random() & 7 ;
-		pl_work[i].unk_53d = random() & 7 ;
-		pl_work[i].com_team_no = random() & 7 ;
-		if( Sys->entry_side & ( 1 << i ) ) entry_init( &pl_work[i] ) ;
+		pl_work[i].route_no = Rnd() & 7 ;
+		pl_work[i].unk_53d = Rnd() & 7 ;
+		pl_work[i].com_team_no = Rnd() & 7 ;
+		if( Sys->entry_side & ( 1 << i ) ) to_game_init( &pl_work[i] ) ;
 	}
-	com_team_init() ;
-	cpu_level_init() ;
+	make_enemy_tbl() ;
+	nando_init() ;
 #ifdef TARGET_DC
 	if( Sys->home_mode != HOME_ARCADE ) Sys->home_select = 1 ;
 #endif
@@ -102,16 +102,16 @@ static void game_init( void )
 /*==============================================================*/
 /*			The game's scenes									*/
 /*==============================================================*/
-static void game_move( void )
+static void game_root_main( void )
 {
 	static void ( *game_move_jmp[] )( void ) = {
 		game_start,
 		game_select,
-		game_play,
-		game_cont,
-		game_staff,
-		game_over,
-		game_end,
+		game_main,
+		continue_main,
+		ending_main,
+		game_over_main,
+		game_exit,
 	} ;
 
 	game_move_jmp[Sys->scene_no]() ;
@@ -145,7 +145,7 @@ static void game_start( void )
 	pl_work[1].team_order[2] = 2 ;
 	pl_work[1].team_order[3] = -1 ;
 #ifdef CVS2_REV2
-	work_init() ;
+	Work_init_all() ;
 #endif
 	Palette_Init() ;
 	Texture_Init() ;
@@ -169,13 +169,13 @@ static void game_start( void )
 		scene_file_load( SCENE_FIGHT_1 ) ;
 		scene_file_load( SCENE_FIGHT_2 ) ;
 		scene_file_load( SCENE_VS ) ;
-		pl_file_load( 3 ) ;
+		load_player_face( 3 ) ;
 	}
 	if( Sys->home_mode == HOME_ARCADE ) Sys->cpu_difficulty = Sys->difficulty ;
 #else
 	Sys->cpu_difficulty = Sys->difficulty ;
 #endif
-	cpu_level_init() ;
+	nando_init() ;
 	back_color_set( 0 ) ;
 }
 
@@ -183,7 +183,7 @@ static void game_start( void )
 static void game_select( void )
 {
 #ifdef TARGET_DC
-	if( Sys->home_select ) select_main() ;
+	if( Sys->home_select ) EasySelectMainMove() ;
 	else task_select() ;
 #else
 	task_select() ;
@@ -191,33 +191,33 @@ static void game_select( void )
 }
 
 /*==============================================================*/
-static void game_play( void )
+static void game_main( void )
 {
-	game_main() ;
+	GameMainMove() ;
 }
 
 /*==============================================================*/
-static void game_cont( void )
+static void continue_main( void )
 {
-	cont_main() ;
+	ContinueMainMove() ;
 }
 
 /*==============================================================*/
-static void game_over( void )
+static void game_over_main( void )
 {
-	over_main() ;
+	GameoverMainMove() ;
 }
 
 /*==============================================================*/
-static void game_staff( void )
+static void ending_main( void )
 {
-	staff_main() ;
+	EndingMainMove() ;
 }
 
 /*==============================================================*/
 /*			Back to the attract									*/
 /*==============================================================*/
-static void game_end( void )
+static void game_exit( void )
 {
 	Sys->play_mode = PLAY_DEMO ;
 	Sys->task_no = 1 ;
@@ -235,24 +235,24 @@ static void game_end( void )
 #ifdef CVS2_REV2
 	Sys->attract_load = 0 ;
 #endif
-	work_init() ;
+	Work_init_all() ;
 	back_color_set( 0 ) ;
 }
 
 /*==============================================================*/
 /*			The computer's teams for both sides					*/
 /*==============================================================*/
-static void com_team_init( void )
+static void make_enemy_tbl( void )
 {
-	com_team_set( &pl_work[0] ) ;
-	com_team_set( &pl_work[1] ) ;
+	make_enemy_tbl_sub( &pl_work[0] ) ;
+	make_enemy_tbl_sub( &pl_work[1] ) ;
 }
 
 /*==============================================================*/
 /*			A side's computer teams: the members of each, 64	*/
 /*			for one still to pick, and their grooves			*/
 /*==============================================================*/
-static void com_team_set( PLAYER_WORK *pl )
+static void make_enemy_tbl_sub( PLAYER_WORK *pl )
 {
 	/* the characters the computer's teams are drawn from: members, and the last of a team */
 	static Sint8 com_member_tbl[40] = {
@@ -282,9 +282,9 @@ static void com_team_set( PLAYER_WORK *pl )
 						if( i == 4 ){
 							no = ( pl->com_team_no & 1 ) ? PL_SHIN_GOUKI : PL_GOD_RUGAL ;
 						}
-						else no = com_boss_tbl[random() % 6] ;
+						else no = com_boss_tbl[Rnd() % 6] ;
 					}
-					else no = com_member_tbl[random() % 40] ;
+					else no = com_member_tbl[Rnd() % 40] ;
 					com_code_team[pl->pl_index][i * 3 + j] = no ;
 				}
 			}
@@ -299,7 +299,7 @@ static void com_team_set( PLAYER_WORK *pl )
 		for( i = 0 ; i < 12 ; i ++ ){
 			if( com_code_team[pl->pl_index][i] != -1 ){
 				do {
-					no = com_boss_tbl[random() % 6] ;
+					no = com_boss_tbl[Rnd() % 6] ;
 				} while( ( no = com_member_ck( no, pl->pl_index, 1 ) ) < 0 ) ;
 				com_code_team[pl->pl_index][i] = no ;
 			}
@@ -322,14 +322,14 @@ static void com_team_set( PLAYER_WORK *pl )
 	for( i = 0 ; i < 15 ; i ++ ){
 		if( com_team[pl->pl_index][i] != -1 ){
 			do {
-				no = com_member_tbl[random() % 40] ;
+				no = com_member_tbl[Rnd() % 40] ;
 				no = com_member_ck( no, pl->pl_index, 0 ) ;
 			} while( no < 0 ) ;
 			com_team[pl->pl_index][i] = no ;
 		}
 	}
-	for( i = 0 ; i < 5 ; i ++ ) com_groove[pl->pl_index][i] = random() % 6 ;
-	for( i = 0 ; i < 5 ; i ++ ) com_code_groove[pl->pl_index][i] = random() % 6 ;
+	for( i = 0 ; i < 5 ; i ++ ) com_groove[pl->pl_index][i] = Rnd() % 6 ;
+	for( i = 0 ; i < 5 ; i ++ ) com_code_groove[pl->pl_index][i] = Rnd() % 6 ;
 }
 
 /*==============================================================*/
@@ -354,7 +354,7 @@ static Sint8 com_member_ck( Sint8 no, Sint8 side, Sint8 kind )
 /*			medium punch, where the secret is open, in the		*/
 /*			arcade mode)										*/
 /****************************************************************/
-void pl_code_ck( PLAYER_WORK *pl )
+void BossModeCk( PLAYER_WORK *pl )
 {
 #ifdef TARGET_DC
 	if( option_w.code_open ){

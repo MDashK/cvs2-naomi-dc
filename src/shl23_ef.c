@@ -61,7 +61,7 @@ static void ef23_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = ef23_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -87,7 +87,7 @@ static void ef23_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->col.a = w->col.a ;
@@ -111,7 +111,7 @@ static void ef23_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type ) ;
+	ef_char_set( ew, tbl, ew->type ) ;
 	ew->xyz = w->xyz ;
 	ew->xyz.z.w.h -= 4 ;
 	ew->col.a = 1.0f ;
@@ -138,7 +138,7 @@ static void ef23_move( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 	}
 	else {
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		ew->xyz.x.w.h = w->xyz.x.w.h ;
 	}
 	ew->obj_flag = w->obj_flag ;
@@ -151,7 +151,7 @@ static PLAYER_WORK *ef23_obj_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = ef23_obj_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -176,7 +176,7 @@ static void ef23_obj_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->col.a = w->col.a ;
@@ -205,7 +205,7 @@ static void ef23_obj_move( PLAYER_WORK *ew )
 		ew->disp_flag = 0 ;
 	}
 	else {
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 		ew->xyz.x.w.h = w->xyz.x.w.h ;
 	}
 	ew->obj_flag = w->obj_flag ;
@@ -218,7 +218,7 @@ static PLAYER_WORK *ef23_tall_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = ef23_tall_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -246,7 +246,7 @@ static void ef23_pale_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->col.a = w->col.a * 0.7f ;
@@ -272,7 +272,7 @@ static PLAYER_WORK *ef23_back_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = ef23_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -290,7 +290,7 @@ static PLAYER_WORK *ef23_pale_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = ef23_pale_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -312,7 +312,7 @@ static PLAYER_WORK *ef23_ent_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = ef23_ent_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -337,7 +337,7 @@ static void ef23_ent_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->col.a = w->col.a ;
@@ -372,7 +372,7 @@ static void ef23_ent_move( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	tbl[ew->routine_1]( ew ) ;
@@ -386,12 +386,12 @@ static void ef23_ent_fly( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->cg_end_flag < 0 ) ew->routine_1 ++ ;
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->cg_prm ){
 		ew->cg_prm = 0 ;
 		ew->char_side = em->pl_index ;
 		ew->pl_type = em->pl_type ;
-		ef_sound_set( ew, 44 ) ;
+		CpSnd_wk_vo_Req( ew, 44 ) ;
 		ew->char_side = w->pl_index ;
 		ew->pl_type = w->pl_type ;
 	}
@@ -409,10 +409,10 @@ static void ef23_ent_wait( PLAYER_WORK *ew )
 		ew->routine_1 ++ ;
 		hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 		tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-		ef_char_set2( ew, tbl, 49 ) ;
+		ef_char_set( ew, tbl, 49 ) ;
 		ew->char_side = em->pl_index ;
 		ew->pl_type = em->pl_type ;
-		ef_sound_set( ew, 44 ) ;
+		CpSnd_wk_vo_Req( ew, 44 ) ;
 		ew->char_side = w->pl_index ;
 		ew->pl_type = w->pl_type ;
 	}
@@ -424,7 +424,7 @@ static void ef23_ent_end( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 /* paler, and half as tall again */
@@ -440,7 +440,7 @@ static void ef23_tall_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->col.a = w->col.a * 0.7f ;
@@ -464,5 +464,5 @@ static void ef23_die( PLAYER_WORK *ew )
 
 static void ef23_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

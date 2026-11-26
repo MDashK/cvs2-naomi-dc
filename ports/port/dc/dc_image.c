@@ -750,6 +750,7 @@ const char* dc_image_unpack(const char* dir, void (*progress)(uint32_t done, uin
    sectors is, through one handle ---- */
 
 const char* const dc_pack_name = "CVS2DISC.PAK";
+int dc_pack_full;
 #define PACK_TMP "CVS2DISC.TMP"
 #define PACK_STEP 128           /* sectors copied at a time */
 static const char pack_magic[12] = "CVS2 PACK 1";
@@ -805,12 +806,77 @@ static int pack_name_order(const void* a, const void* b) {
     return strcmp(((const ENTRY*)a)->name, ((const ENTRY*)b)->name);
 }
 
-/* entries into dir's pack, written as CVS2DISC.TMP and named CVS2DISC.PAK once whole; NULL when done, else why not */
+/* the CRC-32 of n bytes, carried on from crc (0 to begin) */
+static uint32_t crc32_of(uint32_t crc, const uint8_t* p, size_t n) {
+    static uint32_t table[256];
+    uint32_t i, k;
+    if (table[1] == 0) {
+        for (i = 0; i < 256; i++) {
+            uint32_t c = i;
+            for (k = 0; k < 8; k++) {
+                c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            }
+            table[i] = c;
+        }
+    }
+    crc = ~crc;
+    while (n-- > 0) {
+        crc = table[(crc ^ *p++) & 0xFF] ^ (crc >> 8);
+    }
+    return ~crc;
+}
+
+/* the write and the read back shown as one bar: the read back, about a ninth of the write's time on the PSP, counted
+   as an eighth of its bytes */
+#define PACK_BAR(total) ((total) + (total) / 8)
+
+/* the pack at path read back, each file's bytes checked against the CRC taken as they were written */
+static const char* pack_check(const char* path, const PACK_ENTRY* index, const uint32_t* crcs, uint8_t* buf,
+                              uint64_t total, void (*progress)(uint32_t done, uint32_t total)) {
+    FILE* f = fopen(path, "rb");
+    uint64_t done = 0;
+    int i;
+    if (f == NULL) {
+        return "it could not be read back";
+    }
+    setvbuf(f, NULL, _IONBF, 0);
+    for (i = 0; i < n_entries; i++) {
+        uint32_t off = 0, crc = 0;
+        if (seek(f, (long long)index[i].sector * SECTOR) != 0) {
+            fclose(f);
+            return "it could not be read back";
+        }
+        while (off < index[i].bytes) {
+            uint32_t n = index[i].bytes - off < (uint32_t)PACK_STEP * SECTOR ? index[i].bytes - off : (uint32_t)PACK_STEP * SECTOR;
+            if (fread(buf, 1, n, f) != n) {
+                fclose(f);
+                return "it could not be read back";
+            }
+            crc = crc32_of(crc, buf, n);
+            off += n;
+            done += n;
+            if (progress != NULL) {
+                progress((uint32_t)((total + done / 8) >> 10), (uint32_t)(PACK_BAR(total) >> 10));
+            }
+        }
+        if (crc != crcs[i]) {
+            fclose(f);
+            host_log("disc: the pack's %s read back is not what was written", index[i].name);
+            return "it did not read back as written";
+        }
+    }
+    fclose(f);
+    return NULL;
+}
+
+/* entries into dir's pack, written as CVS2DISC.TMP, read back and checked, and named CVS2DISC.PAK once whole; NULL
+   when done, else why not */
 static const char* pack_write(const char* dir, PACK_SOURCE* s, void (*progress)(uint32_t done, uint32_t total)) {
     char tmp[1400], path[1400];
     uint32_t index_sectors = (uint32_t)(((size_t)n_entries * sizeof(PACK_ENTRY) + SECTOR - 1) / SECTOR), sector = 0;
     uint64_t total = 0, done = 0, wall = unpack_us();
     PACK_ENTRY* index = calloc(index_sectors, SECTOR);
+    uint32_t* crcs = calloc((size_t)n_entries + 1, sizeof *crcs);
     uint8_t* buf = malloc((size_t)PACK_STEP * SECTOR);
     PACK_HEAD head;
     const char* err = NULL;
@@ -821,7 +887,7 @@ static const char* pack_write(const char* dir, PACK_SOURCE* s, void (*progress)(
     for (i = 0; i < n_entries; i++) {
         total += entries[i].bytes;
     }
-    if (index == NULL || buf == NULL) {
+    if (index == NULL || crcs == NULL || buf == NULL) {
         err = "out of memory";
     } else if ((f = fopen(tmp, "wb")) == NULL) {
         err = "it could not be made (is the card full?)";
@@ -852,11 +918,12 @@ static const char* pack_write(const char* dir, PACK_SOURCE* s, void (*progress)(
                 } else if (fwrite(buf, SECTOR, k, f) != k) {
                     err = "it could not be written (is the card full?)";
                 }
+                crcs[i] = crc32_of(crcs[i], buf, n);
                 off += n;
                 sector += k;
                 done += n;
                 if (progress != NULL) {
-                    progress((uint32_t)(done >> 10), (uint32_t)(total >> 10));
+                    progress((uint32_t)(done >> 10), (uint32_t)(PACK_BAR(total) >> 10));
                 }
             }
         }
@@ -879,6 +946,9 @@ static const char* pack_write(const char* dir, PACK_SOURCE* s, void (*progress)(
         err = "it could not be written (is the card full?)";
     }
     if (err == NULL) {
+        err = pack_check(tmp, index, crcs, buf, total, progress);
+    }
+    if (err == NULL) {
         remove(path);
         if (rename(tmp, path) != 0) {
             err = "it could not be named";
@@ -888,7 +958,9 @@ static const char* pack_write(const char* dir, PACK_SOURCE* s, void (*progress)(
         remove(tmp);
     }
     free(index);
+    free(crcs);
     free(buf);
+    dc_pack_full = err != NULL && strstr(err, "card full") != NULL;
     if (err != NULL) {
         return fail("the disc's pack: %s", err);
     }
@@ -960,6 +1032,16 @@ static int pack_list(const char* dir, const char* path, int depth) {
 
 static int open_track(TRACK* t, const char* dir, const char* image, const char** err);
 static int read_directory(TRACK* t);
+
+void dc_pack_clear(const char* dir) {
+    char tmp[1400];
+    FILE* f;
+    snprintf(tmp, sizeof tmp, "%s/%s", dir, PACK_TMP);
+    if ((f = fopen(tmp, "rb")) != NULL) {
+        fclose(f);
+        host_log("disc: %s, left by a pack that was stopped, %s", tmp, remove(tmp) == 0 ? "removed" : "not removed");
+    }
+}
 
 const char* dc_image_pack(const char* dir, void (*progress)(uint32_t done, uint32_t total)) {
     const char* image = dc_image_find(dir);
@@ -1099,6 +1181,10 @@ static int pack_mount(const char* dir) {
     snprintf(path, sizeof path, "%s/%s", dir, dc_pack_name);
     if ((on != NULL && atoi(on) == 0) || (t.f = fopen(path, "rb")) == NULL) {
         return 0;
+    }
+    if (getenv("CVS2_GD_NOBUF") != NULL && atoi(getenv("CVS2_GD_NOBUF")) != 0) {
+        /* as the loose files are (dc_gd.c): each 64 KB step one read of the SD card, not one per buffer's worth */
+        setvbuf(t.f, NULL, _IONBF, 0);
     }
 #ifdef _WIN32
     end = _fseeki64(t.f, 0, SEEK_END) == 0 ? _ftelli64(t.f) : -1;

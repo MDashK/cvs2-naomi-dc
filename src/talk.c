@@ -51,27 +51,27 @@ extern void mes_req_clear( void ) ;	/* no line to draw */
 extern void mes_req_set( Sint32 no, Sint32 pos, Sint32 col ) ;	/* a character's line, drawn later */
 extern void mes_req_put( void ) ;	/* draws it */
 #else
-extern void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col ) ;	/* a character's line */
+extern void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col ) ;	/* a character's line */
 #endif
-extern void s3l_fade_out_set( Uint16 time ) ;
+extern void sdStreamFadeOutN( Uint16 time ) ;
 
-static void talk_init( void ) ;
-static void talk_init2( void ) ;
-static void talk_move( void ) ;
-static void talk_wait( void ) ;
+static void dm20_init( void ) ;
+static void dm20_wait( void ) ;
+static void dm20_move( void ) ;
+static void dm20_fwait( void ) ;
 static void talk_end( void ) ;
-static void talk_cam_init( void ) ;
-static void talk_cam_move( void ) ;
-static void talk_msg_init( void ) ;
+static void dm20_cam_init( void ) ;
+static void dm20_cam_move( void ) ;
+static void dm20_mes_init( void ) ;
 static void talk_msg_move( void ) ;
-static void talk_obj_set( void ) ;
-static void talk_obj_key_set( PLAYER_WORK *ew ) ;
+static void dm20_work_set( void ) ;
+static void dm20_work_ini( PLAYER_WORK *ew ) ;
 static void talk_obj_move( PLAYER_WORK *ew ) ;
-static void talk_obj0( PLAYER_WORK *ew ) ;
+static void dm20_work_mov00( PLAYER_WORK *ew ) ;
 static void talk_obj1( PLAYER_WORK *ew ) ;
-static void talk_obj_key_move( PLAYER_WORK *ew ) ;
+static void dm20_work_mov( PLAYER_WORK *ew ) ;
 static VEC3 talk_vec_move( VEC3 *from, VEC3 *to, Sint32 n, Sint32 t ) ;
-Sint32 talk_skip_ck( Sint32 mode ) ;
+Sint32 CheckDemoCut( Sint32 mode ) ;
 
 static VEC3 talk_cam_pos[] = {
 	{ 0.0f, 180.0f, -1200.0f }, { 0.0f, 14.6f, 81.2f },
@@ -235,10 +235,10 @@ static TALK_MSG *talk_msg_tbl[] = { talk_msg0, talk_msg1, } ;
 /****************************************************************/
 /*			The talk: 1 once it has ended						*/
 /****************************************************************/
-Sint32 talk_main( void )
+Sint32 Dm20_set( void )
 {
 	static void ( *talk_jmp[] )( void ) = {
-		talk_init, talk_init2, talk_move, talk_wait, talk_end,
+		dm20_init, dm20_wait, dm20_move, dm20_fwait, talk_end,
 	} ;
 
 	if( !Sys->join_flag || !Sys->exit_flag ){
@@ -251,14 +251,14 @@ Sint32 talk_main( void )
 #else
 		if( Sys->exit_flag == 0 ) return 1 ;
 #endif
-		if( talk_skip_ck( 0 ) ){
+		if( CheckDemoCut( 0 ) ){
 			fade_set( -1, 40, 6 ) ;
 			Sys->exit_flag = 3 ;
 		}
 		if( !Sys->talk_skip ){
-			work_list_move( 5 ) ;
-			work_list_move( 7 ) ;
-			work_list_move( 6 ) ;
+			Work_move( 5 ) ;
+			Work_move( 7 ) ;
+			Work_move( 6 ) ;
 		}
 	}
 	SysTransSet( scene_disp_d ) ;
@@ -266,38 +266,38 @@ Sint32 talk_main( void )
 }
 
 /* its files, once the last load is done, then the rest of its set-up */
-static void talk_init( void )
+static void dm20_init( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->exit_flag ++ ;
 	Sys->talk_skip = 0 ;
 	Sys->timer4 = Sys->timer5 = Sys->timer6 = 0 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	stage_no = 7 ;
 	cam_init( 1 ) ;
 	back_color_set( 0 ) ;
 	stg_fog_set() ;
 	stg_light_set() ;
-	talk_cam_init() ;
+	dm20_cam_init() ;
 	scene_file_set( SCENE_TALK ) ;
 	scene_file_set( SCENE_STAGE ) ;
 	country_file2_load() ;
-	talk_init2() ;
+	dm20_wait() ;
 }
 
 /* its models and lines, the fade in and its song */
-static void talk_init2( void )
+static void dm20_wait( void )
 {
 	Sys->exit_flag ++ ;
-	fade_init() ;
-	stg_ef_set() ;
-	talk_msg_init() ;
-	talk_obj_set() ;
+	screen_init() ;
+	stage_set_init() ;
+	dm20_mes_init() ;
+	dm20_work_set() ;
 	fade_set( -1, 40, 5 ) ;
-	stream_stop() ;
+	sdStreamStopN() ;
 #ifdef TARGET_DC
 	bgm_load( BGM_FNAL ) ;
 #else
@@ -306,7 +306,7 @@ static void talk_init2( void )
 }
 
 /* the camera's keys, to the last */
-static void talk_move( void )
+static void dm20_move( void )
 {
 	if( -- Sys->timer4 <= 0 ){
 		Sys->timer5 ++ ;
@@ -317,12 +317,12 @@ static void talk_move( void )
 			return ;
 		}
 	}
-	talk_cam_move() ;
+	dm20_cam_move() ;
 	talk_msg_move() ;
 }
 
 /* the fade out */
-static void talk_wait( void )
+static void dm20_fwait( void )
 {
 	if( !fade_cnt() ) Sys->exit_flag ++ ;
 }
@@ -336,13 +336,13 @@ static void talk_end( void )
 #endif
 	Sys->timer3 = Sys->timer2 = Sys->timer4 = Sys->timer5 = Sys->timer6 = 0 ;
 	Sys->talk_skip = 0 ;
-	stream_stop() ;
+	sdStreamStopN() ;
 }
 
 /****************************************************************/
 /*			The camera											*/
 /****************************************************************/
-static void talk_cam_init( void )
+static void dm20_cam_init( void )
 {
 	int pos, tgt, fov, time ;
 
@@ -358,7 +358,7 @@ static void talk_cam_init( void )
 	Sys->timer4 = time ;
 }
 
-static void talk_cam_move( void )
+static void dm20_cam_move( void )
 {
 	TALK_CAM_KEY *key, *old ;
 	Sint32 n, t ;
@@ -392,7 +392,7 @@ static void talk_cam_move( void )
 /****************************************************************/
 /*			The lines: the sides' turns swapped by unk_103		*/
 /****************************************************************/
-static void talk_msg_init( void )
+static void dm20_mes_init( void )
 {
 	int no ;
 
@@ -400,7 +400,7 @@ static void talk_msg_init( void )
 	else no = 1 ;
 	Sys->timer3 = 0 ;
 	Sys->timer2 = talk_msg_tbl[no][Sys->timer3].time ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 #ifdef TARGET_DC
 	mes_req_clear() ;
 #endif
@@ -429,14 +429,14 @@ static void talk_msg_move( void )
 	mes_req_set( name, line, size[pl_sex_tbl[chr]] ) ;
 	SysTransSet( mes_req_put ) ;
 #else
-	mes_pos_put( name, line, size[pl_sex_tbl[chr]] ) ;
+	dm_mes_put00( name, line, size[pl_sex_tbl[chr]] ) ;
 #endif
 }
 
 /****************************************************************/
 /*			The models											*/
 /****************************************************************/
-static void talk_obj_set( void )
+static void dm20_work_set( void )
 {
 	Sint8 list[4] = { 3, 5, 6, 6 } ;
 	PLAYER_WORK *ew ;
@@ -446,17 +446,17 @@ static void talk_obj_set( void )
 	for( i = 0 ; ; i ++ ){
 		obj = &talk_obj[i] ;
 		if( obj->obj < 0 ) return ;
-		if( ( ew = work_get( 0, list[obj->list], 0 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, list[obj->list], 0 ) ) == 0 ) return ;
 		ew->work_func = talk_obj_move ;
 		/* sub_no: its row of talk_obj */
 		ew->sub_no = i ;
 		ew->disp_flag = 0 ;
-		talk_obj_key_set( ew ) ;
+		dm20_work_ini( ew ) ;
 	}
 }
 
 /* a model at its first key */
-static void talk_obj_key_set( PLAYER_WORK *ew )
+static void dm20_work_ini( PLAYER_WORK *ew )
 {
 	TALK_OBJ *obj ;
 	TALK_KEY *key ;
@@ -476,13 +476,13 @@ static void talk_obj_key_set( PLAYER_WORK *ew )
 
 static void talk_obj_move( PLAYER_WORK *ew )
 {
-	static void ( *talk_obj_jmp[] )( PLAYER_WORK *ew ) = { talk_obj0, talk_obj1, } ;
+	static void ( *talk_obj_jmp[] )( PLAYER_WORK *ew ) = { dm20_work_mov00, talk_obj1, } ;
 
 	talk_obj_jmp[ew->routine_0]( ew ) ;
 }
 
 /* its keys, while the talk runs */
-static void talk_obj0( PLAYER_WORK *ew )
+static void dm20_work_mov00( PLAYER_WORK *ew )
 {
 	TALK_OBJ *obj ;
 	TALK_KEY *key ;
@@ -503,18 +503,18 @@ static void talk_obj0( PLAYER_WORK *ew )
 			return ;
 		}
 	}
-	talk_obj_key_move( ew ) ;
+	dm20_work_mov( ew ) ;
 	key = &talk_key_tbl[obj->key][ew->rate_x] ;
 	ew->disp_flag = key->disp ;
 }
 
 static void talk_obj1( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /* its place, size and turn: at the key, or moved to it from the key before */
-static void talk_obj_key_move( PLAYER_WORK *ew )
+static void dm20_work_mov( PLAYER_WORK *ew )
 {
 	TALK_OBJ *obj ;
 	TALK_KEY *key, *old ;
@@ -565,7 +565,7 @@ static VEC3 talk_vec_move( VEC3 *from, VEC3 *to, Sint32 n, Sint32 t )
 /*			Start pressed: the scene skipped, with its fade		*/
 /*			(mode set) and its music faded (mode's 2)			*/
 /****************************************************************/
-Sint32 talk_skip_ck( Sint32 mode )
+Sint32 CheckDemoCut( Sint32 mode )
 {
 	if( Sys->talk_skip ) return 0 ;
 	if( fade_cnt() ) return 0 ;
@@ -576,7 +576,7 @@ Sint32 talk_skip_ck( Sint32 mode )
 			else if( Sys->talk_no < 2 ) fade_set( 0xffff0000, 20, 1 ) ;
 			else fade_set( 0xff101010, 20, 1 ) ;
 			if( mode & 2 ){
-				s3l_fade_out_set( 40 ) ;
+				sdStreamFadeOutN( 40 ) ;
 				Sys->talk_bgm_flag = 0 ;
 			}
 			sound_all_off() ;

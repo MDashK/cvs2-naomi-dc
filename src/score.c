@@ -11,15 +11,15 @@ typedef struct {
 } SCORE_WORK ;
 #define SCORE_WK( w )	( ( SCORE_WORK * )&( w )->rate_x )
 
-static void time_main( PLAYER_WORK *ew ) ;
-static void score_frame_main( PLAYER_WORK *ew ) ;
-static void score_main( PLAYER_WORK *ew ) ;
-static void score_num_main( PLAYER_WORK *ew ) ;
+static void pit02_mv00( PLAYER_WORK *ew ) ;
+static void pit02_mv01( PLAYER_WORK *ew ) ;
+static void pit02_mv02( PLAYER_WORK *ew ) ;
+static void pit02_mv02_sub( PLAYER_WORK *ew ) ;
 static void vs_frame_main( PLAYER_WORK *ew ) ;
 static void vs_win_main( PLAYER_WORK *ew ) ;
-static void score_mes_main( PLAYER_WORK *ew ) ;
-static void score_mark_main( PLAYER_WORK *ew ) ;
-static void win_mark_main( PLAYER_WORK *ew ) ;
+static void pit02_mv05( PLAYER_WORK *ew ) ;
+static void pit02_mv06( PLAYER_WORK *ew ) ;
+static void pit02_mv07( PLAYER_WORK *ew ) ;
 static void rate_main( PLAYER_WORK *ew ) ;
 
 static Sint8 score_flag ;	/* set for a frame as points are scored */
@@ -28,7 +28,7 @@ static Sint8 score_no ;		/* the kind of points scored */
 /****************************************************************/
 /*			Points to a side's score							*/
 /****************************************************************/
-void score_add( PLAYER_WORK *w, Sint32 pts, int no )
+void pl_gp_calc( PLAYER_WORK *w, Sint32 pts, int no )
 {
 	if( w->cpu_flag ) return ;
 	if( Sys->vs_flag ) return ;
@@ -47,7 +47,7 @@ void score_add( PLAYER_WORK *w, Sint32 pts, int no )
 /****************************************************************/
 /*			The score's message, with no points					*/
 /****************************************************************/
-void score_flag_set( PLAYER_WORK *w, Sint8 no )
+void gp_judge( PLAYER_WORK *w, Sint8 no )
 {
 	if( w->cpu_flag ) return ;
 	if( Sys->vs_flag ) return ;
@@ -61,7 +61,7 @@ void score_flag_set( PLAYER_WORK *w, Sint8 no )
 /****************************************************************/
 /*			The score and time set								*/
 /****************************************************************/
-void score_disp_set( void )
+void Pit02_set( void )
 {
 	static VEC3 time_pos[3] = {
 		{ -1.5f, 0.0f, 0.0f }, { 7.0f, 0.0f, 0.0f }, { 15.5f, 0.0f, 0.0f },
@@ -88,18 +88,18 @@ void score_disp_set( void )
 #else
 	score_flag = score_no = 0 ;
 #endif
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-	w->work_func = score_frame_main ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+	w->work_func = pit02_mv01 ;
 	w->obj_flag |= OBJ_POS ;
 	w->sub_no = 0 ;
 	if( Sys->round_time_no == 3 ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = time_main ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = pit02_mv00 ;
 		w->sub_no = 0 ;
 	} else {
 		for( i = 0 ; i < 3 ; i ++ ){
-			if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-			w->work_func = time_main ;
+			if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+			w->work_func = pit02_mv00 ;
 			w->obj_flag |= OBJ_POS ;
 			w->sub_no = i ;
 			w->pos = time_pos[i] ;
@@ -109,8 +109,8 @@ void score_disp_set( void )
 	if( Sys->home_mode == HOME_TRAINING ) goto vs_set ;	/* no score in home mode 3: the vs frame instead */
 #endif
 	if( !Sys->vs_flag ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = score_main ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = pit02_mv02 ;
 		if( Sys->play_side & 1 ){
 			w->ef_w = &pl_work[0] ;
 			pl_w = &pl_work[0] ;
@@ -121,8 +121,8 @@ void score_disp_set( void )
 		sw = w ;
 		for( i = 0 ; i < 12 ; i ++ ){
 			bw = w ;
-			if( ( w = work_get( bw, 5, 2 ) ) == 0 ) return ;
-			w->work_func = score_num_main ;
+			if( ( w = Pull_work( bw, 5, 2 ) ) == 0 ) return ;
+			w->work_func = pit02_mv02_sub ;
 			w->obj_flag |= OBJ_POS ;
 			w->sub_no = i ;
 			w->pos = score_pos[i] ;
@@ -130,12 +130,12 @@ void score_disp_set( void )
 			w->master_w = sw ;
 			w->ef_w = pl_w ;
 		}
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = score_mark_main ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = pit02_mv06 ;
 		w->char_side = pl_w->pl_index ;
 		w->ef_w = pl_w ;
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = score_mes_main ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = pit02_mv05 ;
 		w->char_side = pl_w->pl_index ;
 		w->ef_w = pl_w ;
 #ifdef TARGET_DC
@@ -146,7 +146,7 @@ void score_disp_set( void )
 #ifdef TARGET_DC
 	vs_set :
 #endif
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		w->work_func = vs_frame_main ;
 #ifdef TARGET_DC
 	win_set :
@@ -154,7 +154,7 @@ void score_disp_set( void )
 		for( j = 0 ; j < 2 ; j ++ ){
 			pl_w = &pl_work[j] ;
 			for( i = 0 ; i < 4 ; i ++ ){
-				if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+				if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 				w->work_func = vs_win_main ;
 				w->master_w = pl_w ;
 				w->type = i ;
@@ -174,19 +174,19 @@ void score_disp_set( void )
 		for( j = 0 ; j < 2 ; j ++ ){
 			pl_w = &pl_work[j] ;
 			for( i = 0 ; i < Sys->round_win_max ; i ++ ){
-				if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-				w->work_func = win_mark_main ;
+				if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+				w->work_func = pit02_mv07 ;
 				w->master_w = pl_w ;
 				w->type = i & 1 ;
 				w->sub_type = i ;
 			}
 		}
 	}
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	w->work_func = rate_main ;
 	w->ef_w = &pl_work[0] ;
 	w->char_side = pl_work[0].pl_index ;
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	w->work_func = rate_main ;
 	w->ef_w = &pl_work[1] ;
 	w->char_side = pl_work[1].pl_index ;
@@ -196,7 +196,7 @@ void score_disp_set( void )
 /*			The round's time, a digit (sub_no), reddened		*/
 /*			under 10; a sign of its own with no time limit		*/
 /*--------------------------------------------------------------*/
-static void time_main( PLAYER_WORK *ew )
+static void pit02_mv00( PLAYER_WORK *ew )
 {
 	int no ;
 
@@ -222,7 +222,7 @@ static void time_main( PLAYER_WORK *ew )
 	} else {
 		if( ew->sub_no == 0 ) no = Sys->round_time / 10 ;
 		else if( ew->sub_no == 1 ) no = Sys->round_time % 10 ;
-		else no = time_tenth_get() ;
+		else no = round_timer_calc() ;
 		ew->obj_no = no + 40 ;
 		ew->obj = scene_head->obj[( Sint16 )( no + 40 )] ;
 	}
@@ -232,7 +232,7 @@ static void time_main( PLAYER_WORK *ew )
 /*			The score's frame, its texture run as points		*/
 /*			are scored, its model changed each time				*/
 /*--------------------------------------------------------------*/
-static void score_frame_main( PLAYER_WORK *ew )
+static void pit02_mv01( PLAYER_WORK *ew )
 {
 	if( score_flag ){
 		ew->routine_1 = 1 ;
@@ -279,7 +279,7 @@ static void score_frame_main( PLAYER_WORK *ew )
 /*			A side's score, cut into its digits; from 90 on		*/
 /*			the clock, 500 off each second						*/
 /*--------------------------------------------------------------*/
-static void score_main( PLAYER_WORK *ew )
+static void pit02_mv02( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	Sint8 *num ;
@@ -319,7 +319,7 @@ static void score_main( PLAYER_WORK *ew )
 	 && !Sys->vs_flag && Sys->round_time < 90 ){
 		if( ew->timer0 - Sys->round_time >= 1 ){
 			ew->timer0 = Sys->round_time ;
-			score_add( pl_w, -500, 2 ) ;
+			pl_gp_calc( pl_w, -500, 2 ) ;
 		}
 	}
 }
@@ -328,7 +328,7 @@ static void score_main( PLAYER_WORK *ew )
 /*			A part of the score (sub_no): its digits, its		*/
 /*			marks, and the minus sign before the first digit	*/
 /*--------------------------------------------------------------*/
-static void score_num_main( PLAYER_WORK *ew )
+static void pit02_mv02_sub( PLAYER_WORK *ew )
 {
 	static VEC3 minus_pos[5] = {
 		{ 0.0f, 0.0f, 0.0f }, { 3.5f, 0.0f, -0.005f }, { 7.0f, 0.0f, -0.01f }, { -3.5f, 0.0f, 0.0f },
@@ -421,7 +421,7 @@ static void vs_win_main( PLAYER_WORK *ew )
 #ifdef TARGET_DC
 	/* none in replays; survival's count of wins */
 	if( Sys->home_mode == HOME_REPLAY ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	if( Sys->home_mode == HOME_SURVIVAL ) win = pl_w->surv_win_cnt ;
@@ -481,7 +481,7 @@ static void vs_win_main( PLAYER_WORK *ew )
 /*			The message of the points scored (score_no),		*/
 /*			swelling for 8 frames								*/
 /*--------------------------------------------------------------*/
-static void score_mes_main( PLAYER_WORK *ew )
+static void pit02_mv05( PLAYER_WORK *ew )
 {
 	static VEC3 mes_pos[3] = {
 		{ -7.0f, 69.428f, 0.0f }, { 3.5f, 69.428f, 0.0f }, { 10.374f, 69.428f, 0.0f },
@@ -536,7 +536,7 @@ static void score_mes_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			The mark of the points scored, for 8 frames			*/
 /*--------------------------------------------------------------*/
-static void score_mark_main( PLAYER_WORK *ew )
+static void pit02_mv06( PLAYER_WORK *ew )
 {
 	Sint8 no ;
 
@@ -569,7 +569,7 @@ static void score_mark_main( PLAYER_WORK *ew )
 /*			A single match's win mark (sub_type), lit once the	*/
 /*			side has won as many rounds							*/
 /*--------------------------------------------------------------*/
-static void win_mark_main( PLAYER_WORK *ew )
+static void pit02_mv07( PLAYER_WORK *ew )
 {
 	static Float mark_x[3 * 2] = {
 		-18.0f, 18.0f, -24.0f, 24.0f, -30.0f, 30.0f,
@@ -590,7 +590,7 @@ static void win_mark_main( PLAYER_WORK *ew )
 			ew->obj_no = 73 ;
 			ew->obj = scene_head->obj[73] ;
 		} else {
-			work_free( ew ) ;
+			Push_work( ew ) ;
 			return ;
 		}
 	}

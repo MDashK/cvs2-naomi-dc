@@ -18,8 +18,8 @@ extern void speed_init( void ) ;
 
 void training_init( void ) ;
 void training_main( void ) ;
-void training_set( void ) ;
-static void training_damage_set( void ) ;
+void TrainingWorkSet( void ) ;
+static void TrainingTurboSet( void ) ;
 static void training_disp( void ) ;
 static void key_log_clear( void ) ;
 static void key_log_main( void ) ;
@@ -57,7 +57,7 @@ void training_init( void )
 	training_work.stun[1] = 0 ;
 	training_work.stun_max[0] = 0 ;
 	training_work.stun_max[1] = 0 ;
-	training_set() ;
+	TrainingWorkSet() ;
 }
 
 /* each frame of the fight: each side's figures kept, then the dummy's buttons, as it stands,
@@ -234,7 +234,7 @@ void training_main( void )
 }
 
 /* the training's settings given to each side and to the fight */
-void training_set( void )
+void TrainingWorkSet( void )
 {
 	Sint8 side ;
 
@@ -267,10 +267,10 @@ void training_set( void )
 	Sys->safe_fall[side ^ 1] = 0 ;
 	Sys->counter_mode[side ^ 1] = 0 ;
 	training_work.rec_step = 0 ;
-	training_damage_set() ;
+	TrainingTurboSet() ;
 	Sys->cpu_difficulty = training_work.option[2] ;
 	Sys->damage_level = training_work.option[3] ;
-	cpu_level_init() ;
+	nando_init() ;
 	key_log_clear() ;
 	if( training_work.option[0] ) return ;
 	training_work.damage[0] = 0 ;
@@ -292,7 +292,7 @@ void training_set( void )
 }
 
 /* the damage's level from the training's option */
-static void training_damage_set( void )
+static void TrainingTurboSet( void )
 {
 	static Sint8 damage_tbl[5] = { 0, 3, 5, 6, 7 } ;
 
@@ -318,22 +318,22 @@ static void training_disp( void )
 			x = 22 ;
 			side = 0 ;
 		}
-		STrPrint( x, 96, 8, "DAMAGE       %5d", training_work.damage[side] ) ;
-		STrPrint( x, 112, 8, "COMBO DAMAGE %5d", training_work.combo_damage[side] ) ;
-		STrPrint( x, 128, 8, "MAX DAMAGE   %5d", training_work.max_damage[side] ) ;
-		STrPrint( x, 144, 8, "MAX COMBO     %4d", training_work.max_combo[side] ) ;
-		STrPrint( x, 160, 8, "STUN       %3d/%3d", pl_work[side].stun_point, pl_work[side].stun_max ) ;
+		GTrPrint( x, 96, 8, "DAMAGE       %5d", training_work.damage[side] ) ;
+		GTrPrint( x, 112, 8, "COMBO DAMAGE %5d", training_work.combo_damage[side] ) ;
+		GTrPrint( x, 128, 8, "MAX DAMAGE   %5d", training_work.max_damage[side] ) ;
+		GTrPrint( x, 144, 8, "MAX COMBO     %4d", training_work.max_combo[side] ) ;
+		GTrPrint( x, 160, 8, "STUN       %3d/%3d", pl_work[side].stun_point, pl_work[side].stun_max ) ;
 	}
 	if( training_work.dummy[2] == 5 ){
 		if( !Sys->fight_stop ){
 			switch( training_work.rec_step ){
 			case 0:
 			case 1:
-				STrPrint( 208, 176, 16, "RECORDING...%2d", training_work.rec_timer / 60 ) ;
+				GTrPrint( 208, 176, 16, "RECORDING...%2d", training_work.rec_timer / 60 ) ;
 				break ;
 			case 2:
 			case 3:
-				STrPrint( 208, 176, 16, "RECORDING FINISH" ) ;
+				GTrPrint( 208, 176, 16, "RECORDING FINISH" ) ;
 				break ;
 			}
 		}

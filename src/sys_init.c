@@ -49,8 +49,8 @@ void System_Init( void )
 	vib_init() ;
 	Palette_Init() ;
 	Texture_Init() ;
-	save_data_set() ;
-	home_work_init() ;
+	CS_Network_init() ;
+	nwInit_WorkReset() ;
 }
 #endif
 

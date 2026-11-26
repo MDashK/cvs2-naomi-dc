@@ -80,7 +80,7 @@ static void shl46_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = shl46_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -98,7 +98,7 @@ static void shl46_set2( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 2, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 2, 0 ) ) ){
 		ew->work_func = shl46_07_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -125,7 +125,7 @@ static void shl46_07_main( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = 7 ;
@@ -149,7 +149,7 @@ static void shl46_07_init( PLAYER_WORK *ew )
 	ew->rl_flag = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 0 ) ;
+	ef_char_set( ew, tbl, 0 ) ;
 	ew->spd.x = 0.0f ;
 	ew->spd.y = 0.0f ;
 	ew->col_flag = 1 ;
@@ -195,7 +195,7 @@ static void shl46_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->obj_flag = w->obj_flag ;
@@ -316,7 +316,7 @@ static void shl46_00_init( PLAYER_WORK *ew )
 	ew->rl_flag = ( ew->rl_flag + 1 ) & 1 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 11 ) ;
+	ef_char_set( ew, tbl, 11 ) ;
 	ew->prio = 7 ;
 	ew->rate_x = 134 ;
 	ew->trnsl_src = 4 ;
@@ -341,17 +341,17 @@ static void shl46_00_move0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( scr_in_x_ck( ew ) == 0 ) ew->routine_1 ++ ;
+	if( screen_lr_ck( ew ) == 0 ) ew->routine_1 ++ ;
 	else {
 		if( ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->xyz.y.w.h < w->ground_y ) ew->routine_1 ++ ;
 		if( ew->cg_end_flag < 0 ) ew->routine_1 ++ ;
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 static void shl46_00_move1( PLAYER_WORK *ew )
 {
-	if( scr_in_x_ck( ew ) == 0 ) ew->routine_0 ++ ;
+	if( screen_lr_ck( ew ) == 0 ) ew->routine_0 ++ ;
 }
 
 /*==============================================================*/
@@ -377,7 +377,7 @@ static void shl46_01_init( PLAYER_WORK *ew )
 	ew->rl_flag = ( ew->rl_flag + 1 ) & 1 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 12 ) ;
+	ef_char_set( ew, tbl, 12 ) ;
 	ew->prio = 5 ;
 	ew->rate_x = 30 ;
 	ew->trnsl_src = 4 ;
@@ -399,17 +399,17 @@ static void shl46_01_move( PLAYER_WORK *ew )
 
 static void shl46_01_move0( PLAYER_WORK *ew )
 {
-	if( scr_in_x_ck( ew ) == 0 ) ew->routine_0 ++ ;
+	if( screen_lr_ck( ew ) == 0 ) ew->routine_0 ++ ;
 	else {
 		ew->rate_x -- ;
 		if( ew->rate_x == 0 ) ew->routine_0 ++ ;
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 static void shl46_01_move1( PLAYER_WORK *ew )
 {
-	if( scr_in_x_ck( ew ) == 0 ) ew->routine_0 ++ ;
+	if( screen_lr_ck( ew ) == 0 ) ew->routine_0 ++ ;
 }
 
 /*==============================================================*/
@@ -434,8 +434,8 @@ static void shl46_02_init( PLAYER_WORK *ew )
 	ew->rl_flag = w->rl_flag ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	if( random() & 1 ) ef_char_set2( ew, tbl, 13 ) ;
-	else ef_char_set2( ew, tbl, 17 ) ;
+	if( Rnd() & 1 ) ef_char_set( ew, tbl, 13 ) ;
+	else ef_char_set( ew, tbl, 17 ) ;
 	ew->rate_x = 70 ;
 	ew->trnsl_src = 4 ;
 	ew->trnsl_dst = 5 ;
@@ -473,10 +473,10 @@ static void shl46_02_move0( PLAYER_WORK *ew )
 			ew->routine_1 ++ ;
 			hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 			tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-			ef_char_set2( ew, tbl, 14 ) ;
+			ef_char_set( ew, tbl, 14 ) ;
 		}
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 static void shl46_02_move1( PLAYER_WORK *ew )
@@ -489,20 +489,20 @@ static void shl46_02_move1( PLAYER_WORK *ew )
 		ew->routine_1 ++ ;
 		hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 		tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-		ef_char_set2( ew, tbl, 15 ) ;
+		ef_char_set( ew, tbl, 15 ) ;
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 static void shl46_02_move2( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( scr_in_x_ck( ew ) == 0 ) ew->routine_0 ++ ;
+	if( screen_lr_ck( ew ) == 0 ) ew->routine_0 ++ ;
 	else {
 		if( ew->rl_flag ) ew->xyz.x.w.h -= ( Sint16 )( w->scale.x * 3.0f ) ;
 		else ew->xyz.x.w.h += ( Sint16 )( w->scale.x * 3.0f ) ;
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 	}
 }
 
@@ -526,7 +526,7 @@ static void shl46_03_init( PLAYER_WORK *ew )
 	ew->rl_flag = w->rl_flag ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 47 ) ;
+	ef_char_set( ew, tbl, 47 ) ;
 	ew->rate_x = 70 ;
 	ew->trnsl_src = 4 ;
 	ew->trnsl_dst = 5 ;
@@ -564,10 +564,10 @@ static void shl46_03_move0( PLAYER_WORK *ew )
 			ew->routine_1 ++ ;
 			hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 			tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-			ef_char_set2( ew, tbl, 16 ) ;
+			ef_char_set( ew, tbl, 16 ) ;
 		}
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->cg_type == 2 ){
 		ew->cg_type = 0 ;
 		pl_sound_set( w, 39 ) ;
@@ -584,9 +584,9 @@ static void shl46_03_move1( PLAYER_WORK *ew )
 		ew->routine_1 ++ ;
 		hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 		tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-		ef_char_set2( ew, tbl, 15 ) ;
+		ef_char_set( ew, tbl, 15 ) ;
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->cg_type == 2 ){
 		ew->cg_type = 0 ;
 		pl_sound_set( w, 39 ) ;
@@ -597,11 +597,11 @@ static void shl46_03_move2( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( scr_in_x_ck( ew ) == 0 ) ew->routine_0 ++ ;
+	if( screen_lr_ck( ew ) == 0 ) ew->routine_0 ++ ;
 	else {
 		if( ew->rl_flag ) ew->xyz.x.w.h -= ( Sint16 )( w->scale.x * 3.0f ) ;
 		else ew->xyz.x.w.h += ( Sint16 )( w->scale.x * 3.0f ) ;
-		ef_char_move2( ew ) ;
+		ef_char_move( ew ) ;
 	}
 }
 
@@ -625,7 +625,7 @@ static void shl46_04_init( PLAYER_WORK *ew )
 	ew->rl_flag = w->rl_flag ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 44 ) ;
+	ef_char_set( ew, tbl, 44 ) ;
 	ew->prio = 7 ;
 	ew->rate_x = 134 ;
 	ew->trnsl_src = 4 ;
@@ -649,8 +649,8 @@ static void shl46_04_move0( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	ew->xyz = w->xyz ;
-	if( scr_in_x_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || w->cg_prm == 1 ) ew->routine_0 ++ ;
-	ef_char_move2( ew ) ;
+	if( screen_lr_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || w->cg_prm == 1 ) ew->routine_0 ++ ;
+	ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
@@ -677,7 +677,7 @@ static void shl46_05_init( PLAYER_WORK *ew )
 	ew->rl_flag = w->rl_flag ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 45 ) ;
+	ef_char_set( ew, tbl, 45 ) ;
 	ew->prio = 6 ;
 	ew->rate_x = 134 ;
 	ew->trnsl_src = 4 ;
@@ -700,8 +700,8 @@ static void shl46_05_move0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( scr_in_x_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->cg_end_flag < 0 ) ew->routine_0 ++ ;
-	ef_char_move2( ew ) ;
+	if( screen_lr_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->cg_end_flag < 0 ) ew->routine_0 ++ ;
+	ef_char_move( ew ) ;
 	ew->col.a = ew->cg_type == 1 ? 0.5f : 0.75f ;
 	if( ew->cg_type != 2 ) ew->xyz = w->xyz ;
 }
@@ -729,7 +729,7 @@ static void shl46_06_init( PLAYER_WORK *ew )
 	ew->rl_flag = w->rl_flag ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 46 ) ;
+	ef_char_set( ew, tbl, 46 ) ;
 	ew->prio = 7 ;
 	ew->rate_x = 134 ;
 	ew->trnsl_src = 4 ;
@@ -753,8 +753,8 @@ static void shl46_06_move0( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	ew->xyz = w->xyz ;
-	if( scr_in_x_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->cg_end_flag < 0 ) ew->routine_0 ++ ;
-	ef_char_move2( ew ) ;
+	if( screen_lr_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->cg_end_flag < 0 ) ew->routine_0 ++ ;
+	ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
@@ -767,5 +767,5 @@ static void shl46_die( PLAYER_WORK *ew )
 
 static void shl46_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

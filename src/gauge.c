@@ -14,27 +14,27 @@ typedef struct {
 
 static void gauge_main( PLAYER_WORK *ew ) ;
 static void vital_bar_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
-static void gauge_icon_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void pit01_04( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void vital_red_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void guard_bar_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
-static void guard_flash_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
+static void pit01_03( PLAYER_WORK *ew, PLAYER_WORK *pl_w ) ;
 static void team_mark_main( PLAYER_WORK *ew ) ;
-static void groove_parts_set( PLAYER_WORK *gw, int groove ) ;
-static void groove_gauge_main( PLAYER_WORK *ew ) ;
+static void gauge_pull( PLAYER_WORK *gw, int groove ) ;
+static void pit01_mv02( PLAYER_WORK *ew ) ;
 static void groove_obj_main( PLAYER_WORK *ew ) ;
-static void c_level_main( PLAYER_WORK *ew ) ;
-static void c_bar_main( PLAYER_WORK *ew ) ;
-static void a_max_main( PLAYER_WORK *ew ) ;
-static void a_bar_main( PLAYER_WORK *ew ) ;
-static void p_max_main( PLAYER_WORK *ew ) ;
-static void p_bar_main( PLAYER_WORK *ew ) ;
-static void s_max_main( PLAYER_WORK *ew ) ;
-static void s_bar_main( PLAYER_WORK *ew ) ;
-static void n_stock_main( PLAYER_WORK *ew ) ;
-static void n_bar_main( PLAYER_WORK *ew ) ;
-static void k_rage_main( PLAYER_WORK *ew ) ;
-static void k_bar_main( PLAYER_WORK *ew ) ;
-static void groove_name_main( PLAYER_WORK *ew ) ;
+static void pit01_mv02_c0( PLAYER_WORK *ew ) ;
+static void pit01_mv02_c1( PLAYER_WORK *ew ) ;
+static void pit01_mv02_a0( PLAYER_WORK *ew ) ;
+static void pit01_mv02_a1( PLAYER_WORK *ew ) ;
+static void pit01_mv02_p0( PLAYER_WORK *ew ) ;
+static void pit01_mv02_p1( PLAYER_WORK *ew ) ;
+static void pit01_mv02_s0( PLAYER_WORK *ew ) ;
+static void pit01_mv02_s1( PLAYER_WORK *ew ) ;
+static void pit01_mv02_n0( PLAYER_WORK *ew ) ;
+static void pit01_mv02_n1( PLAYER_WORK *ew ) ;
+static void pit01_mv02_k0( PLAYER_WORK *ew ) ;
+static void pit01_mv02_k1( PLAYER_WORK *ew ) ;
+static void pit01_mv03( PLAYER_WORK *ew ) ;
 
 static VEC3 gauge_one = { 1.0f, 1.0f, 1.0f } ;
 static VEC3 gauge_zero = { 0.0f, 0.0f, 0.0f } ;
@@ -55,13 +55,13 @@ static Uint16 groove_obj_no[6 * 2 * 4] = {
 /****************************************************************/
 /*			A side's gauges set									*/
 /****************************************************************/
-void gauge_set( PLAYER_WORK *pl_w )
+void Pit01_set( PLAYER_WORK *pl_w )
 {
 	PLAYER_WORK *ew ;
 	int i, j, k, n ;
 
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		ew->work_func = gauge_main ;
 		ew->ef_w = pl_w ;
 		ew->obj_flag |= OBJ_POS | OBJ_FADE ;
@@ -72,7 +72,7 @@ void gauge_set( PLAYER_WORK *pl_w )
 		ew->scale = gauge_one ;
 	}
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		ew->work_func = gauge_main ;
 		ew->ef_w = pl_w ;
 		ew->obj_flag |= OBJ_POS | OBJ_FADE ;
@@ -85,7 +85,7 @@ void gauge_set( PLAYER_WORK *pl_w )
 	if( Sys->battle_type == BATTLE_SINGLE ) n = 1 ;
 	else n = pl_w->team_cnt - pl_w->team_no ;
 	for( j = 0, k = i = 0 ; j < n ; j ++, i += 2, k += 2 ){
-		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		ew->work_func = team_mark_main ;
 		ew->obj_flag |= OBJ_POS ;
 		ew->type = pl_w->pl_index ;
@@ -93,7 +93,7 @@ void gauge_set( PLAYER_WORK *pl_w )
 		ew->disp_flag = 1 ;
 		ew->obj_no = pl_w->pl_index * 6 + k + 50 ;
 		ew->obj = scene_head->obj[( Sint16 )( pl_w->pl_index * 6 + k + 50 )] ;
-		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		ew->work_func = team_mark_main ;
 		ew->obj_flag |= OBJ_POS ;
 		ew->type = pl_w->pl_index ;
@@ -102,8 +102,8 @@ void gauge_set( PLAYER_WORK *pl_w )
 		ew->obj_no = pl_w->pl_index * 6 + i + 51 ;
 		ew->obj = scene_head->obj[( Sint16 )( pl_w->pl_index * 6 + i + 51 )] ;
 	}
-	if( ( ew = work_get( 0, 6, 1 ) ) == 0 ) return ;
-	ew->work_func = groove_gauge_main ;
+	if( ( ew = Pull_work( 0, 6, 1 ) ) == 0 ) return ;
+	ew->work_func = pit01_mv02 ;
 	ew->ef_w = pl_w ;
 	ew->obj_flag |= OBJ_POS ;
 	ew->sub_no = 0 ;
@@ -120,8 +120,8 @@ static void gauge_main( PLAYER_WORK *ew )
 	if( ew->sub_no == 0 ) vital_bar_main( ew, ew->master_w ) ;
 	else if( ew->sub_no == 1 ) vital_red_main( ew, ew->master_w ) ;
 	else if( ew->sub_no == 2 ) guard_bar_main( ew, ew->master_w ) ;
-	else if( ew->sub_no == 3 ) guard_flash_main( ew, ew->master_w ) ;
-	else gauge_icon_main( ew, ew->master_w ) ;
+	else if( ew->sub_no == 3 ) pit01_03( ew, ew->master_w ) ;
+	else pit01_04( ew, ew->master_w ) ;
 }
 
 /*--------------------------------------------------------------*/
@@ -183,7 +183,7 @@ static void vital_bar_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 /*			One of the frame's two lights (sub_type), flashing	*/
 /*			from routine_0 2 on									*/
 /*--------------------------------------------------------------*/
-static void gauge_icon_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+static void pit01_04( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -269,7 +269,7 @@ static void guard_bar_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 /*			The guard's warning, shown while the guard is low,	*/
 /*			flashing											*/
 /*--------------------------------------------------------------*/
-static void guard_flash_main( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
+static void pit01_03( PLAYER_WORK *ew, PLAYER_WORK *pl_w )
 {
 	VEC3 *col ;
 
@@ -304,7 +304,7 @@ static void team_mark_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			A groove's parts of its power gauge set				*/
 /*--------------------------------------------------------------*/
-static void groove_parts_set( PLAYER_WORK *gw, int groove )
+static void gauge_pull( PLAYER_WORK *gw, int groove )
 {
 	static GROOVE_PART c_parts[5] = {
 		{ 0, 0, 0 }, { 0, 1, 0 }, { 1, 0, OBJ_POS | OBJ_SCALE }, { 1, 1, OBJ_POS | OBJ_SCALE }, { 1, 2, OBJ_POS | OBJ_SCALE },
@@ -320,8 +320,8 @@ static void groove_parts_set( PLAYER_WORK *gw, int groove )
 	static GROOVE_PART *parts_tbl[6] = { c_parts, a_parts, p_parts, s_parts, n_parts, k_parts } ;
 	static Uint8 parts_num[6] = { 5, 2, 2, 2, 10, 3 } ;
 	static void ( *parts_jmp[12] )( PLAYER_WORK *ew ) = {
-		c_level_main, c_bar_main, a_max_main, a_bar_main, p_max_main, p_bar_main,
-		s_max_main, s_bar_main, n_stock_main, n_bar_main, k_rage_main, k_bar_main,
+		pit01_mv02_c0, pit01_mv02_c1, pit01_mv02_a0, pit01_mv02_a1, pit01_mv02_p0, pit01_mv02_p1,
+		pit01_mv02_s0, pit01_mv02_s1, pit01_mv02_n0, pit01_mv02_n1, pit01_mv02_k0, pit01_mv02_k1,
 	} ;
 	PLAYER_WORK *ew ;
 	GROOVE_PART *p ;
@@ -330,7 +330,7 @@ static void groove_parts_set( PLAYER_WORK *gw, int groove )
 	n = parts_num[groove] ;
 	p = parts_tbl[groove] ;
 	for( i = 0 ; i < n ; i ++, p ++ ){
-		if( ( ew = work_get( 0, 6, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 6, 1 ) ) == 0 ) return ;
 		ew->work_func = parts_jmp[p->func_no] ;
 		ew->type = p->kind ;
 		ew->sub_type = gw->sub_type ;
@@ -346,7 +346,7 @@ static void groove_parts_set( PLAYER_WORK *gw, int groove )
 /*			The groove's power gauge: its frame's models, the	*/
 /*			name, and the groove's parts						*/
 /*--------------------------------------------------------------*/
-static void groove_gauge_main( PLAYER_WORK *ew )
+static void pit01_mv02( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w, *w ;
 	Uint16 *no ;
@@ -358,14 +358,14 @@ static void groove_gauge_main( PLAYER_WORK *ew )
 		if( pl_w->groove_type == -1 ) break ;
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
-		if( ( w = work_get( 0, 6, 1 ) ) == 0 ) break ;
+		if( ( w = Pull_work( 0, 6, 1 ) ) == 0 ) break ;
 		else {
-			w->work_func = groove_name_main ;
+			w->work_func = pit01_mv03 ;
 			w->ef_w = pl_w ;
 			no = &groove_obj_no[pl_w->pl_index * 4 + pl_w->groove_type * 8] ;
 			for( i = 0 ; i < 4 ; i ++ ){
 				if( *no != 0 ){
-					if( ( w = work_get( 0, 6, 1 ) ) == 0 ) return ;
+					if( ( w = Pull_work( 0, 6, 1 ) ) == 0 ) return ;
 					w->work_func = groove_obj_main ;
 					w->disp_flag = 1 ;
 					w->sub_type = ew->sub_type ;
@@ -377,7 +377,7 @@ static void groove_gauge_main( PLAYER_WORK *ew )
 				}
 				no ++ ;
 			}
-			groove_parts_set( ew, pl_w->groove_type ) ;
+			gauge_pull( ew, pl_w->groove_type ) ;
 			break ;
 		}
 	}
@@ -394,7 +394,7 @@ static void groove_obj_main( PLAYER_WORK *ew )
 /*			The C groove's level: its mark from the first		*/
 /*			level on (kind 0), and the level's digit (kind 1)	*/
 /*--------------------------------------------------------------*/
-static void c_level_main( PLAYER_WORK *ew )
+static void pit01_mv02_c0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int lv ;
@@ -426,7 +426,7 @@ static void c_level_main( PLAYER_WORK *ew )
 /*			One of the C groove's three level bars (kind),		*/
 /*			its light running while it is full					*/
 /*--------------------------------------------------------------*/
-static void c_bar_main( PLAYER_WORK *ew )
+static void pit01_mv02_c1( PLAYER_WORK *ew )
 {
 	static Float pos_x[3] = { -1.1519f, -3.8367f, -6.5186f } ;
 	static Uint16 bar_min[3] = { 0, 56, 112 } ;
@@ -472,7 +472,7 @@ static void c_bar_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			The A groove's mark while its gauge is full			*/
 /*--------------------------------------------------------------*/
-static void a_max_main( PLAYER_WORK *ew )
+static void pit01_mv02_a0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int no ;
@@ -492,7 +492,7 @@ static void a_max_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			The A groove's bar, flashing while it is full		*/
 /*--------------------------------------------------------------*/
-static void a_bar_main( PLAYER_WORK *ew )
+static void pit01_mv02_a1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int no ;
@@ -536,7 +536,7 @@ static void a_bar_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			The P groove's mark while its gauge is full			*/
 /*--------------------------------------------------------------*/
-static void p_max_main( PLAYER_WORK *ew )
+static void pit01_mv02_p0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int no ;
@@ -556,7 +556,7 @@ static void p_max_main( PLAYER_WORK *ew )
 /*			The P groove's bar, its light running while it is	*/
 /*			full												*/
 /*--------------------------------------------------------------*/
-static void p_bar_main( PLAYER_WORK *ew )
+static void pit01_mv02_p1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int no ;
@@ -604,7 +604,7 @@ static void p_bar_main( PLAYER_WORK *ew )
 /*			The S groove's mark: lit while its gauge is at		*/
 /*			its max												*/
 /*--------------------------------------------------------------*/
-static void s_max_main( PLAYER_WORK *ew )
+static void pit01_mv02_s0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int n ;
@@ -633,7 +633,7 @@ static void s_max_main( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			The S groove's bar									*/
 /*--------------------------------------------------------------*/
-static void s_bar_main( PLAYER_WORK *ew )
+static void pit01_mv02_s1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int no ;
@@ -656,7 +656,7 @@ static void s_bar_main( PLAYER_WORK *ew )
 /*			are full (kind 0), and each stock's lamp, the first	*/
 /*			row glowing and the second's swelling (kinds 1 to 6)	*/
 /*--------------------------------------------------------------*/
-static void n_stock_main( PLAYER_WORK *ew )
+static void pit01_mv02_n0( PLAYER_WORK *ew )
 {
 	static Float lamp_x[6] = { 0.0f, -0.51f, -1.02f, 2.748f, 3.258f, 3.768f } ;
 	static Float lamp2_x[6] = { -1.3739f, -1.8839f, -2.3939f, 1.3741f, 1.8841f, 2.3941f } ;
@@ -776,7 +776,7 @@ static void n_stock_main( PLAYER_WORK *ew )
 /*			the mark of its power-up (kind 1), and the bar of	*/
 /*			the power-up's time left (kind 2)					*/
 /*--------------------------------------------------------------*/
-static void n_bar_main( PLAYER_WORK *ew )
+static void pit01_mv02_n1( PLAYER_WORK *ew )
 {
 	static Uint16 bar_min[3] = { 0, 48, 96 } ;	/* not used */
 	PLAYER_WORK *pl_w ;
@@ -832,7 +832,7 @@ static void n_bar_main( PLAYER_WORK *ew )
 /*			throbbing while the rage lasts (kind 0), and the	*/
 /*			rage's flames (kind 1)								*/
 /*--------------------------------------------------------------*/
-static void k_rage_main( PLAYER_WORK *ew )
+static void pit01_mv02_k0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int ofs, k ;
@@ -938,7 +938,7 @@ static void k_rage_main( PLAYER_WORK *ew )
 /*			The K groove's bar: the rage gauge, and while the	*/
 /*			rage lasts its time left							*/
 /*--------------------------------------------------------------*/
-static void k_bar_main( PLAYER_WORK *ew )
+static void pit01_mv02_k1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *pl_w ;
 	int no ;
@@ -961,7 +961,7 @@ static void k_bar_main( PLAYER_WORK *ew )
 /*			The groove's name, by the groove and the side; a	*/
 /*			name of its own for groove_no's 6 and 7				*/
 /*--------------------------------------------------------------*/
-static void groove_name_main( PLAYER_WORK *ew )
+static void pit01_mv03( PLAYER_WORK *ew )
 {
 	static Uint16 name_no[6 * 2] = {
 		74, 84, 94, 101, 108, 114, 120, 126, 132, 142, 152, 164,
@@ -975,7 +975,7 @@ static void groove_name_main( PLAYER_WORK *ew )
 	ew->disp_flag = 1 ;
 	ew->obj_flag |= OBJ_POS ;
 	if( pl_w->groove_type == -1 ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	if( pl_w->groove_no == 6 || pl_w->groove_no == 7 ){

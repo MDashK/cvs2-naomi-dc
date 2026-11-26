@@ -17,7 +17,7 @@ void gauge_frame_set( void )
 	if( !Sys->vs_flag ) n = 6 ;
 	else n = 5 ;
 	for( i = 0 ; i < n ; i ++ ){
-		if( ( ew = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		ew->work_func = gauge_frame_main ;
 		ew->obj_flag |= OBJ_POS ;
 		ew->type = i ;

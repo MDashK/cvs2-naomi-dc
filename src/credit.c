@@ -33,36 +33,36 @@ typedef struct {
 	Sint8	key ;
 } ANIM_DATA ;
 
-void credit_main( void ) ;
-extern void mes_put( Sint32 no, Sint32 col, VEC3 *pos ) ;	/* staff.c: message no at pos */
+void StaffrollMain( void ) ;
+extern void dm_mes_put( Sint32 no, Sint32 col, VEC3 *pos ) ;	/* staff.c: message no at pos */
 
-static void credit_0( void ) ;
-static void credit_1( void ) ;
-static void credit_2( void ) ;
-static void credit_3( void ) ;
-static void credit_skip( void ) ;
-static void credit_obj_init( void ) ;
-static void credit_obj_set( void ) ;
-static void credit_flash_set( void ) ;
-static void credit_flash_set2( void ) ;
-static void credit_ef_set5( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait ) ;
-static void credit_ef_set3( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait ) ;
-static void credit_name_set( Uint8 kind, Sint8 no, Uint8 sub, Sint16 wait ) ;
-static void credit_ef_set4( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait ) ;
-static void credit_chr_set( Uint8 c, Float x, Uint8 col, Uint8 size ) ;
-static void credit_ef( PLAYER_WORK *ew ) ;
-static void credit_back( PLAYER_WORK *ew ) ;
-static void credit_flash( PLAYER_WORK *ew ) ;
-static void credit_logo( PLAYER_WORK *ew ) ;
-static void credit_dummy( PLAYER_WORK *ew ) ;
-static void credit_anim( PLAYER_WORK *ew ) ;
-static VEC3 credit_line( VEC3 *a, VEC3 *b, Sint32 n, Sint32 t ) ;
-static void credit_team( PLAYER_WORK *ew ) ;
-static void credit_chr( PLAYER_WORK *ew ) ;
-static void credit_end( PLAYER_WORK *ew ) ;
-static void credit_member( PLAYER_WORK *ew ) ;
-static void credit_frame( PLAYER_WORK *ew ) ;
-static void credit_name( PLAYER_WORK *ew ) ;
+static void staff_roll00( void ) ;
+static void staff_roll01( void ) ;
+static void staff_roll02( void ) ;
+static void staff_roll03( void ) ;
+static void staff_end( void ) ;
+static void staff_model_set( void ) ;
+static void staff_model_set2( void ) ;
+static void thunder_set0( void ) ;
+static void thunder_set1( void ) ;
+static void staff_model_sub( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait ) ;
+static void staff_model_sub2( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait ) ;
+static void staff_model_sub3( Uint8 kind, Sint8 no, Uint8 sub, Sint16 wait ) ;
+static void staff_model_sub4( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait ) ;
+static void staff_name_set( Uint8 c, Float x, Uint8 col, Uint8 size ) ;
+static void staff_mv( PLAYER_WORK *ew ) ;
+static void staff_mv00( PLAYER_WORK *ew ) ;
+static void staff_mv01( PLAYER_WORK *ew ) ;
+static void staff_mv02( PLAYER_WORK *ew ) ;
+static void staff_mv03( PLAYER_WORK *ew ) ;
+static void staff_mv04( PLAYER_WORK *ew ) ;
+static VEC3 work_pos_calc( VEC3 *a, VEC3 *b, Sint32 n, Sint32 t ) ;
+static void eplogue_mv( PLAYER_WORK *ew ) ;
+static void staff_mv06( PLAYER_WORK *ew ) ;
+static void staff_mv07( PLAYER_WORK *ew ) ;
+static void staff_mv08( PLAYER_WORK *ew ) ;
+static void staff_mv09( PLAYER_WORK *ew ) ;
+static void staff_mv0a( PLAYER_WORK *ew ) ;
 
 static Uint8 *roll_ptr ;	/* the roll's next line */
 static Uint8 roll_col ;	/* the letters' colour */
@@ -456,23 +456,23 @@ static Uint8 name_len[96] ;	/* each name's length, with the names below */
 /****************************************************************/
 /*			The roll, run each frame							*/
 /****************************************************************/
-void credit_main( void )
+void StaffrollMain( void )
 {
 	static void ( *credit_jmp[4] )( void ) = {
-		credit_0, credit_1, credit_2, credit_3,
+		staff_roll00, staff_roll01, staff_roll02, staff_roll03,
 	} ;
 
 	credit_jmp[Sys->routine_1]() ;
-	work_list_move( 4 ) ;
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
+	Work_move( 4 ) ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
 	SysTransSet( scene_disp_g ) ;
 }
 
 /*==============================================================*/
 /*			The start													*/
 /*==============================================================*/
-static void credit_0( void )
+static void staff_roll00( void )
 {
 	Sys->routine_1 ++ ;
 #ifdef CVS2_REV2
@@ -480,18 +480,18 @@ static void credit_0( void )
 #endif
 	Palette_Init() ;
 	Texture_Init() ;
-	font_mode_set( 0 ) ;
-	work_init() ;
+	nfInit( 0 ) ;
+	Work_init_all() ;
 	pl_work[0].team_order[0] = 0 ;
 	pl_work[0].team_order[1] = 1 ;
 	pl_work[0].team_order[2] = 2 ;
 	pl_work[1].team_order[0] = 0 ;
 	pl_work[1].team_order[1] = 1 ;
 	pl_work[1].team_order[2] = 2 ;
-	fade_init() ;
+	screen_init() ;
 	cam_init( 2 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
 	scene_file_set( SCENE_CREDIT ) ;
 	switch( Sys->ending_type ){
@@ -511,7 +511,7 @@ static void credit_0( void )
 	Sys->timer1 = 0 ;
 	Sys->timer6 = 0 ;
 	Sys->timer7 = 0 ;
-	credit_obj_init() ;
+	staff_model_set() ;
 	roll_ptr = roll_text ;
 	roll_col = 0 ;
 	roll_size = 0 ;
@@ -532,21 +532,21 @@ static void credit_0( void )
 /*==============================================================*/
 /*			The roll, a line at a time							*/
 /*==============================================================*/
-static void credit_1( void )
+static void staff_roll01( void )
 {
 	Sint32 n ;
 
-	if( start_sw_ck() ) credit_skip() ;
+	if( start_sw_ck() ) staff_end() ;
 	Sys->timer1 ++ ;
 	if( Sys->timer6 ) Sys->timer6 -- ;
 	if( !Sys->timer7 && Sys->ending_type ){
 		if( -- Sys->timer2 < 0 ){
 			Sys->timer2 = 160 ;
-			credit_flash_set() ;
+			thunder_set0() ;
 		}
 		if( -- Sys->timer3 < 0 ){
 			Sys->timer3 = 360 ;
-			credit_flash_set2() ;
+			thunder_set1() ;
 		}
 	}
 	if( *roll_ptr != ROLL_END ){
@@ -556,7 +556,7 @@ static void credit_1( void )
 			roll_col = 0 ;
 			while( *roll_ptr != ROLL_LF ){
 				if( *roll_ptr <= ROLL_SP ){
-					if( *roll_ptr != ROLL_SP ) credit_chr_set( *roll_ptr, roll_x, roll_col, roll_size ) ;
+					if( *roll_ptr != ROLL_SP ) staff_name_set( *roll_ptr, roll_x, roll_col, roll_size ) ;
 					roll_x += chr_step[roll_size] ;
 				}
 				else if( *roll_ptr < ROLL_SIZE( 0 ) ) roll_col = *roll_ptr & 15 ;
@@ -568,7 +568,7 @@ static void credit_1( void )
 				}
 				else if( *roll_ptr == ROLL_OBJ ){
 					Sys->timer7 = 1 ;
-					credit_obj_set() ;
+					staff_model_set2() ;
 				}
 				roll_ptr ++ ;
 			}
@@ -585,17 +585,17 @@ static void credit_1( void )
 /*==============================================================*/
 /*			THANK YOU, then the fade							*/
 /*==============================================================*/
-static void credit_2( void )
+static void staff_roll02( void )
 {
 	static Sint16 end_time[5] = { 12, 12, 12, 600, 600 } ;
 
-	if( start_sw_ck() ) credit_skip() ;
+	if( start_sw_ck() ) staff_end() ;
 	Sys->timer1 ++ ;
 	switch( Sys->routine_2 ){
 	case 0 :
 		if( Sys->timer1 > end_time[Sys->ending_type] ){
 			Sys->routine_2 ++ ;
-			credit_ef_set3( 7, 0, 0, 0 ) ;
+			staff_model_sub2( 7, 0, 0, 0 ) ;
 		}
 		break ;
 	case 1 :
@@ -613,89 +613,89 @@ static void credit_2( void )
 /*==============================================================*/
 /*			The fade done: the roll ends						*/
 /*==============================================================*/
-static void credit_3( void )
+static void staff_roll03( void )
 {
 	if( fade_cnt() ) return ;
-	work_init() ;
+	Work_init_all() ;
 	Sys->routine_0 ++ ;
 	Sys->routine_1 = 0 ;
 }
 
 /* start pressed: the roll fades out at once */
-static void credit_skip( void )
+static void staff_end( void )
 {
 	Sys->routine_1 = 3 ;
 	Sys->routine_2 = 0 ;
 	fade_set( 0xff000000, 30, 1 ) ;
-	s3l_fade_out_set( 60 ) ;
+	sdStreamFadeOutN( 60 ) ;
 }
 
 /* the models behind the roll, by the ending's kind */
-static void credit_obj_init( void )
+static void staff_model_set( void )
 {
 	PLAYER_WORK *ew, *w ;
 
 	if( Sys->ending_type >= 1 ){
-		credit_ef_set4( 0, 0, 0, 0 ) ;
-		credit_ef_set4( 0, 1, 0, 0 ) ;
-		credit_ef_set4( 0, 2, 0, 0 ) ;
-		credit_ef_set4( 2, 0, 0, 0 ) ;
+		staff_model_sub4( 0, 0, 0, 0 ) ;
+		staff_model_sub4( 0, 1, 0, 0 ) ;
+		staff_model_sub4( 0, 2, 0, 0 ) ;
+		staff_model_sub4( 2, 0, 0, 0 ) ;
 	}
 	if( Sys->ending_type >= 3 ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-		ew->work_func = credit_ef ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+		ew->work_func = staff_mv ;
 		ew->sub_no = 5 ;
-		if( ( w = work_get( ew, 3, 2 ) ) == 0 ) return ;
-		w->work_func = credit_ef ;
+		if( ( w = Pull_work( ew, 3, 2 ) ) == 0 ) return ;
+		w->work_func = staff_mv ;
 		w->sub_no = 9 ;
 		w->master_w = ew ;
 	}
 }
 
 /* the closing scene's models */
-static void credit_obj_set( void )
+static void staff_model_set2( void )
 {
 	Uint32 i ;
 
 	if( Sys->ending_type >= 3 ){
-		credit_ef_set4( 2, 1, 0, 0 ) ;
-		for( i = 0 ; i < 12 ; i ++ ) credit_ef_set5( 4, i, 0, 0 ) ;
+		staff_model_sub4( 2, 1, 0, 0 ) ;
+		for( i = 0 ; i < 12 ; i ++ ) staff_model_sub( 4, i, 0, 0 ) ;
 	}
 }
 
 /* the flashes: six at a time, in one of the patterns */
-static void credit_flash_set( void )
+static void thunder_set0( void )
 {
 	static Uint8 flash_wait[6] = { 0, 3, 6, 0, 3, 6 } ;
 	static Uint8 flash_place[8] = { 0, 2, 4, 0, 2, 4, 0, 2 } ;
 	Sint32 i ;
 	Uint32 r ;
 
-	r = random() & 7 ;
-	for( i = 0 ; i < 6 ; i ++ ) credit_ef_set5( 1, i, flash_place[r], flash_wait[i] ) ;
+	r = Rnd() & 7 ;
+	for( i = 0 ; i < 6 ; i ++ ) staff_model_sub( 1, i, flash_place[r], flash_wait[i] ) ;
 	Sys->timer6 = 2 ;
 }
 
-static void credit_flash_set2( void )
+static void thunder_set1( void )
 {
 	static Uint8 flash_wait2[6] = { 0, 3, 6, 0, 3, 6 } ;
 	Sint32 i ;
 	Uint32 r ;
 
-	r = ( random() & 1 ) * 2 ;
-	for( i = 0 ; i < 6 ; i ++ ) credit_ef_set5( 1, i + 6, r + 1, flash_wait2[i] ) ;
+	r = ( Rnd() & 1 ) * 2 ;
+	for( i = 0 ; i < 6 ; i ++ ) staff_model_sub( 1, i + 6, r + 1, flash_wait2[i] ) ;
 	Sys->timer6 = 2 ;
 }
 
 /*==============================================================*/
 /*			The effects' works, in lists 5, 3 and 4				*/
 /*==============================================================*/
-static void credit_ef_set5( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
+static void staff_model_sub( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) return ;
-	ew->work_func = credit_ef ;
+	if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
+	ew->work_func = staff_mv ;
 	/* an effect's bytes: sub_no its routine (credit_ef_jmp), type its number in that kind, sub_type its place or colour */
 	ew->sub_no = kind ;
 	ew->type = no ;
@@ -703,12 +703,12 @@ static void credit_ef_set5( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
 	ew->timer1 = wait ;
 }
 
-static void credit_ef_set3( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
+static void staff_model_sub2( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = credit_ef ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = staff_mv ;
 	ew->sub_no = kind ;
 	ew->type = no ;
 	ew->sub_type = sub ;
@@ -716,14 +716,14 @@ static void credit_ef_set3( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
 }
 
 /* a member of the winning team: its picture's three parts, and its name a letter at a time */
-static void credit_name_set( Uint8 kind, Sint8 no, Uint8 sub, Sint16 wait )
+static void staff_model_sub3( Uint8 kind, Sint8 no, Uint8 sub, Sint16 wait )
 {
 	PLAYER_WORK *ew, *w ;
 	Sint32 i, n, c ;
 
 	for( i = 2 ; i >= 0 ; i -- ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-		ew->work_func = credit_ef ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+		ew->work_func = staff_mv ;
 		ew->sub_no = kind ;
 		ew->type = no ;
 		ew->sub_type = i ;
@@ -734,8 +734,8 @@ static void credit_name_set( Uint8 kind, Sint8 no, Uint8 sub, Sint16 wait )
 #endif
 	n = name_len[c] ;
 	for( i = 0 ; i < n ; i ++ ){
-		if( ( w = work_get( ew, 3, 2 ) ) == 0 ) return ;
-		w->work_func = credit_ef ;
+		if( ( w = Pull_work( ew, 3, 2 ) ) == 0 ) return ;
+		w->work_func = staff_mv ;
 		w->sub_no = 10 ;
 		w->type = c ;
 		w->sub_type = i ;
@@ -743,12 +743,12 @@ static void credit_name_set( Uint8 kind, Sint8 no, Uint8 sub, Sint16 wait )
 	}
 }
 
-static void credit_ef_set4( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
+static void staff_model_sub4( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 4, 0 ) ) == 0 ) return ;
-	ew->work_func = credit_ef ;
+	if( ( ew = Pull_work( 0, 4, 0 ) ) == 0 ) return ;
+	ew->work_func = staff_mv ;
 	ew->sub_no = kind ;
 	ew->type = no ;
 	ew->sub_type = sub ;
@@ -756,13 +756,13 @@ static void credit_ef_set4( Uint8 kind, Uint8 no, Uint8 sub, Sint16 wait )
 }
 
 /* a letter of the roll */
-static void credit_chr_set( Uint8 c, Float x, Uint8 col, Uint8 size )
+static void staff_name_set( Uint8 c, Float x, Uint8 col, Uint8 size )
 {
 	PLAYER_WORK *ew ;
 	Uint8 u, v ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = credit_ef ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = staff_mv ;
 	ew->disp_flag = 1 ;
 	ew->sub_no = 6 ;
 	ew->type = c ;
@@ -788,18 +788,18 @@ static void credit_chr_set( Uint8 c, Float x, Uint8 col, Uint8 size )
 /****************************************************************/
 /*			The effects, by their kind (sub_no)					*/
 /****************************************************************/
-static void credit_ef( PLAYER_WORK *ew )
+static void staff_mv( PLAYER_WORK *ew )
 {
 	static void ( *credit_ef_jmp[11] )( PLAYER_WORK *ew ) = {
-		credit_back, credit_flash, credit_logo, credit_dummy, credit_anim, credit_team,
-		credit_chr, credit_end, credit_member, credit_frame, credit_name,
+		staff_mv00, staff_mv01, staff_mv02, staff_mv03, staff_mv04, eplogue_mv,
+		staff_mv06, staff_mv07, staff_mv08, staff_mv09, staff_mv0a,
 	} ;
 
 	credit_ef_jmp[ew->sub_no]( ew ) ;
 }
 
 /* the ending's three pictures, lit by the flashes; they brighten for the closing scene */
-static void credit_back( PLAYER_WORK *ew )
+static void staff_mv00( PLAYER_WORK *ew )
 {
 	static Uint8 back_obj[3] = { 36, 37, 38 } ;
 	static Float back_z[3] = { -3300.0f, -3200.0f, -3100.0f } ;
@@ -833,7 +833,7 @@ static void credit_back( PLAYER_WORK *ew )
 }
 
 /* a flash: a model grown and shrunk over six frames */
-static void credit_flash( PLAYER_WORK *ew )
+static void staff_mv01( PLAYER_WORK *ew )
 {
 	static TBL_POINT flash_s0[4] = { { 0, 0 }, { 16, 2 }, { 16, 4 }, { 0, 6 } } ;
 	static TBL_POINT flash_s1[4] = { { 0, 0 }, { 24, 2 }, { 24, 4 }, { 0, 6 } } ;
@@ -881,16 +881,16 @@ static void credit_flash( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		ew->disp_flag = 1 ;
 	case 2 :
-		ew->scale.x = tbl_line_get( flash_s[flash_sx[ew->type]], ew->timer0, 4 ) / 16.0f ;
-		ew->scale.y = tbl_line_get( flash_s[flash_sy[ew->type]], ew->timer0, 4 ) / 16.0f ;
+		ew->scale.x = motion_float_liner( flash_s[flash_sx[ew->type]], ew->timer0, 4 ) / 16.0f ;
+		ew->scale.y = motion_float_liner( flash_s[flash_sy[ew->type]], ew->timer0, 4 ) / 16.0f ;
 		ew->timer0 ++ ;
-		if( ew->timer0 > 6 ) work_free( ew ) ;
+		if( ew->timer0 > 6 ) Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* the turning emblem behind the roll (type 0), and the closing scene's (1) */
-static void credit_logo( PLAYER_WORK *ew )
+static void staff_mv02( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -926,19 +926,19 @@ static void credit_logo( PLAYER_WORK *ew )
 		ew->col.a += ew->spd.x ;
 		ew->rot.y += ew->spd.y ;
 		if( ew->rot.y >= 360.0f ) ew->rot.y = 0.0f ;
-		if( -- ew->timer0 <= 0 ) work_free( ew ) ;
+		if( -- ew->timer0 <= 0 ) Push_work( ew ) ;
 		break ;
 	case 3 :
 		break ;
 	}
 }
 
-static void credit_dummy( PLAYER_WORK *ew )
+static void staff_mv03( PLAYER_WORK *ew )
 {
 }
 
 /* a model of the closing scene, moved along its animation */
-static void credit_anim( PLAYER_WORK *ew )
+static void staff_mv04( PLAYER_WORK *ew )
 {
 	ANIM_DATA *ad ;
 	ANIM_KEY *key, *old ;
@@ -980,7 +980,7 @@ static void credit_anim( PLAYER_WORK *ew )
 			key = &anim_key[ad->key][ew->dir] ;
 			if( ( ew->timer0 = key->time ) < 0 ){
 				if( !key->flag ) ew->routine_0 = 0 ;
-				else if( key->flag < 0 ) work_free( ew ) ;
+				else if( key->flag < 0 ) Push_work( ew ) ;
 				else ew->routine_0 ++ ;
 				break ;
 			}
@@ -997,9 +997,9 @@ static void credit_anim( PLAYER_WORK *ew )
 		else {
 			key = &anim_key[ad->key][ew->dir] ;
 			old = &anim_key[ad->key][ew->dir - 1] ;
-			ew->pos = credit_line( &anim_pos[old->pos], &anim_pos[key->pos], key->time, key->time - ew->timer0 ) ;
-			ew->rot = credit_line( &anim_rot[old->rot], &anim_rot[key->rot], key->time, key->time - ew->timer0 ) ;
-			ew->scale = credit_line( &anim_scale[old->scale], &anim_scale[key->scale], key->time, key->time - ew->timer0 ) ;
+			ew->pos = work_pos_calc( &anim_pos[old->pos], &anim_pos[key->pos], key->time, key->time - ew->timer0 ) ;
+			ew->rot = work_pos_calc( &anim_rot[old->rot], &anim_rot[key->rot], key->time, key->time - ew->timer0 ) ;
+			ew->scale = work_pos_calc( &anim_scale[old->scale], &anim_scale[key->scale], key->time, key->time - ew->timer0 ) ;
 			if( ew->timer1 ){
 				ew->timer1 -- ;
 				ew->col.a += ew->spd.x ;
@@ -1013,7 +1013,7 @@ static void credit_anim( PLAYER_WORK *ew )
 }
 
 /* the point t of n frames along the line from a to b */
-static VEC3 credit_line( VEC3 *a, VEC3 *b, Sint32 n, Sint32 t )
+static VEC3 work_pos_calc( VEC3 *a, VEC3 *b, Sint32 n, Sint32 t )
 {
 	VEC3 v ;
 
@@ -1024,7 +1024,7 @@ static VEC3 credit_line( VEC3 *a, VEC3 *b, Sint32 n, Sint32 t )
 }
 
 /* the winning team's frame, by its groove, and each member's lines in turn */
-static void credit_team( PLAYER_WORK *ew )
+static void eplogue_mv( PLAYER_WORK *ew )
 {
 	static VEC3 team_mes_pos = { 200.0f, 390.0f, 2.0f } ;
 	PLAYER_WORK *pl = &pl_work[Sys->ending_side] ;
@@ -1065,7 +1065,7 @@ static void credit_team( PLAYER_WORK *ew )
 			ew->obj = scene_head->obj[32] ;
 			break ;
 		}
-		credit_name_set( 8, 0, 0, 0 ) ;
+		staff_model_sub3( 8, 0, 0, 0 ) ;
 		break ;
 	case 1 :
 		switch( ew->routine_1 ){
@@ -1082,7 +1082,7 @@ static void credit_team( PLAYER_WORK *ew )
 				ew->timer0 = ew->dir == 2 ? 60 : 30 ;
 				ew->routine_1 ++ ;
 			}
-			mes_put( ew->dir + ew->rate_x + 48, 0, &team_mes_pos ) ;
+			dm_mes_put( ew->dir + ew->rate_x + 48, 0, &team_mes_pos ) ;
 			break ;
 		case 2 :
 			if( -- ew->timer0 < 0 ){
@@ -1099,7 +1099,7 @@ static void credit_team( PLAYER_WORK *ew )
 						ew->timer0 = 300 ;
 						ew->dir = 0 ;
 						ew->rate_x = pl->team_pl_type[ew->rate_y] * 3 ;
-						credit_name_set( 8, ew->rate_y, 0, 0 ) ;
+						staff_model_sub3( 8, ew->rate_y, 0, 0 ) ;
 					}
 				}
 				else {
@@ -1116,13 +1116,13 @@ static void credit_team( PLAYER_WORK *ew )
 		if( -- ew->timer0 <= 0 ) ew->routine_0 ++ ;
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* a letter of the roll: it fades in as it rises, and out near the top */
-static void credit_chr( PLAYER_WORK *ew )
+static void staff_mv06( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -1160,11 +1160,11 @@ static void credit_chr( PLAYER_WORK *ew )
 		break ;
 	}
 	ew->pos.y += ew->spd.y ;
-	if( ew->pos.y > 10.0f ) work_free( ew ) ;
+	if( ew->pos.y > 10.0f ) Push_work( ew ) ;
 }
 
 /* THANK YOU, faded in */
-static void credit_end( PLAYER_WORK *ew )
+static void staff_mv07( PLAYER_WORK *ew )
 {
 	if( !ew->routine_0 ){
 		ew->routine_0 ++ ;
@@ -1187,7 +1187,7 @@ static void credit_end( PLAYER_WORK *ew )
 }
 
 /* a part of a member's picture: faded in, held, faded out */
-static void credit_member( PLAYER_WORK *ew )
+static void staff_mv08( PLAYER_WORK *ew )
 {
 	static Float member_z[3] = { 76.95f, 76.96f, 76.97f } ;
 
@@ -1235,13 +1235,13 @@ static void credit_member( PLAYER_WORK *ew )
 		}
 		break ;
 	case 5 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* the frame's second model, kept on it */
-static void credit_frame( PLAYER_WORK *ew )
+static void staff_mv09( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *mw = ew->master_w ;
 
@@ -1254,7 +1254,7 @@ static void credit_frame( PLAYER_WORK *ew )
 	}
 	ew->pos = mw->pos ;
 	ew->scale = mw->scale ;
-	if( mw->routine_0 == 3 ) work_free( ew ) ;
+	if( mw->routine_0 == 3 ) Push_work( ew ) ;
 }
 
 /* by character, in Japan (0 to 47) and elsewhere (48 on): its name's letters and their places */
@@ -1409,7 +1409,7 @@ static Uint8 *name_tbl[96] = {
 } ;
 
 /* a letter of a member's name, faded with its picture */
-static void credit_name( PLAYER_WORK *ew )
+static void staff_mv0a( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *mw = ew->master_w ;
 	Float *x ;
@@ -1435,6 +1435,6 @@ static void credit_name( PLAYER_WORK *ew )
 		ew->scale.x = ew->scale.y = 0.15f ;
 		ew->scale.z = 1.0f ;
 	}
-	if( mw->routine_0 == 5 ) work_free( ew ) ;
+	if( mw->routine_0 == 5 ) Push_work( ew ) ;
 	else ew->col.a = mw->col.a ;
 }

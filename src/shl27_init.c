@@ -61,7 +61,7 @@ static PLAYER_WORK *shl27_back_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = shl27_back_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -76,7 +76,7 @@ static PLAYER_WORK *shl27_third_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = shl27_third_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -92,7 +92,7 @@ static PLAYER_WORK *shl27_front_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = shl27_front_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -219,7 +219,7 @@ static void shl27_back_move( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	shl27_back_char( ew ) ;
@@ -232,7 +232,7 @@ static void shl27_front_move( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	shl27_front_char( ew ) ;
@@ -245,7 +245,7 @@ static void shl27_third_move( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	shl27_third_char( ew ) ;
@@ -264,7 +264,7 @@ static void shl27_die( PLAYER_WORK *ew )
 
 static void shl27_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -283,11 +283,11 @@ static void shl27_back_char( PLAYER_WORK *ew )
 	if( w->cg_adrs->back_char ){
 		ew->disp_flag = 1 ;
 		if( ew->dir == w->cg_adrs->back_char ){
-			if( w->hit_stop2 == 0 ) ef_char_move2( ew ) ;
+			if( w->hit_stop2 == 0 ) ef_char_move( ew ) ;
 		}
 		else {
 			ew->dir = w->cg_adrs->back_char ;
-			ef_char_set2( ew, tbl, w->cg_adrs->back_char ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->back_char ) ;
 		}
 	}
 	else {
@@ -307,11 +307,11 @@ static void shl27_front_char( PLAYER_WORK *ew )
 	if( w->cg_adrs->front_char ){
 		ew->disp_flag = 1 ;
 		if( ew->dir == w->cg_adrs->front_char ){
-			if( w->hit_stop2 == 0 ) ef_char_move2( ew ) ;
+			if( w->hit_stop2 == 0 ) ef_char_move( ew ) ;
 		}
 		else {
 			ew->dir = w->cg_adrs->front_char ;
-			ef_char_set2( ew, tbl, w->cg_adrs->front_char ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->front_char ) ;
 		}
 	}
 	else {
@@ -332,11 +332,11 @@ static void shl27_third_char( PLAYER_WORK *ew )
 	if( w->cg_adrs->jphos ){
 		ew->disp_flag = 1 ;
 		if( ew->dir == w->cg_adrs->jphos ){
-			if( w->hit_stop2 == 0 ) ef_char_move2( ew ) ;
+			if( w->hit_stop2 == 0 ) ef_char_move( ew ) ;
 		}
 		else {
 			ew->dir = w->cg_adrs->jphos ;
-			ef_char_set2( ew, tbl, w->cg_adrs->jphos ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->jphos ) ;
 		}
 	}
 	else {

@@ -46,30 +46,30 @@ typedef struct {
 	Sint8	pos ;		/* 003 */
 } TALK2_MSG ;
 
-extern Sint32 talk_skip_ck( Sint32 mode ) ;
-extern void staff_na_init( void ) ;
-extern void staff_na_fade_set( Sint8 in, Uint8 no, Sint16 time ) ;
-extern void staff_na_fade( void ) ;
-extern void mes_pos_put( Sint32 no, Sint32 pos, Sint32 col ) ;
+extern Sint32 CheckDemoCut( Sint32 mode ) ;
+extern void ending_sl_vo_work_init( void ) ;
+extern void ending_sl_vo_init( Sint8 in, Uint8 no, Sint16 time ) ;
+extern void ending_sl_vo_move( void ) ;
+extern void dm_mes_put00( Sint32 no, Sint32 pos, Sint32 col ) ;
 
-static void talk2_init( void ) ;
-static void talk2_init2( void ) ;
-static void talk2_move( void ) ;
-static void talk2_end( void ) ;
-static void talk2_cam_init( void ) ;
-static void talk2_cam_move( void ) ;
-static void talk2_msg_init( void ) ;
-static void talk2_msg_move( void ) ;
-static void talk2_obj_set( int no ) ;
-static void talk2_obj_init( PLAYER_WORK *ew ) ;
-static void talk2_obj_move( PLAYER_WORK *ew ) ;
-static void talk2_obj_disp( PLAYER_WORK *ew ) ;
-static void talk2_obj_free( PLAYER_WORK *ew ) ;
-static void talk2_obj_key_move( PLAYER_WORK *ew ) ;
-static void talk2_obj_flap( PLAYER_WORK *ew ) ;
-static VEC3 talk2_vec_move( VEC3 *from, VEC3 *to, Sint32 n, Sint32 t ) ;
-static float talk2_float_move( float from, float to, Sint32 n, Sint32 t ) ;
-static void talk2_drop_set( void ) ;
+static void dm22_init( void ) ;
+static void dm22_wait( void ) ;
+static void dm22_move( void ) ;
+static void dm22_exit( void ) ;
+static void dm22_cam_init( void ) ;
+static void dm22_cam_move( void ) ;
+static void dm22_mes_init( void ) ;
+static void dm22_mes_move( void ) ;
+static void dm22_work_set( int no ) ;
+static void dm22_work_ini( PLAYER_WORK *ew ) ;
+static void dm22_work_move( PLAYER_WORK *ew ) ;
+static void dm22_work_mov00( PLAYER_WORK *ew ) ;
+static void dm22_work_mov01( PLAYER_WORK *ew ) ;
+static void dm22_work_mov( PLAYER_WORK *ew ) ;
+static void dm22_work_flash( PLAYER_WORK *ew ) ;
+static VEC3 dm22_calc_point3( VEC3 *from, VEC3 *to, Sint32 n, Sint32 t ) ;
+static float dm22_calc_point( float from, float to, Sint32 n, Sint32 t ) ;
+static void st08_01_set( void ) ;
 static void talk2_drop_move( PLAYER_WORK *ew ) ;
 
 static VEC3 talk2_cam_pos[] = {
@@ -202,26 +202,26 @@ static TALK2_MSG *talk2_msg_tbl[] = { talk2_msg0, talk2_msg1, talk2_msg2, talk2_
 /****************************************************************/
 /*			The talk: 1 once it has ended						*/
 /****************************************************************/
-Sint32 talk2_main( void )
+Sint32 Dm22_set( void )
 {
 	static void ( *talk2_jmp[] )( void ) = {
-		talk2_init, talk2_init2, talk2_move, talk2_end,
+		dm22_init, dm22_wait, dm22_move, dm22_exit,
 	} ;
 
 	talk2_jmp[Sys->exit_flag]() ;
 	if( Sys->exit_flag == 0 ) return 1 ;
-	if( talk_skip_ck( 1 ) ) Sys->exit_flag = 3 ;
+	if( CheckDemoCut( 1 ) ) Sys->exit_flag = 3 ;
 	if( !Sys->talk_skip ){
-		work_list_move( 6 ) ;
-		work_list_move( 3 ) ;
-		work_list_move( 4 ) ;
+		Work_move( 6 ) ;
+		Work_move( 3 ) ;
+		Work_move( 4 ) ;
 	}
 	SysTransSet( scene_disp_c ) ;
 	return 0 ;
 }
 
 /* the talk by its kind, its cameras and lines, and its files; none once skipped */
-static void talk2_init( void )
+static void dm22_init( void )
 {
 	if( Sys->talk_skip ){
 		Sys->exit_flag = 0 ;
@@ -235,63 +235,63 @@ static void talk2_init( void )
 	Sys->name_stop = 1 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
-	talk2_cam_init() ;
-	staff_na_init() ;
+	dm22_cam_init() ;
+	ending_sl_vo_work_init() ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
 	scene_file_set( SCENE_TALK_2 ) ;
-	talk2_msg_init() ;
+	dm22_mes_init() ;
 	country_file2_load() ;
 	scene_sound_load( 0 ) ;
 }
 
 /* once the files are in: the models and drops, the fade in, the song and the narrator */
-static void talk2_init2( void )
+static void dm22_wait( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->exit_flag ++ ;
-	talk2_obj_set( Sys->timer5 ) ;
-	talk2_drop_set() ;
+	dm22_work_set( Sys->timer5 ) ;
+	st08_01_set() ;
 	fade_set( -1, 20, 0 ) ;
-	stream_stop() ;
+	sdStreamStopN() ;
 #ifdef TARGET_DC
 	bgm_load( BGM_DM01 ) ;
 #else
 	bgm_req( BGM_DM01 ) ;
 #endif
 	Sys->timer1 = 1 ;
-	na_req( 2, 8, 0 ) ;
-	na_req( 8, 8, 0 ) ;
+	CpSnd_sl_vo_Req( 2, 8, 0 ) ;
+	CpSnd_sl_vo_Req( 8, 8, 0 ) ;
 }
 
 /* the cameras' keys, to the last */
-static void talk2_move( void )
+static void dm22_move( void )
 {
 	if( -- Sys->timer6 <= 0 ){
 		Sys->timer4 ++ ;
 		Sys->timer6 = talk2_cam_key[Sys->timer4].time ;
 		if( talk2_cam_key[Sys->timer4].fade ){
 			fade_set( 0xffff0000, 20, 1 ) ;
-			if( Sys->timer5 > 1 ) staff_na_fade_set( 0, 2, 20 ) ;
-			staff_na_fade_set( 0, 8, 20 ) ;
+			if( Sys->timer5 > 1 ) ending_sl_vo_init( 0, 2, 20 ) ;
+			ending_sl_vo_init( 0, 8, 20 ) ;
 		}
-		if( talk2_cam_key[Sys->timer4].na >= 0 ) na_req( talk2_cam_key[Sys->timer4].na, 8, 0 ) ;
+		if( talk2_cam_key[Sys->timer4].na >= 0 ) CpSnd_sl_vo_Req( talk2_cam_key[Sys->timer4].na, 8, 0 ) ;
 		if( Sys->timer6 == -1 ){
 			Sys->exit_flag ++ ;
 			return ;
 		}
 	}
-	staff_na_fade() ;
-	talk2_cam_move() ;
-	talk2_msg_move() ;
+	ending_sl_vo_move() ;
+	dm22_cam_move() ;
+	dm22_mes_move() ;
 }
 
 /* the fade out: the talk marked seen if it ran, the narrator stopped, the models freed */
-static void talk2_end( void )
+static void dm22_exit( void )
 {
 	if( fade_cnt() ) return ;
 	if( Sys->timer5 < 2 ){
@@ -300,16 +300,16 @@ static void talk2_end( void )
 	} else if( Sys->talk_skip && Sys->timer1 ) Sys->talk_bgm_flag = 1 ;
 	Sys->exit_flag = 0 ;
 	Sys->timer1 = Sys->timer6 = Sys->timer5 = Sys->timer4 = Sys->timer3 = Sys->timer2 = 0 ;
-	na_req( 3, 8, 0 ) ;
-	na_req( 9, 8, 0 ) ;
-	work_list_kill( 5 ) ;
-	work_list_kill( 3 ) ;
+	CpSnd_sl_vo_Req( 3, 8, 0 ) ;
+	CpSnd_sl_vo_Req( 9, 8, 0 ) ;
+	Work_chain_init( 5 ) ;
+	Work_chain_init( 3 ) ;
 }
 
 /****************************************************************/
 /*			The cameras											*/
 /****************************************************************/
-static void talk2_cam_init( void )
+static void dm22_cam_init( void )
 {
 	int pos, tgt, time ;
 
@@ -324,7 +324,7 @@ static void talk2_cam_init( void )
 	Sys->timer6 = time ;
 }
 
-static void talk2_cam_move( void )
+static void dm22_cam_move( void )
 {
 	TALK2_CAM_KEY *key, *old ;
 	Sint32 n, t ;
@@ -348,29 +348,29 @@ static void talk2_cam_move( void )
 		i = old->pos ;
 		j = key->pos ;
 		tbl = talk2_cam_pos ;
-		cam_work[0].eye = talk2_vec_move( &tbl[i], &tbl[j], n, t ) ;
-		cam_work[1].eye = talk2_vec_move( &tbl[i + 1], &tbl[j + 1], n, t ) ;
+		cam_work[0].eye = dm22_calc_point3( &tbl[i], &tbl[j], n, t ) ;
+		cam_work[1].eye = dm22_calc_point3( &tbl[i + 1], &tbl[j + 1], n, t ) ;
 	}
 	if( old->tgt != key->tgt ){
 		i = old->tgt ;
 		j = key->tgt ;
 		tbl = talk2_cam_tgt ;
-		cam_work[0].target = talk2_vec_move( &tbl[i], &tbl[j], n, t ) ;
-		cam_work[1].target = talk2_vec_move( &tbl[i + 1], &tbl[j + 1], n, t ) ;
+		cam_work[0].target = dm22_calc_point3( &tbl[i], &tbl[j], n, t ) ;
+		cam_work[1].target = dm22_calc_point3( &tbl[i + 1], &tbl[j + 1], n, t ) ;
 	}
 }
 
 /****************************************************************/
 /*			The lines, by the talk's kind						*/
 /****************************************************************/
-static void talk2_msg_init( void )
+static void dm22_mes_init( void )
 {
 	Sys->timer3 = 0 ;
 	Sys->timer2 = talk2_msg_tbl[Sys->timer5][Sys->timer3].time ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 }
 
-static void talk2_msg_move( void )
+static void dm22_mes_move( void )
 {
 	Sint16 line, pos ;
 
@@ -383,7 +383,7 @@ static void talk2_msg_move( void )
 	if( talk2_msg_tbl[Sys->timer5][Sys->timer3].pos >= 0 ){
 		line = talk2_msg_tbl[Sys->timer5][Sys->timer3].no ;
 		pos = talk2_msg_tbl[Sys->timer5][Sys->timer3].pos & 15 ;
-		mes_pos_put( line, pos, 3 ) ;
+		dm_mes_put00( line, pos, 3 ) ;
 	}
 }
 
@@ -391,7 +391,7 @@ static void talk2_msg_move( void )
 /*			The models											*/
 /****************************************************************/
 /* those of the talk's kind */
-static void talk2_obj_set( int no )
+static void dm22_work_set( int no )
 {
 	Sint8 list[2] = { 3, 6 } ;
 	PLAYER_WORK *ew ;
@@ -401,18 +401,18 @@ static void talk2_obj_set( int no )
 	for( i = 0 ; ; i ++ ){
 		if( talk2_obj[i].obj < 0 ) return ;
 		if( talk2_obj[i].set & bit ){
-			if( ( ew = work_get( 0, list[talk2_obj[i].list], 0 ) ) == 0 ) return ;
-			ew->work_func = talk2_obj_move ;
+			if( ( ew = Pull_work( 0, list[talk2_obj[i].list], 0 ) ) == 0 ) return ;
+			ew->work_func = dm22_work_move ;
 			/* sub_no: its row of talk2_obj */
 			ew->sub_no = i ;
 			ew->type = no ;
-			talk2_obj_init( ew ) ;
+			dm22_work_ini( ew ) ;
 		}
 	}
 }
 
 /* at its first key */
-static void talk2_obj_init( PLAYER_WORK *ew )
+static void dm22_work_ini( PLAYER_WORK *ew )
 {
 	TALK2_OBJ *obj ;
 	TALK2_KEY *key ;
@@ -430,17 +430,17 @@ static void talk2_obj_init( PLAYER_WORK *ew )
 	ew->disp_flag = key->disp ;
 }
 
-static void talk2_obj_move( PLAYER_WORK *ew )
+static void dm22_work_move( PLAYER_WORK *ew )
 {
 	static void ( *talk2_obj_jmp[] )( PLAYER_WORK *ew ) = {
-		talk2_obj_disp, talk2_obj_free,
+		dm22_work_mov00, dm22_work_mov01,
 	} ;
 
 	talk2_obj_jmp[ew->routine_0]( ew ) ;
 }
 
 /* moved by its keys while the talk runs, then hidden and freed; the bird flaps */
-static void talk2_obj_disp( PLAYER_WORK *ew )
+static void dm22_work_mov00( PLAYER_WORK *ew )
 {
 	TALK2_OBJ *obj ;
 	TALK2_KEY *key ;
@@ -462,17 +462,17 @@ static void talk2_obj_disp( PLAYER_WORK *ew )
 			return ;
 		}
 	}
-	talk2_obj_key_move( ew ) ;
-	if( obj->obj == 14 ) talk2_obj_flap( ew ) ;
+	dm22_work_mov( ew ) ;
+	if( obj->obj == 14 ) dm22_work_flash( ew ) ;
 }
 
-static void talk2_obj_free( PLAYER_WORK *ew )
+static void dm22_work_mov01( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /* at its key, or moved to its place, size and see-through from the key before */
-static void talk2_obj_key_move( PLAYER_WORK *ew )
+static void dm22_work_mov( PLAYER_WORK *ew )
 {
 	TALK2_OBJ *obj ;
 	TALK2_KEY *key, *old ;
@@ -493,19 +493,19 @@ static void talk2_obj_key_move( PLAYER_WORK *ew )
 	t = key->time - ew->timer0 ;
 	if( old->pos != key->pos ){
 		tbl = talk2_pos ;
-		ew->pos = talk2_vec_move( &tbl[old->pos], &tbl[key->pos], n, t ) ;
+		ew->pos = dm22_calc_point3( &tbl[old->pos], &tbl[key->pos], n, t ) ;
 	}
 	if( old->scale != key->scale ){
 		tbl = talk2_scale ;
-		ew->scale = talk2_vec_move( &tbl[old->scale], &tbl[key->scale], n, t ) ;
+		ew->scale = dm22_calc_point3( &tbl[old->scale], &tbl[key->scale], n, t ) ;
 	}
 	if( old->col != key->col ){
-		ew->col.a = talk2_float_move( talk2_col[old->col].a, talk2_col[key->col].a, n, t ) ;
+		ew->col.a = dm22_calc_point( talk2_col[old->col].a, talk2_col[key->col].a, n, t ) ;
 	}
 }
 
 /* its wings beat: turned on z every other frame */
-static void talk2_obj_flap( PLAYER_WORK *ew )
+static void dm22_work_flash( PLAYER_WORK *ew )
 {
 	Sint8 n ;
 
@@ -519,18 +519,18 @@ static void talk2_obj_flap( PLAYER_WORK *ew )
 }
 
 /* the place t frames of n from one place to another */
-static VEC3 talk2_vec_move( VEC3 *from, VEC3 *to, Sint32 n, Sint32 t )
+static VEC3 dm22_calc_point3( VEC3 *from, VEC3 *to, Sint32 n, Sint32 t )
 {
 	VEC3 v ;
 
-	v.x = talk2_float_move( from->x, to->x, n, t ) ;
-	v.y = talk2_float_move( from->y, to->y, n, t ) ;
-	v.z = talk2_float_move( from->z, to->z, n, t ) ;
+	v.x = dm22_calc_point( from->x, to->x, n, t ) ;
+	v.y = dm22_calc_point( from->y, to->y, n, t ) ;
+	v.z = dm22_calc_point( from->z, to->z, n, t ) ;
 	return v ;
 }
 
 /* and a value */
-static float talk2_float_move( float from, float to, Sint32 n, Sint32 t )
+static float dm22_calc_point( float from, float to, Sint32 n, Sint32 t )
 {
 	return ( to - from ) / n * t + from ;
 }
@@ -538,7 +538,7 @@ static float talk2_float_move( float from, float to, Sint32 n, Sint32 t )
 /****************************************************************/
 /*			The drops											*/
 /****************************************************************/
-static void talk2_drop_set( void )
+static void st08_01_set( void )
 {
 	static const VEC3 talk2_drop_pos[] = {
 		{ -70.0f, 50.0f, 10.0f },
@@ -561,7 +561,7 @@ static void talk2_drop_set( void )
 	int i ;
 
 	for( i = 0 ; i < 15 ; i ++ ){
-		if( ( ew = work_get( 0, 4, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 4, 1 ) ) == 0 ) return ;
 		ew->work_func = talk2_drop_move ;
 		ew->sub_no = i % 5 + 9 ;
 		ew->obj_no = ( Uint8 )ew->sub_no ;

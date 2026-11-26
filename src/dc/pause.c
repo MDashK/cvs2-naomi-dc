@@ -29,7 +29,7 @@ extern void vib_stop( void ) ;
 extern void SysTransSet2( void ( *func )( void ) ) ;
 extern int sw_decide_ck( Sint8 side ) ;	/* the side pressed its decide button */
 extern int sw_cancel_ck( Sint8 side ) ;	/* and its cancel button */
-extern void training_set( void ) ;
+extern void TrainingWorkSet( void ) ;
 extern void soft_reset( int trans ) ;
 extern void font_scale_set( Float size ) ;	/* the font's scale, both ways */
 extern void font_trnsl_set( Float a ) ;	/* its opacity */
@@ -69,23 +69,23 @@ void pause_init( void ) ;
 void pause_main( void ) ;
 void pause_out_disp( void ) ;
 void pause_disp( void ) ;
-void pause_page_0( PAUSE_WORK *w ) ;
+void CS_PauseMove00( PAUSE_WORK *w ) ;
 void pause_page_1( PAUSE_WORK *w ) ;
 void pause_page_2( PAUSE_WORK *w ) ;
 void pause_page_3( PAUSE_WORK *w ) ;
 void pause_page_4( PAUSE_WORK *w ) ;
-void pause_page_4_disp( void ) ;
+void CS_PauseDraw04( void ) ;
 static void pause_page_0_0( PAUSE_WORK *w ) ;
-static void pause_page_0_1( PAUSE_WORK *w ) ;
+static void CS_PauseMove001( PAUSE_WORK *w ) ;
 static void pause_page_0_2( PAUSE_WORK *w ) ;
 static int pause_menu_no( PAUSE_WORK *w ) ;
 static void pause_cursor( PAUSE_WORK *w, int x, int width, int y, int no ) ;
-void pause_page_0_disp( void ) ;
+void CS_PauseDraw00( void ) ;
 static void pause_page_1_0( PAUSE_WORK *w ) ;
 static void pause_page_1_1( PAUSE_WORK *w ) ;
 static void pause_page_1_2( PAUSE_WORK *w ) ;
 static void pause_page_2_0( PAUSE_WORK *w ) ;
-static void pause_page_2_1( PAUSE_WORK *w ) ;
+static void CS_PauseMove021( PAUSE_WORK *w ) ;
 static void pause_page_2_2( PAUSE_WORK *w ) ;
 void pause_page_2_disp( void ) ;
 static void pause_key_get( void ) ;
@@ -93,33 +93,33 @@ static void pause_key_set( void ) ;
 static void pause_key_def( int side ) ;
 static void pause_page_3_0( PAUSE_WORK *w ) ;
 static int pause_six_ck( int side ) ;
-static void pause_key_edit( PAUSE_WORK *w, int side ) ;
+static void CS_PauseMove031_sub( PAUSE_WORK *w, int side ) ;
 static void pause_page_3_1( PAUSE_WORK *w ) ;
 static void pause_page_3_2( PAUSE_WORK *w ) ;
 static void pause_page_3_disp( void ) ;
 static void pause_key_disp( PAUSE_WORK *w, int side, int x, int y, int width ) ;
 static void pause_page_4_0( PAUSE_WORK *w ) ;
-static void pause_page_4_1( PAUSE_WORK *w ) ;
+static void CS_PauseMove041( PAUSE_WORK *w ) ;
 static void pause_page_4_2( PAUSE_WORK *w ) ;
-static void pause_cmd_disp( PAUSE_WORK *w, int x, int y, COMMAND_DATA *cmd, int no ) ;
+static void command_draw( PAUSE_WORK *w, int x, int y, COMMAND_DATA *cmd, int no ) ;
 static void pause_page_5_0( PAUSE_WORK *w ) ;
 static void pause_page_5_1( PAUSE_WORK *w ) ;
 static void pause_page_5_2( PAUSE_WORK *w ) ;
 static void pause_page_6_0( PAUSE_WORK *w ) ;
 static void pause_page_6_1( PAUSE_WORK *w ) ;
-static void pause_page_6_2( PAUSE_WORK *w ) ;
+static void CS_PauseMove062( PAUSE_WORK *w ) ;
 static int pause_set_ng( TRAINING_WORK *tw, int item, int set, int side ) ;
 static int pause_set_lock( int item, int side ) ;
 static void pause_page_7_0( PAUSE_WORK *w ) ;
-static void pause_page_7_1( PAUSE_WORK *w ) ;
+static void CS_PauseMove071( PAUSE_WORK *w ) ;
 static void pause_page_7_2( PAUSE_WORK *w ) ;
-static void pause_page_7_disp( void ) ;
+static void CS_PauseDraw07( void ) ;
 static void pause_page_8_0( PAUSE_WORK *w ) ;
-static void pause_page_8_1( PAUSE_WORK *w ) ;
+static void CS_PauseMove081( PAUSE_WORK *w ) ;
 static void pause_page_8_2( PAUSE_WORK *w ) ;
-static void pause_page_8_disp( void ) ;
+static void CS_PauseDraw08( void ) ;
 static void pause_page_9_0( PAUSE_WORK *w ) ;
-static void pause_page_9_1( PAUSE_WORK *w ) ;
+static void CS_PauseMove091( PAUSE_WORK *w ) ;
 static void pause_page_9_2( PAUSE_WORK *w ) ;
 static void pause_page_9_disp( void ) ;
 static void pause_page_10_0( PAUSE_WORK *w ) ;
@@ -1188,7 +1188,7 @@ void pause_main( void )
 		switch( w->page ){
 		default :
 		case 0 :
-			pause_page_0( w ) ;
+			CS_PauseMove00( w ) ;
 			break ;
 		case 1 :
 			pause_page_1( w ) ;
@@ -1302,7 +1302,7 @@ void pause_disp( void )
 /****************************************************************/
 /*			The pause's first menu								*/
 /****************************************************************/
-void pause_page_0( PAUSE_WORK *w )
+void CS_PauseMove00( PAUSE_WORK *w )
 {
 	switch( w->step ){
 	default :
@@ -1310,13 +1310,13 @@ void pause_page_0( PAUSE_WORK *w )
 		pause_page_0_0( w ) ;
 		break ;
 	case 1 :
-		pause_page_0_1( w ) ;
+		CS_PauseMove001( w ) ;
 		break ;
 	case 2 :
 		pause_page_0_2( w ) ;
 		break ;
 	}
-	SysTransSet2( pause_page_0_disp ) ;
+	SysTransSet2( CS_PauseDraw00 ) ;
 }
 
 static void pause_page_0_0( PAUSE_WORK *w )
@@ -1326,7 +1326,7 @@ static void pause_page_0_0( PAUSE_WORK *w )
 	w->hide_flag = 0 ;
 }
 
-static void pause_page_0_1( PAUSE_WORK *w )
+static void CS_PauseMove001( PAUSE_WORK *w )
 {
 	Sint8 *tbl ;
 	Uint16 on ;
@@ -1404,7 +1404,7 @@ static void pause_cursor( PAUSE_WORK *w, int x, int width, int y, int no )
 /****************************************************************/
 /*			The first menu's window								*/
 /****************************************************************/
-void pause_page_0_disp( void )
+void CS_PauseDraw00( void )
 {
 	PAUSE_WORK *w = &pause_work ;
 	Sint8 *tbl ;
@@ -1475,13 +1475,13 @@ static void pause_page_1_0( PAUSE_WORK *w )
 		w->timer[0] = 0 ;
 		w->timer[1] = 10 ;
 	}
-	SysTransSet2( pause_page_0_disp ) ;
+	SysTransSet2( CS_PauseDraw00 ) ;
 }
 
 static void pause_page_1_1( PAUSE_WORK *w )
 {
 	if( -- w->timer[1] == 0 ) w->step ++ ;
-	SysTransSet2( pause_page_0_disp ) ;
+	SysTransSet2( CS_PauseDraw00 ) ;
 }
 
 static void pause_page_1_2( PAUSE_WORK *w )
@@ -1490,7 +1490,7 @@ static void pause_page_1_2( PAUSE_WORK *w )
 
 	side = ( w->pause_flag & 1 ) ? 0 : 1 ;
 	w->req[side] = 0 ;
-	training_set() ;
+	TrainingWorkSet() ;
 }
 
 /****************************************************************/
@@ -1504,7 +1504,7 @@ void pause_page_2( PAUSE_WORK *w )
 		pause_page_2_0( w ) ;
 		break ;
 	case 1 :
-		pause_page_2_1( w ) ;
+		CS_PauseMove021( w ) ;
 		break ;
 	case 2 :
 		pause_page_2_2( w ) ;
@@ -1519,7 +1519,7 @@ static void pause_page_2_0( PAUSE_WORK *w )
 	w->sub_cursor = 1 ;
 }
 
-static void pause_page_2_1( PAUSE_WORK *w )
+static void CS_PauseMove021( PAUSE_WORK *w )
 {
 	int side ;
 	Uint16 key ;
@@ -1677,7 +1677,7 @@ static int pause_six_ck( int side )
 }
 
 /* a side's settings: the cursor moves through the lines, left and right change one */
-static void pause_key_edit( PAUSE_WORK *w, int side )
+static void CS_PauseMove031_sub( PAUSE_WORK *w, int side )
 {
 	Uint16 on ;
 	Uint16 key ;
@@ -1731,7 +1731,7 @@ static void pause_key_edit( PAUSE_WORK *w, int side )
 				pause_se_req( 0x91, side + 1 ) ;
 				if( item == 8 && set == 1 ){
 					option_w.vib_bit = ( pause_key_cfg[1][8] << 1 ) | pause_key_cfg[0][8] ;
-					vib_req( side, 1 ) ;
+					Vib_req( side, 1 ) ;
 				}
 			} else if( on & KEY_LEFT ){
 				if( item >= 9 ) return ;
@@ -1746,8 +1746,8 @@ static void pause_key_edit( PAUSE_WORK *w, int side )
 
 static void pause_page_3_1( PAUSE_WORK *w )
 {
-	pause_key_edit( w, 0 ) ;
-	pause_key_edit( w, 1 ) ;
+	CS_PauseMove031_sub( w, 0 ) ;
+	CS_PauseMove031_sub( w, 1 ) ;
 	pause_key_set() ;
 }
 
@@ -1823,13 +1823,13 @@ void pause_page_4( PAUSE_WORK *w )
 		pause_page_4_0( w ) ;
 		break ;
 	case 1 :
-		pause_page_4_1( w ) ;
+		CS_PauseMove041( w ) ;
 		break ;
 	case 2 :
 		pause_page_4_2( w ) ;
 		break ;
 	}
-	SysTransSet2( pause_page_4_disp ) ;
+	SysTransSet2( CS_PauseDraw04 ) ;
 }
 
 static void pause_page_4_0( PAUSE_WORK *w )
@@ -1841,7 +1841,7 @@ static void pause_page_4_0( PAUSE_WORK *w )
 	w->list_side = side ;
 }
 
-static void pause_page_4_1( PAUSE_WORK *w )
+static void CS_PauseMove041( PAUSE_WORK *w )
 {
 	COMMAND_DATA *list ;
 	Uint16 side ;
@@ -1880,7 +1880,7 @@ static void pause_page_4_2( PAUSE_WORK *w )
 }
 
 /* a line of the command list: its box, its number, its name and the lines under it */
-static void pause_cmd_disp( PAUSE_WORK *w, int x, int y, COMMAND_DATA *cmd, int no )
+static void command_draw( PAUSE_WORK *w, int x, int y, COMMAND_DATA *cmd, int no )
 {
 	int side ;
 	int mx ;
@@ -1910,7 +1910,7 @@ static void pause_cmd_disp( PAUSE_WORK *w, int x, int y, COMMAND_DATA *cmd, int 
 	if( cmd->line2 ) mes_printf( mx + 8, py, 8, cmd->line2 ) ;
 }
 
-void pause_page_4_disp( void )
+void CS_PauseDraw04( void )
 {
 	PAUSE_WORK *w = &pause_work ;
 	char buf[64] ;
@@ -1925,7 +1925,7 @@ void pause_page_4_disp( void )
 	pause_frame( 64, 72, 512, 32 ) ;
 	sprintf( buf, "%s (", pause_mes[3] ) ;
 	s = buf + strlen( buf ) ;
-	name_decode( pl_name_code[chr].name, s ) ;
+	no2code( pl_name_code[chr].name, s ) ;
 	while( *s != ' ' && *s != 0 ) s ++ ;
 	*s ++ = ')' ;
 	*s = 0 ;
@@ -1933,7 +1933,7 @@ void pause_page_4_disp( void )
 	cmd = cmd_list_tbl[chr] ;
 	cmd += pause_cmd_top[side] ;
 	pause_frame( 64, 120, 512, 288 ) ;
-	for( i = 0 ; i < 3 ; i ++, cmd ++ ) pause_cmd_disp( w, 64, 120, cmd, i ) ;
+	for( i = 0 ; i < 3 ; i ++, cmd ++ ) command_draw( w, 64, 120, cmd, i ) ;
 }
 
 /****************************************************************/
@@ -1953,7 +1953,7 @@ void pause_page_5( PAUSE_WORK *w )
 		pause_page_5_2( w ) ;
 		return ;
 	}
-	SysTransSet2( pause_page_0_disp ) ;
+	SysTransSet2( CS_PauseDraw00 ) ;
 }
 
 static void pause_page_5_0( PAUSE_WORK *w )
@@ -1976,7 +1976,7 @@ static void pause_page_5_2( PAUSE_WORK *w )
 	w->step = 0 ;
 	w->page_flag = 0 ;
 	sound_all_off() ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	training_work.rec_ready = 0 ;
 	play_exit() ;
 }
@@ -1995,10 +1995,10 @@ void pause_page_6( PAUSE_WORK *w )
 		pause_page_6_1( w ) ;
 		return ;
 	case 2 :
-		pause_page_6_2( w ) ;
+		CS_PauseMove062( w ) ;
 		return ;
 	}
-	SysTransSet2( pause_page_0_disp ) ;
+	SysTransSet2( CS_PauseDraw00 ) ;
 }
 
 static void pause_page_6_0( PAUSE_WORK *w )
@@ -2015,19 +2015,19 @@ static void pause_page_6_1( PAUSE_WORK *w )
 	if( -- w->timer[1] == 0 ) w->step ++ ;
 }
 
-static void pause_page_6_2( PAUSE_WORK *w )
+static void CS_PauseMove062( PAUSE_WORK *w )
 {
 	w->page = 0 ;
 	w->step = 0 ;
 	w->page_flag = 0 ;
 	sound_all_off() ;
-	stream_stop() ;
-	training_set() ;
+	sdStreamStopN() ;
+	TrainingWorkSet() ;
 	Sys->routine_1 = 1 ;
 	fade_set( -1, 16, 5 ) ;
 	Sys->no_pause = 0 ;
-	work_init() ;
-	stg_ef_set() ;
+	Work_init_all() ;
+	stage_set_init() ;
 }
 
 /****************************************************************/
@@ -2041,13 +2041,13 @@ void pause_page_7( PAUSE_WORK *w )
 		pause_page_7_0( w ) ;
 		break ;
 	case 1 :
-		pause_page_7_1( w ) ;
+		CS_PauseMove071( w ) ;
 		break ;
 	case 2 :
 		pause_page_7_2( w ) ;
 		break ;
 	}
-	SysTransSet2( pause_page_7_disp ) ;
+	SysTransSet2( CS_PauseDraw07 ) ;
 }
 
 /* a setting the fighter can't take */
@@ -2136,7 +2136,7 @@ static void pause_page_7_0( PAUSE_WORK *w )
 	}
 }
 
-static void pause_page_7_1( PAUSE_WORK *w )
+static void CS_PauseMove071( PAUSE_WORK *w )
 {
 	TRAINING_WORK *tw = &training_work ;
 	Uint16 side ;
@@ -2210,7 +2210,7 @@ static void pause_page_7_2( PAUSE_WORK *w )
 	w->page_flag = 0 ;
 }
 
-static void pause_page_7_disp( void )
+static void CS_PauseDraw07( void )
 {
 	PAUSE_WORK *w = &pause_work ;
 	TRAINING_WORK *tw = &training_work ;
@@ -2257,13 +2257,13 @@ void pause_page_8( PAUSE_WORK *w )
 		pause_page_8_0( w ) ;
 		break ;
 	case 1 :
-		pause_page_8_1( w ) ;
+		CS_PauseMove081( w ) ;
 		break ;
 	case 2 :
 		pause_page_8_2( w ) ;
 		break ;
 	}
-	SysTransSet2( pause_page_8_disp ) ;
+	SysTransSet2( CS_PauseDraw08 ) ;
 }
 
 static void pause_page_8_0( PAUSE_WORK *w )
@@ -2279,7 +2279,7 @@ static void pause_page_8_0( PAUSE_WORK *w )
 	}
 }
 
-static void pause_page_8_1( PAUSE_WORK *w )
+static void CS_PauseMove081( PAUSE_WORK *w )
 {
 	TRAINING_WORK *tw = &training_work ;
 	Uint16 side ;
@@ -2353,7 +2353,7 @@ static void pause_page_8_2( PAUSE_WORK *w )
 	w->page_flag = 0 ;
 }
 
-static void pause_page_8_disp( void )
+static void CS_PauseDraw08( void )
 {
 	PAUSE_WORK *w = &pause_work ;
 	TRAINING_WORK *tw = &training_work ;
@@ -2399,7 +2399,7 @@ void pause_page_9( PAUSE_WORK *w )
 		pause_page_9_0( w ) ;
 		break ;
 	case 1 :
-		pause_page_9_1( w ) ;
+		CS_PauseMove091( w ) ;
 		break ;
 	case 2 :
 		pause_page_9_2( w ) ;
@@ -2413,7 +2413,7 @@ static void pause_page_9_0( PAUSE_WORK *w )
 	w->step ++ ;
 }
 
-static void pause_page_9_1( PAUSE_WORK *w )
+static void CS_PauseMove091( PAUSE_WORK *w )
 {
 	TRAINING_WORK *tw = &training_work ;
 	Uint16 side ;
@@ -2524,7 +2524,7 @@ void pause_page_10( PAUSE_WORK *w )
 		pause_page_10_2( w ) ;
 		return ;
 	}
-	SysTransSet2( pause_page_0_disp ) ;
+	SysTransSet2( CS_PauseDraw00 ) ;
 }
 
 static void pause_page_10_0( PAUSE_WORK *w )
@@ -2547,7 +2547,7 @@ static void pause_page_10_2( PAUSE_WORK *w )
 	w->step = 0 ;
 	w->page_flag = 0 ;
 	sound_all_off() ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	play_test_set() ;
 }
 
@@ -2568,7 +2568,7 @@ void pause_page_11( PAUSE_WORK *w )
 		pause_page_11_2( w ) ;
 		return ;
 	}
-	SysTransSet2( pause_page_0_disp ) ;
+	SysTransSet2( CS_PauseDraw00 ) ;
 }
 
 static void pause_page_11_0( PAUSE_WORK *w )
@@ -2591,7 +2591,7 @@ static void pause_page_11_2( PAUSE_WORK *w )
 	w->step = 0 ;
 	w->page_flag = 0 ;
 	sound_all_off() ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	play_over_set() ;
 }
 
@@ -2644,7 +2644,7 @@ static void pause_option_def( void )
 static void pause_se_req( int no, int type )
 {
 	if( type == 2 ) no += 5 ;
-	sys_se_req( no, pause_se_kind[type] ) ;
+	CpSnd_cm_sd_Req( no, pause_se_kind[type] ) ;
 }
 
 /****************************************************************/
@@ -2662,5 +2662,5 @@ static void mes_printf( int x, int y, int col, const char *fmt, ... )
 	s = pause_mes_wk.str ;
 	s += vsprintf( pause_mes_wk.str, fmt, ap ) ;
 	*s = 0 ;
-	mes_font_disp( &pause_mes_wk, 0.9f ) ;
+	FontPut( &pause_mes_wk, 0.9f ) ;
 }

@@ -7,7 +7,7 @@
 #include "rank.h"
 
 extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
-extern void s3l_fade_out_set( Uint16 time ) ;
+extern void sdStreamFadeOutN( Uint16 time ) ;
 
 extern RANK_DATA rank_def[8][11] ;	/* the rankings' defaults */
 
@@ -22,23 +22,23 @@ static Uint8 rank_chr_tbl[0x70] = {
 	0x2a, 0x2a, 0x2a, 0x2a, 0x2a, 0x2a, 0x2a, 0x2d, 0x2e, 0x2f, 0x2a, 0x2a, 0x2a, 0x2a, 0x2a, 0x2a
 } ;
 
-static void ranking_init( void ) ;
+static void rank_demo00( void ) ;
 static Sint8 rank_new_get( RANK_DATA *rd ) ;
-static void ranking_move( void ) ;
-static void ranking_wait( void ) ;
-static void ranking_end( void ) ;
+static void rank_demo01( void ) ;
+static void rank_demo02( void ) ;
+static void rank_demo03( void ) ;
 
 /****************************************************************/
 /*			The attract's ranking, each frame by Sys->scene_no	*/
 /****************************************************************/
-void ranking_main( void )
+void Ranking_demo( void )
 {
 	static void ( *ranking_jmp[] )( void ) = {
-		ranking_init, ranking_move, ranking_wait, ranking_end,
+		rank_demo00, rank_demo01, rank_demo02, rank_demo03,
 	} ;
 
 	ranking_jmp[Sys->scene_no]() ;
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
@@ -46,13 +46,13 @@ void ranking_main( void )
 /*			The scene's files, models and music; in the demo's	*/
 /*			turn, its two fighters' files too					*/
 /*--------------------------------------------------------------*/
-static void ranking_init( void )
+static void rank_demo00( void )
 {
 	int i ;
 
 	load_init() ;
 	if( Sys->demo_no & 1 ){
-		demo_pl_set() ;
+		play_demo_work_set() ;
 		scene_file_req( SCENE_STAGE ) ;
 		pl_data_req( &pl_work[0], pl_work[0].load_pl_type, 0 ) ;
 		pl_data_req( &pl_work[1], pl_work[1].load_pl_type, 0 ) ;
@@ -64,7 +64,7 @@ static void ranking_init( void )
 	} else scene_file_req( SCENE_RANKING_2 ) ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	cam_init( 0 ) ;
 	scene_load( SCENE_RANKING ) ;
 	scene_load( SCENE_COMMON ) ;
@@ -75,7 +75,7 @@ static void ranking_init( void )
 	Sys->timer4 = 0 ;
 	Sys->timer5 = 10 ;
 	Sys->timer6 = 10 ;
-	rank_obj_set() ;
+	Dm08_set() ;
 	for( i = 0 ; i < 8 ; i ++ ) rank_data[i][10].new_flag = 0 ;
 #ifdef TARGET_DC
 	bgm_load( BGM_RANK ) ;
@@ -103,7 +103,7 @@ static Sint8 rank_new_get( RANK_DATA *rd )
 /*			A line every 32 frames from the bottom up; a pause	*/
 /*			on the five lines that hold the newest entry		*/
 /*--------------------------------------------------------------*/
-static void ranking_move( void )
+static void rank_demo01( void )
 {
 	RANK_DATA *rd ;
 	int no ;
@@ -121,14 +121,14 @@ static void ranking_move( void )
 		if( Sys->timer3 == 15 ) Sys->timer6 -- ;
 		if( Sys->timer3 <= 0 ){
 			Sys->timer3 = 32 ;
-			if( Sys->timer5 > 0 ) rank_line_set( Sys->timer5 ) ;
+			if( Sys->timer5 > 0 ) Set_rank_name( Sys->timer5 ) ;
 			Sys->timer5 -- ;
 			no = rank_new_get( rd ) ;
 			no = no / 5 * 5 ;
 			if( Sys->timer5 == no - 3 ){
 				Sys->routine_2 = 1 ;
 				Sys->timer4 = 120 ;
-				rank_member_set( rd, no ) ;
+				SetGroove( rd, no ) ;
 				rd -= 10 - no ;
 				for( i = 0 ; i < 5 ; i ++ , rd ++ ) rd->new_flag = 0 ;
 			}
@@ -149,24 +149,24 @@ static void ranking_move( void )
 /*--------------------------------------------------------------*/
 /*			The wait, the music fading for its last second		*/
 /*--------------------------------------------------------------*/
-static void ranking_wait( void )
+static void rank_demo02( void )
 {
 	if( -- Sys->timer0 == 0 ) Sys->scene_no ++ ;
-	if( Sys->timer0 == 60 ) s3l_fade_out_set( 30 ) ;
+	if( Sys->timer0 == 60 ) sdStreamFadeOutN( 30 ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			The end: the attract's next scene, and the next		*/
 /*			match kind's ranking for the next time				*/
 /*--------------------------------------------------------------*/
-static void ranking_end( void )
+static void rank_demo03( void )
 {
 #ifdef CVS2_REV2
 	static Sint8 kind_tbl[] = { 0, 2, 1, } ;	/* the match kinds in the ranking's turn */
 #endif
 
-	stream_stop() ;
-	work_init() ;
+	sdStreamStopN() ;
+	Work_init_all() ;
 	Sys->task_step ++ ;
 	Sys->scene_no = Sys->routine_0 = Sys->routine_1 = Sys->routine_2 = Sys->routine_3 = Sys->exit_flag = 0 ;
 	Sys->demo_no ++ ;
@@ -185,7 +185,7 @@ static void ranking_end( void )
 /****************************************************************/
 /*			The rankings put back to their defaults				*/
 /****************************************************************/
-void rank_data_init( void )
+void Rank_work_init( void )
 {
 	int i ;
 

@@ -21,29 +21,29 @@ typedef struct {
 
 
 static void sel_ratio_move( PLAYER_WORK *w ) ;
-static void sel_ratio_0( PLAYER_WORK *w ) ;
-static void sel_ratio_1( PLAYER_WORK *w ) ;
-static void sel_ratio_2( PLAYER_WORK *w ) ;
-static void sel_ratio_3( PLAYER_WORK *w ) ;
-static void sel_ratio_4( PLAYER_WORK *w ) ;
-static Sint8 sel_ratio_char( PLAYER_WORK *w ) ;
-static void sel_ratio_uv_set( PLAYER_WORK *w, Sint8 ch ) ;
-static void sel_ratio_5( PLAYER_WORK *w ) ;
-static void sel_ratio_6( PLAYER_WORK *w ) ;
-static void sel_ratio_7( PLAYER_WORK *w ) ;
-static void sel_ratio_8( PLAYER_WORK *w ) ;
-static void sel_ratio_9( PLAYER_WORK *w ) ;
-static void sel_ratio_name_set( PLAYER_WORK *w ) ;
-static void sel_ratio_10( PLAYER_WORK *w ) ;
-static void sel_ratio_11( PLAYER_WORK *w ) ;
-static void sel_ratio_12( PLAYER_WORK *w ) ;
-static void sel_ratio_13( PLAYER_WORK *w ) ;
-static void sel_ratio_14( PLAYER_WORK *w ) ;
-static void sel_ratio_15( PLAYER_WORK *w ) ;
-static void sel_ratio_16( PLAYER_WORK *w ) ;
-static void sel_ratio_17( PLAYER_WORK *w ) ;
-static void sel_ratio_member_set( Uint8 side, Sint8 no ) ;
-static void sel_ratio_ok_obj_set( PLAYER_WORK *w ) ;
+static void dm02_move_000( PLAYER_WORK *w ) ;
+static void dm02_move_001( PLAYER_WORK *w ) ;
+static void dm02_move_002( PLAYER_WORK *w ) ;
+static void dm02_move_003( PLAYER_WORK *w ) ;
+static void dm02_move_004( PLAYER_WORK *w ) ;
+static Sint8 reader_pl_type( PLAYER_WORK *w ) ;
+static void dm0204_uv_set( PLAYER_WORK *w, Sint8 ch ) ;
+static void dm02_move_005( PLAYER_WORK *w ) ;
+static void dm02_move_006( PLAYER_WORK *w ) ;
+static void dm02_move_007( PLAYER_WORK *w ) ;
+static void dm02_move_008( PLAYER_WORK *w ) ;
+static void dm02_move_009( PLAYER_WORK *w ) ;
+static void dm02_move_009_sub( PLAYER_WORK *w ) ;
+static void dm02_move_010( PLAYER_WORK *w ) ;
+static void dm02_move_011( PLAYER_WORK *w ) ;
+static void dm02_move_012( PLAYER_WORK *w ) ;
+static void dm02_move_013( PLAYER_WORK *w ) ;
+static void dm02_move_014( PLAYER_WORK *w ) ;
+static void dm02_move_015( PLAYER_WORK *w ) ;
+static void dm02_move_016( PLAYER_WORK *w ) ;
+static void dm02_move_017( PLAYER_WORK *w ) ;
+static void dm02_00_set2_sub( Uint8 side, Sint8 no ) ;
+static void dm02_00_set3( PLAYER_WORK *w ) ;
 
 /* the screen's models */
 SEL_RATIO_OBJ sel_ratio_obj_tbl[] = {
@@ -199,9 +199,9 @@ VEC3 sel_ratio_num_pos3[2][3][3] = {
 static void sel_ratio_move( PLAYER_WORK *w )
 {
 	static void ( *sel_ratio_jmp[] )( PLAYER_WORK *w ) = {
-		sel_ratio_0, sel_ratio_1, sel_ratio_2, sel_ratio_3, sel_ratio_4, sel_ratio_5, sel_ratio_6,
-		sel_ratio_7, sel_ratio_8, sel_ratio_9, sel_ratio_10, sel_ratio_11, sel_ratio_12, sel_ratio_13,
-		sel_ratio_14, sel_ratio_15, sel_ratio_16, sel_ratio_17,
+		dm02_move_000, dm02_move_001, dm02_move_002, dm02_move_003, dm02_move_004, dm02_move_005, dm02_move_006,
+		dm02_move_007, dm02_move_008, dm02_move_009, dm02_move_010, dm02_move_011, dm02_move_012, dm02_move_013,
+		dm02_move_014, dm02_move_015, dm02_move_016, dm02_move_017,
 	} ;
 
 	/* a model's bytes: sub_no its routine (sel_ratio_jmp), sub_type its side or its move's row, type its member, dir how it moves or whether it is lit */
@@ -211,7 +211,7 @@ static void sel_ratio_move( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 0: shown from its frame						*/
 /*==============================================================*/
-static void sel_ratio_0( PLAYER_WORK *w )
+static void dm02_move_000( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -228,7 +228,7 @@ static void sel_ratio_0( PLAYER_WORK *w )
 /*			Kind 1: the title, which fades; with a side, its	*/
 /*			band, which scrolls in, sparks and darkens			*/
 /*==============================================================*/
-static void sel_ratio_1( PLAYER_WORK *w )
+static void dm02_move_001( PLAYER_WORK *w )
 {
 	Sint32 timer ;
 	Sint16 cnt ;
@@ -307,7 +307,7 @@ static void sel_ratio_1( PLAYER_WORK *w )
 		}
 		break ;
 	case 2:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -315,7 +315,7 @@ static void sel_ratio_1( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 2: a digit of the time left					*/
 /*==============================================================*/
-static void sel_ratio_2( PLAYER_WORK *w )
+static void dm02_move_002( PLAYER_WORK *w )
 {
 	Sint32 no ;
 
@@ -355,7 +355,7 @@ static void sel_ratio_2( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 3: a side's frame, by its members and choice	*/
 /*==============================================================*/
-static void sel_ratio_3( PLAYER_WORK *w )
+static void dm02_move_003( PLAYER_WORK *w )
 {
 	Sint32 no ;
 
@@ -388,7 +388,7 @@ static void sel_ratio_3( PLAYER_WORK *w )
 		}
 		break ;
 	case 3:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -397,7 +397,7 @@ static void sel_ratio_3( PLAYER_WORK *w )
 /*			Kind 4: a side's face of the member its choice		*/
 /*			favours												*/
 /*==============================================================*/
-static void sel_ratio_4( PLAYER_WORK *w )
+static void dm02_move_004( PLAYER_WORK *w )
 {
 	Sint8 ch ;
 
@@ -407,23 +407,23 @@ static void sel_ratio_4( PLAYER_WORK *w )
 		else {
 			w->routine_0 ++ ;
 			w->obj_flag |= OBJ_UV_SCROLL ;
-			w->pl_type = sel_ratio_char( w ) ;
-			sel_ratio_uv_set( w, w->pl_type ) ;
+			w->pl_type = reader_pl_type( w ) ;
+			dm0204_uv_set( w, w->pl_type ) ;
 		}
 	case 1:
 		if( sel_w.timer < w->timer0 ) break ;
 		w->routine_0 ++ ;
 	case 2:
-		ch = sel_ratio_char( w ) ;
+		ch = reader_pl_type( w ) ;
 		if( w->pl_type != ch ){
 			w->pl_type = ch ;
-			sel_ratio_uv_set( w, w->pl_type ) ;
+			dm0204_uv_set( w, w->pl_type ) ;
 		}
 		if( pl_work[w->sub_type].team_cnt == 2 && sel_w.ratio_sel[w->sub_type] == 0 ) w->disp_flag = 0 ;
 		else w->disp_flag = 1 ;
 		break ;
 	case 3:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -431,7 +431,7 @@ static void sel_ratio_4( PLAYER_WORK *w )
 /*--------------------------------------------------------------*/
 /*			The member a side's choice favours					*/
 /*--------------------------------------------------------------*/
-static Sint8 sel_ratio_char( PLAYER_WORK *w )
+static Sint8 reader_pl_type( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 
@@ -456,7 +456,7 @@ static Sint8 sel_ratio_char( PLAYER_WORK *w )
 /*--------------------------------------------------------------*/
 /*			A face's picture, by its character					*/
 /*--------------------------------------------------------------*/
-static void sel_ratio_uv_set( PLAYER_WORK *w, Sint8 ch )
+static void dm0204_uv_set( PLAYER_WORK *w, Sint8 ch )
 {
 	static SEL_UV sel_ratio_uv[PL_MAX] = {
 		{ 0.0f, 0.0f },
@@ -516,7 +516,7 @@ static void sel_ratio_uv_set( PLAYER_WORK *w, Sint8 ch )
 /*==============================================================*/
 /*			Kind 5: a member's face, sized by its ratio			*/
 /*==============================================================*/
-static void sel_ratio_5( register PLAYER_WORK *w )
+static void dm02_move_005( register PLAYER_WORK *w )
 {
 	Sint32 no ;
 	register PLAYER_WORK *pl ;
@@ -528,7 +528,7 @@ static void sel_ratio_5( register PLAYER_WORK *w )
 		w->routine_0 ++ ;
 		w->disp_flag = 1 ;
 		w->obj_flag |= OBJ_UV_SCROLL ;
-		sel_ratio_uv_set( w, pl->team_pl_type[w->type] ) ;
+		dm0204_uv_set( w, pl->team_pl_type[w->type] ) ;
 	case 1:
 		no = sel_ratio_tbl[pl->team_cnt - 1][sel_w.ratio_sel[pl->pl_index]][w->type] ;
 		no = 3 - no ;
@@ -537,7 +537,7 @@ static void sel_ratio_5( register PLAYER_WORK *w )
 			w->rate_x = no ;
 			w->obj_no = w->rate_x ;
 			w->obj = scene_head->obj[( Sint16 )w->rate_x] ;
-			sel_ratio_uv_set( w, pl->team_pl_type[w->type] ) ;
+			dm0204_uv_set( w, pl->team_pl_type[w->type] ) ;
 		}
 		switch( pl->team_cnt ){
 		case 1:
@@ -557,7 +557,7 @@ static void sel_ratio_5( register PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 6: a face's frame, which follows it			*/
 /*==============================================================*/
-static void sel_ratio_6( PLAYER_WORK *w )
+static void dm02_move_006( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pw ;
 	Sint32 no ;
@@ -583,7 +583,7 @@ static void sel_ratio_6( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 7: a panel that opens upward					*/
 /*==============================================================*/
-static void sel_ratio_7( PLAYER_WORK *w )
+static void dm02_move_007( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -608,7 +608,7 @@ static void sel_ratio_7( PLAYER_WORK *w )
 	case 3:
 		break ;
 	case 4:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -616,7 +616,7 @@ static void sel_ratio_7( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 8: a model that moves and turns into place		*/
 /*==============================================================*/
-static void sel_ratio_8( PLAYER_WORK *w )
+static void dm02_move_008( PLAYER_WORK *w )
 {
 	Sint16 sum ;
 	Float len ;
@@ -743,7 +743,7 @@ static void sel_ratio_8( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 9: a side's name plate, which flickers in		*/
 /*==============================================================*/
-static void sel_ratio_9( PLAYER_WORK *w )
+static void dm02_move_009( PLAYER_WORK *w )
 {
 	static const SEL_UV sel_ratio_flicker[4] = {
 		{ -0.078125f, -0.109375f },
@@ -761,7 +761,7 @@ static void sel_ratio_9( PLAYER_WORK *w )
 		if( !sel_start_ck( &pl_work[w->sub_type] ) ){
 			w->routine_0 = 3 ;
 			if( 0 ) w->routine_0 = 3 ;	/* left out of the build */
-			sel_ratio_name_set( w ) ;
+			dm02_move_009_sub( w ) ;
 			break ;
 		}
 		w->obj_flag |= OBJ_UV_SCROLL ;
@@ -773,7 +773,7 @@ static void sel_ratio_9( PLAYER_WORK *w )
 		w->routine_0 ++ ;
 		w->obj_flag &= ~OBJ_UV_SCROLL ;
 	case 2:
-		sel_ratio_name_set( w ) ;
+		dm02_move_009_sub( w ) ;
 		break ;
 	case 3:
 		break ;
@@ -784,7 +784,7 @@ static void sel_ratio_9( PLAYER_WORK *w )
 /*			A name plate's model, by its side's members and		*/
 /*			choice												*/
 /*--------------------------------------------------------------*/
-static void sel_ratio_name_set( PLAYER_WORK *w )
+static void dm02_move_009_sub( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 	Sint32 no ;
@@ -821,7 +821,7 @@ static void sel_ratio_name_set( PLAYER_WORK *w )
 /*			Kind 10: a side's ratio plate and its light, which	*/
 /*			pulses till the side is done						*/
 /*==============================================================*/
-static void sel_ratio_10( PLAYER_WORK *w )
+static void dm02_move_010( PLAYER_WORK *w )
 {
 	static Float sel_ratio_pulse[2] = { 0.0f, 1.0f } ;
 	static VEC3 sel_ratio_plate_pos[2][2] = {
@@ -893,7 +893,7 @@ static void sel_ratio_10( PLAYER_WORK *w )
 			if( w->dir == 0 ){
 				w->routine_0 ++ ;
 				w->timer0 = 50 ;
-				sel_ratio_ok_obj_set( w ) ;
+				dm02_00_set3( w ) ;
 			} else w->routine_0 = 3 ;
 		}
 		break ;
@@ -917,7 +917,7 @@ static void sel_ratio_10( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 11: a member's mark on the choice's scale		*/
 /*==============================================================*/
-static void sel_ratio_11( PLAYER_WORK *w )
+static void dm02_move_011( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 	Sint8 ch ;
@@ -953,7 +953,7 @@ static void sel_ratio_11( PLAYER_WORK *w )
 		}
 		break ;
 	case 3:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -962,7 +962,7 @@ static void sel_ratio_11( PLAYER_WORK *w )
 /*			Kind 12: an arrow of the choice, which moves in and	*/
 /*			then sways till its side is done					*/
 /*==============================================================*/
-static void sel_ratio_12( PLAYER_WORK *w )
+static void dm02_move_012( PLAYER_WORK *w )
 {
 	Sint8 side ;
 	Sint8 no ;
@@ -984,7 +984,7 @@ static void sel_ratio_12( PLAYER_WORK *w )
 	case 2:
 		no = w->dir ;
 		w->dir = 1 ;
-		sel_ratio_8( w ) ;
+		dm02_move_008( w ) ;
 		w->dir = no ;
 		break ;
 	case 3:
@@ -1024,7 +1024,7 @@ static void sel_ratio_12( PLAYER_WORK *w )
 	case 6:
 		break ;
 	case 9:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1032,7 +1032,7 @@ static void sel_ratio_12( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 13: a side's OK, lit as its plate's light		*/
 /*==============================================================*/
-static void sel_ratio_13( PLAYER_WORK *w )
+static void dm02_move_013( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pw ;
 
@@ -1051,7 +1051,7 @@ static void sel_ratio_13( PLAYER_WORK *w )
 		w->col.b = pw->col.b ;
 		break ;
 	case 2:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1059,7 +1059,7 @@ static void sel_ratio_13( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 14: a side's OK, with its call					*/
 /*==============================================================*/
-static void sel_ratio_14( PLAYER_WORK *w )
+static void dm02_move_014( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1067,7 +1067,7 @@ static void sel_ratio_14( PLAYER_WORK *w )
 		w->routine_0 ++ ;
 		w->timer0 = 50 ;
 		w->disp_flag = 1 ;
-		na_req( w->sub_type * 4 + 1, 8, 0 ) ;
+		CpSnd_sl_vo_Req( w->sub_type * 4 + 1, 8, 0 ) ;
 		break ;
 	case 1:
 		w->timer0 -- ;
@@ -1076,7 +1076,7 @@ static void sel_ratio_14( PLAYER_WORK *w )
 		w->disp_flag = 0 ;
 		break ;
 	case 2:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1085,7 +1085,7 @@ static void sel_ratio_14( PLAYER_WORK *w )
 /*			Kind 15: an arrow's light, lit a moment as its		*/
 /*			side moves the choice its way						*/
 /*==============================================================*/
-static void sel_ratio_15( PLAYER_WORK *w )
+static void dm02_move_015( PLAYER_WORK *w )
 {
 	static Uint16 sel_ratio_key[2] = { KEY_LEFT, KEY_RIGHT } ;
 	PLAYER_WORK *pw ;
@@ -1126,7 +1126,7 @@ static void sel_ratio_15( PLAYER_WORK *w )
 		if( w->timer0 <= 0 ) w->routine_0 = 2 ;
 		break ;
 	case 4:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1134,7 +1134,7 @@ static void sel_ratio_15( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 16: a spark, which flies up and falls			*/
 /*==============================================================*/
-static void sel_ratio_16( PLAYER_WORK *w )
+static void dm02_move_016( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1154,7 +1154,7 @@ static void sel_ratio_16( PLAYER_WORK *w )
 		w->spd.y = w->spd.y + w->acc.y ;
 		break ;
 	case 2:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -1162,7 +1162,7 @@ static void sel_ratio_16( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Kind 17: a member's ratio							*/
 /*==============================================================*/
-static void sel_ratio_17( PLAYER_WORK *w )
+static void dm02_move_017( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 	Sint32 no ;
@@ -1198,14 +1198,14 @@ static void sel_ratio_17( PLAYER_WORK *w )
 /****************************************************************/
 /*			The ratio screen's models							*/
 /****************************************************************/
-void sel_ratio_obj_set( void )
+void dm02_00_set( void )
 {
 	PLAYER_WORK *w, *nw ;
 	SEL_RATIO_OBJ *p ;
 	int i ;
 
 	for( p = sel_ratio_obj_tbl, i = 0 ; i < sizeof( sel_ratio_obj_tbl ) / sizeof( SEL_RATIO_OBJ ) ; i ++, p ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		w->work_func = sel_ratio_move ;
 		w->disp_flag = 0 ;
 		w->rate_x = p->obj ;
@@ -1221,7 +1221,7 @@ void sel_ratio_obj_set( void )
 		w->obj_flag = OBJ_POS ;
 	}
 	for( p = sel_ratio_arrow_tbl, i = 0 ; i < sizeof( sel_ratio_arrow_tbl ) / sizeof( SEL_RATIO_OBJ ) ; i ++, p ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		w->work_func = sel_ratio_move ;
 		w->disp_flag = 0 ;
 		w->rate_x = p->obj ;
@@ -1235,7 +1235,7 @@ void sel_ratio_obj_set( void )
 		w->dir = p->no ;
 		w->timer1 = 0 ;
 		w->obj_flag = OBJ_POS ;
-		if( ( nw = work_get( w, 5, 2 ) ) == 0 ) return ;
+		if( ( nw = Pull_work( w, 5, 2 ) ) == 0 ) return ;
 		nw->work_func = sel_ratio_move ;
 		nw->disp_flag = 0 ;
 		nw->rate_x = i + 97 ;
@@ -1267,12 +1267,12 @@ void sel_ratio_obj_set( void )
 /*			A member's face, its frame, its side's name plate	*/
 /*			and ratio plates, and its ratio						*/
 /*--------------------------------------------------------------*/
-static void sel_ratio_member_set( Uint8 side, Sint8 no )
+static void dm02_00_set2_sub( Uint8 side, Sint8 no )
 {
 	PLAYER_WORK *w, *nw ;
 	Sint8 i ;
 
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	w->work_func = sel_ratio_move ;
 	w->disp_flag = 0 ;
 	w->rate_x = 17 ;
@@ -1287,7 +1287,7 @@ static void sel_ratio_member_set( Uint8 side, Sint8 no )
 	w->dir = 0 ;
 	w->timer1 = 0 ;
 	w->obj_flag = OBJ_POS ;
-	if( ( nw = work_get( w, 5, 2 ) ) == 0 ) return ;
+	if( ( nw = Pull_work( w, 5, 2 ) ) == 0 ) return ;
 	nw->work_func = sel_ratio_move ;
 	nw->disp_flag = 0 ;
 	nw->rate_x = 21 ;
@@ -1303,7 +1303,7 @@ static void sel_ratio_member_set( Uint8 side, Sint8 no )
 	nw->timer1 = 0 ;
 	nw->obj_flag = OBJ_POS ;
 	nw->master_w = w ;
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	w->work_func = sel_ratio_move ;
 	w->disp_flag = 0 ;
 	w->rot = sel_ratio_rot[0] ;
@@ -1331,7 +1331,7 @@ static void sel_ratio_member_set( Uint8 side, Sint8 no )
 	w->timer1 = 0 ;
 	w->obj_flag = OBJ_POS ;
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		w->work_func = sel_ratio_move ;
 		w->disp_flag = 0 ;
 		if( side ) w->pos = sel_ratio_pos[11] ;
@@ -1348,7 +1348,7 @@ static void sel_ratio_member_set( Uint8 side, Sint8 no )
 		w->timer1 = 0 ;
 		w->obj_flag = OBJ_POS ;
 	}
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	w->work_func = sel_ratio_move ;
 	w->disp_flag = 0 ;
 	w->rate_x = 101 ;
@@ -1368,24 +1368,24 @@ static void sel_ratio_member_set( Uint8 side, Sint8 no )
 /****************************************************************/
 /*			Each side's members' faces and ratios				*/
 /****************************************************************/
-void sel_ratio_mark_set( void )
+void dm02_00_set2( void )
 {
 	Uint8 side ;
 	Sint8 i ;
 
 	for( side = 0 ; side < 2 ; side ++ ){
-		for( i = 0 ; i < pl_work[side].team_cnt ; i ++ ) sel_ratio_member_set( side, i ) ;
+		for( i = 0 ; i < pl_work[side].team_cnt ; i ++ ) dm02_00_set2_sub( side, i ) ;
 	}
 }
 
 /*--------------------------------------------------------------*/
 /*			A side's OK on its ratio plate						*/
 /*--------------------------------------------------------------*/
-static void sel_ratio_ok_obj_set( PLAYER_WORK *w )
+static void dm02_00_set3( PLAYER_WORK *w )
 {
 	PLAYER_WORK *nw ;
 
-	if( ( nw = work_get( w, 5, 2 ) ) == 0 ) return ;
+	if( ( nw = Pull_work( w, 5, 2 ) ) == 0 ) return ;
 	nw->work_func = sel_ratio_move ;
 	nw->disp_flag = 0 ;
 	nw->rate_x = 95 ;
@@ -1408,11 +1408,11 @@ static void sel_ratio_ok_obj_set( PLAYER_WORK *w )
 /****************************************************************/
 /*			A side's OK, as its ratios are chosen				*/
 /****************************************************************/
-void sel_ratio_ok_set( PLAYER_WORK *w )
+void dm02_00_set4( PLAYER_WORK *w )
 {
 	PLAYER_WORK *nw ;
 
-	if( ( nw = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( nw = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	nw->work_func = sel_ratio_move ;
 	nw->disp_flag = 0 ;
 	nw->rate_x = 96 ;
@@ -1448,10 +1448,10 @@ void sel_spark_set( PLAYER_WORK *w )
 	int i ;
 
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( nw = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( nw = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		nw->work_func = sel_ratio_move ;
 		nw->disp_flag = 0 ;
-		nw->rate_x = random() % 5 + 7 ;
+		nw->rate_x = Rnd() % 5 + 7 ;
 		nw->obj_no = nw->rate_x ;
 		nw->obj = common_head->obj[( Sint16 )nw->rate_x] ;
 		nw->pos = sel_spark_pos[i] ;

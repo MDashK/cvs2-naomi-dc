@@ -9,36 +9,36 @@ extern void *memset( void *s, int c, unsigned long n ) ;
 #define SHOT_W( i )	( ( PLAYER_WORK * )&shot_buff[i] )
 #define PRIO_W_MAX	128	/* works in a priority's draw list */
 
-static void pl_work_set( PLAYER_WORK *w ) ;
-static void work_buff_init( void ) ;
-static void work_set_top( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
-static void work_set_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
-static void work_set_before( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
-static void work_set_behind( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
+static void pl_local_work_init( PLAYER_WORK *w ) ;
+static void Work_init( void ) ;
+static void Pull_work_top( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
+static void Pull_work_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
+static void Pull_work_prev( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
+static void Pull_work_next( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
 static void shot_set_top( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
-static void shot_set_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
-static void shot_set_before( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
-static void shot_set_behind( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
+static void Pull_hitck_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
+static void Pull_hitck_prev( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
+static void Pull_hitck_next( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) ;
 
 
 /****************************************************************/
 /*			Every list emptied, the shots' too, and both		*/
 /*			fighters cleared but for their entries				*/
 /****************************************************************/
-void work_init( void )
+void Work_init_all( void )
 {
-	work_list_kill( 0 ) ;
-	work_list_kill( 1 ) ;
-	work_list_kill( 2 ) ;
-	work_list_kill( 3 ) ;
-	work_list_kill( 4 ) ;
-	work_list_kill( 5 ) ;
-	work_list_kill( 6 ) ;
-	work_list_kill( 7 ) ;
-	work_list_kill( 8 ) ;
+	Work_chain_init( 0 ) ;
+	Work_chain_init( 1 ) ;
+	Work_chain_init( 2 ) ;
+	Work_chain_init( 3 ) ;
+	Work_chain_init( 4 ) ;
+	Work_chain_init( 5 ) ;
+	Work_chain_init( 6 ) ;
+	Work_chain_init( 7 ) ;
+	Work_chain_init( 8 ) ;
 	shot_work_init() ;
-	pl_work_clear( 0 ) ;
-	pl_work_clear( 1 ) ;
+	Player_work_init( 0 ) ;
+	Player_work_init( 1 ) ;
 	disp_prio_init() ;
 }
 
@@ -46,44 +46,44 @@ void work_init( void )
 /*			The pools made again, and both fighters cleared		*/
 /*			but for their entries								*/
 /****************************************************************/
-void work_all_init( void )
+void Work_init_all_all( void )
 {
-	work_buff_init() ;
+	Work_init() ;
 	shot_work_init() ;
-	pl_work_clear( 0 ) ;
-	pl_work_clear( 1 ) ;
+	Player_work_init( 0 ) ;
+	Player_work_init( 1 ) ;
 	disp_prio_init() ;
 }
 
 /****************************************************************/
 /*			Fighter no cleared									*/
 /****************************************************************/
-void pl_work_init( int no )
+void Player_work_init_sys( int no )
 {
 	PLAYER_WORK *w = &pl_work[no] ;
 
 	memset( w, 0, sizeof( PLAYER_WORK ) ) ;
 	w->pl_index = no ;
-	pl_work_set( w ) ;
+	pl_local_work_init( w ) ;
 }
 
 /****************************************************************/
 /*			Fighter no cleared but for its side's entry and		*/
 /*			what follows it										*/
 /****************************************************************/
-void pl_work_clear( int no )
+void Player_work_init( int no )
 {
 	PLAYER_WORK *w = &pl_work[no] ;
 
 	memset( w, 0, ( Uint32 )&( ( PLAYER_WORK * )0 )->entry_routine_1 ) ;
-	pl_work_set( w ) ;
+	pl_local_work_init( w ) ;
 }
 
 /*==============================================================*/
 /*			A fighter's character, colour, data, palette and	*/
 /*			opponent set from its side							*/
 /*==============================================================*/
-static void pl_work_set( PLAYER_WORK *w )
+static void pl_local_work_init( PLAYER_WORK *w )
 {
 	w->pl_type = w->load_pl_type ;
 	w->pl_color = w->load_color ;
@@ -97,7 +97,7 @@ static void pl_work_set( PLAYER_WORK *w )
 /*			The pool's works cleared and chained, and every		*/
 /*			list emptied										*/
 /*==============================================================*/
-static void work_buff_init( void )
+static void Work_init( void )
 {
 	Sint32 i ;
 
@@ -118,11 +118,11 @@ static void work_buff_init( void )
 /****************************************************************/
 /*			Every work of a list given back						*/
 /****************************************************************/
-void work_list_kill( Uint8 list )
+void Work_chain_init( Uint8 list )
 {
 	PLAYER_WORK *w ;
 
-	for( w = work_top[list] ; w ; w = w->behind_w ) work_free( w ) ;
+	for( w = work_top[list] ; w ; w = w->behind_w ) Push_work( w ) ;
 	work_top[list] = 0 ;
 	work_end[list] = 0 ;
 	work_cnt[list] = 0 ;
@@ -131,7 +131,7 @@ void work_list_kill( Uint8 list )
 /****************************************************************/
 /*			Each work of a list moved							*/
 /****************************************************************/
-void work_list_move( Uint8 list )
+void Work_move( Uint8 list )
 {
 	PLAYER_WORK *w ;
 
@@ -148,10 +148,10 @@ void work_list_move( Uint8 list )
 /*			its end, or before or behind base; 0 if none is		*/
 /*			free												*/
 /****************************************************************/
-PLAYER_WORK *work_get( PLAYER_WORK *base, Uint8 list, Uint8 mode )
+PLAYER_WORK *Pull_work( PLAYER_WORK *base, Uint8 list, Uint8 mode )
 {
 	static void ( *work_set_tbl[] )( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) = {
-		work_set_top, work_set_end, work_set_behind, work_set_before
+		Pull_work_top, Pull_work_end, Pull_work_next, Pull_work_prev
 	} ;
 	PLAYER_WORK *w ;
 
@@ -167,7 +167,7 @@ PLAYER_WORK *work_get( PLAYER_WORK *base, Uint8 list, Uint8 mode )
 }
 
 /*==============================================================*/
-static void work_set_top( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
+static void Pull_work_top( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 {
 	if( !work_top[list] && !work_end[list] ){
 		work_top[list] = work_end[list] = w ;
@@ -180,7 +180,7 @@ static void work_set_top( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 }
 
 /*==============================================================*/
-static void work_set_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
+static void Pull_work_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 {
 	if( !work_top[list] && !work_end[list] ){
 		work_top[list] = work_end[list] = w ;
@@ -193,7 +193,7 @@ static void work_set_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 }
 
 /*==============================================================*/
-static void work_set_before( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
+static void Pull_work_prev( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 {
 	if( !base->before_w ){
 		w->before_w = 0 ;
@@ -209,7 +209,7 @@ static void work_set_before( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 }
 
 /*==============================================================*/
-static void work_set_behind( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
+static void Pull_work_next( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 {
 	if( !base->behind_w ){
 		w->behind_w = 0 ;
@@ -227,7 +227,7 @@ static void work_set_behind( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 /****************************************************************/
 /*			A work taken out of its list and given back			*/
 /****************************************************************/
-void work_free( PLAYER_WORK *w )
+void Push_work( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
@@ -281,7 +281,7 @@ void shot_list_kill( Uint8 list )
 	PLAYER_WORK *w ;
 
 	list &= 0x7f ;
-	for( w = shot_top[list] ; w ; w = w->behind_w ) shot_free( w ) ;
+	for( w = shot_top[list] ; w ; w = w->behind_w ) Push_hitck( w ) ;
 	shot_top[list] = 0 ;
 	shot_end[list] = 0 ;
 	shot_cnt[list] = 0 ;
@@ -304,12 +304,12 @@ void shot_list_move( Uint8 list )
 }
 
 /****************************************************************/
-/*			A free shot's work put in a list, as work_get		*/
+/*			A free shot's work put in a list, as Pull_work		*/
 /****************************************************************/
-PLAYER_WORK *shot_get( PLAYER_WORK *base, Uint8 list, Uint8 mode )
+PLAYER_WORK *Pull_hitck( PLAYER_WORK *base, Uint8 list, Uint8 mode )
 {
 	static void ( *shot_set_tbl[] )( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list ) = {
-		shot_set_top, shot_set_end, shot_set_behind, shot_set_before
+		shot_set_top, Pull_hitck_end, Pull_hitck_next, Pull_hitck_prev
 	} ;
 	PLAYER_WORK *w ;
 
@@ -338,7 +338,7 @@ static void shot_set_top( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 }
 
 /*==============================================================*/
-static void shot_set_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
+static void Pull_hitck_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 {
 	if( !shot_top[list] && !shot_end[list] ){
 		shot_top[list] = shot_end[list] = w ;
@@ -351,7 +351,7 @@ static void shot_set_end( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 }
 
 /*==============================================================*/
-static void shot_set_before( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
+static void Pull_hitck_prev( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 {
 	if( !base->before_w ){
 		w->before_w = 0 ;
@@ -367,7 +367,7 @@ static void shot_set_before( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 }
 
 /*==============================================================*/
-static void shot_set_behind( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
+static void Pull_hitck_next( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 {
 	if( !base->behind_w ){
 		w->behind_w = 0 ;
@@ -385,7 +385,7 @@ static void shot_set_behind( PLAYER_WORK *base, PLAYER_WORK *w, Uint8 list )
 /****************************************************************/
 /*			A shot taken out of its list and given back			*/
 /****************************************************************/
-void shot_free( PLAYER_WORK *w )
+void Push_hitck( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 

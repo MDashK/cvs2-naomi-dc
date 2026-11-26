@@ -7,23 +7,23 @@
 
 extern Sint32 sel_cur_pos[2][2] ;	/* select.c: each side's cursor's place, x then y */
 
-extern void sel_obj_free( PLAYER_WORK *w ) ;
+extern void esel_work_die( PLAYER_WORK *w ) ;
 
 
-void sel_obj_18( PLAYER_WORK *w ) ;
-void sel_obj_19( PLAYER_WORK *w ) ;
-void sel_obj_19_0( PLAYER_WORK *w ) ;
-void sel_obj_19_1( PLAYER_WORK *w ) ;
-void sel_obj_19_2( PLAYER_WORK *w ) ;
-void sel_obj_20( PLAYER_WORK *w ) ;
-void sel_obj_20_0( PLAYER_WORK *w, int flag ) ;
-void sel_obj_20_1( PLAYER_WORK *w, int flag ) ;
-void sel_obj_21( PLAYER_WORK *w ) ;
-void sel_obj_22( PLAYER_WORK *w ) ;
-void sel_obj_23( PLAYER_WORK *w ) ;
+void esel_work_mov12( PLAYER_WORK *w ) ;
+void esel_work_mov13( PLAYER_WORK *w ) ;
+void esel_work_mov13_00( PLAYER_WORK *w ) ;
+void esel_work_mov13_01( PLAYER_WORK *w ) ;
+void esel_work_mov13_02( PLAYER_WORK *w ) ;
+void esel_work_mov14( PLAYER_WORK *w ) ;
+void esel_work_mov14_00( PLAYER_WORK *w, int flag ) ;
+void esel_work_mov14_01( PLAYER_WORK *w, int flag ) ;
+void esel_work_mov15( PLAYER_WORK *w ) ;
+void esel_work_mov16( PLAYER_WORK *w ) ;
+void esel_work_mov17( PLAYER_WORK *w ) ;
 static void sel_arrow_pos( PLAYER_WORK *w ) ;
 void sel_obj_24( PLAYER_WORK *w ) ;
-void sel_obj_25( PLAYER_WORK *w ) ;
+void esel_work_mov19( PLAYER_WORK *w ) ;
 static void sel_cursor_col( PLAYER_WORK *w ) ;
 void sel_flash_set( PLAYER_WORK *w, int no ) ;
 void sel_flash( PLAYER_WORK *w, int no ) ;
@@ -33,7 +33,7 @@ void sel_move_se( int side, int no ) ;
 
 /* a mark on the cells of the members a side has chosen (sub_no: the side by two, and the member),
    when its members may not be the same */
-void sel_obj_18( PLAYER_WORK *w )
+void esel_work_mov12( PLAYER_WORK *w )
 {
 	Sint16 s, k ;
 	int no ;
@@ -73,10 +73,10 @@ void sel_obj_18( PLAYER_WORK *w )
 }
 
 /* the training's pieces, by sub_no's high bits; shown in the training's step */
-void sel_obj_19( PLAYER_WORK *w )
+void esel_work_mov13( PLAYER_WORK *w )
 {
 	static void ( *sel_obj_19_jmp[] )( PLAYER_WORK *w ) = {
-		sel_obj_19_0, sel_obj_19_1, sel_obj_19_2,
+		esel_work_mov13_00, esel_work_mov13_01, esel_work_mov13_02,
 	} ;
 	Sint8 no, side ;
 
@@ -84,7 +84,7 @@ void sel_obj_19( PLAYER_WORK *w )
 	side = w->sub_no % 16 ;
 	if( sel_w.type != 3 ){
 		w->disp_flag = 0 ;
-		sel_obj_free( w ) ;
+		esel_work_die( w ) ;
 		return ;
 	}
 	if( pl_work[side].rate_y != 4 ) w->disp_flag = 0 ;
@@ -93,7 +93,7 @@ void sel_obj_19( PLAYER_WORK *w )
 }
 
 /* the training's frame, faded in, and flashed once the side is done */
-void sel_obj_19_0( PLAYER_WORK *w )
+void esel_work_mov13_00( PLAYER_WORK *w )
 {
 	Sint8 side ;
 
@@ -133,7 +133,7 @@ void sel_obj_19_0( PLAYER_WORK *w )
 }
 
 /* the training's choice of a side, by the order's cursor */
-void sel_obj_19_1( PLAYER_WORK *w )
+void esel_work_mov13_01( PLAYER_WORK *w )
 {
 	Sint16 side, no ;
 
@@ -148,7 +148,7 @@ void sel_obj_19_1( PLAYER_WORK *w )
 }
 
 /* and the cursor on it */
-void sel_obj_19_2( PLAYER_WORK *w )
+void esel_work_mov13_02( PLAYER_WORK *w )
 {
 	Sint16 side, no ;
 
@@ -160,10 +160,10 @@ void sel_obj_19_2( PLAYER_WORK *w )
 }
 
 /* the pieces lit while a side chooses its characters, by sub_no */
-void sel_obj_20( PLAYER_WORK *w )
+void esel_work_mov14( PLAYER_WORK *w )
 {
 	static void ( *sel_obj_20_jmp[] )( PLAYER_WORK *w, int flag ) = {
-		sel_obj_20_0, sel_obj_20_1,
+		esel_work_mov14_00, esel_work_mov14_01,
 	} ;
 	PLAYER_WORK *p0, *p1 ;
 	int flag ;
@@ -180,7 +180,7 @@ void sel_obj_20( PLAYER_WORK *w )
 }
 
 /* faded while lit, grey while not */
-void sel_obj_20_0( PLAYER_WORK *w, int flag )
+void esel_work_mov14_00( PLAYER_WORK *w, int flag )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -195,7 +195,7 @@ void sel_obj_20_0( PLAYER_WORK *w, int flag )
 }
 
 /* grey, drawn in its own colours while lit */
-void sel_obj_20_1( PLAYER_WORK *w, int flag )
+void esel_work_mov14_01( PLAYER_WORK *w, int flag )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -212,7 +212,7 @@ void sel_obj_20_1( PLAYER_WORK *w, int flag )
 
 /* a digit of the network game's timer (sub_no: the tens of seconds, the seconds, or the tenths),
    lit below ten seconds */
-void sel_obj_21( PLAYER_WORK *w )
+void esel_work_mov15( PLAYER_WORK *w )
 {
 	int timer ;
 	Sint8 sec, tens, ones, tenths ;
@@ -251,7 +251,7 @@ void sel_obj_21( PLAYER_WORK *w )
 
 /* a cell's grey cover, lit while a side chooses its characters; always lit in the training's select,
    and on the end cell where the mode sets the members and in the selects of types 2 and 3 */
-void sel_obj_22( PLAYER_WORK *w )
+void esel_work_mov16( PLAYER_WORK *w )
 {
 	int flag ;
 
@@ -279,7 +279,7 @@ void sel_obj_22( PLAYER_WORK *w )
 
 /* a cursor's arrow in the handicap's, the order's and the training's steps (sub_no: the side by
    sixteen, the arrow's place by two and its way), pushed as the side's stick is */
-void sel_obj_23( PLAYER_WORK *w )
+void esel_work_mov17( PLAYER_WORK *w )
 {
 	Sint8 side, k, h, m, step, flag ;
 	Uint16 key ;
@@ -345,7 +345,7 @@ static void sel_arrow_pos( PLAYER_WORK *w )
 
 	side = w->sub_no / 16 ;
 	k = w->sub_no % 16 ;
-	h = k / 2 ;		/* decoded as sel_obj_23 does, unused here */
+	h = k / 2 ;		/* decoded as esel_work_mov17 does, unused here */
 	m = k % 2 ;
 	if( pl_work[side].rate_y == 5 ) no = tbl[0] ;
 	else no = tbl[1] ;
@@ -360,7 +360,7 @@ void sel_obj_24( PLAYER_WORK *w )
 }
 
 /* a side's cursor on the grid, on its cell, moved by its place in the cell, and its colours cycled */
-void sel_obj_25( PLAYER_WORK *w )
+void esel_work_mov19( PLAYER_WORK *w )
 {
 	Sint8 side ;
 	Sint8 no ;
@@ -525,6 +525,6 @@ void sel_fade( PLAYER_WORK *w )
 /* the sound of a side's cursor moving */
 void sel_move_se( int side, int no )
 {
-	if( side ) sys_se_req( 0x95, no + 1 ) ;
-	else sys_se_req( 0x90, no + 1 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x95, no + 1 ) ;
+	else CpSnd_cm_sd_Req( 0x90, no + 1 ) ;
 }

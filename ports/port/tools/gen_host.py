@@ -137,7 +137,8 @@ def objects_in(dirs):
             objs += [Path(line.strip()) for line in open(d[1:]) if line.strip()]
         else:
             objs += [p for p in Path(d).rglob("*") if p.suffix in (".o", ".obj")]
-    return sorted(p.as_posix() for p in objs)
+    # by file name, then path: the link's order (game_objects.rsp) the same wherever the trees are
+    return sorted((p.as_posix() for p in objs), key=lambda p: (Path(p).name, p))
 
 
 def run_nm(nm, objs, out, tag, *flags):

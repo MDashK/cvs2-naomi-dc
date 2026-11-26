@@ -6,7 +6,7 @@
 #include "player.h"
 #include "select.h"
 
-extern void sel_back_set( void ) ;
+extern void sel_item00_set( void ) ;
 
 static void sel_end_side( PLAYER_WORK *w ) ;
 static void sel_end_0( PLAYER_WORK *w ) ;
@@ -36,9 +36,9 @@ void sel_end_move( void )
 		sel_w.wait_timer = 1200 ;
 		sel_end_init( &pl_work[0] ) ;
 		sel_end_init( &pl_work[1] ) ;
-		sel_back_set() ;
-		sel_ratio_obj_set() ;
-		sel_ratio_mark_set() ;
+		sel_item00_set() ;
+		dm02_00_set() ;
+		dm02_00_set2() ;
 		break ;
 	case 1:
 		if( sel_w.timer > 120 ){
@@ -89,7 +89,7 @@ static void sel_end_0( PLAYER_WORK *w )
 	sel_w.side_step[w->pl_index] ++ ;
 	if( !sel_start_ck( w ) || !sel_ratio_ck( w ) ){
 		sel_w.side_step[w->pl_index] = 3 ;
-		sel_ratio_ok_set( w ) ;
+		dm02_00_set4( w ) ;
 	} else sel_w.ratio_sel[w->pl_index] = 0 ;
 }
 
@@ -109,21 +109,21 @@ static void sel_end_2( PLAYER_WORK *w )
 {
 	if( sel_w.wait_timer <= 0 ){
 		sel_w.side_step[w->pl_index] ++ ;
-		sel_ratio_ok_set( w ) ;
+		dm02_00_set4( w ) ;
 		return ;
 	}
 	if( !sel_w.side_timer[w->pl_index] ){
 		if( w->side_sw->on & ( KEY_START | KEY_BUTTON ) ){
 			sel_w.side_step[w->pl_index] ++ ;
-			sel_ratio_ok_set( w ) ;
+			dm02_00_set4( w ) ;
 		} else if( ( w->side_sw->on | w->side_sw->rep ) & KEY_LEFT ){
 			sel_w.ratio_sel[w->pl_index] -- ;
 			sel_w.side_timer[w->pl_index] = 1 ;
-			na_req( w->pl_index << 2, 8, 0 ) ;
+			CpSnd_sl_vo_Req( w->pl_index << 2, 8, 0 ) ;
 		} else if( ( w->side_sw->on | w->side_sw->rep ) & KEY_RIGHT ){
 			sel_w.ratio_sel[w->pl_index] ++ ;
 			sel_w.side_timer[w->pl_index] = 1 ;
-			na_req( w->pl_index << 2, 8, 0 ) ;
+			CpSnd_sl_vo_Req( w->pl_index << 2, 8, 0 ) ;
 		}
 		sel_w.ratio_sel[w->pl_index] = ( sel_w.ratio_sel[w->pl_index] + 3 ) % 3 ;
 	} else sel_w.side_timer[w->pl_index] -- ;

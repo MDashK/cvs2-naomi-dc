@@ -2,12 +2,12 @@
    pictures her frames ask for (43 on), shown while she holds the one asked for. */
 #include "player.h"
 
-static void ef26_set( PLAYER_WORK *w, Uint8 no ) ;
-static void ef26_main( PLAYER_WORK *ew ) ;
-static void ef26_move( PLAYER_WORK *ew ) ;
-static void ef26_frame_init( PLAYER_WORK *ew ) ;
-static void ef26_frame_move( PLAYER_WORK *ew ) ;
-static void ef26_init( PLAYER_WORK *ew ) ;
+static void free_set( PLAYER_WORK *w, Uint8 no ) ;
+static void pls1a_move( PLAYER_WORK *ew ) ;
+static void pls1a_mov( PLAYER_WORK *ew ) ;
+static void pls1a_int1( PLAYER_WORK *ew ) ;
+static void pls1a_mov1( PLAYER_WORK *ew ) ;
+static void pls1a_int( PLAYER_WORK *ew ) ;
 static void ef26_die( PLAYER_WORK *ew ) ;
 static void ef26_free( PLAYER_WORK *ew ) ;
 
@@ -15,44 +15,44 @@ static void ef26_free( PLAYER_WORK *ew ) ;
 /*			An effect of hers: 0 to 3 kinds 1 to 4, 5 to 8 the	*/
 /*			kinds of their number, 43 on her frames' pictures	*/
 /****************************************************************/
-void shl26_ef_set( PLAYER_WORK *w, Uint8 no )
+void pls1a_set( PLAYER_WORK *w, Uint8 no )
 {
 	switch( no ){
 	case 0 :
-		ef26_set( w, 1 ) ;
+		free_set( w, 1 ) ;
 		break ;
 	case 1 :
-		ef26_set( w, 2 ) ;
+		free_set( w, 2 ) ;
 		break ;
 	case 2 :
-		ef26_set( w, 3 ) ;
+		free_set( w, 3 ) ;
 		break ;
 	case 3 :
-		ef26_set( w, 4 ) ;
+		free_set( w, 4 ) ;
 		break ;
 	case 5 :
-		ef26_set( w, 5 ) ;
+		free_set( w, 5 ) ;
 		break ;
 	case 6 :
-		ef26_set( w, 6 ) ;
+		free_set( w, 6 ) ;
 		break ;
 	case 7 :
-		ef26_set( w, 7 ) ;
+		free_set( w, 7 ) ;
 		break ;
 	case 8 :
-		ef26_set( w, 8 ) ;
+		free_set( w, 8 ) ;
 		break ;
 	}
-	if( no >= 43 ) ef26_set( w, no ) ;
+	if( no >= 43 ) free_set( w, no ) ;
 }
 
 /* its work of kind no; kind 5's first frame is run at once (even when it got none) */
-static void ef26_set( PLAYER_WORK *w, Uint8 no )
+static void free_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = ef26_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = pls1a_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -61,22 +61,22 @@ static void ef26_set( PLAYER_WORK *w, Uint8 no )
 		ew->spr_x1_flag = 0 ;
 		ew->prio = 2 ;
 	}
-	if( no == 5 ) ef26_main( ew ) ;
+	if( no == 5 ) pls1a_move( ew ) ;
 }
 
 /* each frame: drawn as she is; a picture of her frames' unless her opponent is stopped; gone once
    her work is another fighter's */
-static void ef26_main( PLAYER_WORK *ew )
+static void pls1a_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		ef26_init,
-		ef26_move,
+		pls1a_int,
+		pls1a_mov,
 		ef26_die,
 		ef26_free
 	} ;
 	static void ( *frame_tbl[] )( PLAYER_WORK *ew ) = {
-		ef26_frame_init,
-		ef26_frame_move,
+		pls1a_int1,
+		pls1a_mov1,
 		ef26_die,
 		ef26_free
 	} ;
@@ -84,7 +84,7 @@ static void ef26_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	if( ew->type >= 43 ){
@@ -104,13 +104,13 @@ static void ef26_main( PLAYER_WORK *ew )
 /* kind 5 thrown off on its speeds while the game goes on, to its animation's end or her move's;
    kinds 3, 4 and 6 risen at her size to its animation's end; the rest, narrower and taller for
    their last frames, for rate_x frames; all gone off the screen or once her move is over */
-static void ef26_move( PLAYER_WORK *ew )
+static void pls1a_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->type == 5 ){
 		if( Sys->move_stop ) return ;
-		else if( !scr_in_x_ck( ew ) ){
+		else if( !screen_lr_ck( ew ) ){
 			ew->routine_0 ++ ;
 			return ;
 		}
@@ -118,11 +118,11 @@ static void ef26_move( PLAYER_WORK *ew )
 			ew->routine_0 ++ ;
 			ew->disp_flag = 0 ;
 		}
-		ef_char_move2( ew ) ;
-		if( ew->cg_type ) pl_move( ew ) ;
+		ef_char_move( ew ) ;
+		if( ew->cg_type ) pl_rate_add( ew ) ;
 		return ;
 	}
-	else if( !scr_in_x_ck( ew ) ) ew->routine_0 ++ ;
+	else if( !screen_lr_ck( ew ) ) ew->routine_0 ++ ;
 	else {
 		switch( ew->type ){
 		case 3 :
@@ -151,13 +151,13 @@ static void ef26_move( PLAYER_WORK *ew )
 			ew->disp_flag = 0 ;
 		}
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
 /*			Her frames' picture type at her place				*/
 /*==============================================================*/
-static void ef26_frame_init( PLAYER_WORK *ew )
+static void pls1a_int1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -174,7 +174,7 @@ static void ef26_frame_init( PLAYER_WORK *ew )
 	ew->rl_flag = w->rl_flag ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type ) ;
+	ef_char_set( ew, tbl, ew->type ) ;
 	ew->trnsl_src = 4 ;
 	ew->trnsl_dst = 1 ;
 	ew->disp_flag = 1 ;
@@ -183,13 +183,13 @@ static void ef26_frame_init( PLAYER_WORK *ew )
 }
 
 /* on her while it is on the screen, her unk_114[2] is still its picture and her fight goes on */
-static void ef26_frame_move( PLAYER_WORK *ew )
+static void pls1a_mov1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	Uint8 *p = w->unk_114 ;
 
 	ew->xyz = w->xyz ;
-	if( !scr_in_x_ck( ew ) ) ew->routine_0 ++ ;
+	if( !screen_lr_ck( ew ) ) ew->routine_0 ++ ;
 	else if( ew->type != p[2] || ( w->routine_0 != 1 && w->routine_1 != 1 ) ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
@@ -199,7 +199,7 @@ static void ef26_frame_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kinds 1 to 8, placed from her opponent by her size	*/
 /*==============================================================*/
-static void ef26_init( PLAYER_WORK *ew )
+static void pls1a_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w ;
 	PLAYER_WORK *em ;
@@ -232,20 +232,20 @@ static void ef26_init( PLAYER_WORK *ew )
 	switch( ew->type ){
 	case 0 :
 		ofs = 16 ;
-		ef_char_set2( ew, tbl, w->atck_level + 40 ) ;
+		ef_char_set( ew, tbl, w->atck_level + 40 ) ;
 		ew->rate_x = 30 ;
 		break ;
 	case 1 :
 		ofs = 16 ;
-		ef_char_set2( ew, tbl, 32 ) ;
+		ef_char_set( ew, tbl, 32 ) ;
 		ew->rate_x = 88 ;
 		ew->scale.x *= 1.5f ;
 		ew->scale.y *= 1.5f ;
 		break ;
 	case 2 :
 		ofs = 16 ;
-		if( w->atck_level == 1 ) ef_char_set2( ew, tbl, 32 ) ;
-		else ef_char_set2( ew, tbl, 36 ) ;
+		if( w->atck_level == 1 ) ef_char_set( ew, tbl, 32 ) ;
+		else ef_char_set( ew, tbl, 36 ) ;
 		ew->rate_x = 98 ;
 		ew->scale.x *= 1.5f ;
 		ew->scale.y *= 1.5f ;
@@ -253,13 +253,13 @@ static void ef26_init( PLAYER_WORK *ew )
 	case 3 :
 		ofs = 40 ;
 		ew->xyz.y.w.h += ( int )( w->scale.y * 16.0f ) ;
-		ef_char_set2( ew, tbl, 41 ) ;
+		ef_char_set( ew, tbl, 41 ) ;
 		ew->rate_x = 30 ;
 		break ;
 	case 4 :
 		ofs = -36 ;
 		ew->xyz.y.w.h -= ( int )( w->scale.y * 16.0f ) ;
-		ef_char_set2( ew, tbl, w->atck_level + 40 ) ;
+		ef_char_set( ew, tbl, w->atck_level + 40 ) ;
 		ew->rate_x = 30 ;
 		break ;
 	case 5 :
@@ -275,25 +275,25 @@ static void ef26_init( PLAYER_WORK *ew )
 			x = -x ;
 		}
 		ew->xyz.x.w.h += x ;
-		ef_char_set2( ew, tbl, 54 ) ;
+		ef_char_set( ew, tbl, 54 ) ;
 		return ;
 	case 6 :
 		ofs = -36 ;
 		ew->xyz.y.w.h -= ( int )( w->scale.y * 16.0f ) ;
-		ef_char_set2( ew, tbl, 41 ) ;
+		ef_char_set( ew, tbl, 41 ) ;
 		ew->rate_x = 30 ;
 		break ;
 	case 7 :
 		ofs = 16 ;
-		ef_char_set2( ew, tbl, 32 ) ;
+		ef_char_set( ew, tbl, 32 ) ;
 		ew->rate_x = 88 ;
 		ew->scale.x *= 1.2f ;
 		ew->scale.y *= 1.2f ;
 		break ;
 	case 8 :
 		ofs = 16 ;
-		if( w->atck_level == 1 ) ef_char_set2( ew, tbl, 32 ) ;
-		else ef_char_set2( ew, tbl, 36 ) ;
+		if( w->atck_level == 1 ) ef_char_set( ew, tbl, 32 ) ;
+		else ef_char_set( ew, tbl, 36 ) ;
 		ew->rate_x = 98 ;
 		ew->scale.x *= 1.2f ;
 		ew->scale.y *= 1.2f ;
@@ -314,5 +314,5 @@ static void ef26_die( PLAYER_WORK *ew )
 
 static void ef26_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

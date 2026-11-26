@@ -58,7 +58,7 @@ static void shl29_put( PLAYER_WORK *w, Uint8 no, Uint8 kind, Uint8 pos )
 	} ;
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = tbl[kind] ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -82,7 +82,7 @@ static void shl29_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type ) ;
+	ef_char_set( ew, tbl, ew->type ) ;
 	ew->spd.x = 0.0f ;
 	ew->spd.y = 0.0f ;
 	shl29_pos_set( ew ) ;
@@ -113,7 +113,7 @@ static void shl29_00_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->col = w->col ;
@@ -149,7 +149,7 @@ static void shl29_00_move( PLAYER_WORK *ew )
 /* in her hand until its own frame's cg_prm, then thrown up and back */
 static void shl29_00_move0( PLAYER_WORK *ew )
 {
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->cg_prm ){
 		ew->routine_1 ++ ;
 		ew->rate_x = ew->rl_flag ? 0x4400 : -0x4400 ;
@@ -166,21 +166,21 @@ static void shl29_00_move1( PLAYER_WORK *ew )
 	PL_CHAR_HEAD *hd ;
 	Sint32 *tbl ;
 
-	ef_char_move2( ew ) ;
-	pl_move( ew ) ;
+	ef_char_move( ew ) ;
+	pl_rate_add( ew ) ;
 	if( ew->xyz.y.w.h <= w->ground_y ){
 		ew->xyz.y.w.h = w->ground_y ;
 		ew->routine_1 ++ ;
 		hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 		tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-		ef_char_set2( ew, tbl, 8 ) ;
+		ef_char_set( ew, tbl, 8 ) ;
 	}
 }
 
 /* its animation on the floor, till it ends */
 static void shl29_00_move2( PLAYER_WORK *ew )
 {
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->cg_end_flag < 0 ) ew->routine_1 ++ ;
 }
 
@@ -203,7 +203,7 @@ static void shl29_01_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->col = w->col ;
@@ -231,8 +231,8 @@ static void shl29_01_init( PLAYER_WORK *ew )
 /* till it leaves the screen */
 static void shl29_01_move( PLAYER_WORK *ew )
 {
-	pl_move( ew ) ;
-	if( scr_in_x_ck( ew ) == 0 ){
+	pl_rate_add( ew ) ;
+	if( screen_lr_ck( ew ) == 0 ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 	}
@@ -254,7 +254,7 @@ static void shl29_02_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->obj_flag = w->obj_flag ;
@@ -287,7 +287,7 @@ static void shl29_02_init( PLAYER_WORK *ew )
 static void shl29_02_move( PLAYER_WORK *ew )
 {
 	shl29_pos_set( ew ) ;
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->cg_end_flag < 0 ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
@@ -302,7 +302,7 @@ static void shl29_die( PLAYER_WORK *ew )
 
 static void shl29_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/

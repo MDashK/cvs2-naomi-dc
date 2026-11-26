@@ -12,15 +12,15 @@ extern int strcmp( const char *s1, const char *s2 ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern Sint8 net_flash( PLAYER_WORK *w ) ;
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 extern void net_wk_kill( void ) ;
-extern Sint16 net_decide_ck( void ) ;
+extern Sint16 tk_sw_OK_ck( void ) ;
 extern Sint16 net_cancel_ck( void ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void kb_open( int a, int b, char *str, int c, int d ) ;
 extern Sint32 kb_main( void ) ;
-extern Sint32 net_start_exit_ck( void ) ;
-extern void net_text_put( Float x, Float y, Float z, char *str ) ;
+extern Sint32 Task_bar_ck( void ) ;
+extern void nwDispStr_Html( Float x, Float y, Float z, char *str ) ;
 extern Sint16 net_trg_ck( int key ) ;
 extern void net_sel_move_kbd( Sint8 *p, int a, int b ) ;
 extern void net_match_2( void ) ;
@@ -29,11 +29,11 @@ extern void net_match_4( void ) ;
 extern void net_match_5( void ) ;
 extern void net_match_7( void ) ;
 extern void net_match_8( void ) ;
-extern void net_bg_set( void ) ;
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_bg_set( void ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_mdm_mark_set( void ) ;
-void net_reg_rivals( Uint8 flag ) ;
-void net_reg_name_page( void ) ;
+void Move_SaveDataEdit( Uint8 flag ) ;
+void SearchResult( void ) ;
 Sint8 net_reg_ans( Uint8 flag ) ;
 int net_reg_cursor_move( Uint8 flag ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
@@ -109,7 +109,7 @@ void net_reg_sel_init( void )
 }
 
 /* the page's text and its cursor */
-void net_reg_text_disp( PLAYER_WORK *w )
+void tk_eff_mv8( PLAYER_WORK *w )
 {
 	static const Float pos_tbl[2][8 * 4] = {	/* by the page (type): x, y, the work shown and width on each choice */
 		{
@@ -196,7 +196,7 @@ void net_reg_text_disp( PLAYER_WORK *w )
 }
 
 /* the cursor on the rivals */
-void net_riv_cursor( PLAYER_WORK *w )
+void tk_eff_mv9( PLAYER_WORK *w )
 {
 	w->pos.x = net_riv_cursor_pos[0] ;
 	w->pos.y = net_riv_cursor_pos[2] + net_riv_sel * net_riv_cursor_pos[1] ;
@@ -222,7 +222,7 @@ void net_riv_cursor( PLAYER_WORK *w )
 		else net_blink( w ) ;
 		break ;
 	default :
-		net_wk_free( w ) ;
+		tk_eff_release( w ) ;
 		break ;
 	}
 }
@@ -239,7 +239,7 @@ void net_reg_name_disp( PLAYER_WORK *w )
 	font_col_set( FONT_GREY ) ;
 	font_str_zen( net_target_id, str ) ;
 	font_print( str_pos[0], str_pos[1], 858.0f, str ) ;
-	net_text_put( str_pos[2], str_pos[3], 858.0f, net_req.place ) ;
+	nwDispStr_Html( str_pos[2], str_pos[3], 858.0f, net_req.place ) ;
 	w->pos.x = pos_tbl[net_reg_sel * 4] ;
 	w->pos.y = pos_tbl[net_reg_sel * 4 + 1] ;
 	w->scale.x = pos_tbl[net_reg_sel * 4 + 3] ;
@@ -265,21 +265,21 @@ void net_reg_name_disp( PLAYER_WORK *w )
 }
 
 /* the name typed on the keyboard */
-void net_reg_name_kbd( Uint8 flag )
+void Input_UserId( Uint8 flag )
 {
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_start_exit_ck() ) return ;
-		if( net_decide_ck() ){
+		if( Task_bar_ck() ) return ;
+		if( tk_sw_OK_ck() ){
 			net_reg_send_step ++ ;
 			net_reg_sel_done = 1 ;
 			net_reg_kbd_wait = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			break ;
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 		}
 		else net_reg_sel = net_reg_cursor_move( flag ) ;
 		break ;
@@ -296,28 +296,28 @@ void net_reg_name_kbd( Uint8 flag )
 			net_reg_send_step = 0 ;
 			if( net_target_id[0] != 0 && strlen( net_target_id ) == 6 ) net_reg_name_whole = 1 ;
 			else net_reg_name_whole = 0 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 		}
 		break ;
 	}
 }
 
 /* the message typed on the keyboard */
-void net_reg_mes_kbd( Uint8 flag )
+void Input_UserComment( Uint8 flag )
 {
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_start_exit_ck() ) return ;
-		if( net_decide_ck() ){
+		if( Task_bar_ck() ) return ;
+		if( tk_sw_OK_ck() ){
 			net_reg_send_step ++ ;
 			net_reg_sel_done = 1 ;
 			net_reg_kbd_wait = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			break ;
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 		}
 		else net_reg_sel = net_reg_cursor_move( flag ) ;
 		break ;
@@ -332,31 +332,31 @@ void net_reg_mes_kbd( Uint8 flag )
 	default :
 		if( kb_main() ){
 			net_reg_send_step = 0 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 		}
 		break ;
 	}
 }
 
 /* the rivals' page: the cursor over them, a rival's record sent, and a rival struck off */
-void net_reg_rivals( Uint8 flag )
+void Move_SaveDataEdit( Uint8 flag )
 {
 	int i ;
 	int n ;
 
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_start_exit_ck() ) return ;
-		if( net_decide_ck() ){
+		if( Task_bar_ck() ) return ;
+		if( tk_sw_OK_ck() ){
 			net_reg_send_step ++ ;
 			net_reg_kbd_wait = 16 ;
 			net_reg_sel_done = 1 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			break ;
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 		}
 		else net_reg_sel = net_reg_cursor_move( flag ) ;
 		break ;
@@ -366,26 +366,26 @@ void net_reg_rivals( Uint8 flag )
 			net_reg_send_step ++ ;
 			net_reg_sel_done = 0 ;
 			net_riv_sel = 0 ;
-			net_wk_set( 1, 59, net_riv_cursor ) ;
+			tk_eff_set( 1, 59, tk_eff_mv9 ) ;
 		}
 		break ;
 	case 2 :
-		if( net_decide_ck() && net_riv_save[net_riv_first + net_riv_sel].name[0] ){
+		if( tk_sw_OK_ck() && net_riv_save[net_riv_first + net_riv_sel].name[0] ){
 			net_reg_send_step ++ ;
 			net_riv_sel_done = 1 ;
 			net_reg_kbd_wait = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			net_call_ok = 0 ;
 			break ;
 		}
 		else if( net_cancel_ck() ){
 			net_reg_send_step = 0 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		if( net_trg_ck( KEY_UP ) || net_kbd.key == PDD_KEYUS_UP || net_kbd.key == PDD_KEYUS_TAB && net_kbd.shift & KB_SHIFT ){
 			net_riv_sel -- ;
-			net_se_req( 0, NET_SE_CURSOR ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 			if( net_riv_sel < 0 ){
 				if( net_riv_first == 0 ){
 					for( i = 0 ; i < 50 ; i ++ ){
@@ -405,7 +405,7 @@ void net_reg_rivals( Uint8 flag )
 		}
 		if( net_trg_ck( KEY_DOWN ) || net_kbd.key == PDD_KEYUS_DOWN || net_kbd.key == PDD_KEYUS_TAB ){
 			net_riv_sel ++ ;
-			net_se_req( 0, NET_SE_CURSOR ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 			if( net_riv_sel > 2 ){
 				if( net_riv_first + net_riv_sel >= 50 || net_riv_save[net_riv_first + net_riv_sel].name[0] == 0 ){
 					net_riv_sel = 0 ;
@@ -435,17 +435,17 @@ void net_reg_rivals( Uint8 flag )
 		break ;
 	case 5 :
 		if( net_cancel_ck() ){
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			net_call_ok = 1 ;
 			net_reg_send_step = 7 ;
 			net_w.timer[0] = 12 ;
 			net_mes_answer( 60 ) ;
 		}
-		else if( net_decide_ck() ){
+		else if( tk_sw_OK_ck() ){
 			net_reg_send_step ++ ;
 			net_mes_decided = 1 ;
 			net_w.timer[0] = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 		}
 		else net_sel_move_kbd( &net_reg_mes_no, 1, SEL_UD ) ;
 		break ;
@@ -502,28 +502,28 @@ void net_reg_rivals( Uint8 flag )
 	}
 }
 
-void net_reg_name_kbd_1( void )
+void search_move_00( void )
 {
-	net_reg_name_kbd( 0 ) ;
+	Input_UserId( 0 ) ;
 }
 
-void net_reg_mes_kbd_1( void )
+void search_move_10( void )
 {
-	net_reg_mes_kbd( 0 ) ;
+	Input_UserComment( 0 ) ;
 }
 
 /* the entry sent to the server */
-void net_reg_send( void )
+void search_move_20( void )
 {
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_start_exit_ck() ) return ;
-		if( net_decide_ck() ){
+		if( Task_bar_ck() ) return ;
+		if( tk_sw_OK_ck() ){
 			if( net_reg_name_whole ){
 				net_reg_send_step ++ ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				net_reg_kbd_wait = 20 ;
-				net_mes_set( net_reg_mes_no = 53 ) ;
+				tk_disp_dialog( net_reg_mes_no = 53 ) ;
 				net_reg_sel_done = 1 ;
 				net_match_2() ;
 				break ;
@@ -531,7 +531,7 @@ void net_reg_send( void )
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		else net_reg_sel = net_reg_cursor_move( 0 ) ;
@@ -558,7 +558,7 @@ void net_reg_send( void )
 		net_reg_kbd_wait -- ;
 		if( net_reg_kbd_wait <= 0 ){
 			net_reg_send_step ++ ;
-			net_mes2_set( 20, net_ans_str ) ;
+			nwSetEff_FreeDialog( 20, net_ans_str ) ;
 		}
 		break ;
 	case 4 :
@@ -567,15 +567,15 @@ void net_reg_send( void )
 }
 
 /* the rivals kept as they were, or put back */
-void net_reg_rivals_keep( void )
+void search_move_30( void )
 {
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_start_exit_ck() ) return ;
-		if( net_decide_ck() ){
+		if( Task_bar_ck() ) return ;
+		if( tk_sw_OK_ck() ){
 			net_reg_send_step ++ ;
 			net_w.timer[0] = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			net_call_ok = 0 ;
 			memcpy( net_rival_rec, net_riv_save, sizeof( net_rival_rec ) ) ;
 			net_reg_sel_done = 1 ;
@@ -593,23 +593,23 @@ void net_reg_rivals_keep( void )
 }
 
 /* a rival's name taken for the player's own */
-void net_riv_name_take( void )
+void search_move_40( void )
 {
 	int i ;
 
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_start_exit_ck() ) return ;
-		if( net_decide_ck() ){
+		if( Task_bar_ck() ) return ;
+		if( tk_sw_OK_ck() ){
 			net_reg_send_step ++ ;
 			net_reg_kbd_wait = 16 ;
 			net_reg_sel_done = 1 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			break ;
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		else net_reg_sel = net_reg_cursor_move( 0 ) ;
@@ -620,25 +620,25 @@ void net_riv_name_take( void )
 			net_reg_send_step ++ ;
 			net_reg_sel_done = 0 ;
 			net_riv_sel = 0 ;
-			net_wk_set( 1, 59, net_riv_cursor ) ;
+			tk_eff_set( 1, 59, tk_eff_mv9 ) ;
 		}
 		break ;
 	case 2 :
-		if( net_decide_ck() && net_riv_save[net_riv_first + net_riv_sel].name[0] ){
+		if( tk_sw_OK_ck() && net_riv_save[net_riv_first + net_riv_sel].name[0] ){
 			net_reg_send_step ++ ;
 			net_riv_sel_done = 1 ;
 			net_reg_kbd_wait = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			break ;
 		}
 		else if( net_cancel_ck() ){
 			net_reg_send_step = 0 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		if( net_trg_ck( KEY_UP ) || net_kbd.key == PDD_KEYUS_UP || net_kbd.key == PDD_KEYUS_TAB && net_kbd.shift & KB_SHIFT ){
 			net_riv_sel -- ;
-			net_se_req( 0, NET_SE_CURSOR ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 			if( net_riv_sel < 0 ){
 				if( !net_riv_first ){
 					for( i = 0 ; i < 50 ; i ++ ){
@@ -658,7 +658,7 @@ void net_riv_name_take( void )
 		}
 		if( net_trg_ck( KEY_DOWN ) || net_kbd.key == PDD_KEYUS_DOWN || net_kbd.key == PDD_KEYUS_TAB ){
 			net_riv_sel ++ ;
-			net_se_req( 0, NET_SE_CURSOR ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 			if( net_riv_sel > 2 ){
 				if( net_riv_first + net_riv_sel >= 50 || net_riv_save[net_riv_first + net_riv_sel].name[0] == 0 ){
 					net_riv_sel = 0 ;
@@ -685,22 +685,22 @@ void net_riv_name_take( void )
 	}
 }
 
-void net_reg_rivals_1( void )
+void search_move_50( void )
 {
-	net_reg_rivals( 0 ) ;
+	Move_SaveDataEdit( 0 ) ;
 }
 
 /* the player's message sent to the server */
-void net_reg_mes_send( void )
+void search_move_60( void )
 {
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_start_exit_ck() ) return ;
-		if( net_decide_ck() ){
+		if( Task_bar_ck() ) return ;
+		if( tk_sw_OK_ck() ){
 			if( net_reg_name_whole ){
 				net_reg_send_step ++ ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
-				net_mes_set( net_reg_mes_no = 92 ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
+				tk_disp_dialog( net_reg_mes_no = 92 ) ;
 				net_reg_kbd_wait = 20 ;
 				net_reg_sel_done = 1 ;
 				net_match_3() ;
@@ -708,7 +708,7 @@ void net_reg_mes_send( void )
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		else net_reg_sel = net_reg_cursor_move( 0 ) ;
@@ -735,7 +735,7 @@ void net_reg_mes_send( void )
 		net_reg_kbd_wait -- ;
 		if( net_reg_kbd_wait <= 0 ){
 			net_reg_send_step ++ ;
-			net_mes2_set( 20, net_ans_str ) ;
+			nwSetEff_FreeDialog( 20, net_ans_str ) ;
 		}
 		break ;
 	case 4 :
@@ -744,17 +744,17 @@ void net_reg_mes_send( void )
 }
 
 /* the player's entry taken off the server */
-void net_reg_delete( void )
+void search_move_70( void )
 {
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_start_exit_ck() ) return ;
-		if( net_decide_ck() ){
+		if( Task_bar_ck() ) return ;
+		if( tk_sw_OK_ck() ){
 			if( net_reg_name_whole ){
 				net_reg_send_step ++ ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				net_reg_kbd_wait = 62 ;
-				net_mes_set( net_reg_mes_no = 114 ) ;
+				tk_disp_dialog( net_reg_mes_no = 114 ) ;
 				net_reg_sel_done = 1 ;
 				net_match_4() ;
 				break ;
@@ -762,7 +762,7 @@ void net_reg_delete( void )
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		else net_reg_sel = net_reg_cursor_move( 0 ) ;
@@ -794,7 +794,7 @@ void net_reg_delete( void )
 		net_reg_kbd_wait -- ;
 		if( net_reg_kbd_wait <= 0 ){
 			net_reg_send_step ++ ;
-			net_mes2_set( 20, net_ans_str ) ;
+			nwSetEff_FreeDialog( 20, net_ans_str ) ;
 			break ;
 		}
 		break ;
@@ -808,7 +808,7 @@ void net_reg_delete( void )
 }
 
 /* the page of the name: the name kept, or the fight asked for at once */
-void net_reg_name_page( void )
+void SearchResult( void )
 {
 	PLAYER_WORK *w ;
 
@@ -818,13 +818,13 @@ void net_reg_name_page( void )
 		net_reg_sel = 0 ;
 		net_reg_sel_done = 0 ;
 		net_wk_kill() ;
-		net_bg_set() ;
-		net_wk_set( 1, 27, net_reg_name_disp ) ;
-		net_wk_set( 1, 39, net_wk_nop ) ;
-		net_wk_set( 1, 0xa8, net_wk_nop ) ;
+		tk_bg_set() ;
+		tk_eff_set( 1, 27, net_reg_name_disp ) ;
+		tk_eff_set( 1, 39, tk_eff_dummy ) ;
+		tk_eff_set( 1, 0xa8, tk_eff_dummy ) ;
 		net_mdm_mark_set() ;
 		if( net_req.game == 1 && net_req.req_kind == 1 && net_req.room ) break ;
-		w = net_wk_set( 1, 28, net_wk_nop ) ;
+		w = tk_eff_set( 1, 28, tk_eff_dummy ) ;
 		w->obj_flag |= OBJ_SCALE ;
 		w->scale.x = 0.6f ;
 		w->scale.y = 1.2f ;
@@ -838,21 +838,21 @@ void net_reg_name_page( void )
 		if( !net_reg_sel ){
 			if( net_trg_ck( KEY_RIGHT ) || net_kbd.key == PDD_KEYUS_RIGHT ){
 				net_reg_sel = 1 ;
-				net_se_req( 0, NET_SE_CURSOR ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 			}
 		}
 		else if( net_req.game == 1 && net_req.req_kind == 1 && net_req.room ){
 			if( net_trg_ck( KEY_LEFT ) || net_kbd.key == PDD_KEYUS_LEFT ){
 				net_reg_sel = 0 ;
-				net_se_req( 0, NET_SE_CURSOR ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 			}
 		}
-		if( net_decide_ck() ){
-			net_se_req( 0, NET_SE_DECIDE ) ;
+		if( tk_sw_OK_ck() ){
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			if( !net_reg_sel ){
 				net_reg_send_step ++ ;
 				net_reg_kbd_wait = 62 ;
-				net_mes_set( net_reg_mes_no = 52 ) ;
+				tk_disp_dialog( net_reg_mes_no = 52 ) ;
 				net_reg_sel_done = 1 ;
 				net_match_5() ;
 			}
@@ -864,7 +864,7 @@ void net_reg_name_page( void )
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 1 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		break ;
@@ -887,7 +887,7 @@ void net_reg_name_page( void )
 		net_reg_kbd_wait -- ;
 		if( net_reg_kbd_wait <= 0 ){
 			net_reg_send_step ++ ;
-			net_mes2_set( 20, net_ans_str ) ;
+			nwSetEff_FreeDialog( 20, net_ans_str ) ;
 		}
 		break ;
 	case 5 :
@@ -900,29 +900,29 @@ void net_reg_name_page( void )
 }
 
 /* the page of the player's entry, its choices run */
-void net_reg_main( void )
+void search_move( void )
 {
 	static void ( *func_tbl[8] )( void ) = {
-		net_reg_name_kbd_1, net_reg_mes_kbd_1, net_reg_send, net_reg_rivals_keep,
-		net_riv_name_take, net_reg_rivals_1, net_reg_mes_send, net_reg_delete,
+		search_move_00, search_move_10, search_move_20, search_move_30,
+		search_move_40, search_move_50, search_move_60, search_move_70,
 	} ;
 	PLAYER_WORK *w ;
 
 	switch( net_reg_step ){
 	case 0 :
 		net_reg_step ++ ;
-		net_bg_set() ;
-		net_wk_set( 1, 18, net_wk_nop ) ;
-		net_wk_set( 1, 0xa2, net_wk_nop ) ;
-		if( ( w = net_wk_set( 1, 26, net_reg_text_disp ) ) != 0 ){
+		tk_bg_set() ;
+		tk_eff_set( 1, 18, tk_eff_dummy ) ;
+		tk_eff_set( 1, 0xa2, tk_eff_dummy ) ;
+		if( ( w = tk_eff_set( 1, 26, tk_eff_mv8 ) ) != 0 ){
 			w->type = 0 ;
 			w->char_side = 0 ;
 		}
-		if( ( w = net_wk_set( 1, 27, net_reg_text_disp ) ) != 0 ){
+		if( ( w = tk_eff_set( 1, 27, tk_eff_mv8 ) ) != 0 ){
 			w->type = 0 ;
 			w->char_side = 1 ;
 		}
-		if( ( w = net_wk_set( 1, 26, net_reg_text_disp ) ) != 0 ){
+		if( ( w = tk_eff_set( 1, 26, tk_eff_mv8 ) ) != 0 ){
 			w->type = 0 ;
 			w->char_side = 2 ;
 		}
@@ -932,7 +932,7 @@ void net_reg_main( void )
 		func_tbl[net_reg_sel]() ;
 		break ;
 	case 2 :
-		net_reg_name_page() ;
+		SearchResult() ;
 		break ;
 	default :
 		net_call_ok = 1 ;
@@ -947,26 +947,26 @@ Sint8 net_reg_ans( Uint8 flag )
 	return net_srv_ans ;
 }
 
-void net_reg_name_kbd_2( void )
+void message_move_00( void )
 {
-	net_reg_name_kbd( 1 ) ;
+	Input_UserId( 1 ) ;
 }
 
-void net_reg_mes_kbd_2( void )
+void message_move_10( void )
 {
-	net_reg_mes_kbd( 1 ) ;
+	Input_UserComment( 1 ) ;
 }
 
 /* the player's message sent to the server, from the second page */
-void net_reg_mes_send_2( void )
+void message_move_20( void )
 {
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_decide_ck() ){
+		if( tk_sw_OK_ck() ){
 			if( net_reg_name_whole ){
 				net_reg_send_step ++ ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
-				net_mes_set( net_reg_mes_no = 92 ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
+				tk_disp_dialog( net_reg_mes_no = 92 ) ;
 				net_reg_kbd_wait = 20 ;
 				net_reg_sel_done = 1 ;
 				net_match_3() ;
@@ -974,7 +974,7 @@ void net_reg_mes_send_2( void )
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		else net_reg_sel = net_reg_cursor_move( 1 ) ;
@@ -1001,7 +1001,7 @@ void net_reg_mes_send_2( void )
 		net_reg_kbd_wait -- ;
 		if( net_reg_kbd_wait <= 0 ){
 			net_reg_send_step ++ ;
-			net_mes2_set( 20, net_ans_str ) ;
+			nwSetEff_FreeDialog( 20, net_ans_str ) ;
 		}
 		break ;
 	case 4 :
@@ -1010,15 +1010,15 @@ void net_reg_mes_send_2( void )
 }
 
 /* the rivals kept as they were, or put back, from the second page */
-void net_reg_rivals_keep_2( void )
+void message_move_30( void )
 {
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_decide_ck() ){
+		if( tk_sw_OK_ck() ){
 			net_reg_send_step ++ ;
 			net_reg_sel_done = 1 ;
 			net_w.timer[0] = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			net_call_ok = 0 ;
 			memcpy( net_rival_rec, net_riv_save, sizeof( net_rival_rec ) ) ;
 		}
@@ -1035,11 +1035,11 @@ void net_reg_rivals_keep_2( void )
 
 void net_reg_rivals_2( void )
 {
-	net_reg_rivals( 1 ) ;
+	Move_SaveDataEdit( 1 ) ;
 }
 
 /* the rival just met kept among the rivals, or put among them */
-void net_riv_met_keep( void )
+void message_move_40( void )
 {
 	Sint32 j ;
 	Sint32 i ;
@@ -1048,7 +1048,7 @@ void net_riv_met_keep( void )
 
 	switch( net_reg_send_step ){
 	case 0 :
-		if( net_decide_ck() ){
+		if( tk_sw_OK_ck() ){
 			found = 0 ;
 			for( j = 0 ; j < 50 ; j ++ ){
 				if( strcmp( net_riv_save[j].name, net_riv_id ) == 0 ){
@@ -1059,13 +1059,13 @@ void net_riv_met_keep( void )
 				net_reg_send_step ++ ;
 				net_reg_kbd_wait = 16 ;
 				net_reg_sel_done = 1 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				break ;
 			}
 		}
 		else if( net_cancel_ck() ){
 			net_reg_sel = 3 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			break ;
 		}
 		else net_reg_sel = net_reg_cursor_move( 1 ) ;
@@ -1077,7 +1077,7 @@ void net_riv_met_keep( void )
 			net_reg_sel_done = 0 ;
 			net_reg_mes_no = 1 ;
 			net_w.timer[0] = 32 ;
-			net_mes_set_pict( 32, &net_reg_mes_no ) ;
+			tk_disp_dialog2( 32, &net_reg_mes_no ) ;
 		}
 		break ;
 	case 2 :
@@ -1087,15 +1087,15 @@ void net_riv_met_keep( void )
 		break ;
 	case 3 :
 		net_sel_move_kbd( &net_reg_mes_no, 1, SEL_UD_STOP ) ;
-		if( net_decide_ck() ){
+		if( tk_sw_OK_ck() ){
 			net_reg_send_step ++ ;
 			net_mes_decided = 1 ;
 			net_w.timer[0] = 16 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 		}
 		else if( net_cancel_ck() ){
 			net_reg_send_step = 0 ;
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			net_mes_answer( 32 ) ;
 			break ;
 		}
@@ -1133,7 +1133,7 @@ void net_riv_met_keep( void )
 		if( !found ){
 			net_reg_send_step = 9 ;
 			net_w.timer[0] = 332 ;
-			net_mes_set( net_reg_send_mes = 22 ) ;
+			tk_disp_dialog( net_reg_send_mes = 22 ) ;
 		}
 		break ;
 	case 6 :
@@ -1177,29 +1177,29 @@ void net_riv_met_keep( void )
 }
 
 /* the second page of the player's entry, its choices run; 1 when it is left */
-Sint32 net_reg_main_2( void )
+Sint32 message_move( void )
 {
 	static void ( *func_tbl[7] )( void ) = {
-		net_reg_name_kbd_2, net_reg_mes_kbd_2, net_reg_mes_send_2, net_reg_rivals_keep_2,
-		net_riv_met_keep, net_reg_rivals_2, net_reg_name_kbd_2,
+		message_move_00, message_move_10, message_move_20, message_move_30,
+		message_move_40, net_reg_rivals_2, message_move_00,
 	} ;
 	PLAYER_WORK *w ;
 
 	switch( net_reg_step ){
 	case 0 :
 		net_reg_step ++ ;
-		net_bg_set() ;
-		net_wk_set( 1, 63, net_wk_nop ) ;
-		net_wk_set( 1, 0xac, net_wk_nop ) ;
-		if( ( w = net_wk_set( 1, 26, net_reg_text_disp ) ) != 0 ){
+		tk_bg_set() ;
+		tk_eff_set( 1, 63, tk_eff_dummy ) ;
+		tk_eff_set( 1, 0xac, tk_eff_dummy ) ;
+		if( ( w = tk_eff_set( 1, 26, tk_eff_mv8 ) ) != 0 ){
 			w->type = 1 ;
 			w->char_side = 0 ;
 		}
-		if( ( w = net_wk_set( 1, 27, net_reg_text_disp ) ) != 0 ){
+		if( ( w = tk_eff_set( 1, 27, tk_eff_mv8 ) ) != 0 ){
 			w->type = 1 ;
 			w->char_side = 1 ;
 		}
-		if( ( w = net_wk_set( 1, 26, net_reg_text_disp ) ) != 0 ){
+		if( ( w = tk_eff_set( 1, 26, tk_eff_mv8 ) ) != 0 ){
 			w->type = 1 ;
 			w->char_side = 2 ;
 		}
@@ -1224,27 +1224,27 @@ int net_reg_cursor_move( Uint8 flag )
 	k = 0 ;
 	if( net_trg_ck( KEY_UP ) || net_kbd.key == PDD_KEYUS_UP ){
 		k = 1 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_trg_ck( KEY_DOWN ) || net_kbd.key == PDD_KEYUS_DOWN ){
 		k = 2 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_trg_ck( KEY_LEFT ) || net_kbd.key == PDD_KEYUS_LEFT ){
 		k = 3 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_trg_ck( KEY_RIGHT ) || net_kbd.key == PDD_KEYUS_RIGHT ){
 		k = 4 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_kbd.key == PDD_KEYUS_TAB && net_kbd.shift & KB_SHIFT ){
 		k = 6 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_kbd.key == PDD_KEYUS_TAB ){
 		k = 5 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	return net_reg_cursor_tbl[flag][net_reg_sel * 7 + k] ;
 }

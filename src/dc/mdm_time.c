@@ -2,7 +2,7 @@
 #include "dc.h"
 #include "font.h"
 
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
 
 extern Sint8 net_menu3_state ;
@@ -10,7 +10,7 @@ extern Sint32 net_frames_on ;	/* the frames connected */
 extern Sint32 net_mdm_mark_on ;
 
 /* the time connected, in hours, minutes and seconds */
-static void net_mdm_time_disp( Float a )
+static void net_time_str( Float a )
 {
 	char str[32] ;
 	int h, m, s ;
@@ -69,7 +69,7 @@ void net_mdm_mark( PLAYER_WORK *w )
 		case 1 :
 			if( -- w->timer0 == 0 ) w->routine_1 ++ ;
 			w->col.a = 1.0f - w->timer0 * 0.0625f ;
-			net_mdm_time_disp( w->col.a ) ;
+			net_time_str( w->col.a ) ;
 			break ;
 		case 2 :
 			if( net_menu3_state != 0 ){
@@ -77,14 +77,14 @@ void net_mdm_mark( PLAYER_WORK *w )
 				w->routine_1 = 0 ;
 				w->disp_flag = 0 ;
 				w->col.a = 0.0f ;
-				net_mdm_time_disp( w->col.a ) ;
+				net_time_str( w->col.a ) ;
 				break ;
 			}
 			else if( net_pad[0].on ){
 				w->routine_0 = 2 ;
 				w->routine_1 = 0 ;
 			}
-			net_mdm_time_disp( 1.0f ) ;
+			net_time_str( 1.0f ) ;
 			break ;
 		}
 		break ;
@@ -96,7 +96,7 @@ void net_mdm_mark( PLAYER_WORK *w )
 		case 1 :
 			if( -- w->timer0 == 0 ) w->routine_1 ++ ;
 			w->col.a = w->timer0 * 0.0625f ;
-			net_mdm_time_disp( w->col.a ) ;
+			net_time_str( w->col.a ) ;
 			break ;
 		case 2 :
 			w->routine_0 = 0 ;
@@ -106,5 +106,5 @@ void net_mdm_mark( PLAYER_WORK *w )
 		}
 		break ;
 	}
-	if( net_mdm_mark_on == 0 ) net_wk_free( w ) ;
+	if( net_mdm_mark_on == 0 ) tk_eff_release( w ) ;
 }

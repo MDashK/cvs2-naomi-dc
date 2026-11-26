@@ -1,4 +1,4 @@
-/* Morrigan's own work (character 14). */
+/* Mai's own work (character 20). */
 #ifndef PL14_DEF_H
 #define PL14_DEF_H
 
@@ -6,16 +6,12 @@
 
 /* the character's own work, in tlocal */
 typedef struct {
-	Sint8	move_timer ;	/* 3c4: a count of frames in her moves */
-	Sint8	kick_hit_cnt ;	/* 3c5: the hits of her kick down from the air */
-	Uint8	unk_3c6[2] ;
-	Sint32	hold_x ;	/* 3c8: how far in x she holds the opponent in the Darkness Illusion */
-	Uint8	unk_3cc[4] ;
-	Sint8	illusion_char ;	/* 3d0: the Darkness Illusion's first animation, 29 from the floor and 34 from the air */
-	Uint8	hold_flag ;	/* 3d1: set while the Darkness Illusion holds the opponent */
-	Sint8	win_step ;	/* 3d2: the step of her flying win pose */
-	Uint8	unk_3d3 ;
+	Uint8	shot_no ;	/* 3c4: the Kagerou no Mai's last shot, by the animation's type */
+	Uint8	move_timer ;	/* 3c5: a move's count: the frames left of the Hishou Ryuu En Jin and of the Musasabi no Mai's climb */
+	Uint8	unk_3c6[4] ;
+	Uint16	musasabi_lever ;	/* 3ca: the stick of the Musasabi no Mai's command, which picks the wall */
+	Uint8	hit_cnt ;	/* 3cc: a super combo's hits */
 } PL14_LOCAL ;
-#define	PL14_LW( w )	( ( PL14_LOCAL * )( w )->tlocal )
+#define	PL14_LW( w )	( ( PL14_LOCAL * )&( w )->tlocal[0] )
 
 #endif

@@ -33,6 +33,13 @@ static const int strip_fmt[18][2] = {
 
 static int disp_coord;
 static int disp_palette;
+/* nlSetTrnslMode's blend, which libstrip puts in each strip's TSP: a fighter's fireball added to the screen */
+static uint8_t trnsl_src = RD_SRC_ALPHA, trnsl_dst = RD_INV_SRC_ALPHA;
+
+void nl_strip_trnsl_mode(int src, int dst) {
+    trnsl_src = (uint8_t)(src & 7);
+    trnsl_dst = (uint8_t)(dst & 7);
+}
 
 #define MAX_STRIP 1024
 
@@ -85,8 +92,8 @@ static void state(RD_STATE* s, int translucent, NL_TEX* t, int offset) {
     s->list = translucent ? RD_TRANS : RD_OPAQUE;
     s->depth = RD_GREATER;
     s->zwrite = !translucent;
-    s->src = RD_SRC_ALPHA;
-    s->dst = RD_INV_SRC_ALPHA;
+    s->src = translucent ? trnsl_src : RD_SRC_ALPHA;
+    s->dst = translucent ? trnsl_dst : RD_INV_SRC_ALPHA;
     s->shading = RD_MODULATE_ALPHA;
     s->use_alpha = (uint8_t)translucent;
     s->tex_alpha = 1;

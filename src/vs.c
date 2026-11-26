@@ -322,16 +322,16 @@ VEC3 vs_stage_pos[] = {
 /*==============================================================*/
 /*			The screen's models									*/
 /*==============================================================*/
-void vs_obj_set( void )
+void Dm03_set( void )
 {
 	PLAYER_WORK *w ;
 	VS_OBJ *ot ;
 	Uint32 i ;
 
-	sel_back_set() ;
+	sel_item00_set() ;
 	ot = vs_obj_tbl ;
 	for( i = 0 ; i < 54 ; i ++ , ot ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		w->work_func = vs_obj_move ;
 		w->disp_flag = 0 ;
 		w->routine_3 = ot->obj ;
@@ -357,7 +357,7 @@ void vs_mark_set( PLAYER_WORK *pl )
 	Sint32 i ;
 
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		w->work_func = vs_obj_move ;
 		w->disp_flag = 0 ;
 		w->routine_3 = i * 2 + pl->pl_index + 99 ;

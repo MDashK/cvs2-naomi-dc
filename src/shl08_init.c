@@ -3,47 +3,47 @@
 #include "player.h"
 #include "pl08_def.h"
 
-static void win_main( PLAYER_WORK *ew ) ;
+static void efct08_move( PLAYER_WORK *ew ) ;
 static void win_init( PLAYER_WORK *ew ) ;
-static void win_move( PLAYER_WORK *ew ) ;
+static void efct08_mov( PLAYER_WORK *ew ) ;
 static void shl08_die( PLAYER_WORK *ew ) ;
 static void shl08_free( PLAYER_WORK *ew ) ;
-static void win_char( PLAYER_WORK *ew ) ;
-static PLAYER_WORK *mask_off_set( PLAYER_WORK *w ) ;
+static void efct08_char_set( PLAYER_WORK *ew ) ;
+static PLAYER_WORK *mask_set( PLAYER_WORK *w ) ;
 static void mask_main( PLAYER_WORK *ew ) ;
 static void mask_init( PLAYER_WORK *ew ) ;
 static void mask_move( PLAYER_WORK *ew ) ;
 static void mask_char( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
-static void mask_hit( PLAYER_WORK *ew ) ;
+static void mask_remove_ck( PLAYER_WORK *ew ) ;
 static void mask_off_main( PLAYER_WORK *ew ) ;
 static void mask_off_init( PLAYER_WORK *ew ) ;
 static void mask_off_move( PLAYER_WORK *ew ) ;
-static void mask_off_fall( PLAYER_WORK *ew ) ;
-static void mask_off_lie( PLAYER_WORK *ew ) ;
+static void mask_mv0( PLAYER_WORK *ew ) ;
+static void mask_mv1( PLAYER_WORK *ew ) ;
 static void mask_no_set( PLAYER_WORK *ew, Uint16 no ) ;
 static PLAYER_WORK *claw_off_set( PLAYER_WORK *w ) ;
 static void claw_main( PLAYER_WORK *ew ) ;
 static void claw_init( PLAYER_WORK *ew ) ;
 static void claw_move( PLAYER_WORK *ew ) ;
-static void claw_char( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
-static void claw_hit( PLAYER_WORK *ew ) ;
-static void claw_off_main( PLAYER_WORK *ew ) ;
+static void nail_char_set( PLAYER_WORK *ew, PLAYER_WORK *w ) ;
+static void nail_remove_ck( PLAYER_WORK *ew ) ;
+static void nail_move( PLAYER_WORK *ew ) ;
 static void claw_off_init( PLAYER_WORK *ew ) ;
 static void claw_off_move( PLAYER_WORK *ew ) ;
-static void claw_off_fall( PLAYER_WORK *ew ) ;
-static void claw_off_lie( PLAYER_WORK *ew ) ;
+static void nail_mv0( PLAYER_WORK *ew ) ;
+static void nail_mv1( PLAYER_WORK *ew ) ;
 static void claw_no_set( PLAYER_WORK *ew, Uint16 no ) ;
 
 /****************************************************************/
 /*			His second win pose's part set up, its work			*/
 /*			returned											*/
 /****************************************************************/
-PLAYER_WORK *shl08_win_ef_set( PLAYER_WORK *w )
+PLAYER_WORK *efct08_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = win_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = efct08_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -57,11 +57,11 @@ PLAYER_WORK *shl08_win_ef_set( PLAYER_WORK *w )
 /*			Each frame: drawn as he is, just behind him, and	*/
 /*			its step run unless a super stops the screen		*/
 /*==============================================================*/
-static void win_main( PLAYER_WORK *ew )
+static void efct08_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		win_init,
-		win_move,
+		efct08_mov,
 		shl08_die,
 		shl08_free
 	} ;
@@ -88,7 +88,7 @@ static void win_init( PLAYER_WORK *ew )
 	ew->routine_0 ++ ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->dir = 0 ;
-	win_char( ew ) ;
+	efct08_char_set( ew ) ;
 	ew->xyz = w->xyz ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
@@ -103,16 +103,16 @@ static void win_init( PLAYER_WORK *ew )
 /*			Following him; gone once his work is another		*/
 /*			fighter's											*/
 /*==============================================================*/
-static void win_move( PLAYER_WORK *ew )
+static void efct08_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
-	win_char( ew ) ;
+	efct08_char_set( ew ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->xyz = w->xyz ;
 }
@@ -127,13 +127,13 @@ static void shl08_die( PLAYER_WORK *ew )
 }
 static void shl08_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
 /*			The picture his frame names for the part			*/
 /*==============================================================*/
-static void win_char( PLAYER_WORK *ew )
+static void efct08_char_set( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
@@ -145,11 +145,11 @@ static void win_char( PLAYER_WORK *ew )
 	if( w->cg_adrs->head.b.cg_type ){
 		ew->disp_flag = 1 ;
 		if( ew->dir == w->cg_adrs->head.b.cg_type ){
-			if( w->hit_stop2 == 0 ) ef_char_move2( ew ) ;
+			if( w->hit_stop2 == 0 ) ef_char_move( ew ) ;
 		}
 		else {
 			ew->dir = w->cg_adrs->head.b.cg_type ;
-			ef_char_set2( ew, tbl, w->cg_adrs->head.b.cg_type ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->head.b.cg_type ) ;
 		}
 	}
 	else {
@@ -161,11 +161,11 @@ static void win_char( PLAYER_WORK *ew )
 /****************************************************************/
 /*			His mask set up, its work returned					*/
 /****************************************************************/
-PLAYER_WORK *shl08_mask_init( PLAYER_WORK *w )
+PLAYER_WORK *efct08_mask_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = mask_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -179,11 +179,11 @@ PLAYER_WORK *shl08_mask_init( PLAYER_WORK *w )
 /*==============================================================*/
 /*			The mask knocked off him, its work returned			*/
 /*==============================================================*/
-static PLAYER_WORK *mask_off_set( PLAYER_WORK *w )
+static PLAYER_WORK *mask_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = mask_off_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -254,13 +254,13 @@ static void mask_move( PLAYER_WORK *ew )
 
 	ew->disp_flag = 0 ;
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	if( PL08_LW( w )->mask_flag != 0 ){
 		if( PL08_LW( w )->mask_hit_flag ){
 			PL08_LW( w )->mask_hit_flag = 0 ;
-			if( ew->dir == 0 ) mask_hit( ew ) ;
+			if( ew->dir == 0 ) mask_remove_ck( ew ) ;
 			else ew->dir -- ;
 		}
 		ew->disp_flag = w->disp_flag ;
@@ -293,22 +293,22 @@ static void mask_char( PLAYER_WORK *ew, PLAYER_WORK *w )
 	p = ( Sint32 * )( p[8] + ew->pl_adrs->data_adrs ) ;
 	p = ( Sint32 * )( p[1] + ew->pl_adrs->data_adrs ) ;
 	pic = ( ( Sint16 * )p )[no * 2 + 1] ;
-	ef_char_set2( ew, tbl, pic ) ;
+	ef_char_set( ew, tbl, pic ) ;
 }
 
 /*==============================================================*/
 /*			A hit on the mask: one time in four it is knocked	*/
 /*			off													*/
 /*==============================================================*/
-static void mask_hit( PLAYER_WORK *ew )
+static void mask_remove_ck( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
 
-	if( ( random() & 3 ) == 0 ){
+	if( ( Rnd() & 3 ) == 0 ){
 		ew->dir = 16 ;
 		pl_sound_set( w, 2 ) ;
-		mask_off_set( w ) ;
+		mask_set( w ) ;
 	}
 }
 
@@ -381,14 +381,14 @@ static void mask_off_init( PLAYER_WORK *ew )
 static void mask_off_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		mask_off_fall,
-		mask_off_lie
+		mask_mv0,
+		mask_mv1
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	tbl[ew->routine_1]( ew ) ;
@@ -399,26 +399,26 @@ static void mask_off_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Falling to the floor, where it lies					*/
 /*==============================================================*/
-static void mask_off_fall( PLAYER_WORK *ew )
+static void mask_mv0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
 
-	pl_move( ew ) ;
+	pl_rate_add( ew ) ;
 	if( w->ground_y > ew->xyz.y.w.h ){
 		ew->routine_1 ++ ;
 		ew->xyz.y.w.h = w->ground_y ;
 		ew->xyz.y.w.l = 0 ;
 		mask_no_set( ew, 1 ) ;
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
 /*			On the floor until he stands over it, when he takes	*/
 /*			it back												*/
 /*==============================================================*/
-static void mask_off_lie( PLAYER_WORK *ew )
+static void mask_mv1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
@@ -430,13 +430,13 @@ static void mask_off_lie( PLAYER_WORK *ew )
 				ew->routine_0 ++ ;
 				ew->routine_1 = 0 ;
 				PL08_LW( w )->mask_flag = 1 ;
-				pl_se_set( w, 55 ) ;
+				CpSnd_cm_vo_Req( w, 55 ) ;
 				shl08_die( ew ) ;
 				return ;
 			}
 		}
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
@@ -451,17 +451,17 @@ static void mask_no_set( PLAYER_WORK *ew, Uint16 no )
 
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, no ) ;
+	ef_char_set( ew, tbl, no ) ;
 }
 
 /****************************************************************/
 /*			His claw set up, its work returned					*/
 /****************************************************************/
-PLAYER_WORK *shl08_ef_init( PLAYER_WORK *w )
+PLAYER_WORK *efct08_nail_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = claw_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -479,8 +479,8 @@ static PLAYER_WORK *claw_off_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = claw_off_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = nail_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -550,13 +550,13 @@ static void claw_move( PLAYER_WORK *ew )
 
 	ew->disp_flag = 0 ;
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	if( PL08_LW( w )->claw_flag != 0 ){
 		if( PL08_LW( w )->claw_hit_flag ){
 			PL08_LW( w )->claw_hit_flag = 0 ;
-			if( ew->dir == 0 ) claw_hit( ew ) ;
+			if( ew->dir == 0 ) nail_remove_ck( ew ) ;
 			else ew->dir -- ;
 		}
 		ew->disp_flag = w->disp_flag ;
@@ -564,7 +564,7 @@ static void claw_move( PLAYER_WORK *ew )
 		ew->col.g = w->col.g ;
 		ew->col.b = w->col.b ;
 	}
-	claw_char( ew, w ) ;
+	nail_char_set( ew, w ) ;
 	ew->rl_flag = w->rl_flag ;
 	ew->xyz.x.w.h = w->xyz.x.w.h + w->quake_x ;
 	ew->xyz.y.w.h = w->xyz.y.w.h ;
@@ -573,7 +573,7 @@ static void claw_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The claw's picture for his frame's picture			*/
 /*==============================================================*/
-static void claw_char( PLAYER_WORK *ew, PLAYER_WORK *w )
+static void nail_char_set( PLAYER_WORK *ew, PLAYER_WORK *w )
 {
 	Sint32 *tbl ;
 	Uint16 no ;
@@ -589,20 +589,20 @@ static void claw_char( PLAYER_WORK *ew, PLAYER_WORK *w )
 	p = ( Sint32 * )( p[8] + w->pl_adrs->data_adrs ) ;
 	p = ( Sint32 * )( p[1] + ew->pl_adrs->data_adrs ) ;
 	pic = ( ( Sint16 * )p )[no * 2] ;
-	ef_char_set2( ew, tbl, pic ) ;
+	ef_char_set( ew, tbl, pic ) ;
 }
 
 /*==============================================================*/
 /*			A hit on the claw: one time in four it is knocked	*/
 /*			off, and his boxes are the clawless ones			*/
 /*==============================================================*/
-static void claw_hit( PLAYER_WORK *ew )
+static void nail_remove_ck( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
 	Sint32 *box ;
 
-	if( ( random() & 3 ) == 0 ){
+	if( ( Rnd() & 3 ) == 0 ){
 		ew->dir = 8 ;
 		pl_sound_set( w, 2 ) ;
 		pl_sound_set( w, 45 ) ;
@@ -623,7 +623,7 @@ static void claw_hit( PLAYER_WORK *ew )
 /*			Each frame: drawn as he is, turned as he is, and	*/
 /*			its step run unless a super stops the screen		*/
 /*==============================================================*/
-static void claw_off_main( PLAYER_WORK *ew )
+static void nail_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		claw_off_init,
@@ -689,14 +689,14 @@ static void claw_off_init( PLAYER_WORK *ew )
 static void claw_off_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		claw_off_fall,
-		claw_off_lie
+		nail_mv0,
+		nail_mv1
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	tbl[ew->routine_1]( ew ) ;
@@ -707,26 +707,26 @@ static void claw_off_move( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Falling to the floor, where it lies					*/
 /*==============================================================*/
-static void claw_off_fall( PLAYER_WORK *ew )
+static void nail_mv0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	int d ;
 
-	pl_move( ew ) ;
+	pl_rate_add( ew ) ;
 	if( w->ground_y > ew->xyz.y.w.h ){
 		ew->routine_1 ++ ;
 		ew->xyz.y.w.h = w->ground_y ;
 		ew->xyz.y.w.l = 0 ;
 		claw_no_set( ew, 3 ) ;
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
 /*			On the floor until he stands over it, when he takes	*/
 /*			it back with his own boxes							*/
 /*==============================================================*/
-static void claw_off_lie( PLAYER_WORK *ew )
+static void nail_mv1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	Sint32 *box ;
@@ -754,7 +754,7 @@ static void claw_off_lie( PLAYER_WORK *ew )
 			}
 		}
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
@@ -769,5 +769,5 @@ static void claw_no_set( PLAYER_WORK *ew, Uint16 no )
 
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, no ) ;
+	ef_char_set( ew, tbl, no ) ;
 }

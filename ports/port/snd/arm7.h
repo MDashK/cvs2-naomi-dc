@@ -23,6 +23,7 @@ int arm7_run_fiq(int cycles);       /* the FIQ's handler at once, if it is due *
 void arm7_stop(void);               /* from a write it makes: the run ends after that instruction */
 void arm7_set_fiq(int on);          /* the AICA's interrupt line */
 uint32_t arm7_pc(void);
+uint32_t arm7_sp(void);             /* r13 of the mode it is in */
 uint64_t arm7_cycles(void);         /* run so far, for measuring */
 void arm7_fast(int on);             /* loops that scan a table run many turns at once, exactly */
 void arm7_small(int on);            /* the rarer instructions through one shared decoder: less code; 2: all but
@@ -36,6 +37,7 @@ int arm7_run_interpreted(int cycles);   /* arm7_run without it: for another thre
 void arm7_code_written(uint32_t addr, uint32_t size);   /* the RAM written from outside: its code checked before it runs */
 uint32_t arm7_code_limit(void);  /* writes from it on have nothing to check */
 uint32_t arm7_code_changes(void);   /* counts those writes to the code's 32 KB */
+uint32_t arm7_host_writes(void);    /* and those anywhere */
 
 /* for snd_drv.c, which runs the driver's routines as C */
 typedef struct {

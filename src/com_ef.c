@@ -13,19 +13,19 @@ typedef struct EF_DUST_POS {
 	Float	s ;
 } EF_DUST_POS ;
 
-static void escape_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind ) ;
-static void escape_ef_main( PLAYER_WORK *ew ) ;
-static void parry_ef_main( PLAYER_WORK *ew ) ;
+static void ef_nagenuke_public( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind ) ;
+static void ef_nagenuke_move( PLAYER_WORK *ew ) ;
+static void ef_blocking_move( PLAYER_WORK *ew ) ;
 static void gauge_ef_main( PLAYER_WORK *ew ) ;
-static void ring_ef_main( PLAYER_WORK *ew ) ;
-static void charge_ef_main( PLAYER_WORK *ew ) ;
-static void charge_ef_pos( PLAYER_WORK *ew ) ;
-static void hit_mark_set( PLAYER_WORK *w, Sint16 x, Sint16 y ) ;
-static void atemi_ef_main( PLAYER_WORK *ew ) ;
-static void hop_puff_set( PLAYER_WORK *dw ) ;
-static void hop_dust_main( PLAYER_WORK *ew ) ;
-static void hop_puff_main( PLAYER_WORK *ew ) ;
-static void ef_anim_main( PLAYER_WORK *ew ) ;
+static void ef_power_max_move( PLAYER_WORK *ew ) ;
+static void ef_tame_move( PLAYER_WORK *ew ) ;
+static void ef_tame_pos_set( PLAYER_WORK *ew ) ;
+static void ef_pgcancel2_set( PLAYER_WORK *w, Sint16 x, Sint16 y ) ;
+static void ef_gcancel_move( PLAYER_WORK *ew ) ;
+static void ef_jmp_set2( PLAYER_WORK *dw ) ;
+static void ef_jmp_move( PLAYER_WORK *ew ) ;
+static void ef_jmp_move2( PLAYER_WORK *ew ) ;
+static void ef_smoke_dash_move( PLAYER_WORK *ew ) ;
 static void follow_main( PLAYER_WORK *ew ) ;
 static void follow_dir_main( PLAYER_WORK *ew ) ;
 
@@ -85,19 +85,19 @@ static Sint8 atemi_cnt[6] = { 3, 2, 4, 5, 4, 5 } ;
 /****************************************************************/
 void ef_escape_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
-	escape_ef_set( w, x, y, 0 ) ;
-	escape_ef_set( w, x, y, 1 ) ;
+	ef_nagenuke_public( w, x, y, 0 ) ;
+	ef_nagenuke_public( w, x, y, 1 ) ;
 }
 
 /*==============================================================*/
 /*			Its burst (kind 0) or its turning ring (kind 1)		*/
 /*==============================================================*/
-static void escape_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind )
+static void ef_nagenuke_public( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = escape_ef_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = ef_nagenuke_move ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
 	ew->char_side = w->pl_index ;
@@ -136,24 +136,24 @@ static void escape_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind )
 /*			Its size, and the ring's brightness and turn, by		*/
 /*			frame, then freed									*/
 /*==============================================================*/
-static void escape_ef_main( PLAYER_WORK *ew )
+static void ef_nagenuke_move( PLAYER_WORK *ew )
 {
 	TBL_POINT **tbl ;
 	Sint8 *cnt ;
 
 	if( ew->timer0 >= ew->timer1 ){
 		ew->disp_flag = 0 ;
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->disp_flag = 1 ;
 	tbl = &esc_tbl[ew->dir] ;
 	cnt = &esc_cnt[ew->dir] ;
-	ew->scale.x = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
-	ew->scale.y = tbl_line_get( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
+	ew->scale.x = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+	ew->scale.y = motion_float_liner( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
 	if( ew->type ){
-		ew->col.r = ew->col.g = ew->col.a = tbl_line_get( tbl[2], ew->timer0, cnt[2] ) / 16.0f ;
-		ew->disp_ang = ( Sint32 )( tbl_line_get( tbl[3], ew->timer0, cnt[3] ) / 16.0f * 268435456.0f / 360.0f + 0.5f ) & 0xffff ;
+		ew->col.r = ew->col.g = ew->col.a = motion_float_liner( tbl[2], ew->timer0, cnt[2] ) / 16.0f ;
+		ew->disp_ang = ( Sint32 )( motion_float_liner( tbl[3], ew->timer0, cnt[3] ) / 16.0f * 268435456.0f / 360.0f + 0.5f ) & 0xffff ;
 	}
 	ew->timer0 ++ ;
 }
@@ -161,7 +161,7 @@ static void escape_ef_main( PLAYER_WORK *ew )
 /****************************************************************/
 /*			The parry's flash, at the fighter's chest			*/
 /****************************************************************/
-void ef_parry_set( PLAYER_WORK *w )
+void ef_blocking_set( PLAYER_WORK *w )
 {
 	/* where the parry's flash stands from each fighter: in the air */
 	static const EF_POS parry_air_pos[PL_MAX] = {
@@ -201,8 +201,8 @@ void ef_parry_set( PLAYER_WORK *w )
 	Sint16 x, y ;
 
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-		ew->work_func = parry_ef_main ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+		ew->work_func = ef_blocking_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -261,35 +261,35 @@ void ef_parry_set( PLAYER_WORK *w )
 /*			Its size, the ring's turn, and its brightness, by	*/
 /*			frame, then freed									*/
 /*==============================================================*/
-static void parry_ef_main( PLAYER_WORK *ew )
+static void ef_blocking_move( PLAYER_WORK *ew )
 {
 	TBL_POINT **tbl ;
 	Sint8 *cnt ;
 
 	if( ew->timer0 >= 22 ){
 		ew->disp_flag = 0 ;
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->disp_flag = 1 ;
 	tbl = &parry_tbl[ew->dir] ;
 	cnt = &parry_cnt[ew->dir] ;
-	ew->scale.x = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
-	ew->scale.y = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+	ew->scale.x = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+	ew->scale.y = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
 	if( ew->type == 1 ){
-		ew->disp_ang = ( Sint32 )( tbl_line_get( tbl[1], ew->timer0, cnt[1] ) / 16.0f * 268435456.0f / 360.0f + 0.5f ) & 0xffff ;
-		ew->col.r = ew->col.g = ew->col.b = tbl_line_get( tbl[2], ew->timer0, cnt[2] ) / 16.0f ;
+		ew->disp_ang = ( Sint32 )( motion_float_liner( tbl[1], ew->timer0, cnt[1] ) / 16.0f * 268435456.0f / 360.0f + 0.5f ) & 0xffff ;
+		ew->col.r = ew->col.g = ew->col.b = motion_float_liner( tbl[2], ew->timer0, cnt[2] ) / 16.0f ;
 	} else {
-		ew->col.r = ew->col.g = ew->col.b = tbl_line_get( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
+		ew->col.r = ew->col.g = ew->col.b = motion_float_liner( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
 	}
 	ew->timer0 ++ ;
 }
 
 /****************************************************************/
 /*			The flash as a fighter spends its gauge on a mode	*/
-/*			(nml_17), x and y from it							*/
+/*			(pl_mv11), x and y from it							*/
 /****************************************************************/
-void ef_gauge_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+void ef_power_max_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
 	static struct {
 		Uint8	no ;		/* its picture of the scene's models */
@@ -300,7 +300,7 @@ void ef_gauge_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 	Sint8 i ;
 
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		ew->work_func = gauge_ef_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -347,18 +347,18 @@ static void gauge_ef_main( PLAYER_WORK *ew )
 
 	if( ew->timer0 >= ew->timer1 ){
 		ew->disp_flag = 0 ;
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->disp_flag = 1 ;
 	tbl = &gauge_tbl[ew->dir] ;
 	cnt = &gauge_cnt[ew->dir] ;
-	ew->scale.x = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
-	ew->scale.y = tbl_line_get( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
+	ew->scale.x = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+	ew->scale.y = motion_float_liner( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
 	if( ew->type == 2 ){
-		ew->col.a = tbl_line_get( tbl[2], ew->timer0, cnt[2] ) / 16.0f ;
+		ew->col.a = motion_float_liner( tbl[2], ew->timer0, cnt[2] ) / 16.0f ;
 	} else {
-		ew->disp_ang = ( Sint32 )( tbl_line_get( tbl[2], ew->timer0, cnt[2] ) / 16.0f * 268435456.0f / 360.0f + 0.5f ) & 0xffff ;
+		ew->disp_ang = ( Sint32 )( motion_float_liner( tbl[2], ew->timer0, cnt[2] ) / 16.0f * 268435456.0f / 360.0f + 0.5f ) & 0xffff ;
 	}
 	ew->timer0 ++ ;
 }
@@ -373,8 +373,8 @@ void ef_ring_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 	Sint8 i ;
 
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-		ew->work_func = ring_ef_main ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+		ew->work_func = ef_power_max_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -408,7 +408,7 @@ void ef_ring_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 /*			Shown every other frame, its size and brightness by	*/
 /*			frame, then freed									*/
 /*==============================================================*/
-static void ring_ef_main( PLAYER_WORK *ew )
+static void ef_power_max_move( PLAYER_WORK *ew )
 {
 	TBL_POINT **tbl ;
 	Sint8 *cnt ;
@@ -416,15 +416,15 @@ static void ring_ef_main( PLAYER_WORK *ew )
 	if( ew->sub_no ){
 		if( ew->timer0 >= ew->timer1 ){
 			ew->disp_flag = 0 ;
-			work_free( ew ) ;
+			Push_work( ew ) ;
 			return ;
 		}
 		ew->disp_flag = 1 ;
 		tbl = &ring_tbl[ew->dir] ;
 		cnt = &ring_cnt[ew->dir] ;
-		ew->scale.x = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
-		ew->scale.y = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
-		ew->col.r = ew->col.g = ew->col.b = tbl_line_get( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
+		ew->scale.x = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+		ew->scale.y = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+		ew->col.r = ew->col.g = ew->col.b = motion_float_liner( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
 		ew->timer0 ++ ;
 	} else ew->disp_flag = 0 ;
 	ew->sub_no ^= 1 ;
@@ -434,14 +434,14 @@ static void ring_ef_main( PLAYER_WORK *ew )
 /*			The gauge's charge: its glow, and a bar as high as	*/
 /*			the gauge, at the fighter							*/
 /****************************************************************/
-void ef_charge_set( PLAYER_WORK *w )
+void ef_tame_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 	Sint8 i ;
 
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-		ew->work_func = charge_ef_main ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+		ew->work_func = ef_tame_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -464,7 +464,7 @@ void ef_charge_set( PLAYER_WORK *w )
 		}
 		ew->obj_no = ew->sub_type ;
 		ew->obj = effect_head->obj[ew->sub_type] ;
-		charge_ef_pos( ew ) ;
+		ef_tame_pos_set( ew ) ;
 		ew->rl_flag = 0 ;
 		ew->disp_ang = 0 ;
 		ew->col.a = 1.0f ;
@@ -478,7 +478,7 @@ void ef_charge_set( PLAYER_WORK *w )
 /*			Its pictures in turn, in front of the fighter or		*/
 /*			behind it, while it charges; then the charge's sound	*/
 /*==============================================================*/
-static void charge_ef_main( PLAYER_WORK *ew )
+static void ef_tame_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -497,7 +497,7 @@ static void charge_ef_main( PLAYER_WORK *ew )
 		}
 		ew->timer0 ++ ;
 		if( ew->timer0 >= ew->timer1 ) ew->timer0 = 0 ;
-		charge_ef_pos( ew ) ;
+		ef_tame_pos_set( ew ) ;
 		if( w->routine_0 == 1 && w->routine_1 == 0 && w->routine_2 == 11 ){
 			if( !ew->sub_no ){
 				if( w->gauge >= 80 ) ew->scale.y = 4.0f ;
@@ -515,8 +515,8 @@ stop :
 		ew->disp_flag = 0 ;
 		break ;
 	case 2 :
-		pl_se_set( w, 67 ) ;
-		work_free( ew ) ;
+		CpSnd_cm_vo_Req( w, 67 ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -524,7 +524,7 @@ stop :
 /*==============================================================*/
 /*			At the fighter, by its own place for each fighter	*/
 /*==============================================================*/
-static void charge_ef_pos( PLAYER_WORK *ew )
+static void ef_tame_pos_set( PLAYER_WORK *ew )
 {
 	/* where the charge stands from each fighter */
 	static const EF_POS charge_pos[PL_MAX] = {
@@ -553,22 +553,22 @@ void ef_hit_mark_set( PLAYER_WORK *w )
 
 	x = w->hit_mark_x ;
 	y = w->hit_mark_y ;
-	hit_mark_set( w, x, y ) ;
+	ef_pgcancel2_set( w, x, y ) ;
 }
 
 /****************************************************************/
 /*			The flash as a counter catches an attack, x and y	*/
 /*			from the fighter, with its sound					*/
 /****************************************************************/
-void ef_atemi_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+void ef_pgcancel_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
 	PLAYER_WORK *ew ;
 	Sint8 i ;
 
 	pl_se71_set( w ) ;
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-		ew->work_func = atemi_ef_main ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+		ew->work_func = ef_gcancel_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -606,15 +606,15 @@ void ef_atemi_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 /*==============================================================*/
 /*			The same at x and y on the stage, with its sound		*/
 /*==============================================================*/
-static void hit_mark_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+static void ef_pgcancel2_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
 	PLAYER_WORK *ew ;
 	Sint8 i ;
 
 	pl_se71_set( w ) ;
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-		ew->work_func = atemi_ef_main ;
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+		ew->work_func = ef_gcancel_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -652,22 +652,22 @@ static void hit_mark_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 /*==============================================================*/
 /*			Its size and brightness by frame, then freed		*/
 /*==============================================================*/
-static void atemi_ef_main( PLAYER_WORK *ew )
+static void ef_gcancel_move( PLAYER_WORK *ew )
 {
 	TBL_POINT **tbl ;
 	Sint8 *cnt ;
 
 	if( ew->timer0 >= ew->timer1 ){
 		ew->disp_flag = 0 ;
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->disp_flag = 1 ;
 	tbl = &atemi_tbl[ew->dir] ;
 	cnt = &atemi_cnt[ew->dir] ;
-	ew->scale.x = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
-	ew->scale.y = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
-	ew->col.r = ew->col.g = ew->col.b = tbl_line_get( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
+	ew->scale.x = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+	ew->scale.y = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+	ew->col.r = ew->col.g = ew->col.b = motion_float_liner( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
 	ew->timer0 ++ ;
 }
 
@@ -675,12 +675,12 @@ static void atemi_ef_main( PLAYER_WORK *ew )
 /*			A hop's effect: a ring on the floor, and puffs of	*/
 /*			dust for a while									*/
 /****************************************************************/
-void ef_hop_set( PLAYER_WORK *w )
+void ef_jmp_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = ef_anim_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = ef_smoke_dash_move ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
 	ew->char_side = w->pl_index ;
@@ -701,8 +701,8 @@ void ef_hop_set( PLAYER_WORK *w )
 	ew->scale.x = 4.0f ;
 	ew->scale.y = 4.0f ;
 	ew->scale.z = 4.0f ;
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = hop_dust_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = ef_jmp_move ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
 	ew->char_side = w->pl_index ;
@@ -719,12 +719,12 @@ void ef_hop_set( PLAYER_WORK *w )
 /*			A puff of the hop's dust, drifting back from the		*/
 /*			fighter												*/
 /*==============================================================*/
-static void hop_puff_set( PLAYER_WORK *dw )
+static void ef_jmp_set2( PLAYER_WORK *dw )
 {
 	PLAYER_WORK *ew, *w ;
 
-	if( ( ew = work_get( dw, 3, 2 ) ) == 0 ) return ;
-	ew->work_func = hop_puff_main ;
+	if( ( ew = Pull_work( dw, 3, 2 ) ) == 0 ) return ;
+	ew->work_func = ef_jmp_move2 ;
 	ew->master_w = dw ;
 	ew->ef_w = dw->master_w ;
 	ew->pl_type = dw->pl_type ;
@@ -762,14 +762,14 @@ static void hop_puff_set( PLAYER_WORK *dw )
 /*==============================================================*/
 /*			A puff every third frame for a while, then freed		*/
 /*==============================================================*/
-static void hop_dust_main( PLAYER_WORK *ew )
+static void ef_jmp_move( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
 		ew->timer0 -- ;
 		ew->timer1 -- ;
 		if( ew->timer0 > 0 ){
-			if( ew->timer0 % 3 == 0 ) hop_puff_set( ew ) ;
+			if( ew->timer0 % 3 == 0 ) ef_jmp_set2( ew ) ;
 			break ;
 		}
 		ew->routine_0 ++ ;
@@ -780,7 +780,7 @@ static void hop_dust_main( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		break ;
 	case 2 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -788,7 +788,7 @@ static void hop_dust_main( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Its pictures in turn as it drifts, then freed		*/
 /*==============================================================*/
-static void hop_puff_main( PLAYER_WORK *ew )
+static void ef_jmp_move2( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -809,7 +809,7 @@ static void hop_puff_main( PLAYER_WORK *ew )
 		}
 		break ;
 	case 2 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -817,12 +817,12 @@ static void hop_puff_main( PLAYER_WORK *ew )
 /****************************************************************/
 /*			An effect on the floor, turned to the way given		*/
 /****************************************************************/
-void ef_dir_set( PLAYER_WORK *w, Uint8 dir )
+void ef_smoke_dash_set( PLAYER_WORK *w, Uint8 dir )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = ef_anim_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = ef_smoke_dash_move ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
 	ew->char_side = w->char_side ;
@@ -849,7 +849,7 @@ void ef_dir_set( PLAYER_WORK *w, Uint8 dir )
 /*==============================================================*/
 /*			Its pictures in turn, then freed						*/
 /*==============================================================*/
-static void ef_anim_main( PLAYER_WORK *ew )
+static void ef_smoke_dash_move( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -866,7 +866,7 @@ static void ef_anim_main( PLAYER_WORK *ew )
 		}
 		break ;
 	case 2 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -875,11 +875,11 @@ static void ef_anim_main( PLAYER_WORK *ew )
 /*			An effect on the floor that follows the fighter for	*/
 /*			a time												*/
 /****************************************************************/
-void ef_follow_set( PLAYER_WORK *w, Sint16 time )
+void ef_smoke_attack_set( PLAYER_WORK *w, Sint16 time )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	ew->work_func = follow_main ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
@@ -947,7 +947,7 @@ static void follow_main( PLAYER_WORK *ew )
 		ew->obj = effect_head->obj[ew->sub_type + ew->timer0] ;
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -959,7 +959,7 @@ void ef_follow_dir_set( PLAYER_WORK *w, Sint16 time )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	ew->work_func = follow_dir_main ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
@@ -1029,7 +1029,7 @@ static void follow_dir_main( PLAYER_WORK *ew )
 		ew->obj = effect_head->obj[ew->sub_type + ew->timer0] ;
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -1054,8 +1054,8 @@ void ef_back_dust_set( PLAYER_WORK *w )
 	PLAYER_WORK *ew ;
 	int no ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = ef_anim_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = ef_smoke_dash_move ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
 	ew->char_side = w->char_side ;
@@ -1070,7 +1070,7 @@ void ef_back_dust_set( PLAYER_WORK *w )
 	ew->scale.z = 3.0f ;
 	ew->xyz.x.w.h = w->xyz.x.w.h ;
 	ew->xyz.y.w.h = w->ground_y ;
-	no = random() & 7 ;
+	no = Rnd() & 7 ;
 	ew->xyz.x.w.h += back_dust_pos[no].x ;
 	ew->xyz.y.w.h += back_dust_pos[no].y ;
 	ew->sub_type = 32 ;

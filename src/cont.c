@@ -9,25 +9,25 @@
 extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
 #endif
 #ifdef TARGET_DC
-extern void sel_cpu_set( PLAYER_WORK *w ) ;
+extern void next_stage_set( PLAYER_WORK *w ) ;
 extern Sint8 cpu_color_get( int side, int no ) ;	/* a member's colour */
 #endif
 
-static void cont_0( void ) ;
-static void cont_1( void ) ;
-static void cont_2( void ) ;
+static void continue_init( void ) ;
+static void continue_move( void ) ;
+static void continue_exit( void ) ;
 static void cont_3( void ) ;
-static void cont_4( void ) ;
-static void cont_ef_0( PLAYER_WORK *ew ) ;
-static void cont_ef_1( PLAYER_WORK *ew ) ;
-static void cont_ef_2( PLAYER_WORK *ew ) ;
-static void cont_ef_3( PLAYER_WORK *ew ) ;
-static void cont_ef_move( PLAYER_WORK *ew ) ;
-static int cont_ef_fade( PLAYER_WORK *ew ) ;
-static void cont_ef_digit( PLAYER_WORK *ew ) ;
-static void cont_ef_set( void ) ;
-static void cont_ef3_set( PLAYER_WORK *ew ) ;
-static void cont_ef4_set( PLAYER_WORK *ew ) ;
+static void continue_load( void ) ;
+static void cont_set_0000( PLAYER_WORK *ew ) ;
+static void cont_set_0001( PLAYER_WORK *ew ) ;
+static void cont_set_0002( PLAYER_WORK *ew ) ;
+static void cont_set_0003( PLAYER_WORK *ew ) ;
+static void cont_num_move( PLAYER_WORK *ew ) ;
+static int cont_fade_move( PLAYER_WORK *ew ) ;
+static void cont_set_0002_sub( PLAYER_WORK *ew ) ;
+static void continue_set00( void ) ;
+static void continue_set01( PLAYER_WORK *ew ) ;
+static void continue_set02( PLAYER_WORK *ew ) ;
 
 static Sint16 cont_timer ;	/* the frames left before the scene moves on */
 
@@ -43,14 +43,14 @@ static VEC3 cont_rot[4] = {
 /****************************************************************/
 /*			The continue scene, run each frame					*/
 /****************************************************************/
-void cont_main( void )
+void ContinueMainMove( void )
 {
 	static void ( *cont_jmp[5] )( void ) = {
-		cont_0, cont_1, cont_2, cont_3, cont_4,
+		continue_init, continue_move, continue_exit, cont_3, continue_load,
 	} ;
 
 	cont_jmp[Sys->routine_0]() ;
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
@@ -58,9 +58,9 @@ void cont_main( void )
 /*			The start, once the files are in, if a continue is	*/
 /*			allowed												*/
 /*==============================================================*/
-static void cont_0( void )
+static void continue_init( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 #ifdef TARGET_DC
 	if( !Sys->vs_flag ) Sys->routine_0 ++ ;
 	else Sys->routine_0 = 2 ;
@@ -74,16 +74,16 @@ static void cont_0( void )
 		Sys->routine_0 = 2 ;
 	}
 #endif
-	if( Sys->routine_0 != 2 ) cont_ef_set() ;
+	if( Sys->routine_0 != 2 ) continue_set00() ;
 }
 
 /*==============================================================*/
 /*			The start with the scene's files and set-up, if a	*/
 /*			continue is allowed									*/
 /*==============================================================*/
-static void cont_4( void )
+static void continue_load( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 #ifdef TARGET_DC
 	if( !Sys->vs_flag ) Sys->routine_0 = 1 ;
 	else Sys->routine_0 = 2 ;
@@ -99,11 +99,11 @@ static void cont_4( void )
 #endif
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
 #ifdef CVS2_REV2
 	if( Sys->low_mem ){
@@ -125,13 +125,13 @@ static void cont_4( void )
 	scene_file_set( SCENE_RESULT_2 ) ;
 #endif
 	ex_sound_load2() ;
-	if( Sys->routine_0 != 2 ) cont_ef_set() ;
+	if( Sys->routine_0 != 2 ) continue_set00() ;
 }
 
 /*==============================================================*/
 /*			The count, from the side still in its continue		*/
 /*==============================================================*/
-static void cont_1( void )
+static void continue_move( void )
 {
 	int side ;
 
@@ -149,8 +149,8 @@ static void cont_1( void )
 	if( Sys->new_side ){
 		Sys->routine_0 = 3 ;
 		cont_timer = 80 ;
-		na_req( 7, 8, 0 ) ;
-		stream_stop() ;
+		CpSnd_sl_vo_Req( 7, 8, 0 ) ;
+		sdStreamStopN() ;
 	}
 	if( Sys->cont_flag ){
 		if( ( Sys->cont_cnt = pl_work[side].entry_timer - 1 ) <= 0 ) Sys->cont_cnt = 0 ;
@@ -160,7 +160,7 @@ static void cont_1( void )
 /*==============================================================*/
 /*			No one continued: on to the game over				*/
 /*==============================================================*/
-static void cont_2( void )
+static void continue_exit( void )
 {
 	cont_timer -- ;
 	if( cont_timer <= 0 ){
@@ -222,11 +222,11 @@ static void cont_3( void )
 		if( Sys->home_mode == HOME_ARCADE ) Sys->cpu_difficulty = Sys->difficulty ;
 		if( Sys->play_side == 3 ) return ;
 		side = Sys->play_side & 1 ? 1 : 0 ;
-		sel_cpu_set( &pl_work[1 - side] ) ;
+		next_stage_set( &pl_work[1 - side] ) ;
 		for( i = 0 ; i < 3 ; i ++ ) pl_work[side].team_color[i] = -1 ;
 		for( i = 0 ; i < 3 ; i ++ ) pl_work[side].team_color[i] = cpu_color_get( side, i ) ;
-		if( Sys->boss_flag || pl_work[1 - side].stage_cnt >= 5 ) pl_file_req( 3 - Sys->play_side ) ;
-		else if( 0 ) pl_file_req( 3 - Sys->play_side ) ;	/* left out of the build */
+		if( Sys->boss_flag || pl_work[1 - side].stage_cnt >= 5 ) load_req_player_face( 3 - Sys->play_side ) ;
+		else if( 0 ) load_req_player_face( 3 - Sys->play_side ) ;	/* left out of the build */
 	}
 }
 #else
@@ -249,10 +249,10 @@ static void cont_3( void )
 /****************************************************************/
 /*			A continue model's frame, by its kind				*/
 /****************************************************************/
-static void cont_ef_main( PLAYER_WORK *ew )
+static void cont_set_move( PLAYER_WORK *ew )
 {
 	static void ( *cont_ef_tbl[4] )( PLAYER_WORK *ew ) = {
-		cont_ef_0, cont_ef_1, cont_ef_2, cont_ef_3,
+		cont_set_0000, cont_set_0001, cont_set_0002, cont_set_0003,
 	} ;
 
 	/* an effect's bytes: sub_no its routine (cont_ef_tbl), type its number */
@@ -266,7 +266,7 @@ static Float cont_digit_spd[3] = { 0.12f, 1.2f, 12.0f, } ;
 /*==============================================================*/
 /*			The side whose count is shown						*/
 /*==============================================================*/
-static Sint8 cont_side_get( PLAYER_WORK *ew )
+static Sint8 cont_player_id_return( PLAYER_WORK *ew )
 {
 	Uint8 side ;
 
@@ -284,27 +284,27 @@ static Sint8 cont_side_get( PLAYER_WORK *ew )
 /*			Kind 0: the count's number, with the narrator's		*/
 /*			lines												*/
 /*==============================================================*/
-static void cont_ef_0( PLAYER_WORK *ew )
+static void cont_set_0000( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
 		ew->routine_0 ++ ;
 		ew->disp_flag = 1 ;
 	case 1 :
-		ew->pl_type = cont_side_get( ew ) ;
+		ew->pl_type = cont_player_id_return( ew ) ;
 		if( pl_work[ew->pl_type].entry_timer2 == 120 ){
 			switch( pl_work[ew->pl_type].entry_timer ){
 			case 0 :
-				na_req( 4, 8, 0 ) ;
+				CpSnd_sl_vo_Req( 4, 8, 0 ) ;
 				break ;
 			case 2 :
-				na_req( 3, 8, 0 ) ;
+				CpSnd_sl_vo_Req( 3, 8, 0 ) ;
 				break ;
 			case 3 :
-				na_req( 2, 8, 0 ) ;
+				CpSnd_sl_vo_Req( 2, 8, 0 ) ;
 				break ;
 			case 6 :
-				na_req( 1, 8, 0 ) ;
+				CpSnd_sl_vo_Req( 1, 8, 0 ) ;
 				break ;
 			}
 		}
@@ -314,7 +314,7 @@ static void cont_ef_0( PLAYER_WORK *ew )
 			} else if( Sys->new_side - 1 == ew->pl_type ){
 				ew->routine_0 = 4 ;
 				ew->timer0 = 10 ;
-				cont_ef3_set( ew ) ;
+				continue_set01( ew ) ;
 			} else {
 				ew->routine_0 = 2 ;
 			}
@@ -325,13 +325,13 @@ static void cont_ef_0( PLAYER_WORK *ew )
 		ew->obj = cont_head->obj[( Sint16 )ew->rate_y] ;
 		break ;
 	case 2 :
-		if( cont_ef_fade( ew ) ){
+		if( cont_fade_move( ew ) ){
 			ew->routine_0 ++ ;
 			ew->disp_flag = 0 ;
 		}
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	case 4 :
 		break ;
@@ -341,34 +341,34 @@ static void cont_ef_0( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 1: the board, moving in						*/
 /*==============================================================*/
-static void cont_ef_1( PLAYER_WORK *ew )
+static void cont_set_0001( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
 		ew->routine_0 ++ ;
 		ew->disp_flag = 1 ;
 	case 1 :
-		ew->pl_type = cont_side_get( ew ) ;
+		ew->pl_type = cont_player_id_return( ew ) ;
 		if( Sys->routine_0 >= 2 ){
 			if( Sys->routine_0 != 2 && Sys->new_side - 1 == ew->pl_type ){
 				ew->routine_0 = 4 ;
 				ew->timer0 = 80 ;
-				cont_ef4_set( ew ) ;
+				continue_set02( ew ) ;
 			} else {
 				ew->routine_0 = 2 ;
 			}
 		} else {
-			cont_ef_move( ew ) ;
+			cont_num_move( ew ) ;
 		}
 		break ;
 	case 2 :
-		if( cont_ef_fade( ew ) ){
+		if( cont_fade_move( ew ) ){
 			ew->routine_0 ++ ;
 			ew->disp_flag = 0 ;
 		}
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	case 4 :
 		break ;
@@ -378,7 +378,7 @@ static void cont_ef_1( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 2: a digit of the count's frames				*/
 /*==============================================================*/
-static void cont_ef_2( PLAYER_WORK *ew )
+static void cont_set_0002( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -387,13 +387,13 @@ static void cont_ef_2( PLAYER_WORK *ew )
 		ew->timer0 = 0 ;
 		ew->timer1 = 0 ;
 	case 1 :
-		ew->pl_type = cont_side_get( ew ) ;
+		ew->pl_type = cont_player_id_return( ew ) ;
 		if( Sys->routine_0 >= 2 ){
 			if( Sys->routine_0 == 2 ) goto fade ;	/* at 2, faded out as the side not chosen */
 			if( Sys->new_side - 1 == ew->pl_type ){
 				ew->routine_0 = 4 ;
 				ew->timer0 = 80 ;
-				cont_ef3_set( ew ) ;
+				continue_set01( ew ) ;
 			} else {
 			fade :
 				ew->routine_0 = 2 ;
@@ -401,17 +401,17 @@ static void cont_ef_2( PLAYER_WORK *ew )
 				ew->obj = cont_head->obj[( Sint16 )ew->rate_x] ;
 			}
 		} else {
-			cont_ef_digit( ew ) ;
+			cont_set_0002_sub( ew ) ;
 		}
 		break ;
 	case 2 :
-		if( cont_ef_fade( ew ) ){
+		if( cont_fade_move( ew ) ){
 			ew->routine_0 ++ ;
 			ew->disp_flag = 0 ;
 		}
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	case 4 :
 		break ;
@@ -421,7 +421,7 @@ static void cont_ef_2( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 3: the continuing side's mark, fading out		*/
 /*==============================================================*/
-static void cont_ef_3( PLAYER_WORK *ew )
+static void cont_set_0003( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -448,7 +448,7 @@ static void cont_ef_3( PLAYER_WORK *ew )
 		}
 		break ;
 	case 3 :
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
@@ -456,7 +456,7 @@ static void cont_ef_3( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The board's move in, over 400 frames				*/
 /*==============================================================*/
-static void cont_ef_move( PLAYER_WORK *ew )
+static void cont_num_move( PLAYER_WORK *ew )
 {
 	switch( ew->routine_3 ){
 	case 0 :
@@ -486,7 +486,7 @@ static void cont_ef_move( PLAYER_WORK *ew )
 /*			A model turning away as it fades out, over 80		*/
 /*			frames: 1 once it has gone							*/
 /*==============================================================*/
-static int cont_ef_fade( PLAYER_WORK *ew )
+static int cont_fade_move( PLAYER_WORK *ew )
 {
 	int ret = 0 ;
 
@@ -519,12 +519,12 @@ static int cont_ef_fade( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			A digit's model, from the side's count				*/
 /*==============================================================*/
-static void cont_ef_digit( PLAYER_WORK *ew )
+static void cont_set_0002_sub( PLAYER_WORK *ew )
 {
 	Float t ;
 	Sint16 n ;
 
-	ew->pl_type = cont_side_get( ew ) ;
+	ew->pl_type = cont_player_id_return( ew ) ;
 	t = pl_work[ew->pl_type].entry_timer2 / ew->acc.x ;
 	n = ( Sint16 )t % 10 ;
 	ew->rate_y = ew->rate_x + n ;
@@ -544,14 +544,14 @@ static void cont_bg_main( PLAYER_WORK *ew )
 /*			number and its three digits on it, and the			*/
 /*			background											*/
 /*==============================================================*/
-static void cont_ef_set( void )
+static void continue_set00( void )
 {
 	PLAYER_WORK *bw, *w ;
 	Sint8 i ;
 
-	na_req( 0, 8, 0 ) ;
-	if( ( bw = work_get( 0, 5, 1 ) ) == 0 ) return ;
-	bw->work_func = cont_ef_main ;
+	CpSnd_sl_vo_Req( 0, 8, 0 ) ;
+	if( ( bw = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+	bw->work_func = cont_set_move ;
 	bw->disp_flag = 0 ;
 	bw->sub_no = 1 ;
 	bw->type = 0 ;
@@ -563,8 +563,8 @@ static void cont_ef_set( void )
 	bw->obj = cont_head->obj[( Sint16 )bw->rate_x] ;
 	bw->timer1 = bw->timer0 = 0 ;
 	bw->obj_flag = OBJ_POS | OBJ_ROT_X | OBJ_ROT_Y | OBJ_ROT_Z ;
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-	w->work_func = cont_ef_main ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+	w->work_func = cont_set_move ;
 	w->disp_flag = 0 ;
 	w->sub_no = 0 ;
 	w->type = 0 ;
@@ -579,8 +579,8 @@ static void cont_ef_set( void )
 	w->base_mtx = &bw->obj_mtx ;
 	w->master_w = bw ;
 	for( i = 0 ; i < 3 ; i ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-		w->work_func = cont_ef_main ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+		w->work_func = cont_set_move ;
 		w->disp_flag = 0 ;
 		w->sub_no = 2 ;
 		w->type = i ;
@@ -598,7 +598,7 @@ static void cont_ef_set( void )
 		w->base_mtx = &bw->obj_mtx ;
 		w->master_w = bw ;
 	}
-	cont_bg_set() ;
+	continue_fade() ;
 #ifdef TARGET_DC
 	bgm_load( BGM_CONT ) ;
 #else
@@ -609,13 +609,13 @@ static void cont_ef_set( void )
 /*==============================================================*/
 /*			Kind 3 over a model: its number's mark				*/
 /*==============================================================*/
-static void cont_ef3_set( PLAYER_WORK *ew )
+static void continue_set01( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *bw, *w ;
 
 	bw = ew->master_w ;
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-	w->work_func = cont_ef_main ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+	w->work_func = cont_set_move ;
 	w->disp_flag = 0 ;
 	w->sub_no = 3 ;
 	w->pos = cont_pos[3] ;
@@ -632,12 +632,12 @@ static void cont_ef3_set( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			Kind 3 on the board: the continue's mark			*/
 /*==============================================================*/
-static void cont_ef4_set( PLAYER_WORK *ew )
+static void continue_set02( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w ;
 
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
-	w->work_func = cont_ef_main ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
+	w->work_func = cont_set_move ;
 	w->disp_flag = 0 ;
 	w->sub_no = 3 ;
 	w->pos = cont_pos[3] ;
@@ -654,11 +654,11 @@ static void cont_ef4_set( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			The background, a dark plane behind					*/
 /*==============================================================*/
-void cont_bg_set( void )
+void continue_fade( void )
 {
 	PLAYER_WORK *w ;
 
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	w->work_func = cont_bg_main ;
 	w->disp_flag = 1 ;
 	w->obj_flag = OBJ_POS | OBJ_TRNSL | OBJ_FADE | OBJ_BOX_R ;

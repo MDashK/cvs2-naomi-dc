@@ -602,7 +602,8 @@ void host_out_of_memory(const char* what, size_t bytes) {
    And the Dreamcast's files read ahead on the disc's reader (dc_gd.c), the same bytes in the same frames */
 static void set_defaults(void) {
     static const char* const on[][2] = { { "CVS2_SNDNATIVE", "3" }, { "CVS2_MIXSIMD", "2" },   { "CVS2_GD_AHEAD", "1" },
-                                         { "CVS2_GD_NEXT", "1" },     { "CVS2_GD_KEEP", "1" }, { "CVS2_GD_PROGS", "1" } };
+                                         { "CVS2_GD_NEXT", "1" },     { "CVS2_GD_KEEP", "1" }, { "CVS2_GD_PROGS", "1" },
+                                         { "CVS2_GD_TEAM", "1" } };
     size_t i;
     for (i = 0; i < sizeof on / sizeof *on; i++) {
         if (getenv(on[i][0]) == NULL) {

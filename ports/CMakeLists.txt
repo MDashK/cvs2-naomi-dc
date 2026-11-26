@@ -210,6 +210,12 @@ file(GLOB ARC_SOURCES CONFIGURE_DEPENDS ${GAME}/src/*.c)
 file(GLOB TEST_SOURCES CONFIGURE_DEPENDS ${GAME}/src/test/*.c)
 # the host runs each program's main() as a coroutine
 set_source_files_properties(${GAME}/src/system.c ${GAME}/src/test/main.c PROPERTIES COMPILE_DEFINITIONS main=naomi_main)
+# the 3DS: no loop's pointer made as a symbol less a fixed RAM address (vms.c's copies between rank_data and
+# VMS_SYS_BUF were): a 3dsx's relocation can't hold an address below its base, and the Homebrew Launcher's loader
+# refuses the whole file (port/tools/check_3dsx.py)
+if(NINTENDO_3DS)
+    set_property(SOURCE ${GAME}/src/vms.c APPEND PROPERTY COMPILE_OPTIONS -fno-ivopts)
+endif()
 
 # the decomp's plain-C library modules, one copy for every program, with the port's stand-ins for what they share
 set(LIB_SOURCES ${GAME}/src/lib/libnaomi/nlproj.c ${PORT}/nl/nl_work.c ${PORT}/nl/nl_math.c ${PORT}/nl/nl_matha.c)
@@ -258,20 +264,20 @@ option(CTR_SOFT "3DS: build in the software renderer, for checks" OFF)
 option(CVS2_PROF "3DS: time the frame's parts" OFF)
 option(CVS2_PROF_FUNCS "3DS: with CVS2_PROF, sample the game's functions" OFF)
 option(CVS2_PROF_GAMEZ "3DS: with CVS2_PROF, time the game's frame by its routines" OFF)
-set(PROGRAM_WRAPS)
+set(PROGRAM_WRAPS -Wl,--wrap=lz_unpack16)
 set(PROGRAM_WRAP_SOURCES)
 if(NINTENDO_3DS AND CVS2_PROF)
     add_compile_definitions(CVS2_PROF)
     if(CVS2_PROF_GAMEZ)
         add_compile_definitions(CVS2_PROF_GAMEZ)
         # the calls between the game's modules to these go through port/ctr/ctr_gamez_wrap.c, inside each program
-        foreach(fn System_Main SysTrans SysTrans2 load_main sound_vsync key_repeat vms_check col_send game_main
-                   all_work_move pl_work_move scr_move stage_frame pl_hit_work_set bg_move fog_set hit_ck0 vs_sys_move
+        foreach(fn System_Main GameTrans SysTrans2 load_main sound_vsync key_repeat vms_check col_send GameMainMove
+                   all_work_move pl_work_move scr_move stage_frame pl_hit_work_set bg_move fog_init hit_ck0 vs_sys_move
                    flash_move disp_prio_clr pl_work_disp game_disp sprite_disp sprite_tex_set lz_unpack
-                   work_list_move work_list_disp)
+                   Work_move work_list_disp)
             list(APPEND PROGRAM_WRAPS -Wl,--wrap=${fn})
         endforeach()
-        set(PROGRAM_WRAP_SOURCES ${PORT}/ctr/ctr_gamez_wrap.c)
+        list(APPEND PROGRAM_WRAP_SOURCES ${PORT}/ctr/ctr_gamez_wrap.c)
     endif()
     if(CVS2_PROF_FUNCS)
         add_compile_definitions(CVS2_PROF_FUNCS)
@@ -296,7 +302,7 @@ if(NINTENDO_3DS)
     set_source_files_properties(${PORT}/nl/nl_obj.c PROPERTIES COMPILE_OPTIONS -mtune=arm1136jf-s)
     set(SYS_SOURCES ${PORT}/sys/coro_arm.c ${PORT}/sys/divzero_arm.c)
     set(FRONT_SOURCES ${PORT}/ctr/main_3ds.c ${PORT}/ctr/ctr_render.c ${PORT}/ctr/ctr_rom.c ${PORT}/ctr/ctr_art.c ${PORT}/ctr/ctr_options.c
-        ${PORT}/ctr/ctr_log.c ${PORT}/ctr/ctr_save.c ${PORT}/ctr/ctr_alloc.c ${PORT}/ctr/ctr_memcpy.c ${PORT}/ctr/ctr_stream.c ${PORT}/sdl/start.c ${PORT}/sdl/front_art.c
+        ${PORT}/ctr/ctr_log.c ${PORT}/ctr/ctr_leaks.c ${PORT}/ctr/ctr_save.c ${PORT}/ctr/ctr_alloc.c ${PORT}/ctr/ctr_memcpy.c ${PORT}/ctr/ctr_stream.c ${PORT}/sdl/start.c ${PORT}/sdl/front_art.c
         ${PORT}/sdl/front_ground.c ${PORT}/sdl/hunt.c)
 elseif(PSP)
     # rd's lists drawn by the GE (psp_render.c, psp_list.c), rd_soft the fallback
@@ -350,7 +356,8 @@ else()
         endif()
     else()
     set(FRONT_SOURCES ${PORT}/sdl/main_sdl.c ${PORT}/sdl/hunt.c ${PORT}/sdl/start.c ${PORT}/sdl/input_sdl.c ${PORT}/sdl/menu_sdl.c
-        ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/front_art.c)
+        ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/front_art.c
+        ${PORT}/sdl/front_ground.c)
     if(WIN32)
         list(APPEND FRONT_SOURCES ${PORT}/sdl/console_win32.c)
     endif()
@@ -532,7 +539,12 @@ function(cvs2_program NAME)
                 ${PORT}/data/stub_values.tsv ${GAME}/${P_SYMBOLS} ${GAME}/${P_SUB} ${POINTERS}/${P_POINTERS}
                 ${OUT}/game_list.txt ${OUT}/host_list.txt
         COMMENT "Finding what the ${P_PROGRAM} program uses that nothing defines")
-    add_library(${NAME}_gen OBJECT ${OUT}/host_data.c ${OUT}/host_stubs.c ${PORT}/game/program.c ${PROGRAM_WRAP_SOURCES})
+    # the game's scene unpack goes to the host's faster one (port/nl/nl_lz.c); the test program has none
+    set(WRAP_SOURCES ${PROGRAM_WRAP_SOURCES})
+    if(NOT P_TEST)
+        list(APPEND WRAP_SOURCES ${PORT}/game/lz16_wrap.c)
+    endif()
+    add_library(${NAME}_gen OBJECT ${OUT}/host_data.c ${OUT}/host_stubs.c ${PORT}/game/program.c ${WRAP_SOURCES})
     target_include_directories(${NAME}_gen PRIVATE ${PORT}/include)
     target_compile_options(${NAME}_gen PRIVATE -w)
     set(TABLE 0)
@@ -825,8 +837,9 @@ function(cvs2_executable TARGET)
             target_compile_definitions(${TARGET} PRIVATE CVS2_SDL3 RD_SDL3)
         endif()
         if(NOT CVS2_MISTER)
-            # the logo for the borders' art (port/sdl/front_art.c)
-            cvs2_art(${CMAKE_BINARY_DIR}/gen front_logo.h:c-logo)
+            # the logo for the borders' art (port/sdl/front_art.c), and the ground for the screens before the game
+            # (main_sdl.c's chooser and stops, port/sdl/front_ground.c)
+            cvs2_art(${CMAKE_BINARY_DIR}/gen front_logo.h:c-logo front_ground.h:c-ground-640x480)
             target_include_directories(${TARGET} PRIVATE ${CMAKE_BINARY_DIR}/gen)
         endif()
         if(WIN32)

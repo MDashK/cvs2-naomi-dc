@@ -3,7 +3,7 @@
 #include "work.h"
 
 /* the font's text (the font module) */
-extern void font_mode_set( int mode ) ;
+extern void nfInit( int mode ) ;
 extern void font_col_set( Uint32 col ) ;
 extern void font_print( Float x, Float y, Float z, const char *str ) ;
 
@@ -21,7 +21,7 @@ extern int vms_sys_save( int port ) ;	/* 0 once saved */
 extern char *strcpy( char *s1, const char *s2 ) ;
 extern char *strcat( char *s1, const char *s2 ) ;
 
-void vms_boot_load( void ) ;
+void auto_load( void ) ;
 void load_msg_disp( Float x, Float y ) ;
 void block_msg_disp( int x, int y ) ;
 void port_msg_disp( int x, int y ) ;
@@ -45,7 +45,7 @@ void vms_boot_skip( void ) ;
 /****************************************************************/
 /*			The card at start-up: its scene's step				*/
 /****************************************************************/
-void vms_boot_load( void )
+void auto_load( void )
 {
 	static void ( *vms_boot_jmp[] )( void ) = {
 		vms_boot_init, vms_boot_file_ck, vms_boot_unit_ck, vms_boot_free_ck,
@@ -114,7 +114,7 @@ void vms_boot_init( void )
 {
 	Sys->vms_file_flag = 0 ;
 	Sys->vms_out = 0 ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 	Sys->scene_no = 1 ;
 }
 
@@ -235,7 +235,7 @@ void vms_boot_load_err( void )
 	font_col_set( FONT_WHITE ) ;
 	font_print( 100.0f, 256.0f, 11.91f, "スタートボタンを押すとゲームを開始できますが" ) ;
 	font_print( 100.0f, 288.0f, 11.91f, "ゲームの内容はオートセーブされません" ) ;
-	coin_disp() ;
+	demo_insert_disp() ;
 	if( ( sw_work[0].on & KEY_START ) || ( sw_work[1].on & KEY_START ) || !Sys->timer0 ){
 		Sys->task_step = 11 ;
 		Sys->scene_no = 0 ;
@@ -254,7 +254,7 @@ void vms_boot_make_ask( void )
 	font_col_set( FONT_WHITE ) ;
 	font_print( 110.0f, 238.0f, 11.91f, "スタートボタンを押すとファイルを作成します" ) ;
 	port_msg_disp( 110, 270 ) ;
-	coin_disp() ;
+	demo_insert_disp() ;
 	bit = vms_check_unit() ;
 	if( bit == -1 ) return ;
 	if( ( bit & PORT_BIT( Sys->vms_drive ) ) != ( Sys->card_bit & PORT_BIT( Sys->vms_drive ) ) ){
@@ -277,7 +277,7 @@ void vms_boot_no_card( void )
 	font_col_set( FONT_WHITE ) ;
 	font_print( 100.0f, 256.0f, 11.91f, "スタートボタンを押すとゲームを開始できますが" ) ;
 	font_print( 100.0f, 288.0f, 11.91f, "ゲームの内容はオートセーブされません" ) ;
-	coin_disp() ;
+	demo_insert_disp() ;
 	if( ( bit = vms_check_unit() ) == -1 ) return ;
 	if( bit ) Sys->scene_no = 1 ;
 	else {
@@ -302,7 +302,7 @@ void vms_boot_no_room( void )
 	font_col_set( FONT_WHITE ) ;
 	font_print( 100.0f, 256.0f, 11.91f, "スタートボタンを押すとゲームを開始できますが" ) ;
 	font_print( 100.0f, 288.0f, 11.91f, "ゲームの内容はオートセーブされません" ) ;
-	coin_disp() ;
+	demo_insert_disp() ;
 	if( ( bit = vms_check_unit() ) == -1 ) return ;
 	if( ( bit & PORT_BIT( Sys->vms_drive ) ) != ( Sys->card_bit & PORT_BIT( Sys->vms_drive ) ) ) Sys->scene_no = 1 ;
 	else {
@@ -359,7 +359,7 @@ void vms_boot_make_err( void )
 	font_print( 100.0f, 188.0f, 11.91f, "ファイルの作成に失敗しました" ) ;
 	font_print( 100.0f, 220.0f, 11.91f, "メモリーカードの接続を確認してください" ) ;
 	font_print( 100.0f, 252.0f, 11.91f, "スタートボタンを押すともう一度作成します" ) ;
-	coin_disp() ;
+	demo_insert_disp() ;
 	if( ( sw_work[0].on & KEY_START ) || ( sw_work[1].on & KEY_START ) ) Sys->scene_no = 1 ;
 }
 

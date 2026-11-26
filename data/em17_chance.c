@@ -1,4 +1,4 @@
-/* Iori Yagami (fighter 17): the computer's play, its chances (cpu_chance_ck): for each level of
+/* Iori Yagami (fighter 17): the computer's play, its chances (kakuritu_sub): for each level of
    play, 32 bits, of which one is taken at random. A part of EM11_DAT.BIN on the Dreamcast; PL_ADRS's
    cpu_chance_adrs points here. */
 #include "player.h"

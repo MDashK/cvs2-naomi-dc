@@ -17,17 +17,17 @@ typedef struct STG_EF {
 	Sint16	timer ;
 } STG_EF ;
 
-static void stg_move_0( SCR_WORK *sw ) ;
-static void stg_move_1( SCR_WORK *sw ) ;
-static void stg_move_2( SCR_WORK *sw ) ;
-static void stg_move_3( SCR_WORK *sw ) ;
-static void stg_move_4( SCR_WORK *sw ) ;
-static void stg_move_5( SCR_WORK *sw ) ;
-static void stg_move_6( SCR_WORK *sw ) ;
-static void stg_move_7( SCR_WORK *sw ) ;
-static void stg_move_8( SCR_WORK *sw ) ;
-static void stg_move_9( SCR_WORK *sw ) ;
-static void stg_move_10( SCR_WORK *sw ) ;
+static void st00_move( SCR_WORK *sw ) ;
+static void st01_move( SCR_WORK *sw ) ;
+static void st02_move( SCR_WORK *sw ) ;
+static void st03_move( SCR_WORK *sw ) ;
+static void st04_move( SCR_WORK *sw ) ;
+static void st05_move( SCR_WORK *sw ) ;
+static void st06_move( SCR_WORK *sw ) ;
+static void st07_move( SCR_WORK *sw ) ;
+static void st08_move( SCR_WORK *sw ) ;
+static void st09_move( SCR_WORK *sw ) ;
+static void st0a_move( SCR_WORK *sw ) ;
 
 /* each stage's models, and the places and turns they take */
 /* stage 0 */
@@ -531,7 +531,7 @@ static const VEC3 *stg_rot_tbl[11] = {
 /*			The stage's models set, and its frame's work		*/
 /*			cleared												*/
 /****************************************************************/
-void stg_ef_set( void )
+void stage_set_init( void )
 {
 	const STG_EF *ef ;
 	PLAYER_WORK *ew ;
@@ -544,7 +544,7 @@ void stg_ef_set( void )
 	ef = stg_ef_tbl[stage] ;
 	i = 0 ;
 	while( i < cnt ){
-		if( ( ew = work_get( 0, 7, 1 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 7, 1 ) ) == 0 ) return ;
 		ew->work_func = stg_ef_main ;
 		/* an effect's bytes, from its row: sub_no its first model, type its routine in the stage's table, sub_type its number, dir its routine's own */
 		ew->sub_no = ef->no ;
@@ -582,8 +582,8 @@ void stg_ef_set( void )
 void stg_ef_move( void )
 {
 	static void ( *stg_move_tbl[11] )( SCR_WORK *sw ) = {
-		stg_move_0, stg_move_1, stg_move_2, stg_move_3, stg_move_4, stg_move_5,
-		stg_move_6, stg_move_7, stg_move_8, stg_move_9, stg_move_10,
+		st00_move, st01_move, st02_move, st03_move, st04_move, st05_move,
+		st06_move, st07_move, st08_move, st09_move, st0a_move,
 	} ;
 	SCR_WORK *sw = &scr_work ;
 
@@ -610,14 +610,14 @@ void stg_ef_move( void )
 /*==============================================================*/
 /*			Stage 0: nothing									*/
 /*==============================================================*/
-static void stg_move_0( SCR_WORK *sw )
+static void st00_move( SCR_WORK *sw )
 {
 }
 
 /*==============================================================*/
 /*			Stage 1: a turn, a little a frame					*/
 /*==============================================================*/
-static void stg_move_1( SCR_WORK *sw )
+static void st01_move( SCR_WORK *sw )
 {
 	sw->stg_rot = sw->stg_rot + 0.1318359375f ;
 	if( sw->stg_rot >= 360.0f ) sw->stg_rot = sw->stg_rot + -360.0f ;
@@ -626,7 +626,7 @@ static void stg_move_1( SCR_WORK *sw )
 /*==============================================================*/
 /*			Stage 2: nothing									*/
 /*==============================================================*/
-static void stg_move_2( SCR_WORK *sw )
+static void st02_move( SCR_WORK *sw )
 {
 }
 
@@ -634,7 +634,7 @@ static void stg_move_2( SCR_WORK *sw )
 /*			Stage 3: a turn at a speed that rises and falls,	*/
 /*			a step each 90 frames								*/
 /*==============================================================*/
-static void stg_move_3( SCR_WORK *sw )
+static void st03_move( SCR_WORK *sw )
 {
 	static Sint8 stg3_spd[32] = {
 		2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
@@ -652,14 +652,14 @@ static void stg_move_3( SCR_WORK *sw )
 /*==============================================================*/
 /*			Stage 4: nothing									*/
 /*==============================================================*/
-static void stg_move_4( SCR_WORK *sw )
+static void st04_move( SCR_WORK *sw )
 {
 }
 
 /*==============================================================*/
 /*			Stage 5: the screen shaken once, 1200 frames in		*/
 /*==============================================================*/
-static void stg_move_5( SCR_WORK *sw )
+static void st05_move( SCR_WORK *sw )
 {
 	switch( sw->stg_step1 ){
 	case 0 :
@@ -681,7 +681,7 @@ static void stg_move_5( SCR_WORK *sw )
 /*==============================================================*/
 /*			Stage 6: nothing									*/
 /*==============================================================*/
-static void stg_move_6( SCR_WORK *sw )
+static void st06_move( SCR_WORK *sw )
 {
 }
 
@@ -689,7 +689,7 @@ static void stg_move_6( SCR_WORK *sw )
 /*			Stage 7: its steps counted down; in its other		*/
 /*			look, a wait, then a sound each fourth of 12 steps	*/
 /*==============================================================*/
-static void stg_move_7( SCR_WORK *sw )
+static void st07_move( SCR_WORK *sw )
 {
 	switch( Sys->round_no ){
 	case 0 :
@@ -730,7 +730,7 @@ static void stg_move_7( SCR_WORK *sw )
 			if( ++ sw->stg_timer >= 4 ){
 				sw->stg_timer = 0 ;
 				if( ++ sw->stg_cnt >= 12 ) sw->stg_step2 ++ ;
-				if( ( sw->stg_cnt & 3 ) == 0 ) stg_se_req( 10 ) ;
+				if( ( sw->stg_cnt & 3 ) == 0 ) CpSnd_st_vo_Req( 10 ) ;
 			}
 			break ;
 		case 4 :
@@ -743,7 +743,7 @@ static void stg_move_7( SCR_WORK *sw )
 /*==============================================================*/
 /*			Stage 8: a flash each 360 frames, 16 frames long	*/
 /*==============================================================*/
-static void stg_move_8( SCR_WORK *sw )
+static void st08_move( SCR_WORK *sw )
 {
 	if( ++ sw->stg_timer >= 360 ){
 		sw->stg_timer = 0 ;
@@ -756,14 +756,14 @@ static void stg_move_8( SCR_WORK *sw )
 /*			Stage 9: the same, with a sound from where the		*/
 /*			screen is											*/
 /*==============================================================*/
-static void stg_move_9( SCR_WORK *sw )
+static void st09_move( SCR_WORK *sw )
 {
 	Uint8 vol ;
 
 	if( ++ sw->stg_timer >= 360 ){
 		sw->stg_timer = 0 ;
 		sw->stg_step1 = 16 ;
-		stg_se_req( ( random() & 1 ) + 10 ) ;
+		CpSnd_st_vo_Req( ( Rnd() & 1 ) + 10 ) ;
 		vol = ( sw->center_x.w.h + 192 ) / 48 * 8 + 64 ;
 		if( vol & 0x80 ) vol = 127 ;
 		stg_se_vol_req( 0, 10, vol ) ;
@@ -774,7 +774,7 @@ static void stg_move_9( SCR_WORK *sw )
 /*==============================================================*/
 /*			Stage 10: nothing									*/
 /*==============================================================*/
-static void stg_move_10( SCR_WORK *sw )
+static void st0a_move( SCR_WORK *sw )
 {
 }
 
@@ -784,8 +784,8 @@ static void stg_move_10( SCR_WORK *sw )
 void stg_ef_main( PLAYER_WORK *ew )
 {
 	static void ( *stg_ef_main_tbl[11] )( PLAYER_WORK *ew ) = {
-		stg0_ef_main, stg1_ef_main, stg2_ef_main, stg3_ef_main, stg4_ef_main, stg5_ef_main,
-		stg6_ef_main, stg7_ef_main, stg8_ef_main, stg9_ef_main, stg10_ef_main,
+		st00_wk_move, st01_wk_move, st02_wk_move, st03_wk_move, st04_wk_move, st05_wk_move,
+		st06_wk_move, st07_wk_move, st08_wk_move, st09_wk_move, st0a_wk_move,
 	} ;
 
 	stg_ef_main_tbl[stage_no]( ew ) ;
@@ -826,7 +826,7 @@ Sint16 key_get( Sint16 *key, Sint32 time, Sint32 now, Sint32 keys )
 
 /****************************************************************/
 /*			The value at key x, along the line between two		*/
-/*			points (tbl_line_get's twin)						*/
+/*			points (motion_float_liner's twin)						*/
 /****************************************************************/
 Float stg_line_get( TBL_POINT *tbl, int x, int n )
 {

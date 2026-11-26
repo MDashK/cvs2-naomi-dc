@@ -118,7 +118,7 @@
 #define NC_ENTRY_PAGE	0x7013	/* an entry of the page shown */
 #define NC_TOUR_BACK	0x7014	/* back in the tournament after a fight: won or not, the gallery's number */
 
-/* the menus' sounds (net_se_req's) */
+/* the menus' sounds (Sound_Heart_SYSTEM's) */
 #define NET_SE_CURSOR	0x90	/* the cursor moved */
 #define NET_SE_DECIDE	0x92	/* a choice made */
 #define NET_SE_CANCEL	0x93	/* cancelled, or refused */
@@ -189,7 +189,7 @@ typedef struct NET_KEY {
 } NET_KEY;
 #define NET_KEY_WORD	0x10	/* pad's bit: a word of the message comes with the keys */
 
-/* six rows of 18 bytes, whose first 16 net_2_4 copies */
+/* six rows of 18 bytes, whose first 16 mess_setting copies */
 typedef struct NET_ROW {
 	Uint8	text[16];	/* 000: a text of sixteen letters, as net_six_texts' rows */
 	Uint8	unk_10[2];	/* 010 */
@@ -231,7 +231,7 @@ typedef struct NET_ROOM {
 	Uint16	people;		/* 002: the players in it, shown beside its name */
 	Uint8	state;		/* 004: 3 open (shown as a circle), else full (a cross); 4 and 7 are entered at once */
 	Uint8	unk_05;
-	Uint8	known;		/* 006: what the server has sent of it: 1 people, 2 state, 4 its name (net_recv_6402 to 6404) */
+	Uint8	known;		/* 006: what the server has sent of it: 1 people, 2 state, 4 its name (Acc_RoomTitle to 6404) */
 	Uint8	unk_07;
 	char	name[0x48 - 0x08];	/* 008 */
 } NET_ROOM;

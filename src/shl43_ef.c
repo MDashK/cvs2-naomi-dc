@@ -40,7 +40,7 @@ static void shl43_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = shl43_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -63,7 +63,7 @@ static void shl43_main( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->col = w->col ;
@@ -120,7 +120,7 @@ static void shl43_00_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 51 ) ;
+	ef_char_set( ew, tbl, 51 ) ;
 	ew->xyz = w->xyz ;
 	if( w->rl_flag == 0 ) ew->xyz.x.w.h -= ( Sint16 )( w->scale.x * 64.0f ) ;
 	else ew->xyz.x.w.h += ( Sint16 )( w->scale.x * 64.0f ) ;
@@ -145,8 +145,8 @@ static void shl43_00_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	ef_char_move2( ew ) ;
-	if( scr_in_x_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->xyz.y.w.h < w->ground_y ){
+	ef_char_move( ew ) ;
+	if( screen_lr_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->xyz.y.w.h < w->ground_y ){
 		ew->routine_0 ++ ;
 		return ;
 	}
@@ -175,7 +175,7 @@ static void shl43_01_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 52 ) ;
+	ef_char_set( ew, tbl, 52 ) ;
 	ew->xyz = w->xyz ;
 	if( w->rl_flag == 0 ) ew->xyz.x.w.h -= ( Sint16 )( w->scale.x * 64.0f ) ;
 	else ew->xyz.x.w.h += ( Sint16 )( w->scale.x * 64.0f ) ;
@@ -198,8 +198,8 @@ static void shl43_01_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	ef_char_move2( ew ) ;
-	if( scr_in_x_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->xyz.y.w.h < w->ground_y ){
+	ef_char_move( ew ) ;
+	if( screen_lr_ck( ew ) == 0 || ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->xyz.y.w.h < w->ground_y ){
 		ew->routine_0 ++ ;
 		return ;
 	}
@@ -229,7 +229,7 @@ static void shl43_02_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 87 ) ;
+	ef_char_set( ew, tbl, 87 ) ;
 	ew->xyz = w->xyz ;
 	ew->col.a = 1.0f ;
 	ew->scale.x = w->scale.x ;
@@ -250,7 +250,7 @@ static void shl43_02_move( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->hit_stop2 == 0 ) ef_char_move2( ew ) ;
+	if( w->hit_stop2 == 0 ) ef_char_move( ew ) ;
 	if( ew->cg_end_flag < 0 ) ew->routine_0 ++ ;
 }
 
@@ -264,5 +264,5 @@ static void shl43_die( PLAYER_WORK *ew )
 
 static void shl43_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

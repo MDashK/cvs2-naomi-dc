@@ -15,6 +15,7 @@
 #include "prof.h"
 #include "snd.h"
 #include "snd_drv.h"
+#include "frame_log.h"
 
 #define NLSND_RAM 0xA0800000u
 #define NLSND_G2_BASE 0x5F800000u
@@ -117,6 +118,8 @@ static uint32_t word_at(uint32_t off) {
 }
 
 /* runs the sound CPU until the mailbox word at off is (or, with want_zero, is not) zero */
+static unsigned long waited_cycles;     /* CVS2_SNDLOG: the sound CPU's cycles run in wait_for and request_now */
+
 static int wait_for(uint32_t off, int want_zero) {
     int n;
     if (!snd_enabled() || !aica_cpu_running()) {
@@ -127,6 +130,7 @@ static int wait_for(uint32_t off, int want_zero) {
             return 0;
         }
         aica_run_cpu(2048);
+        waited_cycles += 2048;
     }
     host_log("sound: the driver did not answer at %X", off);
     return SND_ERR_TIMEOUT;
@@ -203,6 +207,7 @@ static int request_now(uint32_t request) {
             return 0;
         }
         aica_run_cpu(2048);
+        waited_cycles += 2048;
     }
     host_log("sound: the driver's requests stay full");
     return SND_ERR_TIMEOUT;
@@ -363,7 +368,26 @@ static uint32_t pack_place(int32_t port, int32_t id, int32_t size, int32_t* afte
     return start;
 }
 
+/* CVS2_SNDLOG: a pack's load or free, its time on the game's thread and the sound CPU's cycles run for it */
+static void pack_logged(const char* what, int32_t port, int32_t size, uint64_t t0, unsigned long c0) {
+    if (snd_log) {
+        host_log("sound: pack %s, port %d, %ld KB: %.1f ms, the sound CPU run %lu K cycles (frame %u)", what, (int)port,
+                 (long)size >> 10, (double)(fl_now() - t0) / 1e6, (waited_cycles - c0) >> 10, host_frame());
+    }
+}
+
+static int32_t pack_load(const void* pack, int32_t port);
+
 int32_t nlsndPackLoad(const void* pack, int32_t port) {
+    uint64_t t0 = fl_now();
+    unsigned long c0 = waited_cycles;
+    int32_t size, r = pack_load(pack, port);
+    memcpy(&size, (const uint8_t*)pack + 8, 4);
+    pack_logged("loaded", port, size, t0, c0);
+    return r;
+}
+
+static int32_t pack_load(const void* pack, int32_t port) {
     const uint8_t* p = pack;
     int32_t error, after, id, size;
     uint32_t start;
@@ -417,7 +441,19 @@ static int32_t free_check(int32_t port) {
     return 0;
 }
 
+static int32_t pack_free(int32_t port);
+
 int32_t nlsndPackFree(int32_t port) {
+    uint64_t t0 = fl_now();
+    unsigned long c0 = waited_cycles;
+    int32_t size = port >= 0 && port < SND_PORTS ? slot[port].size : 0, r = pack_free(port);
+    if (r != -2) {
+        pack_logged("freed", port, size, t0, c0);
+    }
+    return r;
+}
+
+static int32_t pack_free(int32_t port) {
     int32_t error, size, behind = 0;
     uint32_t first = 0;
     int i;
@@ -838,7 +874,7 @@ void snd_close(void) {
 }
 
 int snd_frame(const int16_t** out) {
-    uint32_t n, i;
+    uint32_t n;
     if (!prepared) {
         snd_prepare();
     }
@@ -854,13 +890,9 @@ int snd_frame(const int16_t** out) {
             late_mixer(mix_buf, (int)n);
         }
 #endif
-        if (inited && !dbg && aica_limit()) {
-            /* the music limited with the rest */
+        /* the mixer's part (the Dreamcast's music) among the AICA's channels, before its MVOL, limiter and clamp */
+        if (inited && !dbg) {
             aica_render_with(frame_buf, (int)n, mix_buf);
-            *out = frame_buf;
-            return (int)n;
-        } else if (inited && !dbg) {
-            aica_render(frame_buf, (int)n);
         } else if (inited) {
             clock_t t0;
             if (dbg_every > 0 && host_frame() % (unsigned)dbg_every == 0) {
@@ -870,15 +902,11 @@ int snd_frame(const int16_t** out) {
                 aica_dump(host_log);
             }
             t0 = clock();
-            aica_render(frame_buf, (int)n);
+            aica_render_with(frame_buf, (int)n, mix_buf);
             render_time += clock() - t0;
             render_frames++;
         } else {
-            memset(frame_buf, 0, n * 4);
-        }
-        for (i = 0; i < n * 2; i++) {
-            int32_t v = frame_buf[i] + mix_buf[i];
-            frame_buf[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+            memcpy(frame_buf, mix_buf, n * 4);
         }
     }
     *out = frame_buf;
@@ -895,23 +923,14 @@ void snd_set_extra_mixer(SND_EXTRA_MIXER fn) {
 
 /* a frame between the game's with the mixer's part: none when the mixer can't make it */
 static int frame_extra_mixed(const int16_t** out) {
-    uint32_t n = (frac + AICA_RATE * FRAME_US) / 1000000u, i;
+    uint32_t n = (frac + AICA_RATE * FRAME_US) / 1000000u;
     memset(extra_buf, 0, n * 4);
     if (!extra_mixer(extra_buf, (int)n)) {
         return 0;
     }
     frac += AICA_RATE * FRAME_US;
     frac -= n * 1000000u;
-    if (aica_limit()) {
-        aica_render_with(frame_buf, (int)n, extra_buf);
-        *out = frame_buf;
-        return (int)n;
-    }
-    aica_render(frame_buf, (int)n);
-    for (i = 0; i < n * 2; i++) {
-        int32_t v = frame_buf[i] + extra_buf[i];
-        frame_buf[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
-    }
+    aica_render_with(frame_buf, (int)n, extra_buf);
     *out = frame_buf;
     return (int)n;
 }

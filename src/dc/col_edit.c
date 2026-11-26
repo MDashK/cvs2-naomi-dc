@@ -40,11 +40,11 @@ typedef struct CE_OBJ {
 
 extern int sw_decide_ck( Sint8 side ) ;	/* the side pressed its decide button */
 extern int sw_cancel_ck( Sint8 side ) ;	/* or its cancel button */
-extern int select_main( void ) ;	/* the home modes' select: 1 once a character is chosen */
+extern int EasySelectMainMove( void ) ;	/* the home modes' select: 1 once a character is chosen */
 extern void home_menu_return( void ) ;
-extern void sel_back_set( void ) ;	/* the select's background */
+extern void sel_item00_set( void ) ;	/* the select's background */
 extern Sint8 name_char_next( int down, Sint8 c ) ;
-extern void name_ng_ck( Sint8 *code, Sint8 chr ) ;
+extern void EditNameSlangCheck( Sint8 *code, Sint8 chr ) ;
 
 extern const Sint8 pl_name_code[PL_MAX][8] ;	/* and the names they start with */
 extern void name_char_decode( Uint8 c, char *str ) ;
@@ -54,73 +54,73 @@ extern void win_box_disp( NLVERTEX01 *vt ) ;	/* a box from corner vt[0] to vt[1]
 extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
 
 void col_edit( void ) ;
-static void col_edit_main( void ) ;
+static void color_edit_mode_main( void ) ;
 static void ce_work_init( void ) ;
-static void ce_load( void ) ;
-static void ce_start( void ) ;
-static void ce_fade_in( void ) ;
-static void ce_edit( void ) ;
-static void ce_save( void ) ;
-static void ce_end( void ) ;
-static void ce_out( void ) ;
-static void ce_restart( void ) ;
-static void ce_select( void ) ;
+static void cs_c_edit_00( void ) ;
+static void cs_c_edit_01( void ) ;
+static void cs_c_edit_02( void ) ;
+static void cs_c_edit_03( void ) ;
+static void cs_c_edit_04( void ) ;
+static void cs_c_edit_05( void ) ;
+static void cs_c_edit_06( void ) ;
+static void cs_c_edit_07( void ) ;
+static void cs_c_edit_xx( void ) ;
 static void ce_menu( void ) ;
 static void ce_name( void ) ;
-static void ce_name_cursor( void ) ;
-static void ce_name_end( void ) ;
-static void ce_name_char( void ) ;
-static void ce_col( void ) ;
-static void ce_col_sel( void ) ;
-static void ce_col_rgb( void ) ;
-static void ce_pl_col( void ) ;
-static void ce_disp_init( void ) ;
+static void ce_name_00( void ) ;
+static void ce_name_01( void ) ;
+static void ce_name_02( void ) ;
+static void ce_pcng( void ) ;
+static void ce_pcng_00( void ) ;
+static void ce_pcng_01( void ) ;
+static void ce_dcol( void ) ;
+static void ce_reset_work( void ) ;
 static void ce_card_save( void ) ;
 static void ce_card_load( void ) ;
-static void ce_chg( void ) ;
+static void ce_ccng( void ) ;
 static void ce_exit( void ) ;
-static void ce_col_load( void ) ;
-static void ce_col_store( void ) ;
-static void ce_col_init( void ) ;
+static void cs_c_edit_plt_init( void ) ;
+static void cs_c_edit_plt_save( void ) ;
+static void cs_c_edit_plt_editinit( void ) ;
 static void ce_col_mark( void ) ;
-static void ce_col_view( void ) ;
+static void cs_c_edit_plt_defcol( void ) ;
 static void ce_col_clear( void ) ;
-static void ce_col_keep( void ) ;
-static void ce_col_back( void ) ;
-static void ce_obj_set( void ) ;
+static void cs_c_edit_plt_backup( void ) ;
+static void cs_c_edit_plt_undo( void ) ;
+static void ce_work_set( void ) ;
 static void ce_obj_main( PLAYER_WORK *w ) ;
-static void ce_obj_0( PLAYER_WORK *w ) ;
-static void ce_obj_1( PLAYER_WORK *w ) ;
+static void ce_work_mov00( PLAYER_WORK *w ) ;
+static void ce_work_mov01( PLAYER_WORK *w ) ;
 static void ce_obj_2( PLAYER_WORK *w ) ;
-static void ce_obj_2_0( PLAYER_WORK *w ) ;
+static void ce_work_mov02_00( PLAYER_WORK *w ) ;
 static void ce_obj_2_1( PLAYER_WORK *w ) ;
-static void ce_obj_3( PLAYER_WORK *w ) ;
-static void ce_obj_3_0( PLAYER_WORK *w ) ;
+static void ce_work_mov03( PLAYER_WORK *w ) ;
+static void ce_work_mov03_00( PLAYER_WORK *w ) ;
 static void ce_obj_3_1( PLAYER_WORK *w ) ;
-static void ce_obj_4( PLAYER_WORK *w ) ;
+static void ce_work_mov04( PLAYER_WORK *w ) ;
 static void ce_obj_4_0( PLAYER_WORK *w ) ;
 static void ce_obj_4_1( PLAYER_WORK *w ) ;
-static void ce_obj_5( PLAYER_WORK *w ) ;
-static void ce_obj_5_0( PLAYER_WORK *w ) ;
-static void ce_obj_5_1( PLAYER_WORK *w ) ;
+static void ce_work_mov05( PLAYER_WORK *w ) ;
+static void ce_work_mov05_00( PLAYER_WORK *w ) ;
+static void ce_work_mov05_01( PLAYER_WORK *w ) ;
 static void ce_obj_6( PLAYER_WORK *w ) ;
 static void ce_obj_6_0( PLAYER_WORK *w ) ;
 static void ce_obj_6_1( PLAYER_WORK *w ) ;
-static void ce_obj_7( PLAYER_WORK *w ) ;
-static void ce_obj_8( PLAYER_WORK *w ) ;
-static void ce_obj_8_0( PLAYER_WORK *w ) ;
-static void ce_obj_8_1( PLAYER_WORK *w ) ;
-static void ce_obj_8_1_0( PLAYER_WORK *w ) ;
-static void ce_obj_8_1_1( PLAYER_WORK *w ) ;
-static void ce_obj_8_1_2( PLAYER_WORK *w ) ;
-static void ce_obj_9( PLAYER_WORK *w ) ;
-static void ce_obj_9_0( PLAYER_WORK *w ) ;
-static void ce_obj_9_1( PLAYER_WORK *w ) ;
-static void ce_obj_10( PLAYER_WORK *w ) ;
-static void ce_obj_11( PLAYER_WORK *w ) ;
-static void ce_obj_12( PLAYER_WORK *w ) ;
-static void ce_obj_13( PLAYER_WORK *w ) ;
-static void ce_chr_main( PLAYER_WORK *w ) ;
+static void ce_work_mov07( PLAYER_WORK *w ) ;
+static void ce_work_mov08( PLAYER_WORK *w ) ;
+static void ce_work_mov08_00( PLAYER_WORK *w ) ;
+static void ce_work_mov08_01( PLAYER_WORK *w ) ;
+static void ce_work_mov08_01_00( PLAYER_WORK *w ) ;
+static void ce_work_mov08_01_01( PLAYER_WORK *w ) ;
+static void ce_work_mov08_01_02( PLAYER_WORK *w ) ;
+static void ce_work_mov09( PLAYER_WORK *w ) ;
+static void ce_work_mov09_00( PLAYER_WORK *w ) ;
+static void ce_work_mov09_01( PLAYER_WORK *w ) ;
+static void ce_work_mov0a( PLAYER_WORK *w ) ;
+static void ce_work_mov0b( PLAYER_WORK *w ) ;
+static void ce_work_mov0c( PLAYER_WORK *w ) ;
+static void ce_work_mov0d( PLAYER_WORK *w ) ;
+static void edit_player( PLAYER_WORK *w ) ;
 static Uint16 ce_col_gray( Uint16 c ) ;
 static Uint16 ce_col_neg( Uint16 c ) ;
 static void ce_name_init( void ) ;
@@ -135,34 +135,34 @@ static void ce_yes_disp( Float y ) ;
 static void ce_box( Float x, Float y, Float z, Float w, Float h, Uint32 col ) ;
 static void ce_font_init( void ) ;
 static void ce_tool_start( void ) ;
-static void ce_tool( void ) ;
+static void omake_select( void ) ;
 static void ce_tool_end( void ) ;
 static void ce_tool_set( void ) ;
-static void ce_tool_set_0( void ) ;
-static void ce_tool_set_5( void ) ;
-static void ce_tool_set_2( void ) ;
+static void omake_set00ini( void ) ;
+static void omake_set05ini( void ) ;
+static void omake_setxxini( void ) ;
 static void ce_tool_run( void ) ;
-static void ce_tool_0( void ) ;
-static void ce_tool_1( void ) ;
-static void ce_tool_2( void ) ;
-static void ce_tool_3( void ) ;
-static void ce_tool_4( void ) ;
-static void ce_tool_5( void ) ;
-static void ce_tool_6( void ) ;
-static void ce_tool_7( void ) ;
+static void omake_set00( void ) ;
+static void omake_set01( void ) ;
+static void omake_set02( void ) ;
+static void omake_set03( void ) ;
+static void omake_set04( void ) ;
+static void omake_set05( void ) ;
+static void omake_setxx( void ) ;
+static void omake_set07( void ) ;
 static Uint16 ce_col_bright( Uint16 c ) ;
-static void ce_tool_base( void ) ;
-static void ce_tool_disp( void ) ;
+static void omakeram_set( void ) ;
+static void omake_window( void ) ;
 static void ce_tool_disp_sub( Sint8 no, Float y ) ;
 static void ce_tool_disp_0( Float y ) ;
-static void ce_tool_disp_2( Float y ) ;
-static void ce_tool_disp_4( Float y ) ;
-static void ce_tool_disp_5( Float y ) ;
+static void omake_sub_mess02( Float y ) ;
+static void omake_sub_mess04( Float y ) ;
+static void omake_sub_mess05( Float y ) ;
 static void ce_tool_disp_7( Float y ) ;
 
 
 static CE_WORK ce_w ;
-Sint8 unk_8C265854 ;	/* replay_menu clears it as a replay is loaded */
+Sint8 unk_8C265854 ;	/* ReplayModeMain clears it as a replay is loaded */
 
 static Uint8 ce_rgb_shift[] = { 10, 5, 0 } ;	/* where red, green and blue sit in a colour */
 static VEC3 ce_pal_pos[16] = {	/* the line's 16 colours */
@@ -216,24 +216,24 @@ void col_edit( void )
 	if( !Sys->timer2 ){
 		Sys->timer2 ++ ;
 		ce_w.saved = 0 ;
-	} else col_edit_main() ;
+	} else color_edit_mode_main() ;
 }
 
 /* its steps, and the drawing */
-static void col_edit_main( void )
+static void color_edit_mode_main( void )
 {
 	static void ( *col_edit_jmp[] )( void ) = {
-		ce_select, ce_load, ce_start, ce_fade_in, ce_edit, ce_save, ce_end, ce_out, ce_restart,
+		cs_c_edit_xx, cs_c_edit_00, cs_c_edit_01, cs_c_edit_02, cs_c_edit_03, cs_c_edit_04, cs_c_edit_05, cs_c_edit_06, cs_c_edit_07,
 	} ;
 
 	int disp ;
 
 	col_edit_jmp[Sys->routine_1]() ;
 	if( Sys->routine_1 != 0 ){
-		work_list_move( 5 ) ;
+		Work_move( 5 ) ;
 		disp = ce_w.card_on ;
 		if( disp == 1 ){
-			work_list_move( 3 ) ;
+			Work_move( 3 ) ;
 			SysTransSet( scene_disp_c ) ;
 		} else if( !disp ){
 			ce_name_disp() ;
@@ -258,7 +258,7 @@ static void ce_work_init( void )
 	ce_w.opened = 0 ;
 	ce_w.card_on = 0 ;
 	ce_w.yes = 0 ;
-	ce_col_load() ;
+	cs_c_edit_plt_init() ;
 	ce_name_init() ;
 	ce_w.tool = 0 ;
 	ce_w.tool_mask = 0 ;
@@ -266,9 +266,9 @@ static void ce_work_init( void )
 }
 
 /* once loaded, the scene set up */
-static void ce_load( void )
+static void cs_c_edit_00( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_1 ++ ;
 	Sys->routine_2 = 0 ;
 	Sys->routine_3 = 0 ;
@@ -276,33 +276,33 @@ static void ce_load( void )
 	Sys->timer1 = 0 ;
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
 	scene_file_set( SCENE_COL_EDIT ) ;
 	scene_file_set( SCENE_COMMON ) ;
 }
 
 /* once loaded, the edit set up and faded in */
-static void ce_start( void )
+static void cs_c_edit_01( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_1 ++ ;
 	Sys->timer0 = 32 ;
 	ce_font_init() ;
 	ce_work_init() ;
-	sel_back_set() ;
-	ce_obj_set() ;
+	sel_item00_set() ;
+	ce_work_set() ;
 	ce_col_mark() ;
 	ce_col_clear() ;
 	fade_set( -1, Sys->timer0, 0 ) ;
 }
 
 /* the fade in */
-static void ce_fade_in( void )
+static void cs_c_edit_02( void )
 {
 	if( -- Sys->timer0 <= 0 ){
 		Sys->routine_1 ++ ;
@@ -311,17 +311,17 @@ static void ce_fade_in( void )
 }
 
 /* the edit, by its page */
-static void ce_edit( void )
+static void cs_c_edit_03( void )
 {
 	static void ( *ce_edit_jmp[] )( void ) = {
-		ce_menu, ce_name, ce_col, ce_pl_col, ce_card_save, ce_card_load, ce_chg, ce_exit,
+		ce_menu, ce_name, ce_pcng, ce_dcol, ce_card_save, ce_card_load, ce_ccng, ce_exit,
 	} ;
 
 	ce_edit_jmp[Sys->routine_2]() ;
 }
 
 /* the save's message shown, then the fade out */
-static void ce_save( void )
+static void cs_c_edit_04( void )
 {
 	if( ce_w.saved ){
 		ce_msg( 3, 0 ) ;
@@ -343,11 +343,11 @@ static void ce_save( void )
 }
 
 /* once faded out, back to the mode menu */
-static void ce_end( void )
+static void cs_c_edit_05( void )
 {
 	if( ce_w.saved ) ce_msg( 3, 0 ) ;
 	if( fade_cnt() ) return ;
-	work_list_kill( 5 ) ;
+	Work_chain_init( 5 ) ;
 	Sys->task_step = 0 ;
 	Sys->timer2 = 0 ;
 	Sys->routine_1 = 0 ;
@@ -359,7 +359,7 @@ static void ce_end( void )
 }
 
 /* the fade out, to choose again */
-static void ce_out( void )
+static void cs_c_edit_06( void )
 {
 	Sys->routine_1 ++ ;
 	Sys->timer0 = 32 ;
@@ -367,10 +367,10 @@ static void ce_out( void )
 }
 
 /* once faded out, back to the select */
-static void ce_restart( void )
+static void cs_c_edit_07( void )
 {
 	if( fade_cnt() ) return ;
-	work_list_kill( 5 ) ;
+	Work_chain_init( 5 ) ;
 	Sys->routine_1 = 0 ;
 	Sys->routine_2 = 0 ;
 	Sys->routine_3 = 0 ;
@@ -379,9 +379,9 @@ static void ce_restart( void )
 }
 
 /* the select, then the side that chose and its character */
-static void ce_select( void )
+static void cs_c_edit_xx( void )
 {
-	if( !select_main() ) return ;
+	if( !EasySelectMainMove() ) return ;
 	Sys->routine_1 ++ ;
 	if( Sys->pause_side & 1 ) ce_w.side = 0 ;
 	else if( Sys->pause_side & 2 ) ce_w.side = 1 ;
@@ -437,7 +437,7 @@ static void ce_name( void )
 		} else if( sw_decide_ck( ce_w.side ) ){
 			menu_se_decide( 0 ) ;
 			ce_w.flag |= 2 ;
-			name_ng_ck( ce_w.name, ce_w.pl_type ) ;
+			EditNameSlangCheck( ce_w.name, ce_w.pl_type ) ;
 			Sys->routine_2 = 0 ;
 			Sys->routine_3 = 0 ;
 			return ;
@@ -446,18 +446,18 @@ static void ce_name( void )
 			Sys->routine_3 ++ ;
 			ce_w.yes = 0 ;
 		} else {
-			ce_name_cursor() ;
-			ce_name_char() ;
+			ce_name_00() ;
+			ce_name_02() ;
 		}
 		break ;
 	case 2:
-		ce_name_end() ;
+		ce_name_01() ;
 		break ;
 	}
 }
 
 /* the letter edited chosen, and changed */
-static void ce_name_cursor( void )
+static void ce_name_00( void )
 {
 	Uint16 sw ;
 	Sint8 c ;
@@ -482,7 +482,7 @@ static void ce_name_cursor( void )
 }
 
 /* the question on leaving: the name saved or not */
-static void ce_name_end( void )
+static void ce_name_01( void )
 {
 	Uint16 sw ;
 	Sint8 old ;
@@ -510,7 +510,7 @@ static void ce_name_end( void )
 }
 
 /* the letter's kind changed: capitals, small letters, figures, signs */
-static void ce_name_char( void )
+static void ce_name_02( void )
 {
 	Uint16 sw ;
 	Sint8 c ;
@@ -528,15 +528,15 @@ static void ce_name_char( void )
 }
 
 /* the colours, by step */
-static void ce_col( void )
+static void ce_pcng( void )
 {
-	static void ( *ce_col_jmp[] )( void ) = { ce_col_sel, ce_col_rgb, ce_tool } ;
+	static void ( *ce_col_jmp[] )( void ) = { ce_pcng_00, ce_pcng_01, omake_select } ;
 
 	ce_col_jmp[Sys->routine_3]() ;
 }
 
 /* a colour of the line chosen, copied onto another, or its parts edited */
-static void ce_col_sel( void )
+static void ce_pcng_00( void )
 {
 	Uint16 sw ;
 	int old ;
@@ -553,7 +553,7 @@ static void ce_col_sel( void )
 		return ;
 	}
 	if( sw_decide_ck( ce_w.side ) ){
-		ce_col_keep() ;
+		cs_c_edit_plt_backup() ;
 		menu_se_decide( 0 ) ;
 		Sys->routine_3 ++ ;
 		ce_w.copy_no = 0 ;
@@ -561,7 +561,7 @@ static void ce_col_sel( void )
 	if( sw & KEY_START ){
 		menu_se_decide( 0 ) ;
 		Sys->routine_3 = 2 ;
-		ce_col_keep() ;
+		cs_c_edit_plt_backup() ;
 		ce_tool_start() ;
 		return ;
 	}
@@ -592,7 +592,7 @@ static void ce_col_sel( void )
 }
 
 /* the colour's red, green or blue chosen and changed, or all three */
-static void ce_col_rgb( void )
+static void ce_pcng_01( void )
 {
 	Uint16 sw ;
 	Uint16 *pal ;
@@ -606,14 +606,14 @@ static void ce_col_rgb( void )
 	sw = menu_sw() ;
 	if( !sw ) return ;
 	if( sw_cancel_ck( ce_w.side ) ){
-		ce_col_back() ;
+		cs_c_edit_plt_undo() ;
 		menu_se_cancel( 0 ) ;
 		Sys->routine_3 = 0 ;
 		ce_w.rgb_mode = 0 ;
 		return ;
 	}
 	if( sw_decide_ck( ce_w.side ) ){
-		ce_col_keep() ;
+		cs_c_edit_plt_backup() ;
 		menu_se_decide( 0 ) ;
 		Sys->routine_3 = 0 ;
 		ce_w.flag |= 1 ;
@@ -669,7 +669,7 @@ static void ce_col_rgb( void )
 }
 
 /* which of the eight colours the edit is saved as, asking first when the line was changed */
-static void ce_pl_col( void )
+static void ce_dcol( void )
 {
 	Uint16 sw ;
 	Sint16 old ;
@@ -677,8 +677,8 @@ static void ce_pl_col( void )
 	switch( Sys->routine_3 ){
 	case 0:
 		Sys->routine_3 ++ ;
-		ce_col_keep() ;
-		ce_col_view() ;
+		cs_c_edit_plt_backup() ;
+		cs_c_edit_plt_defcol() ;
 	case 1:
 		sw = menu_sw() ;
 		if( !sw ) break ;
@@ -687,11 +687,11 @@ static void ce_pl_col( void )
 		else if( sw & KEY_RIGHT ) ce_w.pl_color = ( ce_w.pl_color + 1 ) % 8 ;
 		if( old != ce_w.pl_color ){
 			menu_se_chg( 0 ) ;
-			ce_col_view() ;
+			cs_c_edit_plt_defcol() ;
 		}
 		if( sw_cancel_ck( ce_w.side ) ){
 			menu_se_cancel( 0 ) ;
-			ce_col_back() ;
+			cs_c_edit_plt_undo() ;
 			Sys->routine_3 = 0 ;
 			Sys->routine_2 = 0 ;
 			return ;
@@ -704,7 +704,7 @@ static void ce_pl_col( void )
 				Sys->routine_3 = 0 ;
 				Sys->routine_2 = 0 ;
 				pl_work[ce_w.side].pl_color = ce_w.pl_color ;
-				ce_col_load() ;
+				cs_c_edit_plt_init() ;
 			}
 		}
 		break ;
@@ -730,7 +730,7 @@ static void ce_pl_col( void )
 				Sys->routine_3 = 0 ;
 				Sys->routine_2 = 0 ;
 				pl_work[ce_w.side].pl_color = ce_w.pl_color ;
-				ce_col_load() ;
+				cs_c_edit_plt_init() ;
 			}
 		}
 		break ;
@@ -738,16 +738,16 @@ static void ce_pl_col( void )
 }
 
 /* the edit's screen set up again */
-static void ce_disp_init( void )
+static void ce_reset_work( void )
 {
-	work_init() ;
+	Work_init_all() ;
 	Texture_Init() ;
 	scene_file_set( SCENE_COL_EDIT ) ;
 	scene_file_set( SCENE_COMMON ) ;
-	ce_col_init() ;
+	cs_c_edit_plt_editinit() ;
 	ce_name_back() ;
-	sel_back_set() ;
-	ce_obj_set() ;
+	sel_item00_set() ;
+	ce_work_set() ;
 	ce_col_mark() ;
 	ce_col_clear() ;
 }
@@ -759,8 +759,8 @@ static void ce_card_save( void )
 	case 0:
 		Sys->routine_3 ++ ;
 		ce_name_keep() ;
-		ce_col_store() ;
-		card_init() ;
+		cs_c_edit_plt_save() ;
+		memory_card_move_init() ;
 		Sys->timer0 = 32 ;
 		fade_set( -1, Sys->timer0, 1 ) ;
 		break ;
@@ -772,10 +772,10 @@ static void ce_card_save( void )
 		}
 		break ;
 	case 2:
-		if( card_main( CARD_COL | CARD_SAVE ) ){
+		if( memory_card_move( CARD_COL | CARD_SAVE ) ){
 			Sys->routine_3 ++ ;
 			Sys->timer0 = 32 ;
-			ce_disp_init() ;
+			ce_reset_work() ;
 			ce_w.card_on = 0 ;
 			if( card_w.result > 0 ){
 				ce_w.opened = 0 ;
@@ -801,9 +801,9 @@ static void ce_card_load( void )
 	switch( Sys->routine_3 ){
 	case 0:
 		Sys->routine_3 ++ ;
-		card_init() ;
+		memory_card_move_init() ;
 		ce_name_keep() ;
-		ce_col_store() ;
+		cs_c_edit_plt_save() ;
 		Sys->timer0 = 32 ;
 		fade_set( -1, Sys->timer0, 1 ) ;
 		break ;
@@ -814,12 +814,12 @@ static void ce_card_load( void )
 		}
 		break ;
 	case 2:
-		if( card_main( CARD_COL | CARD_LOAD ) ){
+		if( memory_card_move( CARD_COL | CARD_LOAD ) ){
 			Sys->routine_3 ++ ;
 			ce_w.card_on = 0 ;
 			if( card_w.result > 0 ) ce_w.flag = 0 ;
 			Sys->timer0 = 32 ;
-			ce_disp_init() ;
+			ce_reset_work() ;
 			fade_set( -1, Sys->timer0, 0 ) ;
 		}
 		break ;
@@ -834,7 +834,7 @@ static void ce_card_load( void )
 }
 
 /* another character chosen, asked first when the edit was not saved */
-static void ce_chg( void )
+static void ce_ccng( void )
 {
 	Uint16 sw ;
 
@@ -896,7 +896,7 @@ static void ce_exit( void )
 }
 
 /* the line edited set up from the side's colour: the file's, or the edit saved when it is past 7 */
-static void ce_col_load( void )
+static void cs_c_edit_plt_init( void )
 {
 	Sint32 *top ;
 	Sint8 type ;
@@ -910,16 +910,16 @@ static void ce_col_load( void )
 	col = pl_work[ce_w.side].pl_color ;
 	if( col <= 7 ){
 		top = ( Sint32 * )RAM_ADRS( 0x0cbac000 ) ;
-		col_set( ( Uint8 * )top + top[0], 0, 2 ) ;
-		col_set( ( Uint8 * )top + top[0] + col * 64, 0, 1 ) ;
+		cpsprpltset( ( Uint8 * )top + top[0], 0, 2 ) ;
+		cpsprpltset( ( Uint8 * )top + top[0] + col * 64, 0, 1 ) ;
 	} else memcpy( c, col_edit_pal[type], 32 ) ;
 	for( i = 1 ; i < sizeof( col_work[0].col ) / sizeof( Uint16 ) ; i ++ ) c[i] |= 0x8000 ;
 	ce_col_mark() ;
-	ce_col_keep() ;
+	cs_c_edit_plt_backup() ;
 }
 
 /* the line edited stored for the save, the one it replaces kept in line 5 */
-static void ce_col_store( void )
+static void cs_c_edit_plt_save( void )
 {
 	Uint16 *c ;
 	Sint8 type ;
@@ -928,11 +928,11 @@ static void ce_col_store( void )
 	c = col_work[0].col ;
 	memcpy( col_work[5].col, col_edit_pal[type], sizeof( col_work[5].col ) ) ;
 	memcpy( col_edit_pal[type], c, sizeof( col_edit_pal[type] ) ) ;
-	ce_col_keep() ;
+	cs_c_edit_plt_backup() ;
 }
 
 /* the line edited set up from the edit saved */
-static void ce_col_init( void )
+static void cs_c_edit_plt_editinit( void )
 {
 	Sint32 *top ;
 	Sint8 type ;
@@ -945,11 +945,11 @@ static void ce_col_init( void )
 	col_work[0].trans_flag = 1 ;
 	col = pl_work[ce_w.side].pl_color ;
 	top = ( Sint32 * )RAM_ADRS( 0x0cbac000 ) ;
-	col_set( ( Uint8 * )top + top[0], 0, 2 ) ;
-	col_set( ( Uint8 * )top + top[0] + col * 64, 0, 1 ) ;
+	cpsprpltset( ( Uint8 * )top + top[0], 0, 2 ) ;
+	cpsprpltset( ( Uint8 * )top + top[0] + col * 64, 0, 1 ) ;
 	memcpy( c, col_edit_pal[type], 32 ) ;
 	for( i = 1 ; i < sizeof( col_work[0].col ) / sizeof( Uint16 ) ; i ++ ) c[i] |= 0x8000 ;
-	ce_col_keep() ;
+	cs_c_edit_plt_backup() ;
 }
 
 /* the mark on the colour chosen, in line 2 */
@@ -967,7 +967,7 @@ static void ce_col_mark( void )
 }
 
 /* the file's line for the colour chosen to save as (c and type are read and not used) */
-static void ce_col_view( void )
+static void cs_c_edit_plt_defcol( void )
 {
 	Sint32 *top ;
 	Sint8 type ;
@@ -979,7 +979,7 @@ static void ce_col_view( void )
 	type = pl_work[ce_w.side].pl_type ;
 	col = ce_w.pl_color ;
 	top = ( Sint32 * )RAM_ADRS( 0x0cbac000 ) ;
-	col_set( ( Uint8 * )top + top[0] + col * 64, 0, 1 ) ;
+	cpsprpltset( ( Uint8 * )top + top[0] + col * 64, 0, 1 ) ;
 }
 
 /* line 3 cleared */
@@ -994,7 +994,7 @@ static void ce_col_clear( void )
 }
 
 /* the line edited kept in line 4 */
-static void ce_col_keep( void )
+static void cs_c_edit_plt_backup( void )
 {
 	Uint16 *dst, *src ;
 
@@ -1004,7 +1004,7 @@ static void ce_col_keep( void )
 }
 
 /* and given back */
-static void ce_col_back( void )
+static void cs_c_edit_plt_undo( void )
 {
 	Uint16 *dst, *src ;
 
@@ -1015,7 +1015,7 @@ static void ce_col_back( void )
 }
 
 /* the screen's pieces, and the character shown */
-static void ce_obj_set( void )
+static void ce_work_set( void )
 {
 	PLAYER_WORK *w ;
 	CE_OBJ *p ;
@@ -1024,7 +1024,7 @@ static void ce_obj_set( void )
 	for( i = 0 ; ; i ++ ){
 		p = &ce_obj_tbl[i] ;
 		if( p->model < 0 ) break ;
-		if( !( w = work_get( 0, 5, 0 ) ) ) return ;
+		if( !( w = Pull_work( 0, 5, 0 ) ) ) return ;
 		w->work_func = ce_obj_main ;
 		w->sub_no = p->no ;
 		w->type = p->kind ;
@@ -1033,8 +1033,8 @@ static void ce_obj_set( void )
 		w->obj = scene_head->obj[p->model] ;
 		w->disp_flag = 1 ;
 	}
-	if( !( w = work_get( 0, 5, 1 ) ) ) return ;
-	w->work_func = ce_chr_main ;
+	if( !( w = Pull_work( 0, 5, 1 ) ) ) return ;
+	w->work_func = edit_player ;
 	w->type = pl_work[ce_w.side].pl_type ;
 }
 
@@ -1042,9 +1042,9 @@ static void ce_obj_set( void )
 static void ce_obj_main( PLAYER_WORK *w )
 {
 	static void ( *ce_obj_jmp[] )( PLAYER_WORK *w ) = {
-		ce_obj_0, ce_obj_1, ce_obj_2, ce_obj_3, ce_obj_4, ce_obj_5, ce_obj_6,
-		ce_obj_7, ce_obj_8, ce_obj_9, ce_obj_10, ce_obj_11, ce_obj_12,
-		ce_obj_13,
+		ce_work_mov00, ce_work_mov01, ce_obj_2, ce_work_mov03, ce_work_mov04, ce_work_mov05, ce_obj_6,
+		ce_work_mov07, ce_work_mov08, ce_work_mov09, ce_work_mov0a, ce_work_mov0b, ce_work_mov0c,
+		ce_work_mov0d,
 	} ;
 
 	/* a model's bytes: type its routine (ce_obj_jmp); sub_no and sub_type the colour or slider it shows */
@@ -1052,12 +1052,12 @@ static void ce_obj_main( PLAYER_WORK *w )
 }
 
 /* nothing to do */
-static void ce_obj_0( PLAYER_WORK *w )
+static void ce_work_mov00( PLAYER_WORK *w )
 {
 }
 
 /* a colour of the line, drawn in it */
-static void ce_obj_1( PLAYER_WORK *w )
+static void ce_work_mov01( PLAYER_WORK *w )
 {
 	Uint16 *col ;
 	Uint16 r ;
@@ -1077,13 +1077,13 @@ static void ce_obj_1( PLAYER_WORK *w )
 /* a digit of a part of the colour chosen, run by its step */
 static void ce_obj_2( PLAYER_WORK *w )
 {
-	static void ( *ce_obj_2_jmp[] )( PLAYER_WORK *w ) = { ce_obj_2_0, ce_obj_2_1 } ;
+	static void ( *ce_obj_2_jmp[] )( PLAYER_WORK *w ) = { ce_work_mov02_00, ce_obj_2_1 } ;
 
 	ce_obj_2_jmp[w->routine_0]( w ) ;
 }
 
 /* set up, then as below */
-static void ce_obj_2_0( PLAYER_WORK *w )
+static void ce_work_mov02_00( PLAYER_WORK *w )
 {
 	Uint16 *col ;
 	Uint16 v ;
@@ -1123,9 +1123,9 @@ static void ce_obj_2_1( PLAYER_WORK *w )
 }
 
 /* a choice of the menu: its name, or the frame round it */
-static void ce_obj_3( PLAYER_WORK *w )
+static void ce_work_mov03( PLAYER_WORK *w )
 {
-	static void ( *ce_obj_3_jmp[] )( PLAYER_WORK *w ) = { ce_obj_3_0, ce_obj_3_1 } ;
+	static void ( *ce_obj_3_jmp[] )( PLAYER_WORK *w ) = { ce_work_mov03_00, ce_obj_3_1 } ;
 	int i ;
 
 	i = w->sub_no / 16 ;
@@ -1133,7 +1133,7 @@ static void ce_obj_3( PLAYER_WORK *w )
 }
 
 /* the name, lit under the cursor */
-static void ce_obj_3_0( PLAYER_WORK *w )
+static void ce_work_mov03_00( PLAYER_WORK *w )
 {
 	int no ;
 
@@ -1197,7 +1197,7 @@ static void ce_obj_3_1( PLAYER_WORK *w )
 }
 
 /* a bar of a part of the colour chosen, run by its step */
-static void ce_obj_4( PLAYER_WORK *w )
+static void ce_work_mov04( PLAYER_WORK *w )
 {
 	static void ( *ce_obj_4_jmp[] )( PLAYER_WORK *w ) = { ce_obj_4_0, ce_obj_4_1 } ;
 
@@ -1228,15 +1228,15 @@ static void ce_obj_4_1( PLAYER_WORK *w )
 }
 
 /* a part's name, run by its step */
-static void ce_obj_5( PLAYER_WORK *w )
+static void ce_work_mov05( PLAYER_WORK *w )
 {
-	static void ( *ce_obj_5_jmp[] )( PLAYER_WORK *w ) = { ce_obj_5_0, ce_obj_5_1 } ;
+	static void ( *ce_obj_5_jmp[] )( PLAYER_WORK *w ) = { ce_work_mov05_00, ce_work_mov05_01 } ;
 
 	ce_obj_5_jmp[w->routine_0]( w ) ;
 }
 
 /* set up */
-static void ce_obj_5_0( PLAYER_WORK *w )
+static void ce_work_mov05_00( PLAYER_WORK *w )
 {
 	w->routine_0 ++ ;
 	w->obj_flag = OBJ_FADE ;
@@ -1244,7 +1244,7 @@ static void ce_obj_5_0( PLAYER_WORK *w )
 }
 
 /* lit while the part is edited */
-static void ce_obj_5_1( PLAYER_WORK *w )
+static void ce_work_mov05_01( PLAYER_WORK *w )
 {
 	if( !ce_w.rgb_mode ){
 		w->col.r = w->col.g = w->col.b = 0.5f ;
@@ -1304,22 +1304,22 @@ static void ce_obj_6_1( PLAYER_WORK *w )
 }
 
 /* the colours' title, lit while they are chosen */
-static void ce_obj_7( PLAYER_WORK *w )
+static void ce_work_mov07( PLAYER_WORK *w )
 {
 	w->obj_flag = OBJ_FADE ;
 	w->col.r = w->col.g = w->col.b = Sys->routine_2 == 2 ? 1.0f : 0.5f ;
 }
 
 /* the name's letters and marks, run by its step */
-static void ce_obj_8( PLAYER_WORK *w )
+static void ce_work_mov08( PLAYER_WORK *w )
 {
-	static void ( *ce_obj_8_jmp[] )( PLAYER_WORK *w ) = { ce_obj_8_0, ce_obj_8_1 } ;
+	static void ( *ce_obj_8_jmp[] )( PLAYER_WORK *w ) = { ce_work_mov08_00, ce_work_mov08_01 } ;
 
 	ce_obj_8_jmp[w->routine_0]( w ) ;
 }
 
 /* set up: the cursor on the letter edited, or a mark */
-static void ce_obj_8_0( PLAYER_WORK *w )
+static void ce_work_mov08_00( PLAYER_WORK *w )
 {
 	w->routine_0 ++ ;
 	if( !w->sub_no ){
@@ -1335,15 +1335,15 @@ static void ce_obj_8_0( PLAYER_WORK *w )
 }
 
 /* then by which it is */
-static void ce_obj_8_1( PLAYER_WORK *w )
+static void ce_work_mov08_01( PLAYER_WORK *w )
 {
-	static void ( *ce_obj_8_1_jmp[] )( PLAYER_WORK *w ) = { ce_obj_8_1_0, ce_obj_8_1_1, ce_obj_8_1_2 } ;
+	static void ( *ce_obj_8_1_jmp[] )( PLAYER_WORK *w ) = { ce_work_mov08_01_00, ce_work_mov08_01_01, ce_work_mov08_01_02 } ;
 
 	ce_obj_8_1_jmp[w->sub_no]( w ) ;
 }
 
 /* the cursor, blinking on the letter edited while the name is */
-static void ce_obj_8_1_0( PLAYER_WORK *w )
+static void ce_work_mov08_01_00( PLAYER_WORK *w )
 {
 	if( Sys->routine_2 != 1 ){
 		w->disp_flag = 0 ;
@@ -1361,34 +1361,34 @@ static void ce_obj_8_1_0( PLAYER_WORK *w )
 }
 
 /* a mark lit while the name is edited */
-static void ce_obj_8_1_1( PLAYER_WORK *w )
+static void ce_work_mov08_01_01( PLAYER_WORK *w )
 {
 	w->col.r = w->col.g = w->col.b = Sys->routine_2 != 1 ? 0.5f : 1.0f ;
 }
 
 /* and one lit under the cursor */
-static void ce_obj_8_1_2( PLAYER_WORK *w )
+static void ce_work_mov08_01_02( PLAYER_WORK *w )
 {
 	w->col.r = w->col.g = w->col.b = ce_w.item != 1 ? 0.5f : 1.0f ;
 }
 
 /* the colour's swatch and its title, by which it is; drawn in its own colour */
-static void ce_obj_9( PLAYER_WORK *w )
+static void ce_work_mov09( PLAYER_WORK *w )
 {
-	static void ( *ce_obj_9_jmp[] )( PLAYER_WORK *w ) = { ce_obj_9_0, ce_obj_9_1 } ;
+	static void ( *ce_obj_9_jmp[] )( PLAYER_WORK *w ) = { ce_work_mov09_00, ce_work_mov09_01 } ;
 
 	ce_obj_9_jmp[w->sub_no]( w ) ;
 	w->obj_flag = OBJ_FADE ;
 }
 
 /* the title, lit while the colours are chosen */
-static void ce_obj_9_0( PLAYER_WORK *w )
+static void ce_work_mov09_00( PLAYER_WORK *w )
 {
 	w->col.r = w->col.g = w->col.b = Sys->routine_2 == 2 ? 1.0f : 0.5f ;
 }
 
 /* the swatch, in the colour chosen; dim while the colours are not chosen */
-static void ce_obj_9_1( PLAYER_WORK *w )
+static void ce_work_mov09_01( PLAYER_WORK *w )
 {
 	Uint16 *col ;
 	Uint16 r, g, b ;
@@ -1408,7 +1408,7 @@ static void ce_obj_9_1( PLAYER_WORK *w )
 }
 
 /* an arrow by the menu's choices (sub_no: its place by two and its way), pushed as the side's stick is */
-static void ce_obj_10( PLAYER_WORK *w )
+static void ce_work_mov0a( PLAYER_WORK *w )
 {
 	Sint8 h, m ;
 	Uint16 key ;
@@ -1441,7 +1441,7 @@ static void ce_obj_10( PLAYER_WORK *w )
 }
 
 /* the line's arrows, lit while the stick is pushed their way as the colours are chosen */
-static void ce_obj_11( PLAYER_WORK *w )
+static void ce_work_mov0b( PLAYER_WORK *w )
 {
 	Uint16 key ;
 
@@ -1454,7 +1454,7 @@ static void ce_obj_11( PLAYER_WORK *w )
 }
 
 /* the screen's other pieces; the edit's mark lit while a colour is edited */
-static void ce_obj_12( PLAYER_WORK *w )
+static void ce_work_mov0c( PLAYER_WORK *w )
 {
 	static Sint8 ce_obj_12_pos[] = { 3, 4, 5, 6, 7 } ;
 
@@ -1471,7 +1471,7 @@ static void ce_obj_12( PLAYER_WORK *w )
 }
 
 /* a mark on each of the line's colours, blinking on those tool_mask has */
-static void ce_obj_13( PLAYER_WORK *w )
+static void ce_work_mov0d( PLAYER_WORK *w )
 {
 	Float c ;
 
@@ -1501,7 +1501,7 @@ static void ce_obj_13( PLAYER_WORK *w )
 }
 
 /* the character shown (type); some have a second model */
-static void ce_chr_main( PLAYER_WORK *w )
+static void edit_player( PLAYER_WORK *w )
 {
 	if( w->routine_0 == 0 ){
 		w->disp_flag = 1 ;
@@ -1593,7 +1593,7 @@ static void ce_name_disp( void )
 	else col = 19 ;
 	for( i = 0 ; i < 8 ; i ++ ){
 		name_char_decode( ce_w.name[i], s ) ;
-		STrPrint( i * 16 + 276, 345, col, "%s", s ) ;
+		GTrPrint( i * 16 + 276, 345, col, "%s", s ) ;
 	}
 }
 
@@ -1689,9 +1689,9 @@ static void ce_yes_disp( Float y )
 
 	if( !ce_w.yes ) col[0] = 20 ;
 	else col[1] = 20 ;
-	STrPrint( 315, y, 16, "/" ) ;
+	GTrPrint( 315, y, 16, "/" ) ;
 	x = 260.0f ;
-	for( i = 0 ; i < 2 ; i ++ ) STrPrint( i * 60 + x + 10.0f, y, col[i], ce_yes_str[i] ) ;
+	for( i = 0 ; i < 2 ; i ++ ) GTrPrint( i * 60 + x + 10.0f, y, col[i], ce_yes_str[i] ) ;
 }
 
 /* a box from x, y, w across and h down */
@@ -1711,7 +1711,7 @@ static void ce_box( Float x, Float y, Float z, Float w, Float h, Uint32 col )
 /* the font as the edit draws it */
 static void ce_font_init( void )
 {
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 }
 
 static char *ce_tool_name[] = {	/* the tools, in their order */
@@ -1722,7 +1722,7 @@ static char *ce_tool_name[] = {	/* the tools, in their order */
 /* the tools started, the first chosen */
 static void ce_tool_start( void )
 {
-	ce_tool_base() ;
+	omakeram_set() ;
 	Sys->timer1 = 0 ;
 	ce_w.copy_no = 0 ;
 	ce_w.rgb = 0 ;
@@ -1736,11 +1736,11 @@ static void ce_tool_start( void )
 }
 
 /* the tools: one chosen with the stick and run, or leave */
-static void ce_tool( void )
+static void omake_select( void )
 {
 	Uint16 sw ;
 
-	ce_tool_disp() ;
+	omake_window() ;
 	sw = menu_sw() ;
 	if( !sw ) return ;
 	if( !Sys->timer1 ){
@@ -1760,13 +1760,13 @@ static void ce_tool( void )
 			ce_tool_set() ;
 		} else if( sw_decide_ck( ce_w.side ) && ce_w.tool == 8 ){
 			menu_se_decide( 0 ) ;
-			ce_col_keep() ;
+			cs_c_edit_plt_backup() ;
 			ce_tool_end() ;
 			Sys->routine_3 = 0 ;
 			return ;
 		} else if( ( sw & KEY_START ) == KEY_START ){
 			menu_se_decide( 0 ) ;
-			ce_col_keep() ;
+			cs_c_edit_plt_backup() ;
 			ce_tool_end() ;
 			Sys->routine_3 = 0 ;
 			return ;
@@ -1789,22 +1789,22 @@ static void ce_tool_end( void )
 static void ce_tool_set( void )
 {
 	static void ( *ce_tool_set_jmp[] )( void ) = {
-		ce_tool_set_0, ce_tool_set_0, ce_tool_set_2, ce_tool_set_2,
-		ce_tool_set_2, ce_tool_set_5, ce_tool_set_2, ce_tool_set_2,
+		omake_set00ini, omake_set00ini, omake_setxxini, omake_setxxini,
+		omake_setxxini, omake_set05ini, omake_setxxini, omake_setxxini,
 	} ;
 
 	ce_tool_set_jmp[ce_w.tool]() ;
-	ce_tool_base() ;
+	omakeram_set() ;
 }
 
 /* the copies start on the character's own */
-static void ce_tool_set_0( void )
+static void omake_set00ini( void )
 {
 	ce_w.yes = ce_w.pl_type ;
 }
 
 /* the parts' levels from 0 */
-static void ce_tool_set_5( void )
+static void omake_set05ini( void )
 {
 	ce_w.yes = 0 ;
 	ce_w.rgb = 0 ;
@@ -1812,7 +1812,7 @@ static void ce_tool_set_5( void )
 }
 
 /* the others start on their first choice */
-static void ce_tool_set_2( void )
+static void omake_setxxini( void )
 {
 	ce_w.yes = 0 ;
 }
@@ -1821,15 +1821,15 @@ static void ce_tool_set_2( void )
 static void ce_tool_run( void )
 {
 	static void ( *ce_tool_jmp[] )( void ) = {
-		ce_tool_0, ce_tool_1, ce_tool_2, ce_tool_3,
-		ce_tool_4, ce_tool_5, ce_tool_6, ce_tool_7,
+		omake_set00, omake_set01, omake_set02, omake_set03,
+		omake_set04, omake_set05, omake_setxx, omake_set07,
 	} ;
 
 	ce_tool_jmp[ce_w.tool]() ;
 }
 
 /* the name copy: the name of a character chosen with the stick */
-static void ce_tool_0( void )
+static void omake_set00( void )
 {
 	Uint16 sw ;
 	Sint8 old ;
@@ -1859,7 +1859,7 @@ static void ce_tool_0( void )
 }
 
 /* the colour copy: the line of a character chosen with the stick, its own as it was */
-static void ce_tool_1( void )
+static void omake_set01( void )
 {
 	Uint16 sw ;
 	Sint8 old ;
@@ -1893,7 +1893,7 @@ static void ce_tool_1( void )
 }
 
 /* the monochrome: on or off */
-static void ce_tool_2( void )
+static void omake_set02( void )
 {
 	Uint16 sw ;
 	int i ;
@@ -1913,7 +1913,7 @@ static void ce_tool_2( void )
 }
 
 /* the negative: on or off */
-static void ce_tool_3( void )
+static void omake_set03( void )
 {
 	Uint16 sw ;
 	int i ;
@@ -1933,7 +1933,7 @@ static void ce_tool_3( void )
 }
 
 /* the brightness: -31 to 31, the same for each part */
-static void ce_tool_4( void )
+static void omake_set04( void )
 {
 	Uint16 sw ;
 	int i ;
@@ -1959,7 +1959,7 @@ static void ce_tool_4( void )
 }
 
 /* the RGB: a part chosen, then its level, -31 to 31 */
-static void ce_tool_5( void )
+static void omake_set05( void )
 {
 	Uint16 sw ;
 	Sint8 chg ;
@@ -2023,7 +2023,7 @@ static void ce_tool_5( void )
 }
 
 /* the initialize: the character's first line and name, or as it was */
-static void ce_tool_6( void )
+static void omake_setxx( void )
 {
 	Uint16 sw ;
 
@@ -2043,7 +2043,7 @@ static void ce_tool_6( void )
 }
 
 /* the select: the colours the tools change, each marked or not */
-static void ce_tool_7( void )
+static void omake_set07( void )
 {
 	Uint16 sw ;
 	Sint8 old ;
@@ -2097,13 +2097,13 @@ static Uint16 ce_col_bright( Uint16 c )
 }
 
 /* the line as it is now kept, for the tools to start from */
-static void ce_tool_base( void )
+static void omakeram_set( void )
 {
 	memcpy( col_work[5].col, col_work[0].col, sizeof( col_work[5].col ) ) ;
 }
 
 /* the tools' names, the one chosen lit (marked while it is not in use), and its setting by it */
-static void ce_tool_disp( void )
+static void omake_window( void )
 {
 	Float x, y, x0, y0 ;
 	Sint8 i ;
@@ -2131,8 +2131,8 @@ static void ce_tool_disp( void )
 static void ce_tool_disp_sub( Sint8 no, Float y )
 {
 	static void ( *ce_tool_disp_jmp[] )( Float y ) = {
-		ce_tool_disp_0, ce_tool_disp_0, ce_tool_disp_2, ce_tool_disp_2, ce_tool_disp_4,
-		ce_tool_disp_5, ce_tool_disp_2, ce_tool_disp_7, ce_tool_disp_7,
+		ce_tool_disp_0, ce_tool_disp_0, omake_sub_mess02, omake_sub_mess02, omake_sub_mess04,
+		omake_sub_mess05, omake_sub_mess02, ce_tool_disp_7, ce_tool_disp_7,
 	} ;
 
 	if( ce_w.tool != no ) return ;
@@ -2155,7 +2155,7 @@ static void ce_tool_disp_0( Float y )
 }
 
 /* on or off */
-static void ce_tool_disp_2( Float y )
+static void omake_sub_mess02( Float y )
 {
 	if( ce_w.yes ) font_print( 152.0f, y, 3.0f, "ON" ) ;
 	else font_print( 152.0f, y, 3.0f, "OFF" ) ;
@@ -2164,7 +2164,7 @@ static void ce_tool_disp_2( Float y )
 }
 
 /* the brightness */
-static void ce_tool_disp_4( Float y )
+static void omake_sub_mess04( Float y )
 {
 	char s[8] ;
 	int n ;
@@ -2178,7 +2178,7 @@ static void ce_tool_disp_4( Float y )
 }
 
 /* the RGB: each part's level, the one chosen lit (marked while it is changed) */
-static void ce_tool_disp_5( Float y )
+static void omake_sub_mess05( Float y )
 {
 	char s[8] ;
 	char *str[3] = { "R", "G", "B" } ;

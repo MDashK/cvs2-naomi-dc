@@ -3,17 +3,17 @@
 #include "player.h"
 #include "ef_char.h"
 
-static void jsoul_main( PLAYER_WORK *ew ) ;
-static void jshower_main( PLAYER_WORK *ew ) ;
-static void jsoul_init( PLAYER_WORK *ew ) ;
-static void jshower_init( PLAYER_WORK *ew ) ;
-static void jsoul_move( PLAYER_WORK *ew ) ;
-static void jshower_move( PLAYER_WORK *ew ) ;
+static void pshl0e_001_move( PLAYER_WORK *ew ) ;
+static void pshl0e_esj_move( PLAYER_WORK *ew ) ;
+static void pshl0e_001_int( PLAYER_WORK *ew ) ;
+static void pshl0e_esj_int( PLAYER_WORK *ew ) ;
+static void pshl0e_001_mov( PLAYER_WORK *ew ) ;
+static void pshl0e_esj_mov( PLAYER_WORK *ew ) ;
 static void jsoul_hit( PLAYER_WORK *ew ) ;
-static void jsoul_hit_0( PLAYER_WORK *ew ) ;
-static void jsoul_hit_1( PLAYER_WORK *ew ) ;
+static void pshl0e_001_die0( PLAYER_WORK *ew ) ;
+static void pshl0e_001_die1( PLAYER_WORK *ew ) ;
 static void jshower_hit_0( PLAYER_WORK *ew ) ;
-static void jsoul_free( PLAYER_WORK *ew ) ;
+static void pshl0e_001_ers( PLAYER_WORK *ew ) ;
 
 /* a shot's time, vitality and speed, by strength */
 typedef struct {
@@ -39,12 +39,12 @@ static JSOUL_DATA jshower_tbl[3] = {
 /****************************************************************/
 /*			The Soul Fist's shot set, in the air				*/
 /****************************************************************/
-PLAYER_WORK *shl14_jsoul_set( PLAYER_WORK *w )
+PLAYER_WORK *pshl0e_01_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
-		ew->work_func = jsoul_main ;
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		ew->work_func = pshl0e_001_move ;
 		ew->atck_level = w->atck_level ;
 		ew->master_w = w ;
 		ew->master_id = w->master_id ;
@@ -55,7 +55,7 @@ PLAYER_WORK *shl14_jsoul_set( PLAYER_WORK *w )
 		ew->pl_type = w->pl_type ;
 		ew->be_flag = 1 ;
 		ew->prio = 2 ;
-		shl14_back_set( ew ) ;
+		efct0e_set( ew ) ;
 	}
 	w->shot_w = ew ;
 	return ew ;
@@ -64,12 +64,12 @@ PLAYER_WORK *shl14_jsoul_set( PLAYER_WORK *w )
 /****************************************************************/
 /*			A Finishing Shower's shot set, in the air			*/
 /****************************************************************/
-PLAYER_WORK *shl14_jshower_set( PLAYER_WORK *w )
+PLAYER_WORK *pshl0e_esj_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
-		ew->work_func = jshower_main ;
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		ew->work_func = pshl0e_esj_move ;
 		ew->atck_level = w->atck_level ;
 		ew->master_w = w ;
 		ew->master_id = w->master_id ;
@@ -80,7 +80,7 @@ PLAYER_WORK *shl14_jshower_set( PLAYER_WORK *w )
 		ew->pl_type = w->pl_type ;
 		ew->be_flag = 1 ;
 		ew->prio = 2 ;
-		shl14_back_set( ew ) ;
+		efct0e_set( ew ) ;
 	}
 	w->shot_w = ew ;
 	return ew ;
@@ -89,31 +89,31 @@ PLAYER_WORK *shl14_jshower_set( PLAYER_WORK *w )
 /*==============================================================*/
 /*			Each frame; gone once her work is another fighter's	*/
 /*==============================================================*/
-static void jsoul_main( PLAYER_WORK *ew )
+static void pshl0e_001_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		jsoul_init,
-		jsoul_move,
+		pshl0e_001_int,
+		pshl0e_001_mov,
 		jsoul_hit,
-		jsoul_free
+		pshl0e_001_ers
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->routine_0]( ew ) ;
 }
 
-static void jshower_main( PLAYER_WORK *ew )
+static void pshl0e_esj_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		jshower_init,
-		jshower_move,
+		pshl0e_esj_int,
+		pshl0e_esj_mov,
 		jsoul_hit,
-		jsoul_free
+		pshl0e_001_ers
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->routine_0]( ew ) ;
 }
 
@@ -121,7 +121,7 @@ static void jshower_main( PLAYER_WORK *ew )
 /*			The Soul Fist's first step: its time and speed by	*/
 /*			strength, and its place before her hand				*/
 /*==============================================================*/
-static void jsoul_init( PLAYER_WORK *ew )
+static void pshl0e_001_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -144,7 +144,7 @@ static void jsoul_init( PLAYER_WORK *ew )
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vitality = 0 ;
 	ew->vital_old = ew->vitality ;
-	pl_box_change( ew, 2 ) ;
+	pshl_tbl_set( ew, 2 ) ;
 	ew->obj_flag = 0 ;
 	ew->col.a = ew->col.r = ew->col.g = ew->col.b = 1.0f ;
 	ew->scale = w->scale ;
@@ -152,7 +152,7 @@ static void jsoul_init( PLAYER_WORK *ew )
 	ew->col_no = w->col_no ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level + 6 ) ;
+	shell_char_set( ew, tbl, ew->atck_level + 6 ) ;
 	ew->disp_flag = 1 ;
 	ew->size_top = ew->size_bottom = 16 ;
 	ew->size_right = ew->size_left = 16 ;
@@ -167,7 +167,7 @@ static void jsoul_init( PLAYER_WORK *ew )
 /*==============================================================*/
 /*			A Finishing Shower's: its vitality by strength		*/
 /*==============================================================*/
-static void jshower_init( PLAYER_WORK *ew )
+static void pshl0e_esj_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -189,7 +189,7 @@ static void jshower_init( PLAYER_WORK *ew )
 	ew->xyz.y.w.h = w->xyz.y.w.h + ( Sint16 )( 80.0f * w->scale.y ) ;
 	ew->pl_adrs = w->pl_adrs ;
 	ew->vital_old = ew->vitality ;
-	pl_box_change( ew, ew->atck_level + 6 ) ;
+	pshl_tbl_set( ew, ew->atck_level + 6 ) ;
 	ew->obj_flag = 0 ;
 	ew->col.a = ew->col.r = ew->col.g = ew->col.b = 1.0f ;
 	ew->scale = w->scale ;
@@ -197,7 +197,7 @@ static void jshower_init( PLAYER_WORK *ew )
 	ew->col_no = w->col_no ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set( ew, tbl, ew->atck_level + 15 ) ;
+	shell_char_set( ew, tbl, ew->atck_level + 15 ) ;
 	ew->disp_flag = 1 ;
 	ew->size_top = ew->size_bottom = 16 ;
 	ew->size_right = ew->size_left = 16 ;
@@ -214,16 +214,16 @@ static void jshower_init( PLAYER_WORK *ew )
 /*			up (timer1 set) or it reaches the floor; a pause	*/
 /*			between its hits									*/
 /*==============================================================*/
-static void jsoul_move( PLAYER_WORK *ew )
+static void pshl0e_001_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
 	if( ew->routine_1 ){
 		if( ew->routine_2 == 0 ){
 			ew->routine_2 ++ ;
 			ew->timer2 = 2 ;
-			ef_char_move( ew ) ;
+			shell_char_move( ew ) ;
 		}
 		else if( -- ew->timer2 == 0 ){
 			ew->be_flag = 1 ;
@@ -231,11 +231,11 @@ static void jsoul_move( PLAYER_WORK *ew )
 			ew->routine_1 = 0 ;
 			ew->routine_2 = 0 ;
 			ew->routine_3 = 0 ;
-			pl_box_change( ew, 0 ) ;
+			pshl_tbl_set( ew, 0 ) ;
 		}
 		return ;
 	}
-	if( !scr_in_x_ck( ew ) ){
+	if( !screen_lr_ck( ew ) ){
 		ew->disp_flag = 0 ;
 		ew->routine_0 ++ ;
 		ew->routine_1 = 0 ;
@@ -256,21 +256,21 @@ static void jsoul_move( PLAYER_WORK *ew )
 		ew->routine_3 = 0 ;
 		ef_se42_set( ew ) ;
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 	ew->xyz.x.l += ew->rate_x ;
 	ew->xyz.y.l += ew->rate_y ;
 }
 
-static void jshower_move( PLAYER_WORK *ew )
+static void pshl0e_esj_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( pl_hitstop_ck( ew ) ) return ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
 	if( ew->routine_1 ){
 		if( ew->routine_2 == 0 ){
 			ew->routine_2 ++ ;
 			ew->timer2 = 2 ;
-			ef_char_move( ew ) ;
+			shell_char_move( ew ) ;
 		}
 		else if( -- ew->timer2 == 0 ){
 			ew->be_flag = 1 ;
@@ -278,11 +278,11 @@ static void jshower_move( PLAYER_WORK *ew )
 			ew->routine_1 = 0 ;
 			ew->routine_2 = 0 ;
 			ew->routine_3 = 0 ;
-			pl_box_change( ew, ew->atck_level + 6 ) ;
+			pshl_tbl_set( ew, ew->atck_level + 6 ) ;
 		}
 		return ;
 	}
-	if( !scr_in_x_ck( ew ) ){
+	if( !screen_lr_ck( ew ) ){
 		ew->disp_flag = 0 ;
 		ew->routine_0 ++ ;
 		ew->routine_1 = 0 ;
@@ -303,7 +303,7 @@ static void jshower_move( PLAYER_WORK *ew )
 		ew->routine_3 = 0 ;
 		ef_se42_set( ew ) ;
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 	ew->xyz.x.l += ew->rate_x ;
 	ew->xyz.y.l += ew->rate_y ;
 }
@@ -314,8 +314,8 @@ static void jshower_move( PLAYER_WORK *ew )
 static void jsoul_hit( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		jsoul_hit_0,
-		jsoul_hit_1
+		pshl0e_001_die0,
+		pshl0e_001_die1
 	} ;
 
 	tbl[ew->routine_1]( ew ) ;
@@ -324,14 +324,14 @@ static void jsoul_hit( PLAYER_WORK *ew )
 /* the Finishing Shower's own hit steps, which nothing reads: its shots take the Soul Fist's */
 static void ( *jshower_hit_tbl[] )( PLAYER_WORK *ew ) = {
 	jshower_hit_0,
-	jsoul_hit_1
+	pshl0e_001_die1
 } ;
 
 /*--------------------------------------------------------------*/
 /*			Its shot no longer out, and its burst, or its end	*/
 /*			once its time is up									*/
 /*--------------------------------------------------------------*/
-static void jsoul_hit_0( PLAYER_WORK *ew )
+static void pshl0e_001_die0( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
@@ -350,8 +350,8 @@ static void jsoul_hit_0( PLAYER_WORK *ew )
 	ew->spr_x1_flag = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	if( ew->timer1 == 0 ) ef_char_set( ew, tbl, 10 ) ;
-	else ef_char_set( ew, tbl, 21 ) ;
+	if( ew->timer1 == 0 ) shell_char_set( ew, tbl, 10 ) ;
+	else shell_char_set( ew, tbl, 21 ) ;
 	ew->scale = w->scale ;
 	ew->scale.x *= 0.8f ;
 	ew->scale.y *= 0.8f ;
@@ -360,14 +360,14 @@ static void jsoul_hit_0( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			The burst, till its animation ends					*/
 /*--------------------------------------------------------------*/
-static void jsoul_hit_1( PLAYER_WORK *ew )
+static void pshl0e_001_die1( PLAYER_WORK *ew )
 {
 	if( ew->cg_end_flag < 0 ){
 		ew->routine_0 ++ ;
 		ew->routine_1 = 0 ;
 		ew->disp_flag = 0 ;
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
@@ -390,13 +390,13 @@ static void jshower_hit_0( PLAYER_WORK *ew )
 	ew->spr_x1_flag = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	if( ew->timer1 == 0 ) ef_char_set( ew, tbl, 18 ) ;
-	else ef_char_set( ew, tbl, 22 ) ;
+	if( ew->timer1 == 0 ) shell_char_set( ew, tbl, 18 ) ;
+	else shell_char_set( ew, tbl, 22 ) ;
 	ew->scale = w->scale ;
 }
 
 /*--------------------------------------------------------------*/
-static void jsoul_free( PLAYER_WORK *ew )
+static void pshl0e_001_ers( PLAYER_WORK *ew )
 {
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }

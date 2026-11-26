@@ -1,4 +1,4 @@
-/* Evil Ryu's own work (character 15). */
+/* Kim Kaphwan (character 21): his own work. */
 #ifndef PL15_DEF_H
 #define PL15_DEF_H
 
@@ -6,8 +6,12 @@
 
 /* the character's own work, in tlocal */
 typedef struct {
-	Uint8	ashura_flag ;	/* 3c4: set as the Ashura Senkuu starts; never read (as Shin Gouki's) */
-	Uint8	unk_3c5[0x3c8 - 0x3c5] ;
+	Uint8	kick2_no ;	/* 3c4: the heavy kick's second kick, an animation */
+	Uint8	kick2_sw ;	/* 3c5: the button that gives it, while it is held */
+	Uint8	turn_flag ;	/* 3c6: the Hienzan's turn, set once it has turned over */
+	Uint8	houou_flag ;	/* 3c7: set once the Haki Kyaku has gone into the Houou Kyaku */
+	Uint8	haki_level ;	/* 3c8: the Haki Kyaku's strength, kept */
+	Uint8	miss_timer ;	/* 3c9: set to 30 as the Houou Kyaku misses */
 } PL15_LOCAL ;
 #define	PL15_LW( w )	( ( PL15_LOCAL * )( w )->tlocal )
 

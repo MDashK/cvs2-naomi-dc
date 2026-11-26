@@ -4,19 +4,19 @@
 #include "net_wk.h"
 #include "font.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
 extern Sint8 net_sel_move( Uint8 *p, Uint8 a, int b ) ;	/* a choice moved by the keys */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void net_mdm_mark_set( void ) ;
-extern Sint32 net_start_exit_ck( void ) ;
-extern void net_text_put( Float x, Float y, Float z, char *str ) ;
-extern void net_set_item_req( Uint8 no ) ;
-extern void net_set_page_req( Uint16 page ) ;
+extern Sint32 Task_bar_ck( void ) ;
+extern void nwDispStr_Html( Float x, Float y, Float z, char *str ) ;
+extern void nwReq_TopRankingSuu( Uint8 no ) ;
+extern void nwReq_TopRankingData( Uint16 page ) ;
 extern void font_zoom_set( Float x, Float y ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
 extern unsigned long strlen( const char *s ) ;
@@ -41,7 +41,7 @@ void net_rank_disp( PLAYER_WORK *w ) ;
 void net_rank_cursor( PLAYER_WORK *w ) ;
 
 /* the rankings: -2 when the player goes back, -1 until then */
-Sint32 net_rank_main( NET_FILE *file )
+Sint32 nwSetMenu_DbRanking( NET_FILE *file )
 {
 	PLAYER_WORK *w ;
 	int n ;
@@ -50,14 +50,14 @@ Sint32 net_rank_main( NET_FILE *file )
 	case 0 :
 		switch( file->routine_1 ){
 		case 0 :
-			net_bg_set() ;
-			w = net_wk_set( 1, 0x97, net_rank_disp ) ;
+			tk_bg_set() ;
+			w = tk_eff_set( 1, 0x97, net_rank_disp ) ;
 			w->ef_w = ( PLAYER_WORK * )file ;
-			net_wk_set( 1, 0xb6, net_wk_nop ) ;
-			w = net_wk_set( 1, 56, net_rank_cursor ) ;
+			tk_eff_set( 1, 0xb6, tk_eff_dummy ) ;
+			w = tk_eff_set( 1, 56, net_rank_cursor ) ;
 			w->type = 0 ;
 			w->ef_w = ( PLAYER_WORK * )file ;
-			w = net_wk_set( 1, 27, net_rank_cursor ) ;
+			w = tk_eff_set( 1, 27, net_rank_cursor ) ;
 			w->type = 1 ;
 			w->ef_w = ( PLAYER_WORK * )file ;
 			net_mdm_mark_set() ;
@@ -70,28 +70,28 @@ Sint32 net_rank_main( NET_FILE *file )
 			}
 			file->routine_1 ++ ;
 			file->disp_page = 1 ;
-			net_set_item_req( 0 ) ;
+			nwReq_TopRankingSuu( 0 ) ;
 			break ;
 		case 1 :
 			file->routine_0 = 2 ;
 			file->routine_1 = 0 ;
-			net_set_page_req( 1 ) ;
+			nwReq_TopRankingData( 1 ) ;
 			break ;
 		}
 		break ;
 	case 1 :
 		switch( file->routine_1 ){
 		case 0 :
-			if( net_start_exit_ck() ) break ;
+			if( Task_bar_ck() ) break ;
 			net_sel_move( &file->sel_no, net_rank_cnt - 1, SEL_UD_STOP ) ;
 			if( net_trg_ck( 0x1010 ) ){
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				file->routine_1 ++ ;
 				file->mes_no = 1 ;
-				net_set_item_req( file->sel_no ) ;
+				nwReq_TopRankingSuu( file->sel_no ) ;
 			}
 			else if( net_trg_ck( KEY_MK ) ){
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				return -2 ;
 			}
 			break ;
@@ -102,46 +102,46 @@ Sint32 net_rank_main( NET_FILE *file )
 			file->list_no = 0 ;
 			file->ans_no = 0 ;
 			file->disp_page = 1 ;
-			net_set_page_req( 1 ) ;
+			nwReq_TopRankingData( 1 ) ;
 			break ;
 		}
 		break ;
 	case 2 :
 		switch( file->routine_1 ){
 		case 0 :
-			if( !net_start_exit_ck() ){
+			if( !Task_bar_ck() ){
 				net_sel_move( &file->ans_no, 3, SEL_LR_STOP ) ;
 				if( net_trg_ck( 0x1010 ) ){
 					file->routine_1 ++ ;
 					file->mes_no = 1 ;
 					file->timer = 16 ;
-					net_se_req( 0, NET_SE_DECIDE ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 					n = ( net_rank_players - 1 ) / 5 ;
 					switch( file->ans_no ){
 					case 0 :
 						if( file->list_no == 0 ) break ;
 						file->list_no = 0 ;
-						net_set_page_req( file->list_no * 5 + 1 ) ;
+						nwReq_TopRankingData( file->list_no * 5 + 1 ) ;
 						break ;
 					case 1 :
 						if( file->list_no == 0 ) break ;
 						file->list_no -- ;
-						net_set_page_req( file->list_no * 5 + 1 ) ;
+						nwReq_TopRankingData( file->list_no * 5 + 1 ) ;
 						break ;
 					case 2 :
 						if( file->list_no >= n ) break ;
 						file->list_no ++ ;
-						net_set_page_req( file->list_no * 5 + 1 ) ;
+						nwReq_TopRankingData( file->list_no * 5 + 1 ) ;
 						break ;
 					case 3 :
 						if( file->list_no >= n ) break ;
 						file->list_no = n ;
-						net_set_page_req( file->list_no * 5 + 1 ) ;
+						nwReq_TopRankingData( file->list_no * 5 + 1 ) ;
 						break ;
 					}
 				}
 				else if( net_trg_ck( KEY_MK ) ){
-					net_se_req( 0, NET_SE_CANCEL ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 					if( net_rank_cnt <= 1 ) return -2 ;
 					file->routine_0 = 1 ;
 					file->routine_1 = 0 ;
@@ -192,11 +192,11 @@ void net_rank_disp( PLAYER_WORK *w )
 		font_zoom_set( 1.0f, 1.0f ) ;
 		len = strlen( net_rank_name[net_rank_no] ) ;
 		font_print( 320.0f - ( Float )( len * 12 / 2 ), pos_tbl[13], 858.0f, net_rank_name[net_rank_no] ) ;
-		net_text_put( pos_tbl[0], pos_tbl[1], 858.0f, net_rank_page[0] ) ;
-		net_text_put( pos_tbl[0], pos_tbl[3], 858.0f, net_rank_page[1] ) ;
-		net_text_put( pos_tbl[0], pos_tbl[5], 858.0f, net_rank_page[2] ) ;
-		net_text_put( pos_tbl[0], pos_tbl[7], 858.0f, net_rank_page[3] ) ;
-		net_text_put( pos_tbl[0], pos_tbl[9], 858.0f, net_rank_page[4] ) ;
+		nwDispStr_Html( pos_tbl[0], pos_tbl[1], 858.0f, net_rank_page[0] ) ;
+		nwDispStr_Html( pos_tbl[0], pos_tbl[3], 858.0f, net_rank_page[1] ) ;
+		nwDispStr_Html( pos_tbl[0], pos_tbl[5], 858.0f, net_rank_page[2] ) ;
+		nwDispStr_Html( pos_tbl[0], pos_tbl[7], 858.0f, net_rank_page[3] ) ;
+		nwDispStr_Html( pos_tbl[0], pos_tbl[9], 858.0f, net_rank_page[4] ) ;
 		font_col_set( FONT_WHITE ) ;
 		font_zoom_set( 0.8f, 0.8f ) ;	/* columns below in characters of 19.2 dots, 24 at 0.8 */
 		sprintf( ( char * )str, "%10u", net_rank_my_place ) ;

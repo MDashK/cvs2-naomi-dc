@@ -28,7 +28,7 @@ static void lariat_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = lariat_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -58,7 +58,7 @@ static void lariat_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -83,7 +83,7 @@ static void lariat_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 7 ) ;
+	ef_char_set( ew, tbl, 7 ) ;
 	ew->xyz = w->xyz ;
 	ew->xyz.y.w.h = w->ground_y ;
 	ew->xyz.y.w.l = 0 ;
@@ -109,7 +109,7 @@ static void lariat_move( PLAYER_WORK *ew )
 	PL_CHAR_HEAD *hd ;
 	Sint32 *tbl ;
 
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	ew->xyz.x.w.h = w->xyz.x.w.h ;
 	if( w->routine_0 == 1 && w->routine_1 == 7 && w->type == 2 ){
 		if( w->cg_type != 2 ){
@@ -125,7 +125,7 @@ static void lariat_move( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 		tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-		ef_char_set2( ew, tbl, 8 ) ;
+		ef_char_set( ew, tbl, 8 ) ;
 	}
 }
 
@@ -138,10 +138,10 @@ static void lariat_die( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		lariat_free( ew ) ;
 	}
-	else ef_char_move2( ew ) ;
+	else ef_char_move( ew ) ;
 }
 
 static void lariat_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

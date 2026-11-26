@@ -27,7 +27,7 @@ static void metsu_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 2, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 2, 0 ) ) ){
 		ew->work_func = metsu_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -54,7 +54,7 @@ static void metsu_main( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = 7 ;
@@ -79,7 +79,7 @@ static void metsu_init( PLAYER_WORK *ew )
 	ew->rl_flag = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 0 ) ;
+	ef_char_set( ew, tbl, 0 ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->disp_flag = 1 ;
@@ -112,5 +112,5 @@ static void ef15_die( PLAYER_WORK *ew )
 
 static void ef15_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

@@ -8,21 +8,21 @@
 
 extern int sw_decide_ck( Sint8 side ) ;	/* the side pressed its decide button */
 extern int sw_cancel_ck( Sint8 side ) ;	/* or its cancel button */
-extern void opt_key( void ) ;
+extern void button_config_move( void ) ;
 extern void home_menu_return( void ) ;
-extern void sel_back_set( void ) ;	/* the select's background */
+extern void sel_item00_set( void ) ;	/* the select's background */
 
 void option_menu( void ) ;
-void opt_scene_init( void ) ;
-static void opt_start( void ) ;
-static void opt_sel( void ) ;
-static void opt_page( void ) ;
+void cs_option_init_sub( void ) ;
+static void cs_option_00( void ) ;
+static void cs_option_01( void ) ;
+static void cs_option_02( void ) ;
 void opt_return( void ) ;
-static void opt_game( void ) ;
+static void game_option_move( void ) ;
 static void opt_game_set( void ) ;
-static void opt_save( void ) ;
-static void opt_out( void ) ;
-static void opt_end( void ) ;
+static void cs_option_03( void ) ;
+static void cs_option_04( void ) ;
+static void cs_option_05( void ) ;
 int menu_decide_se( void ) ;
 int menu_decide( void ) ;
 int menu_cancel_se( void ) ;
@@ -42,17 +42,17 @@ int opt_obj_end_ck( PLAYER_WORK *w ) ;
 static void opt_obj_0( PLAYER_WORK *w ) ;
 static void opt_obj_1( PLAYER_WORK *w ) ;
 static void opt_obj_2( PLAYER_WORK *w ) ;
-static void opt_obj_3( PLAYER_WORK *w ) ;
+static void op_model_003( PLAYER_WORK *w ) ;
 static void opt_obj_4_col( PLAYER_WORK *w ) ;
-static void opt_obj_4( PLAYER_WORK *w ) ;
+static void op_model_004( PLAYER_WORK *w ) ;
 static void opt_obj_5_col( PLAYER_WORK *w ) ;
-static void opt_obj_5( PLAYER_WORK *w ) ;
+static void op_model_005( PLAYER_WORK *w ) ;
 static void opt_obj_6_col( PLAYER_WORK *w ) ;
-static void opt_obj_6( PLAYER_WORK *w ) ;
-static void opt_obj_7( PLAYER_WORK *w ) ;
-static void opt_obj_8( PLAYER_WORK *w ) ;
-void opt_disp_set( void ) ;
-void opt_obj_set( void ) ;
+static void op_model_006( PLAYER_WORK *w ) ;
+static void op_model_007( PLAYER_WORK *w ) ;
+static void op_model_008( PLAYER_WORK *w ) ;
+void option_set_common( void ) ;
+void option_set_common_sub( void ) ;
 
 /* the game settings' choices, each one's count */
 static Sint8 opt_game_max[13] = { 8, 4, 3, 3, 4, 5, 2, 2, 2, 2, 2, 1, 1 } ;
@@ -79,33 +79,33 @@ Uint8 rp_from_end ;	/* the replay mode's list came from a replay's end, and goes
 void option_menu( void )
 {
 	static void ( *option_jmp[] )( void ) = {
-		opt_start, opt_sel, opt_page, opt_save, opt_out, opt_end,
+		cs_option_00, cs_option_01, cs_option_02, cs_option_03, cs_option_04, cs_option_05,
 	} ;
 
 	option_jmp[Sys->routine_0]() ;
-	work_list_move( 5 ) ;
-	work_list_move( 3 ) ;
+	Work_move( 5 ) ;
+	Work_move( 3 ) ;
 	SysTransSet( scene_disp_c ) ;
 }
 
 /* the scene emptied for a page */
-void opt_scene_init( void )
+void cs_option_init_sub( void )
 {
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	load_init() ;
 	cam_init( 3 ) ;
 	back_color_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	light_set( 0 ) ;
-	font_mode_set( 0 ) ;
+	nfInit( 0 ) ;
 }
 
 /* once the mode menu's files are in, the options started */
-static void opt_start( void )
+static void cs_option_00( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	Sys->routine_0 ++ ;
 	Sys->routine_1 = 0 ;
 	Sys->routine_2 = 0 ;
@@ -116,7 +116,7 @@ static void opt_start( void )
 }
 
 /* the menu of pages: routine_2 the page, 7 leave; the sixth only once opened */
-static void opt_sel( void )
+static void cs_option_01( void )
 {
 	Uint16 sw ;
 
@@ -124,17 +124,17 @@ static void opt_sel( void )
 	case 0:
 		Sys->routine_1 ++ ;
 		Sys->timer7 = 0 ;
-		opt_scene_init() ;
+		cs_option_init_sub() ;
 		scene_file_set( SCENE_OPT_SEL ) ;
 		scene_file_set( SCENE_COMMON ) ;
 		break ;
 	case 1:
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		Sys->routine_1 ++ ;
 		Sys->timer0 = 20 ;
 		Sys->timer3 = 0 ;
-		opt_disp_set() ;
-		opt_sel_obj_set() ;
+		option_set_common() ;
+		op_menu_set00() ;
 		fade_set( -1, Sys->timer0, 0 ) ;
 		break ;
 	case 2:
@@ -194,10 +194,10 @@ static void opt_sel( void )
 }
 
 /* the page chosen */
-static void opt_page( void )
+static void cs_option_02( void )
 {
 	static void ( *opt_page_jmp[] )( void ) = {
-		opt_game, opt_key, opt_snd, opt_adj, opt_card, opt_rank, opt_side,
+		game_option_move, button_config_move, sound_option_move, display_adjust_move, memorycard_option_move, history_option_move, extra_option_move,
 	} ;
 
 	opt_page_jmp[Sys->routine_2]() ;
@@ -213,14 +213,14 @@ void opt_return( void )
 }
 
 /* the game settings: timer2 the cursor, 11 the defaults, 12 leave; the eleventh only once opened */
-static void opt_game( void )
+static void game_option_move( void )
 {
 	Uint16 sw ;
 
 	switch( Sys->routine_3 ){
 	case 0:
 		Sys->routine_3 ++ ;
-		opt_scene_init() ;
+		cs_option_init_sub() ;
 		scene_file_set( SCENE_OPT_GAME ) ;
 		scene_file_set( SCENE_COMMON ) ;
 		opt_game_w[0] = option_w.difficulty ;
@@ -236,11 +236,11 @@ static void opt_game( void )
 		opt_game_w[10] = option_w.edit_groove_flag ;
 		break ;
 	case 1:
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		Sys->routine_3 ++ ;
 		Sys->timer3 = 0 ;
-		opt_disp_set() ;
-		opt_game_obj_set() ;
+		option_set_common() ;
+		option_set00() ;
 		Sys->timer0 = 20 ;
 		fade_set( -1, Sys->timer0, 0 ) ;
 		break ;
@@ -336,7 +336,7 @@ static void opt_game_set( void )
 }
 
 /* the changed options saved */
-static void opt_save( void )
+static void cs_option_03( void )
 {
 	if( card_sv_main() ) return ;
 	Sys->timer0 = 60 ;
@@ -344,7 +344,7 @@ static void opt_save( void )
 }
 
 /* a wait, then the fade out */
-static void opt_out( void )
+static void cs_option_04( void )
 {
 	if( Sys->timer0 == 31 ){
 		fade_set( -1, 30, 1 ) ;
@@ -354,13 +354,13 @@ static void opt_out( void )
 }
 
 /* once faded out, back to the mode menu */
-static void opt_end( void )
+static void cs_option_05( void )
 {
 	Sys->timer0 -- ;
 	if( Sys->timer0 > 0 ) return ;
 	Sys->task_step = 0 ;
-	work_list_kill( 5 ) ;
-	work_list_kill( 3 ) ;
+	Work_chain_init( 5 ) ;
+	Work_chain_init( 3 ) ;
 	home_menu_return() ;
 }
 
@@ -433,56 +433,56 @@ Uint16 menu_sw( void )
    the _side ones from the side's speaker */
 void menu_se_cursor( int side )
 {
-	if( side ) sys_se_req( 0x95, 8 ) ;
-	else sys_se_req( 0x90, 8 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x95, 8 ) ;
+	else CpSnd_cm_sd_Req( 0x90, 8 ) ;
 }
 
 void menu_se_chg( int side )
 {
-	if( side ) sys_se_req( 0x96, 8 ) ;
-	else sys_se_req( 0x91, 8 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x96, 8 ) ;
+	else CpSnd_cm_sd_Req( 0x91, 8 ) ;
 }
 
 void menu_se_cursor_side( int side )
 {
-	if( side ) sys_se_req( 0x95, 14 ) ;
-	else sys_se_req( 0x90, 1 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x95, 14 ) ;
+	else CpSnd_cm_sd_Req( 0x90, 1 ) ;
 }
 
 void menu_se_chg_side( int side )
 {
-	if( side ) sys_se_req( 0x96, 14 ) ;
-	else sys_se_req( 0x91, 1 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x96, 14 ) ;
+	else CpSnd_cm_sd_Req( 0x91, 1 ) ;
 }
 
 void menu_se_decide( int side )
 {
-	if( side ) sys_se_req( 0x97, 8 ) ;
-	else sys_se_req( 0x92, 8 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x97, 8 ) ;
+	else CpSnd_cm_sd_Req( 0x92, 8 ) ;
 }
 
 void menu_se_decide_side( int side )
 {
-	if( side ) sys_se_req( 0x97, 14 ) ;
-	else sys_se_req( 0x92, 1 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x97, 14 ) ;
+	else CpSnd_cm_sd_Req( 0x92, 1 ) ;
 }
 
 void menu_se_ng( int side )
 {
-	if( side ) sys_se_req( 0x99, 8 ) ;
-	else sys_se_req( 0x94, 8 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x99, 8 ) ;
+	else CpSnd_cm_sd_Req( 0x94, 8 ) ;
 }
 
 void menu_se_cancel( int side )
 {
-	if( side ) sys_se_req( 0x98, 8 ) ;
-	else sys_se_req( 0x93, 8 ) ;
+	if( side ) CpSnd_cm_sd_Req( 0x98, 8 ) ;
+	else CpSnd_cm_sd_Req( 0x93, 8 ) ;
 }
 
 /* sound 0x9a, which no menu plays */
 void menu_se_9a( void )
 {
-	sys_se_req( 0x9a, 8 ) ;
+	CpSnd_cm_sd_Req( 0x9a, 8 ) ;
 }
 
 /****************************************************************/
@@ -491,7 +491,7 @@ void menu_se_9a( void )
 void opt_obj_main( PLAYER_WORK *w )
 {
 	static void ( *opt_obj_jmp[] )( PLAYER_WORK *w ) = {
-		opt_obj_0, opt_obj_1, opt_obj_2, opt_obj_3, opt_obj_4, opt_obj_5, opt_obj_6, opt_obj_7, opt_obj_8,
+		opt_obj_0, opt_obj_1, opt_obj_2, op_model_003, op_model_004, op_model_005, op_model_006, op_model_007, op_model_008,
 	} ;
 
 	/* a model's bytes: sub_no its routine (opt_obj_jmp); type, sub_type and dir the line or page it stands for */
@@ -520,7 +520,7 @@ static void opt_obj_0( PLAYER_WORK *w )
 		opt_obj_end_ck( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -551,7 +551,7 @@ static void opt_obj_1( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -580,13 +580,13 @@ static void opt_obj_2( PLAYER_WORK *w )
 		w->pos.y = -( Sys->timer2 * 80.5f ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the game settings' mark spun in beside the cursor, then turning */
-static void opt_obj_3( PLAYER_WORK *w )
+static void op_model_003( PLAYER_WORK *w )
 {
 	static Float pos_y[13] = {
 		430.0f, 354.0f, 278.6f, 202.6f, 126.8f, 51.0f, -24.5f, -100.0f, -176.0f, -251.5f, -327.0f, -403.0f,
@@ -638,7 +638,7 @@ static void opt_obj_3( PLAYER_WORK *w )
 		w->pos.y = pos_y[Sys->timer2] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -650,7 +650,7 @@ static void opt_obj_4_col( PLAYER_WORK *w )
 	else w->col = menu_col_tbl[5] ;
 }
 
-static void opt_obj_4( PLAYER_WORK *w )
+static void op_model_004( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -673,7 +673,7 @@ static void opt_obj_4( PLAYER_WORK *w )
 		opt_obj_4_col( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -695,7 +695,7 @@ static void opt_obj_5_col( PLAYER_WORK *w )
 	}
 }
 
-static void opt_obj_5( PLAYER_WORK *w )
+static void op_model_005( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -722,7 +722,7 @@ static void opt_obj_5( PLAYER_WORK *w )
 		opt_obj_5_col( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -734,7 +734,7 @@ static void opt_obj_6_col( PLAYER_WORK *w )
 	else w->col = menu_col_tbl[5] ;
 }
 
-static void opt_obj_6( PLAYER_WORK *w )
+static void op_model_006( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -757,13 +757,13 @@ static void opt_obj_6( PLAYER_WORK *w )
 		opt_obj_6_col( w ) ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the menu of pages' cursor */
-static void opt_obj_7( PLAYER_WORK *w )
+static void op_model_007( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -787,13 +787,13 @@ static void opt_obj_7( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the menu of pages' mark spun in beside the cursor, then turning */
-static void opt_obj_8( PLAYER_WORK *w )
+static void op_model_008( PLAYER_WORK *w )
 {
 	static VEC2 pos_xy[8] = {
 		{ -420.0f, 390.0f }, { -610.0f, 276.0f }, { -460.0f, 162.0f }, { -480.0f, 48.0f },
@@ -845,20 +845,20 @@ static void opt_obj_8( PLAYER_WORK *w )
 		w->pos.y = pos_xy[Sys->routine_2].y ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a page's screen: its works, and the select's background */
-void opt_disp_set( void )
+void option_set_common( void )
 {
-	opt_obj_set() ;
-	sel_back_set() ;
+	option_set_common_sub() ;
+	sel_item00_set() ;
 }
 
 /* the pieces every page has */
-void opt_obj_set( void )
+void option_set_common_sub( void )
 {
 	/* the model and the colour */
 	static struct {
@@ -869,7 +869,7 @@ void opt_obj_set( void )
 	int i ;
 
 	for( i = 0 ; i < sizeof( obj_tbl ) / sizeof( obj_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_obj_main ;
 		w->obj_flag = OBJ_POS ;
 		w->disp_flag = 0 ;
@@ -889,11 +889,11 @@ void opt_obj_set( void )
 }
 
 /* a page's see-through panel */
-void opt_panel_set( Sint32 model )
+void option_bg_set( Sint32 model )
 {
 	PLAYER_WORK *w ;
 
-	if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	w->work_func = opt_obj_main ;
 	w->obj_flag = OBJ_POS | OBJ_TRNSL | OBJ_FADE ;
 	w->disp_flag = 0 ;
@@ -909,7 +909,7 @@ void opt_panel_set( Sint32 model )
 
 /* the game settings' page: the cursor and its mark, the settings' names and their values (the
    eleventh setting's once opened) */
-void opt_game_obj_set( void )
+void option_set00( void )
 {
 	/* the model, the kind and the colour */
 	static struct {
@@ -943,7 +943,7 @@ void opt_game_obj_set( void )
 	int i, n ;
 
 	for( i = 0 ; i < sizeof( game_tbl ) / sizeof( game_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_obj_main ;
 		w->obj_flag = OBJ_POS ;
 		w->disp_flag = 0 ;
@@ -963,7 +963,7 @@ void opt_game_obj_set( void )
 	n = 19 ;
 	if( !option_w.edit_open ) n -- ;
 	for( i = 0 ; i < n ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -982,7 +982,7 @@ void opt_game_obj_set( void )
 	n = 37 ;
 	if( !option_w.edit_open ) n = 35 ;
 	for( i = 0 ; i < n ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -999,11 +999,11 @@ void opt_game_obj_set( void )
 		w->timer0 = 0 ;
 		w->timer1 = 0 ;
 	}
-	opt_panel_set( 61 ) ;
+	option_bg_set( 61 ) ;
 }
 
 /* the menu of pages: the cursor and its mark, and the pages' names (the sixth's once opened) */
-void opt_sel_obj_set( void )
+void op_menu_set00( void )
 {
 	/* the model, the kind and the colour */
 	static struct {
@@ -1022,7 +1022,7 @@ void opt_sel_obj_set( void )
 	int i, j, n ;
 
 	for( i = 0 ; i < sizeof( sel_tbl ) / sizeof( sel_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_obj_main ;
 		w->disp_flag = 0 ;
 		w->rate_x = sel_tbl[i].model ;
@@ -1040,7 +1040,7 @@ void opt_sel_obj_set( void )
 	n = 8 ;
 	if( !option_w.side_open ) n -- ;
 	for( j = 0 ; j < n ; j ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -1057,5 +1057,5 @@ void opt_sel_obj_set( void )
 		w->timer0 = 0 ;
 		w->timer1 = 0 ;
 	}
-	opt_panel_set( 13 ) ;
+	option_bg_set( 13 ) ;
 }

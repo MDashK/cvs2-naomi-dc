@@ -48,7 +48,7 @@ void net_room_name_disp( PLAYER_WORK *w )
 }
 
 /* the cursor */
-void net_room_cursor( PLAYER_WORK *w )
+void net_vs_room01_mv( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0 :
@@ -121,7 +121,7 @@ void net_panel( PLAYER_WORK *w )
 }
 
 /* the panel's cursor, moved with the panel */
-void net_panel_cursor( PLAYER_WORK *w )
+void net_vs_room03_mv( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0 :

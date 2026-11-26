@@ -44,11 +44,11 @@ void sys_work_init( void )
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
 	light_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	dbg_flag_init() ;
 	Sys->unk_20 = 0 ;
-	rank_data_init() ;
-	work_all_init() ;
+	Rank_work_init() ;
+	Work_init_all_all() ;
 }
 
 /****************************************************************/

@@ -380,7 +380,7 @@ static void name_disp( void )
 	pl = &pl_work[0] ;
 	if( pl->pl_color > 7 ) code = Sys->col_name[pl->pl_index] ;
 	else code = pl_name_code[pl->pl_type] ;
-	name_decode( code, name.str ) ;
+	no2code( code, name.str ) ;
 	str = name.str ;
 	len = strlen( str ) ;
 	mes.x = 32 ;
@@ -388,17 +388,17 @@ static void name_disp( void )
 	mes.type = 16 ;
 	memcpy( mes.str, str, len ) ;
 	mes.str[len] = 0 ;
-	mes_font_disp( &mes, 100.0f ) ;
+	FontPut( &mes, 100.0f ) ;
 	pl = &pl_work[1] ;
 	if( pl->pl_color > 7 ) code = Sys->col_name[pl->pl_index] ;
 	else code = pl_name_code[pl->pl_type] ;
-	len = name_decode( code, name.str ) ;
+	len = no2code( code, name.str ) ;
 	mes.x = ( 8 - len ) * 14 + 496 ;
 	str = name.str ;
 	len = strlen( str ) ;
 	memcpy( mes.str, str, len ) ;
 	mes.str[len] = 0 ;
-	mes_font_disp( &mes, 100.0f ) ;
+	FontPut( &mes, 100.0f ) ;
 #else
 	pl = &pl_work[0] ;
 	if( Sys->country == 0 ) strncpy( name.str, pl_name_jpn[pl->pl_type], 8 ) ;
@@ -410,7 +410,7 @@ static void name_disp( void )
 	mes.type = 16 ;
 	memcpy( mes.str, name.str, len ) ;
 	mes.str[len] = 0 ;
-	mes_font_disp( &mes, 100.0f ) ;
+	FontPut( &mes, 100.0f ) ;
 	pl = &pl_work[1] ;
 	if( Sys->country == 0 ) strncpy( name.str, pl_name_jpn[pl->pl_type], 8 ) ;
 	else strncpy( name.str, pl_name_etc[pl->pl_type], 8 ) ;
@@ -422,7 +422,7 @@ static void name_disp( void )
 #endif
 	memcpy( mes.str, name.str, len ) ;
 	mes.str[len] = 0 ;
-	mes_font_disp( &mes, 100.0f ) ;
+	FontPut( &mes, 100.0f ) ;
 #endif
 }
 

@@ -46,14 +46,14 @@ static ATTR_DATA attr_data[5] = {
 /****************************************************************/
 /*			The element's glow, once for each new element		*/
 /****************************************************************/
-void ef_attr_set( PLAYER_WORK *w, int no )
+void ef_fire_set( PLAYER_WORK *w, int no )
 {
 	PLAYER_WORK *ew ;
 	int i ;
 
 	if( attr_ck( w ) == -1 ) return ;
 	for( i = 0 ; i < 4 ; i ++ ){
-		if( ( ew = work_get( 0, 3, 0 ) ) == 0 ){
+		if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ){
 			attr_col_reset( w ) ;
 			return ;
 		}
@@ -194,7 +194,7 @@ static void attr_2( PLAYER_WORK *ew )
 
 static void attr_3( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/

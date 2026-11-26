@@ -44,12 +44,21 @@ void ctr_art_flush(void) {
     GSPGPU_FlushDataCache(ctr_art_bottom(), 320 * 240 * 2);
 }
 
+/* the font: from the disc's files or the arcade's image, else through the disc's pack once it is read in place */
 void ctr_art_font(void) {
-    static int tried;
+    static int tried, packed;
     const ConsoleFont* font = &consoleGetDefault()->font;
     front_font_fallback(font->gfx, font->asciiOffset, font->numChars);
     if (!front_font_ready() && tried < 4) {
         tried += !front_font_load();
+    }
+    if (!front_font_ready() && !packed && dc_image_mounted()) {
+        uint8_t* buf = malloc(FRONT_FONT_BYTES);
+        packed = 1;
+        if (buf != NULL && dc_gd_read_file("FONT.BIN", buf, FRONT_FONT_BYTES) == FRONT_FONT_BYTES) {
+            front_font_from(buf, "the disc's FONT.BIN");
+        }
+        free(buf);
     }
 }
 

@@ -7,18 +7,18 @@
 #include "key.h"
 
 extern void net_sel_move_kbd( Uint8 *p, int a, int b ) ;	/* a choice moved by the keys */
-extern Sint16 net_decide_ck( void ) ;
+extern Sint16 tk_sw_OK_ck( void ) ;
 extern Sint16 net_cancel_ck( void ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
 extern void net_wk_kill( void ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void kb_open( int a, int b, Uint8 *str, int c, int d ) ;	/* a text typed on the keyboard */
 extern Sint32 kb_main( void ) ;	/* and typed a frame: 1 done, -1 left */
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 
 extern Uint8 net_mes_decided ;
 extern NET_USER net_user_wk ;	/* the player's details */
@@ -171,12 +171,12 @@ void net_user_obj_set( NET_FILE *file ) ;
 void net_user_menu( NET_FILE *file ) ;
 void net_user_fade( NET_FILE *file ) ;
 Sint32 net_str_num( char *str ) ;
-void net_word_cover( char *str ) ;
+void check_kinsi( char *str ) ;
 void net_user_sel_disp( PLAYER_WORK *w ) ;
 void net_user_cursor( PLAYER_WORK *w ) ;
-void net_ask_win( PLAYER_WORK *w ) ;
-void net_ask_cursor( PLAYER_WORK *w ) ;
-void net_user_page_disp( Sint8 no ) ;
+void tk_effd_mv( PLAYER_WORK *w ) ;
+void tk_eff_cursor5_mv( PLAYER_WORK *w ) ;
+void entry_disp_dataN( Sint8 no ) ;
 Sint32 net_user_cursor_move( Uint8 no ) ;
 Sint32 net_user_filled( void ) ;
 void net_mail_ck( void ) ;
@@ -188,12 +188,12 @@ void net_user_obj_set( NET_FILE *file )
 
 	file->routine_0 ++ ;
 	net_wk_kill() ;
-	net_bg_set() ;
+	tk_bg_set() ;
 	if( !file->mode ){
-		w = net_wk_set( 0, 14, net_user_sel_disp ) ;
+		w = tk_eff_set( 0, 14, net_user_sel_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->char_side = 0 ;	/* char_side: here the work's own number */
-		w = net_wk_set( 0, 31, net_user_sel_disp ) ;
+		w = tk_eff_set( 0, 31, net_user_sel_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->char_side = 0 ;
 		w->pos.x = 68.77f ;
@@ -201,10 +201,10 @@ void net_user_obj_set( NET_FILE *file )
 		w->pos.z = 0.1f ;
 	}
 	else {
-		w = net_wk_set( 0, 17, net_user_sel_disp ) ;
+		w = tk_eff_set( 0, 17, net_user_sel_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->char_side = 0 ;
-		w = net_wk_set( 0, 33, net_user_sel_disp ) ;
+		w = tk_eff_set( 0, 33, net_user_sel_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->char_side = 0 ;
 		w->pos.x = 68.77f ;
@@ -212,10 +212,10 @@ void net_user_obj_set( NET_FILE *file )
 		w->pos.z = 0.1f ;
 	}
 	if( !file->mode ){
-		w = net_wk_set( 0, 15, net_user_sel_disp ) ;
+		w = tk_eff_set( 0, 15, net_user_sel_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->char_side = 1 ;
-		w = net_wk_set( 0, 32, net_user_sel_disp ) ;
+		w = tk_eff_set( 0, 32, net_user_sel_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->char_side = 1 ;
 		w->pos.x = -87.0f ;
@@ -223,17 +223,17 @@ void net_user_obj_set( NET_FILE *file )
 		w->pos.z = 0.1f ;
 	}
 	else {
-		w = net_wk_set( 0, 18, net_user_sel_disp ) ;
+		w = tk_eff_set( 0, 18, net_user_sel_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->char_side = 1 ;
-		w = net_wk_set( 0, 34, net_user_sel_disp ) ;
+		w = tk_eff_set( 0, 34, net_user_sel_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		w->char_side = 1 ;
 		w->pos.x = -109.5f ;
 		w->pos.y = 1.25f ;
 		w->pos.z = 0.1f ;
 	}
-	w = net_wk_set( 0, 27, net_user_cursor ) ;
+	w = tk_eff_set( 0, 27, net_user_cursor ) ;
 	w->ef_w = ( PLAYER_WORK * )file ;
 	fade_set( -1, 60, 0 ) ;
 }
@@ -254,15 +254,15 @@ void net_user_menu( NET_FILE *file )
 			file->mes_no = 0 ;
 			break ;
 		case 1 :
-			if( net_decide_ck() ){
+			if( tk_sw_OK_ck() ){
 				file->routine_2 ++ ;
 				file->mes_no = 1 ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				return ;
 			}
 			if( net_cancel_ck() ){
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				if( !file->list_no ){
 					file->routine_3 = 1 ;
 					file->routine_0 = 2 ;
@@ -405,25 +405,25 @@ void net_user_menu( NET_FILE *file )
 			file->routine_2 ++ ;
 			file->ans_no = net_user_wk.no_want ;
 			file->disp_page = 0 ;
-			w = net_wk_set( 0, 22, net_ask_win ) ;
+			w = tk_eff_set( 0, 22, tk_effd_mv ) ;
 			w->ef_w = ( PLAYER_WORK * )file ;
 			w->pos.z = 0.5f ;
-			w = net_wk_set( 0, 35, net_ask_win ) ;
+			w = tk_eff_set( 0, 35, tk_effd_mv ) ;
 			w->ef_w = ( PLAYER_WORK * )file ;
 			w->pos.x = 150.0f ;
 			w->pos.y = -94.75f ;
 			w->pos.z = 0.8f ;
-			w = net_wk_set( 0, 27, net_ask_cursor ) ;
+			w = tk_eff_set( 0, 27, tk_eff_cursor5_mv ) ;
 			w->ef_w = ( PLAYER_WORK * )file ;
 			w->pos.z = 0.75f ;
 			break ;
 		case 1 :
 			net_sel_move_kbd( &file->ans_no, 1, SEL_UD_STOP ) ;
-			if( net_decide_ck() ){
+			if( tk_sw_OK_ck() ){
 				file->routine_2 ++ ;
 				file->disp_page = 1 ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			break ;
 		case 2 :
@@ -442,7 +442,7 @@ void net_user_menu( NET_FILE *file )
 		case 0 :
 			file->routine_2 ++ ;
 			file->timer = 332 ;
-			net_mes_set( 1 ) ;
+			tk_disp_dialog( 1 ) ;
 			break ;
 		case 1 :
 			file->timer -- ;
@@ -467,7 +467,7 @@ void net_user_menu( NET_FILE *file )
 			file->routine_2 ++ ;
 			file->yes_no = 1 ;
 			file->timer = 32 ;
-			net_mes_set_pict( 2, &file->yes_no ) ;
+			tk_disp_dialog2( 2, &file->yes_no ) ;
 			break ;
 		case 1 :
 			file->timer -- ;
@@ -475,17 +475,17 @@ void net_user_menu( NET_FILE *file )
 			break ;
 		case 2 :
 			net_sel_move_kbd( &file->yes_no, 1, SEL_UD_STOP ) ;
-			if( net_decide_ck() ){
+			if( tk_sw_OK_ck() ){
 				net_mes_decided = 1 ;
 				file->routine_2 ++ ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_cancel_ck() ){
 				file->routine_1 = 0 ;
 				file->routine_2 = 0 ;
 				net_mes_answer( 2 ) ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 			break ;
 		case 3 :
@@ -617,7 +617,7 @@ end :
 void net_str_clean( char *str, int size )
 {
 	if( *( Uint16 * )str == 0x4081 ) memset( str, 0, size ) ;	/* its first letter, both bytes */
-	else net_word_cover( str ) ;
+	else check_kinsi( str ) ;
 }
 
 /* 1 if a text holds more than full-width spaces, its words covered up; 0 if it is blank */
@@ -633,13 +633,13 @@ Sint32 net_str_ck( char *str )
 		if( ( ( Uint16 * )str )[i] != 0x4081 ) flag |= 1 ;	/* a letter, both bytes */
 	}
 	if( !flag ) return 0 ;
-	net_word_cover( str ) ;
+	check_kinsi( str ) ;
 	return 1 ;
 }
 
 /* each word of the list found in a text alone, or between the letters that may part words,
    covered with stars */
-void net_word_cover( char *str )
+void check_kinsi( char *str )
 {
 	char *word ;
 	char *p ;
@@ -702,7 +702,7 @@ void net_user_sel_disp( PLAYER_WORK *w )
 	}
 	if( w->char_side == file->list_no ){
 		w->disp_flag = 1 ;
-		net_user_page_disp( file->list_no ) ;
+		entry_disp_dataN( file->list_no ) ;
 	}
 	else w->disp_flag = 0 ;
 }
@@ -741,7 +741,7 @@ void net_user_cursor( PLAYER_WORK *w )
 }
 
 /* the question's window, shut with it */
-void net_ask_win( PLAYER_WORK *w )
+void tk_effd_mv( PLAYER_WORK *w )
 {
 	NET_FILE *file = ( NET_FILE * )w->ef_w ;
 
@@ -749,13 +749,13 @@ void net_ask_win( PLAYER_WORK *w )
 	case 0 :
 		w->routine_0 ++ ;
 	case 1 :
-		if( file->disp_page == 2 ) net_wk_free( w ) ;
+		if( file->disp_page == 2 ) tk_eff_release( w ) ;
 		break ;
 	}
 }
 
 /* the question's cursor */
-void net_ask_cursor( PLAYER_WORK *w )
+void tk_eff_cursor5_mv( PLAYER_WORK *w )
 {
 	NET_FILE *file = ( NET_FILE * )w->ef_w ;
 
@@ -780,13 +780,13 @@ void net_ask_cursor( PLAYER_WORK *w )
 		break ;
 	case 2 :
 		net_flash( w ) ;
-		if( file->disp_page == 2 ) net_wk_free( w ) ;
+		if( file->disp_page == 2 ) tk_eff_release( w ) ;
 		break ;
 	}
 }
 
 /* a page of the entries' texts drawn */
-void net_user_page_disp( Sint8 no )
+void entry_disp_dataN( Sint8 no )
 {
 	char str[256] ;
 
@@ -837,27 +837,27 @@ Sint32 net_user_cursor_move( Uint8 no )
 
 	if( net_trg_ck( KEY_UP ) || net_kbd.key == PDD_KEYUS_UP ){
 		dir = 1 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_trg_ck( KEY_DOWN ) || net_kbd.key == PDD_KEYUS_DOWN ){
 		dir = 2 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_trg_ck( KEY_LEFT ) || net_kbd.key == PDD_KEYUS_LEFT ){
 		dir = 3 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_trg_ck( KEY_RIGHT ) || net_kbd.key == PDD_KEYUS_RIGHT ){
 		dir = 4 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_kbd.key == PDD_KEYUS_TAB && ( net_kbd.shift & KB_SHIFT ) ){
 		dir = 6 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	else if( net_kbd.key == PDD_KEYUS_TAB ){
 		dir = 5 ;
-		net_se_req( 0, NET_SE_CURSOR ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	}
 	return net_user_move_tbl[no * 7 + dir] ;
 }
@@ -898,7 +898,7 @@ void net_mail_ck( void )
 {
 	if( net_mail_bad( net_user_wk.mail ) ){
 		memset( net_user_wk.mail, 0, sizeof( net_user_wk.mail ) ) ;
-		net_se_req( 0, NET_SE_CANCEL ) ;
+		Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 	}
 }
 

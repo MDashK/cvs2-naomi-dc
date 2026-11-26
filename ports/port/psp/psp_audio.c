@@ -5,13 +5,15 @@
  * keep the queue near three frames against the drift between the screen's clock and the sound's.
  *
  * Where the game's frames fall behind the screen, the next frames' sound is made longer (CVS2_SNDPACE=0 not).
- * Where the game stops for longer (a load, textures made), the sound out thread makes frames between the game's as
- * its queue runs low, as the AICA's sound CPU runs on while the SH4 is busy: the game's calls land at their frames as
+ * Where the game stops for longer (a load, textures made), the sound out thread makes frames between the game's to
+ * keep its queue at the three frames, so the game comes back to a full queue, not one refilled only by the stretch
+ * over seconds; as the AICA's sound CPU runs on while the SH4 is busy: the game's calls land at their frames as
  * before, none is made while one is under way, and the Dreamcast's music is mixed in from what is read already
  * (dc_adx.c). On in play (CVS2_SNDFILL=0 not); off in a test run (CVS2_SNDFILL=1 on) and with CVS2_WAV.
  *
  * CVS2_SNDME=0 keeps it off the ME; CVS2_SNDME_TIME=1 times its job there, watched by a thread above the game's; CVS2_SNDTHREAD=0 makes it on the game's thread instead of one below; CVS2_WAV=name
- * saves it as a WAV, made frame for frame as the PC's; CVS2_SNDLOG=1 logs its times in play too.
+ * saves it as a WAV, made frame for frame as the PC's; CVS2_SNDLOG=1 logs its times in play too. CVS2_SNDDRY=n and
+ * CVS2_SNDJUMP=n log, n times at most, where what was played ran dry and where it jumped, with what made it.
  */
 
 #include <stdio.h>
@@ -77,7 +79,8 @@ static unsigned frames, made, dry, dropped, refilled, lo = RING, hi, voices, on_
 static volatile unsigned ran_dry;   /* blocks played as silence, from the start */
 
 /* CVS2_SNDFILL: frames made between the game's by the sound out thread, under fill_sema */
-#define FILL_LATE 25000             /* us after the game's last frame before one is made */
+#define FILL_LATE 25000             /* us after the game's last frame before one is made, or sooner when the output
+                                       would run dry for want of it */
 static SceUID fill_sema = -1;
 static int fill_calls;              /* the game's sound calls under way */
 static int fill_held = 1;           /* none until the game's next frame (a switch, the start) */
@@ -172,6 +175,155 @@ static void ring_put(const int16_t* s, uint32_t n) {
     head += n;
 }
 
+/* CVS2_SNDJUMP=n (n lines at most, 40 by default; 0 none): a sample more than JUMP from the one before in what goes
+   to sceAudio, all counted; where two pieces meet (or with CVS2_SNDJUMP_IN=1 anywhere), kept by the sound out thread
+   with what made it and logged by the game's at its next frame */
+enum { BY_SOUND, BY_GAME, BY_ME, BY_TAKEN, BY_FILL, BY_QUIET, BY_DRY, BY_GONE };
+#define JUMP 12000
+#define SPANS 64
+typedef struct {
+    uint32_t at;                    /* its first sample, from the start */
+    unsigned frame;                 /* the game's frame when it was queued */
+    int16_t stretch;                /* in thousandths of a percent */
+    uint8_t by, out, fade;          /* what made it, whether the sound out thread did, whether it was faded in */
+} SPAN;
+static SPAN spans[SPANS];           /* the ring's, from what was put last */
+static volatile unsigned span_n;
+
+static void span_add(int by, int fade) {
+    SPAN* s = &spans[span_n % SPANS];
+    s->at = head;
+    s->frame = host_frame();
+    s->stretch = (int16_t)(stretch * 100000.0f);
+    s->by = (uint8_t)by;
+    s->out = sceKernelGetThreadId() == player;
+    s->fade = (uint8_t)fade;
+    span_n++;
+}
+
+static void span_of(uint32_t p, SPAN* s) {
+    unsigned n = span_n, k;
+    for (k = 1; k <= SPANS && k <= n; k++) {
+        if ((int32_t)(p - spans[(n - k) % SPANS].at) >= 0) {
+            *s = spans[(n - k) % SPANS];
+            return;
+        }
+    }
+    memset(s, 0, sizeof *s);
+    s->by = BY_GONE;
+}
+
+#define JUMPS_SEEN 16
+static struct {
+    unsigned frame, more, into;
+    int d, ch;
+    SPAN now, before;
+} jump_seen[JUMPS_SEEN];
+static volatile unsigned jump_put, jumps, edges;
+static unsigned jump_got, jump_left = 40, jumps_was, edges_was;
+static int jump_in;                 /* CVS2_SNDJUMP_IN=1: the lines for jumps inside a frame too, not only where two meet */
+
+/* whether sample q is where a piece begins, or the one after (the stretch's first sample is the frame before's) */
+static int span_edge(uint32_t q) {
+    unsigned n = span_n, k;
+    for (k = 1; k <= SPANS && k <= n; k++) {
+        uint32_t d = q - spans[(n - k) % SPANS].at;
+        if (d <= 1) {
+            return 1;
+        }
+        if ((int32_t)d > 1) {
+            return 0;
+        }
+    }
+    return 0;
+}
+
+/* a block played: its first `ring_n` samples the ring's from `p` on, the rest the dry fade */
+static void jump_check(const int16_t* b, uint32_t p, int ring_n) {
+    static int16_t last[2];
+    static int last_ring;
+    static uint32_t last_p;
+    int i, c, first = -1, ch = 0, d_first = 0;
+    unsigned more = 0;
+    for (i = 0; i < BLOCK; i++) {
+        for (c = 0; c < 2; c++) {
+            int d = b[i * 2 + c] - last[c];
+            last[c] = b[i * 2 + c];
+            if (d > JUMP || d < -JUMP) {
+                int edge = i >= ring_n || (i == 0 && !last_ring) || span_edge(p + (uint32_t)i);
+                jumps++;
+                edges += edge;
+                if (first < 0 && (edge || jump_in)) {
+                    first = i;
+                    ch = c;
+                    d_first = d;
+                } else {
+                    more++;
+                }
+            }
+        }
+    }
+    if (first >= 0 && jump_left > 0) {
+        unsigned k = jump_put % JUMPS_SEEN;
+        jump_seen[k].frame = host_frame();
+        jump_seen[k].more = more;
+        jump_seen[k].d = d_first;
+        jump_seen[k].ch = ch;
+        if (first < ring_n) {
+            span_of(p + (uint32_t)first, &jump_seen[k].now);
+            jump_seen[k].into = p + (uint32_t)first - jump_seen[k].now.at;
+        } else {
+            memset(&jump_seen[k].now, 0, sizeof jump_seen[k].now);
+            jump_seen[k].now.by = BY_DRY;
+            jump_seen[k].into = (unsigned)(first - ring_n);
+        }
+        if (first > 0 ? first - 1 < ring_n : last_ring) {
+            span_of(first > 0 ? p + (uint32_t)first - 1 : last_p, &jump_seen[k].before);
+        } else {
+            memset(&jump_seen[k].before, 0, sizeof jump_seen[k].before);
+            jump_seen[k].before.by = BY_DRY;
+        }
+        jump_put++;
+    }
+    last_ring = ring_n == BLOCK;
+    last_p = p + BLOCK - 1;
+}
+
+static const char* span_name(const SPAN* s, char* buf, size_t size) {
+    static const char* const by[] = { "the sound thread's frame", "the game thread's frame", "the ME's frame",
+                                      "a frame taken back from the ME", "a frame between the game's",
+                                      "the silence put ahead", "the dry fade", "something no longer listed" };
+    if (s->by >= BY_DRY) {
+        return by[s->by & 7];
+    }
+    snprintf(buf, size, "%s at frame %u (stretch %+.3f%%%s%s)", by[s->by], s->frame, s->stretch / 1000.0,
+             s->out ? ", by the sound out thread" : "", s->fade ? ", faded in" : "");
+    return buf;
+}
+
+static void jump_log(void) {
+    unsigned put = jump_put;
+    char a[160], b[160];
+    if (put - jump_got > JUMPS_SEEN) {
+        jump_got = put - JUMPS_SEEN;
+    }
+    while (jump_got != put && jump_left > 0) {
+        unsigned i = jump_got++ % JUMPS_SEEN;
+        const SPAN *now = &jump_seen[i].now, *before = &jump_seen[i].before;
+        jump_left--;
+        if (now->by == before->by && now->at == before->at) {
+            host_log("audio: a jump of %+d on the %s at frame %u, %u samples into %s; %u more in the block",
+                     jump_seen[i].d, jump_seen[i].ch ? "right" : "left", jump_seen[i].frame, jump_seen[i].into,
+                     span_name(now, a, sizeof a), jump_seen[i].more);
+        } else {
+            host_log("audio: a jump of %+d on the %s at frame %u, from %s into %s; %u more in the block",
+                     jump_seen[i].d, jump_seen[i].ch ? "right" : "left", jump_seen[i].frame,
+                     span_name(before, b, sizeof b), span_name(now, a, sizeof a), jump_seen[i].more);
+        }
+    }
+    jump_got = put;
+}
+
 /* the frame's samples at (1 + stretch) times their number, between each pair in a straight line */
 static uint32_t resample(const int16_t* in, uint32_t n, int16_t* out, uint32_t step) {
     uint32_t o = 0;
@@ -194,7 +346,7 @@ static uint32_t resample(const int16_t* in, uint32_t n, int16_t* out, uint32_t s
 
 /* into the ring at a rate that holds the queue near TARGET: after it has run dry, silence is put ahead to fill it
    again; far too full, the frame is dropped */
-static void queue(const int16_t* s, uint32_t n) {
+static void queue(const int16_t* s, uint32_t n, int by) {
     static const int16_t quiet[(TARGET - FRAME) * 2];
     static int16_t out[MOST * 2] __attribute__((aligned(64)));
     static unsigned dry_seen;
@@ -203,6 +355,19 @@ static void queue(const int16_t* s, uint32_t n) {
     if (ran_dry != dry_seen) {
         dry_seen = ran_dry;
         if (queued < TARGET - FRAME) {
+            span_add(BY_QUIET, 0);
+            if (used > 0) {
+                /* a frame put since it ran dry is still to play: the silence starts from its last sample, brought
+                   down, not with a step (one of the PSP's at a load's long frame was 17009) */
+                const int16_t* e = &ring[(head - 1) % RING * 2];
+                uint32_t k = TARGET - FRAME - queued < FADE ? TARGET - FRAME - queued : FADE;
+                for (i = 0; i < k; i++) {
+                    out[i * 2] = (int16_t)(e[0] * (int32_t)(k - 1 - i) / (int32_t)k);
+                    out[i * 2 + 1] = (int16_t)(e[1] * (int32_t)(k - 1 - i) / (int32_t)k);
+                }
+                ring_put(out, k);
+                queued += k;
+            }
             ring_put(quiet, TARGET - FRAME - queued);
             refilled++;
             queued = TARGET - FRAME;
@@ -224,33 +389,89 @@ static void queue(const int16_t* s, uint32_t n) {
         out[i * 2] = (int16_t)(out[i * 2] * (int32_t)i / FADE);     /* from the silence put ahead, brought up */
         out[i * 2 + 1] = (int16_t)(out[i * 2 + 1] * (int32_t)i / FADE);
     }
+    span_add(by, fade);
     ring_put(out, o);
 }
 
-static void publish(const int16_t* s, int n);
+static void publish(const int16_t* s, int n, int by);
 static int is_done(void);
 static int me_claim(void);
 static void me_publish(void);
 
-/* a frame between the game's, when the game has been away long enough and is in no sound call, and no frame of its
-   is being made. The game's last frame, if the ME has made it, is taken first (its end is seen only at the next
+/* a frame between the game's, when the game has been away long enough (or the output has less than a block left)
+   and is in no sound call, and no frame of its is being made. The game's last frame, if the ME has made it, is taken first (its end is seen only at the next
    list's post) */
-static void fill_try(void) {
+static unsigned fill_refused;      /* frames between the game's that snd_frame_extra refused (the music not read) */
+static unsigned armed_here;         /* the game's frames for the ME made by the sound out thread, the game late */
+static int me_take(int from);
+static void make_here(void);
+static volatile int in_frame;       /* the game's thread making its frame's start (the ADX's decoding, its music waits) */
+
+static void fill_try(uint32_t used) {
     const int16_t* s;
     int n;
     if (sceKernelPollSema(fill_sema, 1) < 0) {
         return;
     }
-    if (!fill_held && fill_calls == 0 && now() - frame_at > FILL_LATE) {
+    if (!fill_held && fill_calls == 0 && (used < BLOCK || now() - frame_at > FILL_LATE)) {
         if (me_frame == ON_ME && psp_render_me_after_ended() && me_claim()) {
             me_publish();
-        } else if (me_frame == FREE && (!threaded || is_done()) && (n = snd_frame_extra(&s)) > 0) {
-            publish(s, n);
-            extra_made++;
-            between++;
+        } else if (me_frame == ARMED && me_take(ARMED)) {
+            make_here();    /* the game's frame, its list not yet given to the ME (a load's long frame) */
+            armed_here++;
+        } else if (me_frame == FREE && (!threaded || is_done())) {
+            if ((n = snd_frame_extra(&s)) > 0) {
+                publish(s, n, BY_FILL);
+                extra_made++;
+                between++;
+            } else {
+                fill_refused++;
+            }
         }
     }
     sceKernelSignalSema(fill_sema, 1);
+}
+
+/* CVS2_SNDDRY=n (n lines at most, 40 by default; 0 none): each time the output runs dry, why no frame was there,
+   kept by the sound out thread and logged by the game's at its next frame */
+#define DRY_SEEN 16
+static struct {
+    unsigned frame, late_us, calls, held, me, refused, in_frame;
+} dry_seen[DRY_SEEN];
+static volatile unsigned dry_put;
+static unsigned dry_got, dry_left = 40;
+
+static void dry_note(void) {
+    unsigned i = dry_put % DRY_SEEN;
+    dry_seen[i].frame = host_frame();
+    dry_seen[i].late_us = now() - frame_at;
+    dry_seen[i].calls = fill_calls;
+    dry_seen[i].held = fill_held;
+    dry_seen[i].me = me_frame;
+    dry_seen[i].refused = fill_refused;
+    dry_seen[i].in_frame = in_frame;
+    dry_put++;
+}
+
+static void dry_log(void) {
+    static const char* const me_names[] = { "none", "to be made on the ME", "on the ME", "taken back" };
+    static unsigned refused_was;
+    unsigned put = dry_put;
+    if (put - dry_got > DRY_SEEN) {
+        dry_got = put - DRY_SEEN;
+    }
+    while (dry_got != put && dry_left > 0) {
+        unsigned i = dry_got++ % DRY_SEEN;
+        dry_left--;
+        host_log("audio: ran dry at frame %u, the game's frame %u us late; %s%s; ME frame %s; %u refused as the "
+                 "music wasn't read", dry_seen[i].frame, dry_seen[i].late_us,
+                 dry_seen[i].in_frame ? "the game making its frame (ADX)"
+                 : dry_seen[i].calls ? "the game in a sound call" : "no sound call",
+                 dry_seen[i].held ? ", the frames held" : "", me_names[dry_seen[i].me & 3],
+                 dry_seen[i].refused - refused_was);
+        refused_was = dry_seen[i].refused;
+    }
+    dry_got = put;
 }
 
 static void fill_lock(void) {
@@ -292,8 +513,8 @@ void host_snd_hold(int hold) {
 
 static int play_thread(SceSize args, void* argp) {
     static int16_t block[BLOCK * 2] __attribute__((aligned(64)));
-    int i, c, was_dry = 0;
-    uint32_t fcr;
+    int i, c, n, was_dry = 0;
+    uint32_t fcr, p;
     (void)args;
     (void)argp;
     /* the game thread's rounding, for the frames made here (main_psp.c's fpu_setup) */
@@ -302,29 +523,39 @@ static int play_thread(SceSize args, void* argp) {
     __asm__ volatile("ctc1 %0, $31" : : "r"(fcr));
     while (!quit) {
         uint32_t used = head - tail;
-        if (fill && used < FRAME + BLOCK) {
-            fill_try();
+        coro_psp_fpu_keep("the sound out thread's block");
+        if (fill && used < TARGET) {
+            fill_try(used);
             used = head - tail;
         }
         lo = used < lo ? used : lo;
         hi = used > hi ? used : hi;
-        if (used >= BLOCK) {
-            uint32_t at = tail % RING, first = RING - at < BLOCK ? RING - at : BLOCK;
-            memcpy(block, ring + at * 2, first * 4);
-            memcpy(block + first * 2, ring, (BLOCK - first) * 4);
-            tail += BLOCK;
+        p = tail;
+        n = used >= BLOCK ? BLOCK : (int)used;
+        for (i = 0; i < n; i++) {
+            uint32_t at = (p + (uint32_t)i) % RING;
+            block[i * 2] = ring[at * 2];
+            block[i * 2 + 1] = ring[at * 2 + 1];
+        }
+        tail += (uint32_t)n;
+        if (n == BLOCK) {
             was_dry = 0;
         } else {
-            /* run dry: the last sample brought down to silence, not cut */
-            for (i = 0; i < BLOCK; i++) {
-                for (c = 0; c < 2; c++) {
-                    block[i * 2 + c] = was_dry || i >= FADE ? 0 : (int16_t)(block[(BLOCK - 1) * 2 + c] * (FADE - i) / FADE);
+            /* run dry: what is left played, then its last sample brought down to silence, not cut */
+            for (c = 0; c < 2; c++) {
+                int32_t v = block[((n > 0 ? n : BLOCK) - 1) * 2 + c];   /* or where the block before left off */
+                for (i = n; i < BLOCK; i++) {
+                    block[i * 2 + c] = i - n >= FADE ? 0 : (int16_t)(v * (FADE - (i - n)) / FADE);
                 }
+            }
+            if (!was_dry) {
+                dry_note();
             }
             was_dry = 1;
             dry++;
             ran_dry++;
         }
+        jump_check(block, p, n);
         sceAudioOutputPannedBlocking(channel, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, block);
     }
     return 0;
@@ -333,7 +564,7 @@ static int play_thread(SceSize args, void* argp) {
 /* ---- making the frames ---- */
 
 /* a frame's samples saved and queued */
-static void publish(const int16_t* s, int n) {
+static void publish(const int16_t* s, int n, int by) {
     AICA_STATS st;
     aica_stats(&st);
     voices += st.active_channels;
@@ -346,11 +577,11 @@ static void publish(const int16_t* s, int n) {
         wav_samples += (uint32_t)n;
     }
     if (channel >= 0) {
-        queue(s, (uint32_t)n);
+        queue(s, (uint32_t)n, by);
     }
 }
 
-static void make(void) {
+static void make(int by) {
     const int16_t* s;
     uint32_t t0 = cpu(), w0 = now();
     int n = snd_frame(&s);
@@ -358,7 +589,7 @@ static void make(void) {
     t_wall += now() - w0;
     t_frame += t;
     t_most = t > t_most ? t : t_most;
-    publish(s, n);
+    publish(s, n, by);
 }
 
 /* the calls kept while the frame was made, in their order; any sound call they make runs at once */
@@ -392,7 +623,8 @@ static int make_thread(SceSize args, void* argp) {
         if (quit) {
             break;
         }
-        make();
+        coro_psp_fpu_keep("the sound thread's frame");
+        make(BY_SOUND);
         run_pending();
         sceKernelSetEventFlag(flags, DONE);
     }
@@ -436,20 +668,26 @@ static int me_watch(SceSize args, void* argp) {
 
 /* on the main CPU just before the job is given to the ME (the kicker's thread, above the game's) */
 static int me_ready(void* arg) {
+    unsigned s;
+    int ready;
     (void)arg;
-    if (me_frame != ARMED) {
-        return 0;
+    s = sceKernelCpuSuspendIntr();      /* against the sound out thread's take (fill_try), which can preempt this */
+    ready = me_frame == ARMED;
+    if (ready) {
+        me_frame = ON_ME;
     }
-    me_at = now();
-    me_ended = 0;
-    me_frame = ON_ME;
-    return 1;
+    sceKernelCpuResumeIntr(s);
+    if (ready) {
+        me_at = now();
+        me_ended = 0;
+    }
+    return ready;
 }
 
-/* the ME's frame taken by one thread only: the game's (me_done) or the sound out thread's (fill_try) */
-static int me_claim(void) {
+/* the ME's frame in state from taken by this thread to finish (HERE): 1 if it was in that state */
+static int me_take(int from) {
     unsigned s = sceKernelCpuSuspendIntr();
-    int took = me_frame == ON_ME;
+    int took = me_frame == from;
     if (took) {
         me_frame = HERE;
     }
@@ -457,10 +695,23 @@ static int me_claim(void) {
     return took;
 }
 
+/* the frame meant for the ME, taken, made on this thread */
+static void make_here(void) {
+    make(BY_TAKEN);
+    taken++;
+    me_frame = FREE;
+    run_pending();
+}
+
+/* the ME's frame taken by one thread only: the game's (me_done) or the sound out thread's (fill_try) */
+static int me_claim(void) {
+    return me_take(ON_ME);
+}
+
 /* what the ME wrote read from RAM */
 static void me_publish(void) {
     sceKernelDcacheWritebackInvalidateAll();
-    publish(me_out.s, me_out.n);
+    publish(me_out.s, me_out.n, BY_ME);
     on_me++;
     me_frame = FREE;
     run_pending();
@@ -491,22 +742,16 @@ static void settle(void) {
         return;
     }
     t0 = now();
-    {
-        unsigned s = sceKernelCpuSuspendIntr();     /* the kicker can't give it to the ME meanwhile */
-        if (me_frame == ARMED) {
-            me_frame = HERE;
+    if (me_take(ARMED)) {
+        make_here();        /* not given to the ME after all: the kicker can't give it now */
+    } else if (me_frame == ON_ME) {
+        psp_render_me_after_wait();     /* its end taken by me_done here, or by the sound out thread */
+        if (me_take(ON_ME)) {
+            make_here();    /* the ME didn't make it after all */
         }
-        sceKernelCpuResumeIntr(s);
     }
-    if (me_frame == ON_ME) {
-        psp_render_me_after_wait();
-    }
-    if (me_frame != FREE) {
-        me_frame = HERE;    /* not given to the ME after all */
-        make();
-        taken++;
-        me_frame = FREE;
-        run_pending();
+    while (me_frame != FREE) {
+        sceKernelDelayThread(100);      /* the sound out thread finishing it */
     }
     t_wait += now() - t0;
 }
@@ -547,10 +792,12 @@ static void report(void) {
     }
     host_log("audio: a frame %.2f ms, %.2f from start to end (sound CPU %.2f of which interrupts %.2f, channels %.2f with %.1f sounding; the "
              "most %.2f), ADX %.2f; %u of %u frames made on the ME, %u taken back; the game waited %.2f ms a frame, %.2f of it in %u calls; "
-             "%u made longer, %u between; queue %u to %u samples, stretch %+.2f%% to %+.2f%%, %u blocks dry, %u refilled, %u frames dropped",
+             "%u made longer, %u between; queue %u to %u samples, stretch %+.2f%% to %+.2f%%, %u blocks dry, %u refilled, %u frames dropped; %u of the game's made by the sound out thread; %u jumps over %d played, %u of them where two pieces met",
              ms(t_frame), ms(t_wall), ms(t_arm), ms(t_fiq), ms(t_mix), made ? (double)voices / made : 0.0, t_most / 1000.0,
              ms(t_prepare), on_me, made, taken, ms(t_wait), ms(t_call), calls_waited, longer, between, lo, hi, s_lo * 100.0, s_hi * 100.0, dry,
-             refilled, dropped);
+             refilled, dropped, armed_here, jumps - jumps_was, JUMP, edges - edges_was);
+    jumps_was = jumps;
+    edges_was = edges;
     if (me_n != 0) {
         host_log("audio: the ME's job %.2f ms from its post to its end, the most %.2f, %u seen", me_sum / 1000.0 / me_n,
                  me_most / 1000.0, me_n);
@@ -626,6 +873,15 @@ void psp_audio_init(void) {
             sceKernelStartThread(player, 0, NULL);
         }
     }
+    if (getenv("CVS2_SNDDRY") != NULL) {
+        dry_left = (unsigned)atoi(getenv("CVS2_SNDDRY"));
+    }
+    if (getenv("CVS2_SNDJUMP") != NULL) {
+        jump_left = (unsigned)atoi(getenv("CVS2_SNDJUMP"));
+    }
+    if (getenv("CVS2_SNDJUMP_IN") != NULL) {
+        jump_in = atoi(getenv("CVS2_SNDJUMP_IN")) != 0;
+    }
     fill = getenv("CVS2_SNDFILL") != NULL ? atoi(getenv("CVS2_SNDFILL")) != 0
                                           : getenv("CVS2_FRAMES") == NULL && getenv("CVS2_SHOT") == NULL;
     fill = fill && wav == NULL && channel >= 0 && (fill_sema = sceKernelCreateSema("sound fill", 0, 1, 1, NULL)) >= 0;
@@ -697,7 +953,9 @@ static void pace(void) {
 static void frame(int me) {
     uint32_t t0;
     due = 0;
+    dc_adx_before_frame();      /* a song's first piece waited for before the lock, so the fill can go on */
     fill_lock();
+    in_frame = 1;
     settle();
     if (paced) {
         pace();
@@ -706,13 +964,15 @@ static void frame(int me) {
     snd_prepare();
     t_prepare += cpu() - t0;
     report();
+    dry_log();
+    jump_log();
     snd_set_sync(call_sync);    /* again after a switch, which puts the sound's state back */
     snd_set_defer(defer);
     if (fill) {
         snd_set_calls(call_begin, call_end);
     }
     if (!threaded) {
-        make();
+        make(BY_GAME);
     } else if (me) {
         me_frame = ARMED;
     } else {
@@ -721,6 +981,7 @@ static void frame(int me) {
     }
     frame_at = now();
     fill_held = 0;
+    in_frame = 0;
     fill_unlock();
 }
 

@@ -10,7 +10,7 @@
 #ifndef CPU_CMD_H
 #define CPU_CMD_H
 
-/* a script's first word: as it gets up (cpu_recover) */
+/* a script's first word: as it gets up (enemy_reset) */
 #define RC_GO_ON		0	/* its script goes on */
 #define RC_RESTART		1	/* starts again */
 #define RC_RANDOM		2	/* either, by chance */
@@ -61,7 +61,7 @@
 #define JUMP_SKIP( atck, how, time )	0x0202, ( atck ), ( how ), ( time )	/* none: its words passed over */
 #define JUMP_CATCH( atck, how, time )	0x0203, ( atck ), ( how ), ( time )	/* with a throw in the air */
 
-/* group 3: attacks: the button in the low four bits, and a kind and a strength above (cpu_atck_set) */
+/* group 3: attacks: the button in the low four bits, and a kind and a strength above (em_atck_read) */
 #define CMD_ATCK( atck )	0x0300, ( atck )
 #define ATCK_REQ( atck )	0x0301, ( atck )	/* the same, with the request left for cpu_req_ck */
 #define CMD_CHARGE( time )	0x0302, ( time )	/* the gauge charged, in the groove that charges */

@@ -15,11 +15,11 @@ import struct
 import sys
 from pathlib import Path
 
-PARTS = ("pl%02d_tbl", "pl%02d_hit")
+PARTS = ("pl%02x_tbl", "pl%02x_hit")
 # the computer's play: its six parts, in the order of its table of 8 offsets (PL_ADRS's cpu_taiki_adrs on)
 EM_PARTS = ("em%02d_taiki", "em%02d_atck", "em%02d_yoke", "em%02d_answer", "em%02d_chance", "em%02d_sub")
 # the fighters whose table gives the attack scripts' part a second time, as cpu_atck2_adrs: Geese,
-# whose picks cpu_script_1_set reads there, and Rock
+# whose picks atck_reset reads there, and Rock
 ATCK2 = (22, 41)
 FIGHTERS = 48
 SIZE = 0xd0000

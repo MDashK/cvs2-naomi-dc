@@ -77,7 +77,7 @@ typedef struct PACK_WORK {
 void sound_dummy( void *adrs ) ;
 void sound_unlock( void ) ;
 void se_vol_set( int port, Uint8 vol, int pack ) ;
-void s3l_vol_set( Uint8 vol ) ;
+void sdStrVolumeSetN( Uint8 vol ) ;
 void stereo_set( int flag ) ;
 void snd_work_init( void ) ;
 void s3l_init( void ) ;
@@ -314,7 +314,7 @@ void song_req( Uint8 no )
 	if( snd_lock ) return ;
 	ADXT_StartFname( adxt, stream_tbl[song_tbl[no]].name ) ;
 	ADXT_Pause( adxt, 0 ) ;
-	s3l_vol_set( s3l_max[S3L_SONG] = 127 ) ;
+	sdStrVolumeSetN( s3l_max[S3L_SONG] = 127 ) ;
 }
 
 /****************************************************************/
@@ -323,7 +323,7 @@ void song_req( Uint8 no )
 void stream_pause( Uint8 flag )
 {
 	if( adxt != ( ADXT )-1 && adxt != 0 ) ADXT_Pause( adxt, flag ) ;
-	s3l_vol_set( 0 ) ;
+	sdStrVolumeSetN( 0 ) ;
 	s3l_now[S3L_SONG] = 0 ;
 	s3l_vol[S3L_SONG] = 127.0f ;
 	s3l_spd[S3L_SONG] = 0.0f ;
@@ -340,7 +340,7 @@ void song_req( Uint8 no )
 	if( Sys->no_bgm_flag ) return ;
 	if( snd_lock ) return ;
 	if( !Sys->demo_sound && Sys->play_mode == PLAY_DEMO ) return ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	song_p = song_tbl[no] ;
 	if( song_p == 0 ) return ;
 	song_idx = 0 ;
@@ -352,7 +352,7 @@ void song_req( Uint8 no )
 		song_no2 = song_no = no ;
 	}
 	if( song_p[song_idx].stream != 0 ) s3lStartPort( 0 ) ;
-	s3l_vol_set( s3l_max[S3L_SONG] = song_p[song_idx].vol ) ;
+	sdStrVolumeSetN( s3l_max[S3L_SONG] = song_p[song_idx].vol ) ;
 }
 
 /****************************************************************/
@@ -384,7 +384,7 @@ void se_all_off( void )
 /****************************************************************/
 /*			The song's stream stopped							*/
 /****************************************************************/
-void stream_stop( void )
+void sdStreamStopN( void )
 {
 #ifdef TARGET_DC
 	ADXT_Stop( adxt ) ;
@@ -476,7 +476,7 @@ void pack_vol_set( int pack, Uint8 vol )
 /****************************************************************/
 /*			The song's volume, no louder than its own			*/
 /****************************************************************/
-void s3l_vol_set( Uint8 vol )
+void sdStrVolumeSetN( Uint8 vol )
 {
 	if( vol > s3l_max[S3L_SONG] ) vol = s3l_max[S3L_SONG] ;
 #ifdef TARGET_DC
@@ -558,7 +558,7 @@ void sound_vsync( void )
 /****************************************************************/
 /*			The song faded out over time frames					*/
 /****************************************************************/
-void s3l_fade_out_set( Uint16 time )
+void sdStreamFadeOutN( Uint16 time )
 {
 	Float spd ;
 

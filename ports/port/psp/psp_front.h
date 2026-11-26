@@ -98,6 +98,7 @@ int psp_ask(const char* text);                              /* 0 arcade, 1 Dream
 void psp_unpack_screen(const char* text);                  /* a long unpack's text, or NULL to end it */
 void psp_unpack_progress(uint32_t done, uint32_t total);    /* its bar and time, in KB */
 int psp_card_free_mb(void);                                 /* the memory stick's free space, or -1 */
+void psp_pause(int ms);                                     /* a screen held for ms */
 
 /* the sound (psp_audio.c) */
 void psp_audio_init(void);      /* after start_game: sceAudio, and the threads that make and play the sound */
@@ -127,6 +128,10 @@ void psp_crumbs_start(int test_run);
 
 /* the coroutines, threads taking turns (port/sys/coro_psp.c) */
 extern unsigned coro_psp_switches;
+extern uint32_t coro_psp_creator_fcr31;
+void coro_psp_fpu_keep(const char* where);                  /* the SH-4's FPU modes back on this thread, if not */
+int coro_psp_fpu_take(const char** where, uint32_t* fcr31, int* thread, unsigned* frame, unsigned* lost);
+extern unsigned coro_psp_fpu_frame;
 extern volatile int psp_reader_doing;  /* psp_reader.c: what the reader is doing, for CVS2_BEAT */
 float coro_psp_bench(unsigned n);                           /* a switch's time in microseconds */
 int coro_psp_turn(void);                                    /* 1 on the thread whose turn it is; -1 before any */
@@ -134,6 +139,7 @@ int coro_psp_turn(void);                                    /* 1 on the thread w
 /* a crash's report (psp_crash.c) */
 void psp_crash_install(void);
 void psp_crash_test(unsigned frame);
+void psp_crash_fpe_log(void);       /* once a frame: the floats' exceptions turned off since the last */
 void psp_exit(void);                                        /* the log closed, back to the menu */
 void psp_exit_now(void);        /* from HOME's quit, when the game's thread hasn't ended the program in time */
 extern volatile uint32_t psp_exit_step_us;  /* when psp_exit last moved on (0 before it began) */

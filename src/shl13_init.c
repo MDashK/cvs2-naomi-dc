@@ -16,7 +16,7 @@ PLAYER_WORK *shl13_ef_init( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = shl13_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -80,7 +80,7 @@ static void shl13_move( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	shl13_char( ew ) ;
@@ -99,7 +99,7 @@ static void shl13_die( PLAYER_WORK *ew )
 
 static void shl13_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -116,7 +116,7 @@ static void shl13_char( PLAYER_WORK *ew )
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
 	if( w->cg_adrs->back_char ){
 		ew->disp_flag = 1 ;
-		ef_char_set2( ew, tbl, w->cg_adrs->back_char ) ;
+		ef_char_set( ew, tbl, w->cg_adrs->back_char ) ;
 	}
 	else {
 		ew->disp_flag = 0 ;

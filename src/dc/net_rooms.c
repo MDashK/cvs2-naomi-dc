@@ -4,11 +4,11 @@
 #include "net_wk.h"
 #include "font.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern void net_wk_kill( void ) ;
 extern void net_mdm_mark_set( void ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
@@ -20,9 +20,9 @@ extern Sint8 net_room_last_page ;	/* the last page */
 extern Sint8 net_room_page ;	/* the page shown */
 extern Sint8 net_room_known ;	/* the rooms known on the page */
 
-static void net_room_open_mark( PLAYER_WORK *w ) ;
-static void net_rooms_cursor( PLAYER_WORK *w ) ;
-static void net_rooms_disp( PLAYER_WORK *w ) ;
+static void net_vs_room_obj01_mv( PLAYER_WORK *w ) ;
+static void net_vs_room_obj02_mv( PLAYER_WORK *w ) ;
+static void net_vs_room_obj03_mv( PLAYER_WORK *w ) ;
 static void net_rooms_page_mark( PLAYER_WORK *w ) ;
 static void net_rooms_page_no( PLAYER_WORK *w ) ;
 
@@ -48,26 +48,26 @@ void net_rooms_end( void )
 }
 
 /* the page put up */
-void net_rooms_set( void )
+void net_vs_room_obj( void )
 {
 	PLAYER_WORK *w ;
 	int i ;
 
-	net_bg_set() ;
-	net_wk_set( 1, 16, net_rooms_disp ) ;
-	net_wk_set( 1, 160, net_wk_nop ) ;
-	net_wk_set( 1, 26, net_room_open_mark ) ;
-	net_wk_set( 1, 56, net_rooms_cursor ) ;
-	net_wk_set( 1, 61, net_rooms_page_mark ) ;
+	tk_bg_set() ;
+	tk_eff_set( 1, 16, net_vs_room_obj03_mv ) ;
+	tk_eff_set( 1, 160, tk_eff_dummy ) ;
+	tk_eff_set( 1, 26, net_vs_room_obj01_mv ) ;
+	tk_eff_set( 1, 56, net_vs_room_obj02_mv ) ;
+	tk_eff_set( 1, 61, net_rooms_page_mark ) ;
 	for( i = 0 ; i < 5 ; i ++ ){
-		w = net_wk_set( 1, 60, net_rooms_page_no ) ;
+		w = tk_eff_set( 1, 60, net_rooms_page_no ) ;
 		w->char_side = i ;	/* char_side: here the work's own number */
 	}
 	net_mdm_mark_set() ;
 }
 
 /* the mark of a room that can be entered */
-static void net_room_open_mark( PLAYER_WORK *w )
+static void net_vs_room_obj01_mv( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0 :
@@ -88,7 +88,7 @@ static void net_room_open_mark( PLAYER_WORK *w )
 }
 
 /* the cursor */
-static void net_rooms_cursor( PLAYER_WORK *w )
+static void net_vs_room_obj02_mv( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0 :
@@ -118,7 +118,7 @@ static void net_rooms_cursor( PLAYER_WORK *w )
 }
 
 /* the rooms' names, the people in each and whether it can be entered */
-static void net_rooms_disp( PLAYER_WORK *w )
+static void net_vs_room_obj03_mv( PLAYER_WORK *w )
 {
 	register Sint8 n ;
 	register Uint8 i ;

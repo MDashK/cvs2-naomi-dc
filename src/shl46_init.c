@@ -2,9 +2,9 @@
    following him each frame, at twice his size while its cg_type is set. */
 #include "player.h"
 
-static void shl46_main( PLAYER_WORK *ew ) ;
+static void efct2e_move( PLAYER_WORK *ew ) ;
 static void shl46_init( PLAYER_WORK *ew ) ;
-static void shl46_move( PLAYER_WORK *ew ) ;
+static void efct2e_mov( PLAYER_WORK *ew ) ;
 static void shl46_die( PLAYER_WORK *ew ) ;
 static void shl46_free( PLAYER_WORK *ew ) ;
 static void shl46_char( PLAYER_WORK *ew ) ;
@@ -12,12 +12,12 @@ static void shl46_char( PLAYER_WORK *ew ) ;
 /****************************************************************/
 /*			His part set up when he comes in, its work returned	*/
 /****************************************************************/
-PLAYER_WORK *shl46_ef_init( PLAYER_WORK *w )
+PLAYER_WORK *efct2e_set( PLAYER_WORK *w )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = shl46_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = efct2e_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -32,11 +32,11 @@ PLAYER_WORK *shl46_ef_init( PLAYER_WORK *w )
 /*			its step run unless a super stops the screen; twice	*/
 /*			his size while its cg_type is set					*/
 /*==============================================================*/
-static void shl46_main( PLAYER_WORK *ew )
+static void efct2e_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		shl46_init,
-		shl46_move,
+		efct2e_mov,
 		shl46_die,
 		shl46_free
 	} ;
@@ -80,12 +80,12 @@ static void shl46_init( PLAYER_WORK *ew )
 /*			Following him; gone once his work is another		*/
 /*			fighter's											*/
 /*==============================================================*/
-static void shl46_move( PLAYER_WORK *ew )
+static void efct2e_mov( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	shl46_char( ew ) ;
@@ -104,7 +104,7 @@ static void shl46_die( PLAYER_WORK *ew )
 
 static void shl46_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }
 
 /*==============================================================*/
@@ -123,11 +123,11 @@ static void shl46_char( PLAYER_WORK *ew )
 	if( w->cg_adrs->back_char ){
 		ew->disp_flag = 1 ;
 		if( ew->dir == w->cg_adrs->back_char ){
-			if( w->hit_stop2 == 0 ) ef_char_move2( ew ) ;
+			if( w->hit_stop2 == 0 ) ef_char_move( ew ) ;
 		}
 		else {
 			ew->dir = w->cg_adrs->back_char ;
-			ef_char_set2( ew, tbl, w->cg_adrs->back_char ) ;
+			ef_char_set( ew, tbl, w->cg_adrs->back_char ) ;
 		}
 	}
 	else {

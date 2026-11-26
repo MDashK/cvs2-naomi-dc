@@ -3,26 +3,26 @@
 #include "player.h"
 #include "ef_char.h"
 
-static void gadou_main( PLAYER_WORK *ew ) ;
-static void gadou_init( PLAYER_WORK *ew ) ;
-static void gadou_move( PLAYER_WORK *ew ) ;
-static void gadou_hit( PLAYER_WORK *ew ) ;
-static void gadou_hit_0( PLAYER_WORK *ew ) ;
+static void pshl21_00_move( PLAYER_WORK *ew ) ;
+static void pshl21_00_int( PLAYER_WORK *ew ) ;
+static void pshl21_00_mov( PLAYER_WORK *ew ) ;
+static void pshl21_00_die( PLAYER_WORK *ew ) ;
+static void pshl21_00_die1( PLAYER_WORK *ew ) ;
 static void gadou_hit_1( PLAYER_WORK *ew ) ;
-static void gadou_hit_2( PLAYER_WORK *ew ) ;
-static void gadou_hit_3( PLAYER_WORK *ew ) ;
-static void gadou_free( PLAYER_WORK *ew ) ;
+static void pshl21_00_die2( PLAYER_WORK *ew ) ;
+static void pshl21_00_die3( PLAYER_WORK *ew ) ;
+static void pshl21_00_ers( PLAYER_WORK *ew ) ;
 static void gadou_spd( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			A shot of Dan's set, by the move					*/
 /****************************************************************/
-PLAYER_WORK *shl33_shot_set( PLAYER_WORK *w, Uint8 type )
+PLAYER_WORK *pshl21_set( PLAYER_WORK *w, Uint8 type )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = shot_get( 0, W_SHOT, 0 ) ) ){
-		ew->work_func = gadou_main ;
+	if( ( ew = Pull_hitck( 0, W_SHOT, 0 ) ) ){
+		ew->work_func = pshl21_00_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -43,17 +43,17 @@ PLAYER_WORK *shl33_shot_set( PLAYER_WORK *w, Uint8 type )
 /*			The shot, by step; gone once his work is another	*/
 /*			fighter's											*/
 /*==============================================================*/
-static void gadou_main( PLAYER_WORK *ew )
+static void pshl21_00_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		gadou_init,
-		gadou_move,
-		gadou_hit,
-		gadou_free
+		pshl21_00_int,
+		pshl21_00_mov,
+		pshl21_00_die,
+		pshl21_00_ers
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
-	if( w->pl_type != ew->pl_type ) shot_free( ew ) ;
+	if( w->pl_type != ew->pl_type ) Push_hitck( ew ) ;
 	else tbl[ew->routine_0]( ew ) ;
 }
 
@@ -61,7 +61,7 @@ static void gadou_main( PLAYER_WORK *ew )
 /*			At his hands, its vitality, picture, speed and time	*/
 /*			by the shot and strength							*/
 /*--------------------------------------------------------------*/
-static void gadou_init( PLAYER_WORK *ew )
+static void pshl21_00_int( PLAYER_WORK *ew )
 {
 	static const Sint32 spd0_tbl[3] = { 0x30000, 0x40000, 0x50000 } ;
 	static const Sint32 spd1_tbl[3] = { 0x50000, 0x50000, 0x50000 } ;
@@ -85,11 +85,11 @@ static void gadou_init( PLAYER_WORK *ew )
 		ew->baigaeshi_ok = 1 ;
 		ew->repel_ok = 1 ;
 	}
-	pl_box_change( ew, ew->type ) ;
+	pshl_tbl_set( ew, ew->type ) ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->shot_tbl + w->pl_adrs->char_adrs ) ;
-	if( ew->type < 1 ) ef_char_set( ew, tbl, ew->atck_level ) ;
-	else ef_char_set( ew, tbl, ew->atck_level + 3 ) ;
+	if( ew->type < 1 ) shell_char_set( ew, tbl, ew->atck_level ) ;
+	else shell_char_set( ew, tbl, ew->atck_level + 3 ) ;
 	if( ew->type < 1 ) ew->rate_x = spd0_tbl[ew->atck_level] ;
 	else ew->rate_x = spd1_tbl[ew->atck_level] ;
 	ew->rate_gx = 0 ;
@@ -121,14 +121,14 @@ static void gadou_init( PLAYER_WORK *ew )
 /*			Its flight, a pause between its hits; at its end it	*/
 /*			fades (timer1 set) or, out of the screen, is gone	*/
 /*--------------------------------------------------------------*/
-static void gadou_move( PLAYER_WORK *ew )
+static void pshl21_00_mov( PLAYER_WORK *ew )
 {
-	if( pl_hitstop_ck( ew ) ) return ;
+	if( pshl_hit_stop_ck( ew ) ) return ;
 	if( ew->routine_1 ){
 		if( ew->routine_2 == 0 ){
 			ew->routine_2 ++ ;
 			ew->timer2 = 2 ;
-			ef_char_move( ew ) ;
+			shell_char_move( ew ) ;
 		}
 		else if( -- ew->timer2 == 0 ){
 			ew->be_flag = 1 ;
@@ -136,11 +136,11 @@ static void gadou_move( PLAYER_WORK *ew )
 			ew->routine_1 = 0 ;
 			ew->routine_2 = 0 ;
 			ew->routine_3 = 0 ;
-			pl_box_change( ew, ew->type ) ;
+			pshl_tbl_set( ew, ew->type ) ;
 		}
 		return ;
 	}
-	if( !scr_in_x_ck( ew ) ){
+	if( !screen_lr_ck( ew ) ){
 		ew->disp_flag = 0 ;
 		ew->timer1 = 1 ;
 		ew->routine_0 ++ ;
@@ -156,20 +156,20 @@ static void gadou_move( PLAYER_WORK *ew )
 		ew->routine_2 = 0 ;
 		ew->routine_3 = 0 ;
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 	gadou_spd( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			Its hit, or its end, by step						*/
 /*--------------------------------------------------------------*/
-static void gadou_hit( PLAYER_WORK *ew )
+static void pshl21_00_die( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		gadou_hit_0,
+		pshl21_00_die1,
 		gadou_hit_1,
-		gadou_hit_2,
-		gadou_hit_3
+		pshl21_00_die2,
+		pshl21_00_die3
 	} ;
 
 	tbl[ew->routine_1]( ew ) ;
@@ -178,7 +178,7 @@ static void gadou_hit( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			No longer out, slowing to a stop					*/
 /*--------------------------------------------------------------*/
-static void gadou_hit_0( PLAYER_WORK *ew )
+static void pshl21_00_die1( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PLAYER_WORK *em = w->em_w ;
@@ -213,24 +213,24 @@ static void gadou_hit_1( PLAYER_WORK *ew )
 		ew->routine_1 ++ ;
 		ew->rate_x = 0 ;
 		ew->rate_gx = 0 ;
-		if( ew->type < 1 ) ef_char_set( ew, tbl, 8 ) ;
-		else ef_char_set( ew, tbl, 9 ) ;
+		if( ew->type < 1 ) shell_char_set( ew, tbl, 8 ) ;
+		else shell_char_set( ew, tbl, 9 ) ;
 	}
 	else {
-		if( ew->type < 1 ) ef_char_set( ew, tbl, 6 ) ;
-		else ef_char_set( ew, tbl, 7 ) ;
+		if( ew->type < 1 ) shell_char_set( ew, tbl, 6 ) ;
+		else shell_char_set( ew, tbl, 7 ) ;
 		ew->rate_x /= 2 ;
 	}
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 	gadou_spd( ew ) ;
 }
 
 /*--------------------------------------------------------------*/
 /*			The fade, till its animation ends					*/
 /*--------------------------------------------------------------*/
-static void gadou_hit_2( PLAYER_WORK *ew )
+static void pshl21_00_die2( PLAYER_WORK *ew )
 {
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 	if( ew->cg_end_flag < 0 ){
 		ew->routine_0 ++ ;
 		ew->routine_1 = 0 ;
@@ -241,9 +241,9 @@ static void gadou_hit_2( PLAYER_WORK *ew )
 /*--------------------------------------------------------------*/
 /*			The burst, till its animation ends					*/
 /*--------------------------------------------------------------*/
-static void gadou_hit_3( PLAYER_WORK *ew )
+static void pshl21_00_die3( PLAYER_WORK *ew )
 {
-	ef_char_move( ew ) ;
+	shell_char_move( ew ) ;
 	if( ew->cg_end_flag < 0 ){
 		ew->routine_0 ++ ;
 		ew->routine_1 = 0 ;
@@ -251,9 +251,9 @@ static void gadou_hit_3( PLAYER_WORK *ew )
 }
 
 /*--------------------------------------------------------------*/
-static void gadou_free( PLAYER_WORK *ew )
+static void pshl21_00_ers( PLAYER_WORK *ew )
 {
-	shot_free( ew ) ;
+	Push_hitck( ew ) ;
 }
 
 /*--------------------------------------------------------------*/

@@ -14,25 +14,25 @@ extern char *letter_tbl[] ;	/* the name entry's letters, by letter number */
 void opt_rank_disp_set( void ) ;
 void opt_rank_disp( void ) ;
 static void opt_rank_disp_scroll( void ) ;
-static void opt_rank_score_disp( void ) ;
-static void opt_rank_win_disp( void ) ;
-static void opt_rank_gp_disp( void ) ;
-static void opt_rank_place( int x, int y, int line ) ;
-static void opt_rank_name( int x, int y, int line ) ;
-static void opt_rank_groove( int x, int y, int line ) ;
-static void opt_rank_score( int x, int y, int line ) ;
-static void opt_rank_gp( int x, int y, int line ) ;
-static void opt_rank_win( int x, int y, int line ) ;
-static void opt_rank_time( int x, int y, int line ) ;
-static void opt_rank_team( int x, int y, int line ) ;
-static void opt_rank_char( int x, int y, int line ) ;
-static void opt_rank_mark_set( void ) ;
-static void opt_rank_mark_main( PLAYER_WORK *w ) ;
-static void opt_rank_mark_0( PLAYER_WORK *w ) ;
+static void hr_put00( void ) ;
+static void hr_put01( void ) ;
+static void hr_put02( void ) ;
+static void hr_put_rank( int x, int y, int line ) ;
+static void hr_put_name( int x, int y, int line ) ;
+static void hr_put_groove( int x, int y, int line ) ;
+static void hr_put_gp00( int x, int y, int line ) ;
+static void hr_put_gp01( int x, int y, int line ) ;
+static void hr_put_wins( int x, int y, int line ) ;
+static void hr_put_time( int x, int y, int line ) ;
+static void hr_put_plname00( int x, int y, int line ) ;
+static void hr_put_plname02( int x, int y, int line ) ;
+static void hr_work_set( void ) ;
+static void hr_work_move( PLAYER_WORK *w ) ;
+static void hr_work_mov00( PLAYER_WORK *w ) ;
 static void opt_rank_mark_1( PLAYER_WORK *w ) ;
-static void opt_rank_mark_2( PLAYER_WORK *w ) ;
-static void opt_rank_mark_3( PLAYER_WORK *w ) ;
-static void opt_rank_mark_ck( PLAYER_WORK *w ) ;
+static void hr_work_mov02( PLAYER_WORK *w ) ;
+static void hr_work_mov03( PLAYER_WORK *w ) ;
+static void hr_boss_check( PLAYER_WORK *w ) ;
 
 /* the grooves' letters */
 static char *groove_str[8] = { "  C", "  A", "  P", "  S", "  N", "  K", "EX1", "EX2" } ;
@@ -53,14 +53,14 @@ void opt_rank_disp_set( void )
 void opt_rank_disp( void )
 {
 	static void ( *disp_tbl[8] )( void ) = {
-		opt_rank_score_disp, opt_rank_score_disp, opt_rank_score_disp,
-		opt_rank_win_disp, opt_rank_win_disp, opt_rank_win_disp,
-		opt_rank_gp_disp, opt_rank_gp_disp,
+		hr_put00, hr_put00, hr_put00,
+		hr_put01, hr_put01, hr_put01,
+		hr_put02, hr_put02,
 	} ;
 
 	if( !Sys->timer5 && !Sys->timer2 ){
 		Sys->timer5 = 1 ;
-		opt_rank_mark_set() ;
+		hr_work_set() ;
 	}
 	opt_rank_disp_scroll() ;
 	disp_tbl[Sys->timer7]() ;
@@ -82,7 +82,7 @@ static void opt_rank_disp_scroll( void )
 }
 
 /* the Capcom grooves' rankings: their scores */
-static void opt_rank_score_disp( void )
+static void hr_put00( void )
 {
 	Sint16 kind ;
 	int i, y, line, top, first ;
@@ -91,16 +91,16 @@ static void opt_rank_score_disp( void )
 	top = Sys->timer6 ;
 	first = top ;	/* set, and not used */
 	for( i = 0, y = 112, line = top ; i < 5 ; i ++, y += 65, line ++ ){
-		opt_rank_groove( 248, y + 36, line ) ;
-		opt_rank_place( 28, y + 20, line ) ;
-		opt_rank_name( 96, y + 11, line ) ;
-		opt_rank_score( 200, y + 8, line ) ;
-		opt_rank_team( 492, y, line ) ;
+		hr_put_groove( 248, y + 36, line ) ;
+		hr_put_rank( 28, y + 20, line ) ;
+		hr_put_name( 96, y + 11, line ) ;
+		hr_put_gp00( 200, y + 8, line ) ;
+		hr_put_plname00( 492, y, line ) ;
 	}
 }
 
 /* the SNK grooves' rankings: their wins */
-static void opt_rank_win_disp( void )
+static void hr_put01( void )
 {
 	Sint16 kind ;
 	int i, y, line, top, x, num ;
@@ -113,17 +113,17 @@ static void opt_rank_win_disp( void )
 	line = top ;
 	y = 112 ;
 	while( i < num ){
-		opt_rank_groove( 268, y + 38, line ) ;
-		opt_rank_place( 28, y + 20, line ) ;
-		opt_rank_name( 112, y + 11, line ) ;
-		opt_rank_win( 268, y + 11, line ) ;
-		opt_rank_team( x, y, line ) ;
+		hr_put_groove( 268, y + 38, line ) ;
+		hr_put_rank( 28, y + 20, line ) ;
+		hr_put_name( 112, y + 11, line ) ;
+		hr_put_wins( 268, y + 11, line ) ;
+		hr_put_plname00( x, y, line ) ;
 		i ++, y += 65, line ++ ;
 	}
 }
 
 /* the EX grooves' rankings: their points, wins and times */
-static void opt_rank_gp_disp( void )
+static void hr_put02( void )
 {
 	Sint16 kind ;
 	int i, y, top ;
@@ -132,20 +132,20 @@ static void opt_rank_gp_disp( void )
 	top = Sys->timer6 ;
 	y = 112 ;
 	for( i = 0 ; i < 5 ; i ++ ){
-		opt_rank_groove( 252, y + 38, top + i ) ;
-		opt_rank_place( 28, y + 20, top + i ) ;
-		opt_rank_name( 104, y + 3, top + i ) ;
-		opt_rank_gp( 416, y + 9, top + i ) ;
-		if( Sys->timer7 == 7 ) opt_rank_win( 228, y + 11, top + i ) ;
-		else opt_rank_win( 252, y + 11, top + i ) ;
-		opt_rank_time( 416, y + 33, top + i ) ;
-		opt_rank_char( 104, y + 38, top + i ) ;
+		hr_put_groove( 252, y + 38, top + i ) ;
+		hr_put_rank( 28, y + 20, top + i ) ;
+		hr_put_name( 104, y + 3, top + i ) ;
+		hr_put_gp01( 416, y + 9, top + i ) ;
+		if( Sys->timer7 == 7 ) hr_put_wins( 228, y + 11, top + i ) ;
+		else hr_put_wins( 252, y + 11, top + i ) ;
+		hr_put_time( 416, y + 33, top + i ) ;
+		hr_put_plname02( 104, y + 38, top + i ) ;
 		y += 65 ;
 	}
 }
 
 /* the place: 1st to 3rd, then 4th on */
-static void opt_rank_place( int x, int y, int line )
+static void hr_put_rank( int x, int y, int line )
 {
 	char buf[8] ;
 
@@ -156,11 +156,11 @@ static void opt_rank_place( int x, int y, int line )
 	}else{
 		sprintf( buf, "%2dth", line + 1 ) ;
 	}
-	STrPrint( x - 16, y, 8, buf ) ;
+	GTrPrint( x - 16, y, 8, buf ) ;
 }
 
 /* the name entered, three letters */
-static void opt_rank_name( int x, int y, int line )
+static void hr_put_name( int x, int y, int line )
 {
 	RANK_DATA *rd ;
 	int i ;
@@ -168,12 +168,12 @@ static void opt_rank_name( int x, int y, int line )
 	rd = rank_data[Sys->timer7] ;
 	rd = rd + line ;
 	for( i = 0 ; i < 3 ; i ++ ){
-		STrPrint( x + i * 32, y, 14, "%s", letter_tbl[rd->name[i]] ) ;
+		GTrPrint( x + i * 32, y, 14, "%s", letter_tbl[rd->name[i]] ) ;
 	}
 }
 
 /* the groove played, in its colour */
-static void opt_rank_groove( int x, int y, register int line )
+static void hr_put_groove( int x, int y, register int line )
 {
 	static Sint8 col_tbl[8] = { 24, 25, 26, 27, 28, 29, 30, 30 } ;
 	RANK_DATA *rd ;
@@ -181,13 +181,13 @@ static void opt_rank_groove( int x, int y, register int line )
 
 	rd = &rank_data[Sys->timer7][line] ;
 	strcpy( buf, groove_str[rd->groove] ) ;
-	STrPrint( x, y, col_tbl[rd->groove], buf ) ;
+	GTrPrint( x, y, col_tbl[rd->groove], buf ) ;
 	strcpy( buf, "-GROOVE" ) ;
-	STrPrint( x + 44, y, col_tbl[rd->groove], buf ) ;
+	GTrPrint( x + 44, y, col_tbl[rd->groove], buf ) ;
 }
 
 /* the score, in thousands, a letter at a time */
-static void opt_rank_score( int x, int y, int line )
+static void hr_put_gp00( int x, int y, int line )
 {
 	RANK_DATA *rd ;
 	Sint16 whole, frac ;
@@ -203,12 +203,12 @@ static void opt_rank_score( int x, int y, int line )
 	strcat( buf, str ) ;
 	for( i = 0 ; i < 16 ; i ++ ){
 		if( buf[i] == 0 ) break ;
-		STrPrint( x + i * 24, y, 13, "%c", buf[i] ) ;
+		GTrPrint( x + i * 24, y, 13, "%c", buf[i] ) ;
 	}
 }
 
 /* the groove points, in thousands, which may be below 0 */
-static void opt_rank_gp( int x, int y, int line )
+static void hr_put_gp01( int x, int y, int line )
 {
 	RANK_DATA *rd ;
 	Sint32 v ;
@@ -229,11 +229,11 @@ static void opt_rank_gp( int x, int y, int line )
 	}else sprintf( buf, "% 4d.%03d", whole, frac ) ;
 	sprintf( str, "GP   " ) ;
 	strcat( str, buf ) ;
-	STrPrint( x, y, 8, str ) ;
+	GTrPrint( x, y, 8, str ) ;
 }
 
 /* the wins, or all the fights cleared */
-static void opt_rank_win( int x, int y, int line )
+static void hr_put_wins( int x, int y, int line )
 {
 	RANK_DATA *rd ;
 	int v, i, wx ;
@@ -251,7 +251,7 @@ static void opt_rank_win( int x, int y, int line )
 		strcpy( buf, "ALL CLEAR" ) ;
 		for( i = 0 ; i < 16 ; i ++ ){
 			if( buf[i] == 0 ) break ;
-			STrPrint( x + i * 22 - 40, y, 13, "%c", buf[i] ) ;
+			GTrPrint( x + i * 22 - 40, y, 13, "%c", buf[i] ) ;
 		}
 	}else{
 		if( Sys->timer7 == 7 ){
@@ -263,15 +263,15 @@ static void opt_rank_win( int x, int y, int line )
 		}
 		for( i = 0 ; i < 16 ; i ++ ){
 			if( buf[i] == 0 ) break ;
-			STrPrint( x + i * 24, y, 13, "%c", buf[i] ) ;
+			GTrPrint( x + i * 24, y, 13, "%c", buf[i] ) ;
 		}
-		if( v <= 1 ) STrPrint( wx + 64, y + 8, 8, "WIN" ) ;
-		else STrPrint( wx + 64, y + 8, 8, "WINS" ) ;
+		if( v <= 1 ) GTrPrint( wx + 64, y + 8, 8, "WIN" ) ;
+		else GTrPrint( wx + 64, y + 8, 8, "WINS" ) ;
 	}
 }
 
 /* the time played: minutes, seconds and hundredths */
-static void opt_rank_time( int x, int y, int line )
+static void hr_put_time( int x, int y, int line )
 {
 	RANK_DATA *rd ;
 	Sint32 t, min, sec, cs ;
@@ -295,11 +295,11 @@ static void opt_rank_time( int x, int y, int line )
 	strcat( buf, str ) ;
 	sprintf( str, "%02d", cs ) ;
 	strcat( buf, str ) ;
-	STrPrint( x, y, 8, buf ) ;
+	GTrPrint( x, y, 8, buf ) ;
 }
 
 /* the team's characters, one to three of them */
-static void opt_rank_team( int x, int y, int line )
+static void hr_put_plname00( int x, int y, int line )
 {
 	RANK_DATA *rd ;
 	Sint16 n ;
@@ -312,40 +312,40 @@ static void opt_rank_team( int x, int y, int line )
 	}
 	switch( n ){
 	case 1:
-		name_decode( pl_name_code[rd->member[0]], buf ) ;
-		STrPrint( x, y + 21, 8, buf ) ;
+		no2code( pl_name_code[rd->member[0]], buf ) ;
+		GTrPrint( x, y + 21, 8, buf ) ;
 		break ;
 	case 2:
-		name_decode( pl_name_code[rd->member[0]], buf ) ;
-		STrPrint( x, y + 8, 8, buf ) ;
-		name_decode( pl_name_code[rd->member[1]], buf ) ;
-		STrPrint( x, y + 32, 8, buf ) ;
+		no2code( pl_name_code[rd->member[0]], buf ) ;
+		GTrPrint( x, y + 8, 8, buf ) ;
+		no2code( pl_name_code[rd->member[1]], buf ) ;
+		GTrPrint( x, y + 32, 8, buf ) ;
 		break ;
 	case 3:
-		name_decode( pl_name_code[rd->member[0]], buf ) ;
-		STrPrint( x, y + 1, 8, buf ) ;
-		name_decode( pl_name_code[rd->member[1]], buf ) ;
-		STrPrint( x, y + 21, 8, buf ) ;
-		name_decode( pl_name_code[rd->member[2]], buf ) ;
-		STrPrint( x, y + 41, 8, buf ) ;
+		no2code( pl_name_code[rd->member[0]], buf ) ;
+		GTrPrint( x, y + 1, 8, buf ) ;
+		no2code( pl_name_code[rd->member[1]], buf ) ;
+		GTrPrint( x, y + 21, 8, buf ) ;
+		no2code( pl_name_code[rd->member[2]], buf ) ;
+		GTrPrint( x, y + 41, 8, buf ) ;
 		break ;
 	}
 }
 
 /* the first character's name */
-static void opt_rank_char( int x, int y, int line )
+static void hr_put_plname02( int x, int y, int line )
 {
 	register RANK_DATA *rd ;
 	char buf[24] ;
 
 	rd = rank_data[Sys->timer7] ;
 	rd += line ;
-	name_decode( pl_name_code[rd->member[0]], buf ) ;
-	STrPrint( x, y, 8, buf ) ;
+	no2code( pl_name_code[rd->member[0]], buf ) ;
+	GTrPrint( x, y, 8, buf ) ;
 }
 
 /* four marks for each of the five places */
-static void opt_rank_mark_set( void )
+static void hr_work_set( void )
 {
 	static Uint8 obj_tbl[4] = { 0x1a, 0x1c, 0x20, 0x21 } ;
 	static Sint16 pos_x[4] = { 410, 290, 410, 290 } ;
@@ -355,8 +355,8 @@ static void opt_rank_mark_set( void )
 
 	for( i = 0 ; i < 4 ; i ++ ){
 		for( j = 0 ; j < 5 ; j ++ ){
-			if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
-			w->work_func = opt_rank_mark_main ;
+			if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+			w->work_func = hr_work_move ;
 			w->sub_no = i ;
 			w->rate_gx = j ;
 			w->obj_flag = OBJ_POS ;
@@ -374,14 +374,14 @@ static void opt_rank_mark_set( void )
 	}
 }
 
-static void opt_rank_mark_main( PLAYER_WORK *w )
+static void hr_work_move( PLAYER_WORK *w )
 {
 	static void ( *mark_tbl[4] )( PLAYER_WORK *w ) = {
-		opt_rank_mark_0, opt_rank_mark_1, opt_rank_mark_2, opt_rank_mark_3,
+		hr_work_mov00, opt_rank_mark_1, hr_work_mov02, hr_work_mov03,
 	} ;
 
 	if( Sys->routine_3 < 6 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	/* a mark's bytes: sub_no its routine (mark_tbl), sub_type its first model */
@@ -389,9 +389,9 @@ static void opt_rank_mark_main( PLAYER_WORK *w )
 }
 
 /* the place's mark, of the kind it was won with */
-static void opt_rank_mark_0( PLAYER_WORK *w )
+static void hr_work_mov00( PLAYER_WORK *w )
 {
-	opt_rank_mark_ck( w ) ;
+	hr_boss_check( w ) ;
 	w->obj_no = w->sub_type + w->rate_gy ;
 	w->obj = scene_head->obj[( Sint16 )( w->sub_type + w->rate_gy )] ;
 }
@@ -412,13 +412,13 @@ static void opt_rank_mark_1( PLAYER_WORK *w )
 }
 
 /* a glow behind the place's mark, its colour of the mark's kind */
-static void opt_rank_mark_2( PLAYER_WORK *w )
+static void hr_work_mov02( PLAYER_WORK *w )
 {
 	Float col[2][3] = { { 0.0f, 0.235f, 1.0f }, { 1.0f, 0.168f, 0.0f } } ;
 	int n ;
 	Float f ;
 
-	opt_rank_mark_ck( w ) ;
+	hr_boss_check( w ) ;
 	switch( w->routine_0 ){
 	case 0:
 		w->routine_0 ++ ;
@@ -445,7 +445,7 @@ static void opt_rank_mark_2( PLAYER_WORK *w )
 }
 
 /* the mark blinking, now and then */
-static void opt_rank_mark_3( PLAYER_WORK *w )
+static void hr_work_mov03( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -470,7 +470,7 @@ static void opt_rank_mark_3( PLAYER_WORK *w )
 }
 
 /* the place's kind of mark: shown if it has one */
-static void opt_rank_mark_ck( PLAYER_WORK *w )
+static void hr_boss_check( PLAYER_WORK *w )
 {
 	RANK_DATA *rd ;
 	int i ;

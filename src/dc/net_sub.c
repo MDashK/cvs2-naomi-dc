@@ -6,8 +6,8 @@
 #include "scr.h"
 
 extern Sint8 net_my_side ;	/* in a network game, the side that is this console's */
-extern void sel_back_set2( void ) ;
-extern void s3l_fade_out_set( Uint16 time ) ;
+extern void net_item00_set( void ) ;
+extern void sdStreamFadeOutN( Uint16 time ) ;
 extern void s3l_fade_in_set( Uint16 time ) ;
 
 static Sint16 net_sel_rep, net_sel_rep2, net_sel_rep_side ;	/* the frames before each choice's key repeats */
@@ -542,15 +542,15 @@ Sint16 net_trg_ck( int key ) ;
 Sint16 net_on_ck( int key ) ;
 Sint16 net_side_trg_ck( Uint8 side, int key ) ;
 Sint16 net_side_on_ck( Uint8 side, int key ) ;
-void net_se_req( int side, int no ) ;
+void Sound_Heart_SYSTEM( int side, int no ) ;
 
 /* the routine of a work that only sits there */
-void net_wk_nop( PLAYER_WORK *w )
+void tk_eff_dummy( PLAYER_WORK *w )
 {
 }
 
 /* a work's place, by its model's number in a menu's set */
-void net_wk_pos_set( PLAYER_WORK *w, Sint8 kind, Sint16 no )
+void nwSet_ModelDefaultPos( PLAYER_WORK *w, Sint8 kind, Sint16 no )
 {
 	switch( kind ){
 	case 0 :
@@ -578,11 +578,11 @@ void net_wk_pos_set( PLAYER_WORK *w, Sint8 kind, Sint16 no )
 }
 
 /* a menu's work made: its model no of the scene, put where the set kind places it, run by func */
-PLAYER_WORK *net_wk_set( Sint8 kind, Sint16 no, void ( *func )( PLAYER_WORK *w ) )
+PLAYER_WORK *tk_eff_set( Sint8 kind, Sint16 no, void ( *func )( PLAYER_WORK *w ) )
 {
 	PLAYER_WORK *w ;
 
-	if( !( w = work_get( 0, 3, 1 ) ) ) return 0 ;
+	if( !( w = Pull_work( 0, 3, 1 ) ) ) return 0 ;
 	w->disp_flag = 1 ;
 	w->work_func = func ;
 	w->obj_flag = 1 ;
@@ -591,16 +591,16 @@ PLAYER_WORK *net_wk_set( Sint8 kind, Sint16 no, void ( *func )( PLAYER_WORK *w )
 	w->col.b = 1.0f ;
 	w->obj_no = no ;
 	w->obj = scene_head->obj[no] ;
-	net_wk_pos_set( w, kind, no ) ;
+	nwSet_ModelDefaultPos( w, kind, no ) ;
 	return w ;
 }
 
 /* the same with a model of the second scene, left where it is */
-PLAYER_WORK *net_wk_set2( Sint16 no, void ( *func )( PLAYER_WORK *w ) )
+PLAYER_WORK *tk_eff_set2( Sint16 no, void ( *func )( PLAYER_WORK *w ) )
 {
 	PLAYER_WORK *w ;
 
-	if( !( w = work_get( 0, 3, 0 ) ) ) return 0 ;
+	if( !( w = Pull_work( 0, 3, 0 ) ) ) return 0 ;
 	w->disp_flag = 1 ;
 	w->work_func = func ;
 	w->obj_flag = 1 ;
@@ -626,9 +626,9 @@ void net_wk_obj_set2( PLAYER_WORK *w, Sint16 no )
 	w->obj = join_head->obj[no] ;
 }
 
-void net_wk_free( PLAYER_WORK *w )
+void tk_eff_release( PLAYER_WORK *w )
 {
-	work_free( w ) ;
+	Push_work( w ) ;
 }
 
 /* the mode's name put up */
@@ -637,7 +637,7 @@ void net_mode_name_set( Sint8 no, Float x, Float y )
 	PLAYER_WORK *w ;
 
 	if( no >= 20 ) no = 19 ;
-	w = net_wk_set( 1, net_mode_name_no[no], net_wk_nop ) ;
+	w = tk_eff_set( 1, net_mode_name_no[no], tk_eff_dummy ) ;
 	w->pos.x = x ;
 	w->pos.y = y ;
 }
@@ -752,8 +752,8 @@ dec :
 		else ( *p ) -- ;
 	}
 moved :
-	if( mode & SEL_LR ) net_se_req( 0, NET_SE_CURSOR ) ;
-	else net_se_req( 0, NET_SE_CURSOR ) ;
+	if( mode & SEL_LR ) Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
+	else Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	return 1 ;
 }
 
@@ -861,8 +861,8 @@ dec :
 		else ( *p ) -- ;
 	}
 moved :
-	if( mode & SEL_LR ) net_se_req( side, NET_SE_CURSOR ) ;
-	else net_se_req( side, NET_SE_CURSOR ) ;
+	if( mode & SEL_LR ) Sound_Heart_SYSTEM( side, NET_SE_CURSOR ) ;
+	else Sound_Heart_SYSTEM( side, NET_SE_CURSOR ) ;
 	return 1 ;
 }
 
@@ -924,8 +924,8 @@ dec :
 		else ( *p ) -- ;
 	}
 moved :
-	if( mode & SEL_LR ) net_se_req( 0, NET_SE_CURSOR ) ;
-	else net_se_req( 0, NET_SE_CURSOR ) ;
+	if( mode & SEL_LR ) Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
+	else Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	return 1 ;
 }
 
@@ -961,7 +961,7 @@ dec :
 	if( !*p ) *p = max ;
 	else ( *p ) -- ;
 moved :
-	net_se_req( 0, NET_SE_CURSOR ) ;
+	Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	return 1 ;
 }
 
@@ -1107,7 +1107,7 @@ left :
 	if( !*x ) *x = cols - 1 ;
 	else ( *x ) -- ;
 moved :
-	net_se_req( 0, NET_SE_CURSOR ) ;
+	Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	return 1 ;
 }
 
@@ -1191,20 +1191,20 @@ dec :
 	if( *p == no ) return 0 ;
 found :
 	*p = no ;
-	if( mode & SEL_LR ) net_se_req( 0, NET_SE_CURSOR ) ;
-	else net_se_req( 0, NET_SE_CURSOR ) ;
+	if( mode & SEL_LR ) Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
+	else Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 	return 1 ;
 }
 
 /* the menus' background put up, once */
-void net_bg_set( void )
+void tk_bg_set( void )
 {
 	PLAYER_WORK *w ;
 
 	if( !net_bg_flag ){
 		net_bg_flag = 1 ;
-		sel_back_set2() ;
-		w = net_wk_set( 1, 10, net_wk_nop ) ;
+		net_item00_set() ;
+		w = tk_eff_set( 1, 10, tk_eff_dummy ) ;
 		w->pos.z = -1.0f ;
 	}
 }
@@ -1214,7 +1214,7 @@ void net_sub_dummy_0( void )
 }
 
 /* the choice made: a decide button or the enter key */
-Sint32 net_decide_ck( void )
+Sint32 tk_sw_OK_ck( void )
 {
 	if( net_pad[0].trg & 0x1010 || net_kbd.key == PDD_KEYUS_RETURN ) return 1 ;
 	return 0 ;
@@ -1311,19 +1311,19 @@ void net_wk_kill( void )
 	net_mes_state = 0 ;
 	net_kbd_open = 0 ;
 	net_bg_flag = 0 ;
-	work_list_kill( 3 ) ;
-	work_list_kill( 5 ) ;
+	Work_chain_init( 3 ) ;
+	Work_chain_init( 5 ) ;
 	back_color_set( 0 ) ;
 }
 
 void net_bgm_fade_out( Uint16 time )
 {
-	s3l_fade_out_set( time ) ;
+	sdStreamFadeOutN( time ) ;
 }
 
 void net_bgm_fade_out2( Uint16 time )
 {
-	s3l_fade_out_set( time ) ;
+	sdStreamFadeOutN( time ) ;
 }
 
 void net_bgm_fade_in( Uint16 time )
@@ -1332,9 +1332,9 @@ void net_bgm_fade_in( Uint16 time )
 }
 
 /* a menu's sound */
-void net_se_req( int side, int no )
+void Sound_Heart_SYSTEM( int side, int no )
 {
-	se_req( no, 8 ) ;
+	CpSnd_na_vo_Req( no, 8 ) ;
 }
 
 void net_sub_dummy_5( void )

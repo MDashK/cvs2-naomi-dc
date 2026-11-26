@@ -7,9 +7,9 @@
 #include "shinobi.h"
 #include "key.h"
 
-extern void net_wk_free( PLAYER_WORK *w ) ;
+extern void tk_eff_release( PLAYER_WORK *w ) ;
 extern Sint16 net_trg_ck( int key ) ;
-extern void net_se_req( int side, int no ) ;
+extern void Sound_Heart_SYSTEM( int side, int no ) ;
 extern unsigned long strlen( const char *s ) ;
 extern void *memset( void *s, int c, unsigned long n ) ;
 extern char *strcpy( char *s1, const char *s2 ) ;
@@ -79,14 +79,14 @@ static char kb_rest[128] ;	/* the part still to convert */
 static char kb_kouho_buf[128] ;	/* the conversion's choice */
 static char unk_8C26900C[128] ;	/* unused */
 
-void kb_close( void ) ;
+void kbd_exit( void ) ;
 int net_reset_ck( void ) ;
 Sint32 kb_other_key( void ) ;
 void kb_open( int x, int y, char *str, int max, int kind ) ;
 Sint32 kb_main( void ) ;
 void kb_wk_reset( void ) ;
 int kb_pad_sw( Uint32 sw ) ;
-void kb_soft_move( void ) ;
+void skb_main( void ) ;
 void kb_soft_key( void ) ;
 void kb_hard_rep( void ) ;
 void kb_hard_key( void ) ;
@@ -111,11 +111,11 @@ int kb_roma_kana( int kana, char *s ) ;
 void kb_roma_last( int kana ) ;
 void kb_kana_make( char *s, Uint8 *d ) ;
 void kb_kouho_find( void ) ;
-void kb_page_sel( void ) ;
+void cmd_mode_chg( void ) ;
 void kb_page_next( void ) ;
-void kb_zen_set( void ) ;
-void kb_han_set( void ) ;
-void kb_zenhan( void ) ;
+void cmd_zenkaku( void ) ;
+void cmd_hankaku( void ) ;
+void cmd_han_zen( void ) ;
 void kb_page_next_all( void ) ;
 void kb_shut( void ) ;
 void kb_henkan( void ) ;
@@ -133,7 +133,7 @@ void kb_hard_char( void ) ;
 void kb_soft_char( void ) ;
 void kb_enter( void ) ;
 void kb_esc( void ) ;
-void kb_bs( void ) ;
+void key_backspace( void ) ;
 void kb_space( int a ) ;
 void kb_dakuten( void ) ;
 void kb_handakuten( void ) ;
@@ -152,7 +152,7 @@ void kb_kana_key( void ) ;
 void kb_henkan_key( void ) ;
 void kb_muhenkan_key( void ) ;
 void kb_disp( void ) ;
-void kb_keys_set( void ) ;
+void skb_exec( void ) ;
 void kb_keys_off( void ) ;
 void kb_small_mark( void ) ;
 void kb_small_mark_off( void ) ;
@@ -501,7 +501,7 @@ char *kb_num_chars = "0123456789-" ;
 char *kb_n_kana[2] = { "‚ñ", "ƒ“" } ;
 
 /* the keyboard shut from outside */
-void kb_close( void )
+void kbd_exit( void )
 {
 	if( net_kbd_open != 0 ){
 		net_kbd_open = 0 ;
@@ -569,7 +569,7 @@ void kb_open( int x, int y, char *str, int max, int kind )
 	memset( kb_conv, 0, sizeof( kb_conv ) ) ;
 	memset( kb_rest, 0, sizeof( kb_rest ) ) ;
 	if( !( kind & 0x80 ) ){
-		w = net_wk_set( 1, 7, kb_frame ) ;
+		w = tk_eff_set( 1, 7, kb_frame ) ;
 		KBD_OBJ_WK( w )->kw = kb_w ;
 		w->pos.x = ( Float )x ;
 		w->pos.y = ( Float )y ;
@@ -607,7 +607,7 @@ void kb_open( int x, int y, char *str, int max, int kind )
 		kb_w->mode = 3 ;
 		break ;
 	}
-	kb_keys_set() ;
+	skb_exec() ;
 	memset( kb_text, 0, sizeof( kb_text ) ) ;
 	memset( kb_kana, 0, sizeof( kb_kana ) ) ;
 	strcpy( kb_text, kb_w->str ) ;
@@ -620,7 +620,7 @@ void kb_open( int x, int y, char *str, int max, int kind )
 Sint32 kb_main( void )
 {
 	kb_hard_rep() ;
-	kb_soft_move() ;
+	skb_main() ;
 	if( kb_w->result == 0 ) kb_disp() ;
 	if( kb_w->result == 1 ) strcpy( kb_w->str, kb_text ) ;
 	if( kb_w->result != 0 ) net_kbd_open = 0 ;
@@ -634,12 +634,12 @@ void kb_wk_reset( void )
 
 	if( net_kbd_open == 0 ) return ;
 	if( !( kb_w->kind & 0x80 ) ){
-		w = net_wk_set( 1, 7, kb_frame ) ;
+		w = tk_eff_set( 1, 7, kb_frame ) ;
 		KBD_OBJ_WK( w )->kw = kb_w ;
 		w->pos.x = ( Float )( kb_w->x - 144 ) ;
 		w->pos.y = ( Float )( kb_w->y - 228 ) ;
 	}
-	kb_keys_set() ;
+	skb_exec() ;
 	if( kb_w->small_on != 0 ) kb_small_mark() ;
 }
 
@@ -677,7 +677,7 @@ int kb_pad_sw( Uint32 sw )
 }
 
 /* the pad's keys on the keyboard */
-void kb_soft_move( void )
+void skb_main( void )
 {
 	int dir ;
 
@@ -685,7 +685,7 @@ void kb_soft_move( void )
 	kb_w->sw[0] = net_pad[0].on ;
 	if( kb_w->pad_on == 0 && kb_pad_sw( 0x877f ) ){
 		kb_mode_mark_off() ;
-		kb_keys_set() ;
+		skb_exec() ;
 		return ;
 	}
 	else if( kb_pad_sw( 16 ) ){
@@ -694,35 +694,35 @@ void kb_soft_move( void )
 	}
 	if( kb_pad_sw( 32 ) ){
 		kb_bs_char( 0 ) ;
-		net_se_req( 0, 0x9c ) ;
+		Sound_Heart_SYSTEM( 0, 0x9c ) ;
 	}
 	else {
 		if( kb_pad_sw( 0x100 ) ){
 			kb_space( 1 ) ;
-			net_se_req( 0, 0x9b ) ;
+			Sound_Heart_SYSTEM( 0, 0x9b ) ;
 			return ;
 		}
 		if( kb_pad_sw( 0x200 ) ){
 			if( kb_kana[0] != 0 ){
 				kb_fix() ;
 				if( 0 ) kb_fix() ;	/* left out of the build */
-				net_se_req( 0, 0x9b ) ;
+				Sound_Heart_SYSTEM( 0, 0x9b ) ;
 				return ;
 			}
 			else {
 				kb_w->result = 1 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 		}
 		else if( kb_pad_sw( 0x400 ) ){
-			if( !( port_peri[0]->support & ( PDD_DGT_TC | PDD_DGT_TZ ) ) ) kb_zenhan() ;
+			if( !( port_peri[0]->support & ( PDD_DGT_TC | PDD_DGT_TZ ) ) ) cmd_han_zen() ;
 			else kb_page_next_all() ;
-			net_se_req( 0, 0x9b ) ;
+			Sound_Heart_SYSTEM( 0, 0x9b ) ;
 			return ;
 		}
 		else if( kb_pad_sw( 64 ) ){
 			kb_page_next() ;
-			net_se_req( 0, 0x9b ) ;
+			Sound_Heart_SYSTEM( 0, 0x9b ) ;
 			return ;
 		}
 		else {
@@ -733,8 +733,8 @@ void kb_soft_move( void )
 			else return ;
 			kb_w->cursor = kb_key_move[kb_w->cursor][dir] ;
 			kb_keys_off() ;
-			kb_keys_set() ;
-			net_se_req( 0, 0x9a ) ;
+			skb_exec() ;
+			Sound_Heart_SYSTEM( 0, 0x9a ) ;
 			return ;
 		}
 	}
@@ -748,13 +748,13 @@ void kb_soft_key( void )
 	case 1 :
 	case 2 :
 	case 3 :
-		kb_page_sel() ;
+		cmd_mode_chg() ;
 		break ;
 	case 4 :
-		kb_zen_set() ;
+		cmd_zenkaku() ;
 		break ;
 	case 71 :
-		kb_han_set() ;
+		cmd_hankaku() ;
 		break ;
 	case 5 :
 		kb_left() ;
@@ -796,8 +796,8 @@ void kb_soft_key( void )
 		kb_char_key() ;
 		break ;
 	}
-	if( kb_w->cursor == 9 || kb_w->cursor == 70 && kb_w->result != 0 ) net_se_req( 0, NET_SE_DECIDE ) ;
-	else net_se_req( 0, 0x9b ) ;
+	if( kb_w->cursor == 9 || kb_w->cursor == 70 && kb_w->result != 0 ) Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
+	else Sound_Heart_SYSTEM( 0, 0x9b ) ;
 }
 
 /* the Dreamcast keyboard's key, repeated as the pad's are */
@@ -851,7 +851,7 @@ void kb_hard_key( void )
 		kb_esc() ;
 		break ;
 	case PDD_KEYUS_BACKSPACE :
-		kb_bs() ;
+		key_backspace() ;
 		break ;
 	case PDD_KEYUS_SPACE :
 		kb_space( 0 ) ;
@@ -914,8 +914,8 @@ void kb_hard_key( void )
 		kb_char_key() ;
 		break ;
 	}
-	if( key == PDD_KEYUS_ESC || key == PDD_KEYUS_RETURN && kb_w->result != 0 ) net_se_req( 0, NET_SE_DECIDE ) ;
-	else net_se_req( 0, 0x9b ) ;
+	if( key == PDD_KEYUS_ESC || key == PDD_KEYUS_RETURN && kb_w->result != 0 ) Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
+	else Sound_Heart_SYSTEM( 0, 0x9b ) ;
 }
 
 /* the keyboard's Alt keys held */
@@ -1163,7 +1163,7 @@ void kb_kouho_find( void )
 }
 
 /* the keys' page chosen with the cursor */
-void kb_page_sel( void )
+void cmd_mode_chg( void )
 {
 	int mode ;
 
@@ -1185,7 +1185,7 @@ void kb_page_sel( void )
 	}
 	kb_small_mark_off() ;
 	kb_keys_off() ;
-	kb_keys_set() ;
+	skb_exec() ;
 }
 
 /* the next page */
@@ -1212,22 +1212,22 @@ void kb_page_next( void )
 	}
 	kb_small_mark_off() ;
 	kb_keys_off() ;
-	kb_keys_set() ;
+	skb_exec() ;
 }
 
 /* full width */
-void kb_zen_set( void )
+void cmd_zenkaku( void )
 {
 	if( kb_w->kinds & 2 ) return ;
 	if( kb_zen_ck() ) return ;
 	kb_zen_flip() ;
 	kb_page_set( 0 ) ;
 	kb_keys_off() ;
-	kb_keys_set() ;
+	skb_exec() ;
 }
 
 /* half width */
-void kb_han_set( void )
+void cmd_hankaku( void )
 {
 	if( kb_w->kinds & 1 ) return ;
 	if( !kb_zen_ck() ) return ;
@@ -1235,11 +1235,11 @@ void kb_han_set( void )
 	kb_zen_flip() ;
 	if( kb_page_get() < 2 ) kb_page_set( 3 ) ;
 	kb_keys_off() ;
-	kb_keys_set() ;
+	skb_exec() ;
 }
 
 /* full and half width swapped */
-void kb_zenhan( void )
+void cmd_han_zen( void )
 {
 	if( kb_w->kinds & 3 ) return ;
 	if( !kb_zen_ck() ){
@@ -1253,7 +1253,7 @@ void kb_zenhan( void )
 	}
 	if( kb_w->small_on ) kb_small_mark_off() ;
 	kb_keys_off() ;
-	kb_keys_set() ;
+	skb_exec() ;
 }
 
 /* the next page, through both widths */
@@ -1301,7 +1301,7 @@ void kb_page_next_all( void )
 	}
 	kb_small_mark_off() ;
 	kb_keys_off() ;
-	kb_keys_set() ;
+	skb_exec() ;
 }
 
 /* shut */
@@ -1610,11 +1610,11 @@ void kb_esc( void )
 }
 
 /* Backspace, and with Ctrl all before the place typed at */
-void kb_bs( void )
+void key_backspace( void )
 {
 	if( kb_w->conv != 0 || !kb_ctrl_ck() ){
 		kb_bs_char( 1 ) ;
-		net_se_req( 0, 0x9c ) ;
+		Sound_Heart_SYSTEM( 0, 0x9c ) ;
 	}
 	else if( kb_kana[0] != 0 ) kb_w->kana_pos -= kb_str_del( kb_kana, kb_w->kana_pos ) ;
 	else kb_w->len -= kb_str_del( kb_text, kb_w->len ) ;
@@ -1983,23 +1983,23 @@ void kb_disp( void )
 }
 
 /* the pad's keys' page, its marks and its cursor put out */
-void kb_keys_set( void )
+void skb_exec( void )
 {
 	PLAYER_WORK *w ;
 	int no ;
 
-	w = net_wk_set( 1, kb_page_get(), kb_mark ) ;
+	w = tk_eff_set( 1, kb_page_get(), kb_mark ) ;
 	KBD_OBJ_WK( w )->kw = kb_w ;
 	w->pos.z = 105.0f ;
 	kb_w->page_w = w ;
-	w = net_wk_set( 1, 53, kb_mark ) ;
+	w = tk_eff_set( 1, 53, kb_mark ) ;
 	KBD_OBJ_WK( w )->kw = kb_w ;
 	no = !kb_zen_ck() ? 71 : 4 ;
 	w->pos.x = kb_key_pos[no].x ;
 	w->pos.y = kb_key_pos[no].y + 30.0f ;
 	w->pos.z = 105.2f ;
 	kb_w->mode_w = w ;
-	w = net_wk_set( 1, 53, kb_mark ) ;
+	w = tk_eff_set( 1, 53, kb_mark ) ;
 	KBD_OBJ_WK( w )->kw = kb_w ;
 	no = kb_page_get() ;
 	w->pos.x = kb_key_pos[no].x ;
@@ -2029,7 +2029,7 @@ void kb_keys_set( void )
 		no = 4 ;
 		break ;
 	}
-	w = net_wk_set( 1, no, kb_cursor ) ;
+	w = tk_eff_set( 1, no, kb_cursor ) ;
 	KBD_OBJ_WK( w )->kw = kb_w ;
 	w->pos.x = kb_key_pos[kb_w->cursor].x ;
 	w->pos.y = kb_key_pos[kb_w->cursor].y + 30.0f ;
@@ -2041,10 +2041,10 @@ void kb_keys_set( void )
 /* and taken away */
 void kb_keys_off( void )
 {
-	net_wk_free( kb_w->page_w ) ;
-	net_wk_free( kb_w->cursor_w ) ;
-	net_wk_free( kb_w->mode_w ) ;
-	net_wk_free( kb_w->page_mark ) ;
+	tk_eff_release( kb_w->page_w ) ;
+	tk_eff_release( kb_w->cursor_w ) ;
+	tk_eff_release( kb_w->mode_w ) ;
+	tk_eff_release( kb_w->page_mark ) ;
 	kb_w->pad_on = 0 ;
 }
 
@@ -2053,7 +2053,7 @@ void kb_small_mark( void )
 {
 	PLAYER_WORK *w ;
 
-	w = net_wk_set( 1, 53, kb_mark ) ;
+	w = tk_eff_set( 1, 53, kb_mark ) ;
 	KBD_OBJ_WK( w )->kw = kb_w ;
 	w->pos.x = kb_key_pos[38].x ;
 	w->pos.y = kb_key_pos[38].y + 30.0f ;
@@ -2067,7 +2067,7 @@ void kb_small_mark( void )
 /* and taken away */
 void kb_small_mark_off( void )
 {
-	if( kb_w->small_on != 0 ) net_wk_free( kb_w->kana_mark ) ;
+	if( kb_w->small_on != 0 ) tk_eff_release( kb_w->kana_mark ) ;
 	kb_w->small_on = 0 ;
 }
 
@@ -2078,24 +2078,24 @@ void kb_mode_mark( void )
 	int no, mode ;
 
 	no = !kb_zen_ck() ? 44 : 45 ;
-	w = net_wk_set( 1, no, kb_mark ) ;
+	w = tk_eff_set( 1, no, kb_mark ) ;
 	KBD_OBJ_WK( w )->kw = kb_w ;
 	w->pos.z = 5.0f ;
 	kb_w->mode_w = w ;
 	mode = kb_page_get() ;
-	w = net_wk_set( 1, mode + 46, kb_mark ) ;
+	w = tk_eff_set( 1, mode + 46, kb_mark ) ;
 	KBD_OBJ_WK( w )->kw = kb_w ;
 	w->pos.z = 5.0f ;
 	kb_w->page_mark = w ;
 	if( mode <= 1 ){
 		no = !kb_kana_ck() ? 50 : 51 ;
-		w = net_wk_set( 1, no, kb_mark ) ;
+		w = tk_eff_set( 1, no, kb_mark ) ;
 		KBD_OBJ_WK( w )->kw = kb_w ;
 		w->pos.z = 5.0f ;
 		kb_w->kana_mark = w ;
 	}
 	else kb_w->kana_mark = 0 ;
-	w = net_wk_set( 1, 52, kb_mark ) ;
+	w = tk_eff_set( 1, 52, kb_mark ) ;
 	KBD_OBJ_WK( w )->kw = kb_w ;
 	w->pos.z = 4.8f ;
 	kb_w->mark_back = w ;
@@ -2104,16 +2104,16 @@ void kb_mode_mark( void )
 /* and taken away */
 void kb_mode_mark_off( void )
 {
-	net_wk_free( kb_w->mode_w ) ;
-	net_wk_free( kb_w->page_mark ) ;
-	if( kb_w->kana_mark != 0 ) net_wk_free( kb_w->kana_mark ) ;
-	net_wk_free( kb_w->mark_back ) ;
+	tk_eff_release( kb_w->mode_w ) ;
+	tk_eff_release( kb_w->page_mark ) ;
+	if( kb_w->kana_mark != 0 ) tk_eff_release( kb_w->kana_mark ) ;
+	tk_eff_release( kb_w->mark_back ) ;
 }
 
 /* a mark's work: gone once the keyboard is shut */
 void kb_mark( PLAYER_WORK *w )
 {
-	if( kb_w->result != 0 ) net_wk_free( w ) ;
+	if( kb_w->result != 0 ) tk_eff_release( w ) ;
 }
 
 /* the keyboard's frame's work */
@@ -2121,7 +2121,7 @@ void kb_frame( PLAYER_WORK *w )
 {
 	w->pos.x = ( Float )( kb_w->x - 144 ) ;
 	w->pos.y = ( Float )( 228 - kb_w->y ) ;
-	if( kb_w->result != 0 ) net_wk_free( w ) ;
+	if( kb_w->result != 0 ) tk_eff_release( w ) ;
 }
 
 /* the cursor's work, blinking */
@@ -2138,7 +2138,7 @@ void kb_cursor( PLAYER_WORK *w )
 	}
 	w->obj_flag |= OBJ_TRNSL ;
 	w->col.a = 0.5f * nlSin( DEG_ANG( ANG_DEG( w->timer0 << 11 ) ) ) + 0.5f ;
-	if( kb_w->result != 0 ) net_wk_free( w ) ;
+	if( kb_w->result != 0 ) tk_eff_release( w ) ;
 }
 
 /* the kana-kanji converter's routines, from its table at 8C8E0000 */

@@ -12,7 +12,7 @@
 #define strcmp( s1, s2 )	_builtin_strcmp( s1, s2 )
 
 extern Sint8 net_my_side ;	/* in a network game, the side that is this console's */
-extern Uint32 random( void ) ;
+extern Uint32 Rnd( void ) ;
 extern unsigned long strlen( const char *s ) ;
 extern char *strcat( char *s1, const char *s2 ) ;
 extern int strncmp( const char *s1, const char *s2, unsigned long n ) ;
@@ -63,7 +63,7 @@ extern Uint8 net_word_left ;	/* the bytes left to send */
 extern Uint8 net_no_outside ;	/* the outside line's number is not dialled */
 extern Uint8 net_answered ;	/* the call was answered */
 extern Uint16 net_ping_time[8] ;	/* the PINGs' times, then their mean in the first three: [0] counted down by
-					   net_ping_wait, [1] the frames before the start, [2] the frames the keys are sent ahead */
+					   modem_connect_70, [1] the frames before the start, [2] the frames the keys are sent ahead */
 extern Uint8 net_ping_cnt ;	/* the PINGs made */
 extern Uint8 unk_8C26A12E ;
 extern Uint16 net_mes_recv[10] ;	/* the message received */
@@ -73,11 +73,11 @@ extern SW_WORK net_game_sw2[2] ;	/* and their second set */
 extern NET_KEY net_key_buf[2][64] ;	/* each side's keys of the last 64 frames */
 extern Sint8 net_end_code ;
 extern char net_fight_time[] ;
-extern void net_game_frame( void ) ;
+extern void internet_lobby_act( void ) ;
 extern void net_line_open( void ) ;
-extern void net_server_open( void ) ;
-extern void net_line_close( void ) ;
-extern void net_line_cut( void ) ;
+extern void internet_connect_10( void ) ;
+extern void internet_to_modem( void ) ;
+extern void internet_disconnect( void ) ;
 extern Uint8 net_line_lost ;	/* the line was lost */
 extern Sint16 net_timer ;	/* the end's timer */
 extern Sint16 net_dial_left ;
@@ -103,62 +103,62 @@ extern Uint8 net_mes_decided ;
 extern Uint8 net_kbd_open ;
 
 extern void net_sw_read( void ) ;
-extern void net_tex_load( Uint8 no ) ;
-extern void net_err( Sint8 mes ) ;
+extern void net_char_load( Uint8 no ) ;
+extern void Set_DirectModemError( Sint8 mes ) ;
 extern void net_wk_kill( void ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
 extern void net_bgm_fade_out2( int a, int b ) ;
 extern void net_bgm_fade_in( int a, int b ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void net_sel_move( Sint8 *p, int a, int b ) ;
-extern void net_after_page_set( void ) ;
-extern Sint32 replay_save_main( void ) ;
+extern void result_char_set( void ) ;
+extern Sint32 replay_save_move( void ) ;
 
 static Uint8 net_cont_ret ;	/* what the game's end gives back */
 static Uint8 net_mdm_wait ;	/* frames before the modem's work is run */
 static Sint8 net_lost_cnt ;	/* frames the lost line is waited for */
 static NET_REC net_rec_keep[50] ;	/* the rivals as they were */
 
-void net_idle_set( void ) ;
-void net_idle_0( void ) ;
-void net_idle_1( void ) ;
+void call_init( void ) ;
+void call_select( void ) ;
+void dial_select( void ) ;
 void net_mdm_open( void ) ;
-Sint32 net_mdm_close( void ) ;
+Sint32 modem_finish( void ) ;
 void net_mdm_cut( void ) ;
 Sint8 net_work_init( void ) ;
 void net_ppp_start( void ) ;
-void net_mdm_init( void ) ;
-void net_mdm_redial( void ) ;
+void modem_connect_00( void ) ;
+void modem_connect_00R( void ) ;
 void net_mdm_exec( void ) ;
 void net_mdm_retry( void ) ;
-void net_mdm_script( void ) ;
-void net_mdm_dial_wait( void ) ;
-void net_mdm_connect( void ) ;
-void net_ping( void ) ;
-void net_pong( void ) ;
-void net_ping_wait( void ) ;
-void net_play( void ) ;
+void modem_connect_20( void ) ;
+void modem_connect_30( void ) ;
+void modem_connect_40( void ) ;
+void modem_connect_50( void ) ;
+void modem_connect_60( void ) ;
+void modem_connect_70( void ) ;
+void modem_connect_wait( void ) ;
 void net_error_end( void ) ;
-void net_step_disp( void ) ;
+void dummy_function( void ) ;
 Sint8 net_step( void ) ;
-void net_game_init( void ) ;
-Sint8 net_ready( void ) ;
+void modem_IO_sync_init( void ) ;
+Sint8 match_IO_sync( void ) ;
 void net_key_send( Uint16 sw0, Uint16 sw1 ) ;
-Sint32 net_key_recv( void ) ;
+Sint32 match_IO_read_in( void ) ;
 Sint32 net_line_get( void ) ;
 
-void net_idle_set( void )
+void call_init( void )
 {
 	net_routine_0 = 17 ;
 	net_routine_5 = 0 ;
 }
 
-void net_idle_0( void )
+void call_select( void )
 {
 }
 
-void net_idle_1( void )
+void dial_select( void )
 {
 }
 
@@ -183,7 +183,7 @@ void net_mdm_open( void )
 }
 
 /* the modem closed a step at a time: the line still open while it is */
-Sint32 net_mdm_close( void )
+Sint32 modem_finish( void )
 {
 	if( !net_mdm_opened ) return 0 ;
 	switch( net_close_step ){
@@ -259,10 +259,10 @@ void net_ppp_start( void )
 }
 
 /* the modem opened, closing it first if it was, and its set-up script chosen */
-void net_mdm_init( void )
+void modem_connect_00( void )
 {
 	if( net_mdm_opened ){
-		if( net_mdm_close() ) return ;
+		if( modem_finish() ) return ;
 		else net_close_step = 0 ;
 	}
 	net_mdm_open() ;
@@ -290,12 +290,12 @@ void net_mdm_init( void )
 }
 
 /* the modem closed, a wait, and opened again to dial again */
-void net_mdm_redial( void )
+void modem_connect_00R( void )
 {
 	switch( net_redial_step ){
 	case 0 :
 		if( net_mdm_opened ){
-			if( !net_mdm_close() ){
+			if( !modem_finish() ){
 				net_redial_step ++ ;
 				net_close_step = 0 ;
 				net_step_timer = 180 ;
@@ -351,7 +351,7 @@ void net_mdm_retry( void )
 }
 
 /* the set-up script: each "s" line sent and its OK waited for, then the number dialled at "xx" */
-void net_mdm_script( void )
+void modem_connect_20( void )
 {
 	char buf[64] ;
 	Sint32 sent[1] ;	/* set and never read */
@@ -427,7 +427,7 @@ void net_mdm_script( void )
 }
 
 /* the modem's answer to the dial waited for */
-void net_mdm_dial_wait( void )
+void modem_connect_30( void )
 {
 	char buf[12] ;
 	Sint32 n ;
@@ -475,7 +475,7 @@ void net_mdm_dial_wait( void )
 }
 
 /* the call connected: the dialling side sends the first PING */
-void net_mdm_connect( void )
+void modem_connect_40( void )
 {
 	char buf[8] ;
 	Sint32 i ;
@@ -511,7 +511,7 @@ void net_mdm_connect( void )
 }
 
 /* PING sent and PONG waited for, eight times, the frames each took kept: then START */
-void net_ping( void )
+void modem_connect_50( void )
 {
 	char buf[12] ;
 	Sint32 n ;
@@ -550,7 +550,7 @@ void net_ping( void )
 }
 
 /* each PING answered with PONG, the timer kept: at START the times from them */
-void net_pong( void )
+void modem_connect_60( void )
 {
 	char buf[12] ;
 	Sint32 n ;
@@ -591,7 +591,7 @@ void net_pong( void )
 }
 
 /* the dialling side waits the line's delay before the game starts */
-void net_ping_wait( void )
+void modem_connect_70( void )
 {
 	if( -- net_ping_time[0] <= 0 ){
 		net_routine_0 = 16 ;
@@ -599,36 +599,36 @@ void net_ping_wait( void )
 	}
 }
 
-void net_play( void )
+void modem_connect_wait( void )
 {
 }
 
 /* the modem closed after an error, and the network game left */
 void net_error_end( void )
 {
-	if( net_mdm_close() == 0 ){
+	if( modem_finish() == 0 ){
 		net_routine_0 = 0 ;
 		net_end_code = 3 ;
 	}
 }
 
 /* the connection's step and result shown, for debugging */
-void net_step_disp( void )
+void dummy_function( void )
 {
-	STrPrint( 160, 256, 5, "COM_R_No_0: %d", net_routine_0 ) ;
-	STrPrint( 160, 272, 5, "COM_RET   : %d", net_conn_stat ) ;
+	GTrPrint( 160, 256, 5, "COM_R_No_0: %d", net_routine_0 ) ;
+	GTrPrint( 160, 272, 5, "COM_RET   : %d", net_conn_stat ) ;
 }
 
 /* the connection run a step: how it went */
 Sint8 net_step( void )
 {
 	static void ( *net_step_tbl[] )( void ) = {
-		net_ppp_start, net_line_open, net_server_open, net_game_frame,
-		net_line_close, net_line_cut, net_step_disp, net_idle_set,
-		net_mdm_init, net_mdm_exec, net_mdm_script, net_mdm_dial_wait,
-		net_mdm_connect, net_ping, net_pong, net_ping_wait,
-		net_play, net_idle_0, net_idle_1, net_mdm_redial,
-		net_step_disp, net_error_end, net_step_disp,
+		net_ppp_start, net_line_open, internet_connect_10, internet_lobby_act,
+		internet_to_modem, internet_disconnect, dummy_function, call_init,
+		modem_connect_00, net_mdm_exec, modem_connect_20, modem_connect_30,
+		modem_connect_40, modem_connect_50, modem_connect_60, modem_connect_70,
+		modem_connect_wait, call_select, dial_select, modem_connect_00R,
+		dummy_function, net_error_end, dummy_function,
 	} ;
 
 	net_step_tbl[net_routine_0]() ;
@@ -636,7 +636,7 @@ Sint8 net_step( void )
 }
 
 /* the network game's start: which side is first, and the random numbers drawn the same on both */
-void net_game_init( void )
+void modem_IO_sync_init( void )
 {
 	Sint8 i, n ;
 
@@ -649,12 +649,12 @@ void net_game_init( void )
 		n = net_fight_time[13] - '0' ;
 		n += net_fight_time[12] - '0' ;
 		n += ( net_fight_time[8] - '0' ) * 2 ;
-		for( i = 0 ; i < n ; i ++ ) random() ;
+		for( i = 0 ; i < n ; i ++ ) Rnd() ;
 	}
 }
 
 /* both sides made ready: READY, OK and START sent and answered, then the start: the step, or -1 */
-Sint8 net_ready( void )
+Sint8 match_IO_sync( void )
 {
 	char buf[16] ;
 	Sint32 n ;
@@ -767,7 +767,7 @@ void net_key_send( Uint16 sw0, Uint16 sw1 )
 }
 
 /* the other side's keys read as they come: 0 still waited for or the line lost, 1 read */
-Sint32 net_key_recv( void )
+Sint32 match_IO_read_in( void )
 {
 	Sint32 size ;
 	Sint32 i, no ;
@@ -827,7 +827,7 @@ Sint32 net_key_recv( void )
 }
 
 /* the keys sent and read: 1 both sides' frame is here, 0 waited for, -1 the line lost */
-Sint32 net_key_trans( void )
+Sint32 match_IO_read( void )
 {
 	if( mdm_dcd( net_hn ) == 0 || !net_mdm_opened ){
 		net_line_lost = 1 ;
@@ -836,14 +836,14 @@ Sint32 net_key_trans( void )
 	net_my_pad_kind = pad_kind() ;
 	net_key_send( sw_work[0].now, sw_copy[0].now ) ;
 	net_key_waiting = 0 ;
-	net_key_recv() ;
+	match_IO_read_in() ;
 	if( net_line_lost ) return -1 ;
 	if( net_frame != net_frame_recv[net_my_side] && net_frame != net_frame_recv[net_first_side] && net_key_wait_cnt == 0 ) return 1 ;
 	return 0 ;
 }
 
 /* both sides' keys of the frame played given to the players */
-void net_key_set( void )
+void match_IO_get( void )
 {
 	NET_KEY *key ;
 	Sint32 i ;
@@ -874,7 +874,7 @@ void net_key_set( void )
 }
 
 /* the game's result counted */
-void net_result_count( void )
+void Add_BattleCount( void )
 {
 	Sint32 win ;
 
@@ -905,7 +905,7 @@ void net_result_count( void )
 }
 
 /* in a match, the game's result counted when more games are to come: 1 if so */
-Sint32 net_result_next( void )
+Sint32 ReBattle_Rule_Check( void )
 {
 	NET_RULE *rule ;
 
@@ -913,7 +913,7 @@ Sint32 net_result_next( void )
 	if( rule->net_single ) return 0 ;
 	if( rule->game_max == 0 || rule->game_max > 10 ) return 0 ;
 	if( ( Sint8 )( net_game_cnt + 1 ) >= rule->game_max ) return 0 ;
-	net_result_count() ;
+	Add_BattleCount() ;
 	return 1 ;
 }
 
@@ -925,11 +925,11 @@ void net_game_max_set( void )
 }
 
 /* the game's end: the result counted, and both sides asked to play again */
-void net_cont_0( void )
+void rebattle_check00( void )
 {
 	net_routine_5 ++ ;
 	fade_set( 0, 0, 5 ) ;
-	net_result_count() ;
+	Add_BattleCount() ;
 	net_cont_ans[1] = 0 ;
 	net_cont_ans[0] = 0 ;
 	net_dial_left = 16 ;
@@ -941,8 +941,8 @@ void net_cont_0( void )
 	}
 	net_cont_timer = 1800 ;
 	net_wk_kill() ;
-	net_tex_load( 3 ) ;
-	net_after_page_set() ;
+	net_char_load( 3 ) ;
+	result_char_set() ;
 	bgm_load( BGM_MENU ) ;
 	net_bgm_fade_in( 30, 0 ) ;
 	net_flag_set( 0 ) ;
@@ -973,7 +973,7 @@ Sint32 net_cont_key( Uint16 sw, Uint8 pad )
 }
 
 /* each side's cursor moved and its choice made */
-void net_cont_sel( void )
+void rebattle_select_sub( void )
 {
 	Sint32 i, ret ;
 	Uint16 sw ;
@@ -985,7 +985,7 @@ void net_cont_sel( void )
 			if( ret & 1 ){
 				net_cont_ans[i] = net_cont_cur[i] + 1 ;
 				net_timer = 30 ;
-				net_se_req( net_my_side * 2, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( net_my_side * 2, NET_SE_DECIDE ) ;
 			} else if( ret & 2 ){
 				net_cont_cur[i] = 1 ;
 			}
@@ -994,12 +994,12 @@ void net_cont_sel( void )
 			} else if( sw & 8 ){
 				if( net_cont_cur[i] < 1 ){
 					net_cont_cur[i] ++ ;
-					net_se_req( net_my_side * 2, NET_SE_CURSOR ) ;
+					Sound_Heart_SYSTEM( net_my_side * 2, NET_SE_CURSOR ) ;
 				}
 			} else if( sw & 4 ){
 				if( net_cont_cur[i] > 0 ){
 					net_cont_cur[i] -- ;
-					net_se_req( net_my_side * 2, NET_SE_CURSOR ) ;
+					Sound_Heart_SYSTEM( net_my_side * 2, NET_SE_CURSOR ) ;
 				}
 			}
 		}
@@ -1007,14 +1007,14 @@ void net_cont_sel( void )
 }
 
 /* both sides choose to play again or end */
-void net_cont_1( void )
+void rebattle_check01( void )
 {
 	if( fade_cnt() ) return ;
-	switch( net_key_trans() ){
+	switch( match_IO_read() ){
 	case 1 :
-		net_key_set() ;
+		match_IO_get() ;
 		if( !net_dial_left ){
-			net_cont_sel() ;
+			rebattle_select_sub() ;
 		} else {
 			net_dial_left -- ;
 			return ;
@@ -1058,9 +1058,9 @@ void net_cont_1( void )
 }
 
 /* the modem closed */
-void net_cont_2( void )
+void rebattle_check02( void )
 {
-	if( net_mdm_close() == 0 ){
+	if( modem_finish() == 0 ){
 		net_end_code = 2 ;
 		net_routine_5 ++ ;
 		net_redial_step = 0 ;
@@ -1068,7 +1068,7 @@ void net_cont_2( void )
 }
 
 /* the rival entered in the memory card's list, if the player wants */
-void net_rec_entry( void )
+void bookmark( void )
 {
 	NET_REC *rec ;
 	Uint16 i, ret ;
@@ -1082,7 +1082,7 @@ void net_rec_entry( void )
 		net_redial_step ++ ;
 		net_cursor = 0 ;
 		net_wk_kill() ;
-		net_bg_set() ;
+		tk_bg_set() ;
 		net_timer = 20 ;
 		fade_set( 0xff000000, 20, 0 ) ;
 		break ;
@@ -1101,7 +1101,7 @@ void net_rec_entry( void )
 		}
 		if( ret == 0 ){
 			net_timer = 34 ;
-			net_mes_set_pict( 32, &net_cursor ) ;
+			tk_disp_dialog2( 32, &net_cursor ) ;
 			break ;
 		}
 		net_redial_step = 5 ;
@@ -1126,14 +1126,14 @@ void net_rec_entry( void )
 			net_mes_decided = 1 ;
 			net_redial_step ++ ;
 			net_timer = 16 ;
-			net_se_req( net_my_side * 2, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( net_my_side * 2, NET_SE_DECIDE ) ;
 			break ;
 		}
 		if( net_trg_ck( KEY_MK ) || -- net_timer2 == 0 ){
 			net_dial_left = 2 ;
 			net_redial_step ++ ;
 			net_timer = 2 ;
-			net_se_req( net_my_side * 2, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( net_my_side * 2, NET_SE_CANCEL ) ;
 			break ;
 		}
 		net_sel_move( &net_cursor, 1, SEL_UD_STOP ) ;
@@ -1175,7 +1175,7 @@ void net_rec_entry( void )
 				else if( ret == 1 ){
 					net_redial_step = 7 ;
 					net_timer = 34 ;
-					net_mes_set( 21 ) ;
+					tk_disp_dialog( 21 ) ;
 					net_timer2 = 21 ;
 				}
 				else net_redial_step = 10 ;
@@ -1184,13 +1184,13 @@ void net_rec_entry( void )
 				net_redial_step = 7 ;
 				net_timer = 34 ;
 				net_dial_left = 3 ;
-				net_mes_set( 22 ) ;
+				tk_disp_dialog( 22 ) ;
 				net_timer2 = 22 ;
 			}
 		} else {
 			net_redial_step = 7 ;
 			net_timer = 34 ;
-			net_mes_set( 66 ) ;
+			tk_disp_dialog( 66 ) ;
 			net_timer2 = 66 ;
 		}
 		break ;
@@ -1228,10 +1228,10 @@ void net_rec_entry( void )
 }
 
 /* the rival entered, then the next step */
-void net_cont_3( void )
+void rebattle_check03( void )
 {
 	net_sw_read() ;
-	net_rec_entry() ;
+	bookmark() ;
 	if( net_redial_step == 10 ){
 		net_routine_5 ++ ;
 		net_redial_step = 2 ;
@@ -1240,13 +1240,13 @@ void net_cont_3( void )
 }
 
 /* the player asked to save, and the save made: 1 done */
-Sint32 net_save( void )
+Sint32 tk_replay_save( void )
 {
 	switch( net_redial_step ){
 	case 0 :
 		net_redial_step ++ ;
 		net_wk_kill() ;
-		net_bg_set() ;
+		tk_bg_set() ;
 		net_timer = 20 ;
 		fade_set( 0xff000000, 20, 0 ) ;
 		break ;
@@ -1258,7 +1258,7 @@ Sint32 net_save( void )
 		net_cursor = 0 ;
 		net_dial_left = 0 ;
 		net_timer = 34 ;
-		net_mes_set_pict( 84, &net_cursor ) ;
+		tk_disp_dialog2( 84, &net_cursor ) ;
 	case 3 :
 		if( -- net_timer ) break ;
 		net_redial_step ++ ;
@@ -1266,14 +1266,14 @@ Sint32 net_save( void )
 	case 4 :
 		if( net_trg_ck( 0x1010 ) ){
 			net_redial_step ++ ;
-			net_se_req( net_my_side * 2, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( net_my_side * 2, NET_SE_DECIDE ) ;
 			net_mes_decided = 1 ;
 			net_dial_left = net_cursor ;
 			net_timer = 16 ;
 			break ;
 		}
 		if( net_trg_ck( KEY_MK ) ){
-			net_se_req( net_my_side * 2, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( net_my_side * 2, NET_SE_CANCEL ) ;
 			net_redial_step ++ ;
 			net_dial_left = 1 ;
 			net_timer = 0 ;
@@ -1307,7 +1307,7 @@ Sint32 net_save( void )
 		Sys->routine_2 = 0 ;
 	case 8 :
 		net_cont_ret = 3 ;
-		if( replay_save_main() ) net_redial_step ++ ;
+		if( replay_save_move() ) net_redial_step ++ ;
 		break ;
 	case 9 :
 		return 1 ;
@@ -1319,10 +1319,10 @@ Sint32 net_save( void )
 }
 
 /* the save, then the next step */
-void net_cont_4( void )
+void rebattle_check04( void )
 {
 	net_sw_read() ;
-	if( net_save() ){
+	if( tk_replay_save() ){
 		net_routine_5 ++ ;
 		net_redial_step = 0 ;
 		net_timer = 32 ;
@@ -1332,7 +1332,7 @@ void net_cont_4( void )
 }
 
 /* the totals kept, and the network game ended */
-void net_cont_5( void )
+void rebattle_check06( void )
 {
 	if( net_cont_sent == 0 ){
 		net_total_games += net_game_cnt ;
@@ -1340,7 +1340,7 @@ void net_cont_5( void )
 		net_total_lose += net_lose_cnt ;
 		net_total_draw += net_draw_cnt ;
 	}
-	net_game_end( 1 ) ;
+	ret_lobby_init( 1 ) ;
 	net_cont_ret = 4 ;
 }
 
@@ -1348,7 +1348,7 @@ void net_cont_5( void )
 Sint32 net_cont( void )
 {
 	static void ( *net_cont_tbl[] )( void ) = {
-		net_cont_0, net_cont_1, net_cont_2, net_cont_3, net_cont_4, net_cont_5,
+		rebattle_check00, rebattle_check01, rebattle_check02, rebattle_check03, rebattle_check04, rebattle_check06,
 	} ;
 
 	net_cont_ret = 0 ;
@@ -1411,9 +1411,9 @@ void net_flag_set( Sint32 flag )
 }
 
 /* the network game ended: back to the network menu, or to its error */
-void net_game_end( Sint32 a )
+void ret_lobby_init( Sint32 a )
 {
-	stream_stop() ;
+	sdStreamStopN() ;
 	sound_all_off() ;
 	net_wk_kill() ;
 	net_work_init() ;
@@ -1438,8 +1438,8 @@ void net_game_end( Sint32 a )
 	net_kbd_open = 0 ;
 	if( net_line_lost ){
 		replay_net_end() ;
-		net_tex_load( 0 ) ;
+		net_char_load( 0 ) ;
 		net_w.r_no[4] = 3 ;
-		net_err( 43 ) ;
+		Set_DirectModemError( 43 ) ;
 	}
 }

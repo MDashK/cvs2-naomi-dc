@@ -20,8 +20,10 @@
   An image is read where it is.
 
 Other folders can be set in `cvs2.cfg` (`arcade = ...`, `dc = ...`) or given on the command line
-(`cvs2 --dc D:\games\cvs2-disc`). With both found it asks which to play, once. If something is missing,
-it says what and where; put it there and press Enter.
+(`cvs2 --dc D:\games\cvs2-disc`). With both found it asks which to play, once, in its own window: left and
+right, then A or Enter (B or Escape quits); the mouse works too. `mode = arcade` or `dc` in `cvs2.cfg` keeps the
+answer; take it out to be asked again. If something is missing, it says what and where; put it there and press
+A or Enter. The game never opens a system dialog, so all of this works with a controller in Steam's Game Mode.
 
 ## Keys
 

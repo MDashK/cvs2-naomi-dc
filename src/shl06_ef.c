@@ -1,23 +1,23 @@
 /* E. Honda's effects: the picture shown with his stamp, as he comes in and in his taunt. */
 #include "player.h"
 
-static void stamp_main( PLAYER_WORK *ew ) ;
+static void pls06_move( PLAYER_WORK *ew ) ;
 static void stamp_0( PLAYER_WORK *ew ) ;
-static void stamp_init( PLAYER_WORK *ew ) ;
+static void type00_int( PLAYER_WORK *ew ) ;
 static void stamp_move( PLAYER_WORK *ew ) ;
-static void stamp_run( PLAYER_WORK *ew ) ;
+static void ty00_m00( PLAYER_WORK *ew ) ;
 static void stamp_die( PLAYER_WORK *ew ) ;
 static void stamp_free( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			An effect of his, by its type; its work returned	*/
 /****************************************************************/
-PLAYER_WORK *shl06_ef_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
+PLAYER_WORK *pls06_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
-		ew->work_func = stamp_main ;
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
+		ew->work_func = pls06_move ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
 		ew->char_side = w->pl_index ;
@@ -34,7 +34,7 @@ PLAYER_WORK *shl06_ef_set( PLAYER_WORK *w, Uint8 type, Uint8 no )
 /*			its type run unless his opponent's sa_stop_flag is	*/
 /*			set; gone once his work is another fighter's		*/
 /*==============================================================*/
-static void stamp_main( PLAYER_WORK *ew )
+static void pls06_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
 		stamp_0
@@ -43,7 +43,7 @@ static void stamp_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -60,7 +60,7 @@ static void stamp_main( PLAYER_WORK *ew )
 static void stamp_0( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		stamp_init,
+		type00_int,
 		stamp_move,
 		stamp_die,
 		stamp_free
@@ -73,7 +73,7 @@ static void stamp_0( PLAYER_WORK *ew )
 /*			The first step: picture 0 at his place and way,		*/
 /*			4 less on z											*/
 /*==============================================================*/
-static void stamp_init( PLAYER_WORK *ew )
+static void type00_int( PLAYER_WORK *ew )
 {
 	PLAYER_WORK *w = ew->master_w ;
 	PL_CHAR_HEAD *hd ;
@@ -84,7 +84,7 @@ static void stamp_init( PLAYER_WORK *ew )
 	ew->dir = 0 ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, 0 ) ;
+	ef_char_set( ew, tbl, 0 ) ;
 	ew->col_flag = 1 ;
 	ew->col_no = w->col_no ;
 	ew->rl_flag = w->rl_flag ;
@@ -101,7 +101,7 @@ static void stamp_init( PLAYER_WORK *ew )
 static void stamp_move( PLAYER_WORK *ew )
 {
 	static void ( *tbl[] )( PLAYER_WORK *ew ) = {
-		stamp_run
+		ty00_m00
 	} ;
 	PLAYER_WORK *w = ew->master_w ;
 
@@ -109,9 +109,9 @@ static void stamp_move( PLAYER_WORK *ew )
 }
 
 /* the picture run; hidden once it has run out */
-static void stamp_run( PLAYER_WORK *ew )
+static void ty00_m00( PLAYER_WORK *ew )
 {
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 	if( ew->cg_end_flag < 0 ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
@@ -129,5 +129,5 @@ static void stamp_die( PLAYER_WORK *ew )
 
 static void stamp_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

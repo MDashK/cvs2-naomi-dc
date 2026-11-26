@@ -17,7 +17,7 @@ typedef struct MES_WORK {
 /* message.c */
 extern void mes_puts( const MES_WORK *mw ) ;
 extern void mes_font_start( void ) ;
-extern void mes_font_disp( const MES_WORK *mw, Float pz ) ;
+extern void FontPut( const MES_WORK *mw, Float pz ) ;
 extern void mes_font_end( void ) ;
 
 /* light.c: the scenes' light, by number */
@@ -36,7 +36,7 @@ typedef struct FADE_WORK {
 	Sint32	step;	/* 014: the wipe's step */
 	Uint8	unk_18[0x20 - 0x18];
 } FADE_WORK;
-extern void fade_init( void ) ;
+extern void screen_init( void ) ;
 extern void fade_set( int col, int time, int out ) ;
 extern Uint32 fade_cnt( void ) ;	/* the frames the fade has left */
 
@@ -51,15 +51,15 @@ typedef struct COL_WORK {
 	Uint16	col[16];	/* 010: the line's 16 colours */
 } COL_WORK;
 
-extern void col_set( void *col, int no, int cnt ) ;	/* cnt lines of 16 colours into col_work from no, the first clear */
+extern void cpsprpltset( void *col, int no, int cnt ) ;	/* cnt lines of 16 colours into col_work from no, the first clear */
 extern void col_set2( void *col, int no, int cnt ) ;	/* the same, as they are */
 extern void lz_unpack16( Sint16 *src, Uint16 *dst ) ;	/* unpacks LZ-style word data */
 
 extern void back_color_set( int no ) ;	/* the background colour, by number */
-extern void fog_set( int no ) ;	/* the fog, by number */
+extern void fog_init( int no ) ;	/* the fog, by number */
 extern void stg_light_set( void ) ;	/* the stage's light, fog and effects */
 extern void stg_fog_set( void ) ;
-extern void stg_ef_set( void ) ;
+extern void stage_set_init( void ) ;
 
 /* the fog table: fog_table_set makes it, fog_disp sends it */
 #define FOG_TABLE	129

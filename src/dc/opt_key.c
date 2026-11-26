@@ -8,17 +8,17 @@
 extern int sw_decide_ck( Sint8 side ) ;	/* decide pressed on side's pad */
 extern int sw_cancel_ck( Sint8 side ) ;
 
-void opt_key( void ) ;
-static void opt_key_move( Sint8 side, Sint16 *cur ) ;
+void button_config_move( void ) ;
+static void button_conf_input_check( Sint8 side, Sint16 *cur ) ;
 static int opt_key_port_ck( Sint8 side, Sint16 *cur ) ;
 static void opt_key_set( void ) ;
 static void opt_key_obj_main( PLAYER_WORK *w ) ;
-static void opt_key_obj_0( PLAYER_WORK *w ) ;
-static void opt_key_obj_1( PLAYER_WORK *w ) ;
-static void opt_key_obj_2( PLAYER_WORK *w ) ;
-static void opt_key_obj_3( PLAYER_WORK *w ) ;
-static void opt_key_obj_4( PLAYER_WORK *w ) ;
-static void opt_key_obj_set( void ) ;
+static void bt_model_000( PLAYER_WORK *w ) ;
+static void bt_model_001( PLAYER_WORK *w ) ;
+static void bt_model_002( PLAYER_WORK *w ) ;
+static void bt_model_003( PLAYER_WORK *w ) ;
+static void bt_model_004( PLAYER_WORK *w ) ;
+static void button_set00( void ) ;
 
 /* a work of the page: its routine, its model, its side, its row and which of a row's choices */
 typedef struct KEY_OBJ_DATA {
@@ -38,7 +38,7 @@ static NLCOLOR col_tbl[5] = {
 /* each side's buttons' uses and its vibration, as edited */
 static Uint16 opt_key_w[2][9] ;
 
-void opt_key( void )
+void button_config_move( void )
 {
 	switch( Sys->routine_3 ){
 	case 0:
@@ -57,17 +57,17 @@ void opt_key( void )
 		opt_key_w[1][4] = option_w.key_config[1].key[4] ;
 		opt_key_w[1][5] = option_w.key_config[1].key[5] ;
 		opt_key_w[1][6] = option_w.vib_bit >> 1 ;
-		opt_scene_init() ;
+		cs_option_init_sub() ;
 		scene_file_set( SCENE_OPT_KEY ) ;
 		scene_file_set( SCENE_COMMON ) ;
 		break ;
 	case 1:
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		Sys->routine_3 ++ ;
 		Sys->timer4 = 20 ;
 		Sys->timer3 = 0 ;
-		opt_disp_set() ;
-		opt_key_obj_set() ;
+		option_set_common() ;
+		button_set00() ;
 		Sys->timer2 = 0 ;
 		Sys->timer0 = Sys->timer1 = 0 ;
 		Sys->timer5 = Sys->timer6 = 1 ;
@@ -82,8 +82,8 @@ void opt_key( void )
 		Sys->routine_3 ++ ;
 		break ;
 	case 3:
-		opt_key_move( 0, &Sys->timer0 ) ;
-		opt_key_move( 1, &Sys->timer1 ) ;
+		button_conf_input_check( 0, &Sys->timer0 ) ;
+		button_conf_input_check( 1, &Sys->timer1 ) ;
 		break ;
 	case 4:
 		Sys->routine_3 ++ ;
@@ -100,7 +100,7 @@ void opt_key( void )
 }
 
 /* a side's cursor: rows 0 to 5 its buttons, 6 the vibration, 7 the defaults, 8 leave */
-static void opt_key_move( Sint8 side, Sint16 *cur )
+static void button_conf_input_check( Sint8 side, Sint16 *cur )
 {
 	Uint16 sw ;
 
@@ -146,7 +146,7 @@ static void opt_key_move( Sint8 side, Sint16 *cur )
 						Sys->timer2 = 60 ;
 						opt_key_w[side][6] = 1 ;
 						opt_key_set() ;
-						vib_req( side, 1 ) ;
+						Vib_req( side, 1 ) ;
 					}
 				}
 				if( sw & KEY_RIGHT ){
@@ -215,14 +215,14 @@ static void opt_key_set( void )
 static void opt_key_obj_main( PLAYER_WORK *w )
 {
 	static void ( *opt_key_obj_jmp[] )( PLAYER_WORK *w ) = {
-		opt_key_obj_0, opt_key_obj_1, opt_key_obj_2, opt_key_obj_3, opt_key_obj_4,
+		bt_model_000, bt_model_001, bt_model_002, bt_model_003, bt_model_004,
 	} ;
 
 	opt_key_obj_jmp[MENU_WK( w )->type]( w ) ;
 }
 
 /* a side's cursor: wider at the vibration's row, and at leave out to its side */
-static void opt_key_obj_0( PLAYER_WORK *w )
+static void bt_model_000( PLAYER_WORK *w )
 {
 	static VEC3 scale_tbl[9] = {
 		{ 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f },
@@ -253,13 +253,13 @@ static void opt_key_obj_0( PLAYER_WORK *w )
 		w->pos.y = pos_y[cur] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a button's name: the C and Z buttons' as the pad has them */
-static void opt_key_obj_1( PLAYER_WORK *w )
+static void bt_model_001( PLAYER_WORK *w )
 {
 	static Sint8 col_no[6] = { 1, 2, 0, 3, 4, 0 } ;	/* each row's colour */
 	Sint16 cur ;
@@ -299,13 +299,13 @@ static void opt_key_obj_1( PLAYER_WORK *w )
 		else w->col = col_tbl[col_no[MENU_WK( w )->sub]] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* a side's panel */
-static void opt_key_obj_2( PLAYER_WORK *w )
+static void bt_model_002( PLAYER_WORK *w )
 {
 	Sint16 cur ;
 
@@ -322,7 +322,7 @@ static void opt_key_obj_2( PLAYER_WORK *w )
 		else w->col = menu_col_tbl[0] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
@@ -331,7 +331,7 @@ static void opt_key_obj_2( PLAYER_WORK *w )
 static Float row_y[9] = { -90.0f, -180.0f, -270.0f, -360.0f, -450.0f, -540.0f, 0.0f, 0.0f, 0.0f } ;
 
 /* a row's choice: a button's use, the vibration's on and off, the defaults and leave */
-static void opt_key_obj_3( PLAYER_WORK *w )
+static void bt_model_003( PLAYER_WORK *w )
 {
 	Sint16 cur ;
 
@@ -377,13 +377,13 @@ static void opt_key_obj_3( PLAYER_WORK *w )
 		}
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the arrows either side of the cursor's use, lit for six frames as it changes */
-static void opt_key_obj_4( PLAYER_WORK *w )
+static void bt_model_004( PLAYER_WORK *w )
 {
 	Sint16 cur ;
 
@@ -419,13 +419,13 @@ static void opt_key_obj_4( PLAYER_WORK *w )
 		w->col = menu_col_tbl[5] ;
 		break ;
 	case 99:
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	}
 }
 
 /* the page's works: the two cursors, then the rest from a table */
-static void opt_key_obj_set( void )
+static void button_set00( void )
 {
 	static KEY_OBJ_DATA key_obj_tbl[60] = {
 		{ 2, 23, 0, 0, 0 }, { 2, 24, 1, 0, 0 },
@@ -444,7 +444,7 @@ static void opt_key_obj_set( void )
 	int i ;
 
 	for( i = 0 ; i < 2 ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_key_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -460,7 +460,7 @@ static void opt_key_obj_set( void )
 		w->timer1 = 0 ;
 	}
 	for( i = 0 ; i < sizeof( key_obj_tbl ) / sizeof( key_obj_tbl[0] ) ; i ++ ){
-		if( ( w = work_get( 0, 3, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 		w->work_func = opt_key_obj_main ;
 		w->obj_flag = OBJ_POS | OBJ_FADE ;
 		w->disp_flag = 0 ;
@@ -477,5 +477,5 @@ static void opt_key_obj_set( void )
 		w->timer0 = 0 ;
 		w->timer1 = 0 ;
 	}
-	opt_panel_set( 44 ) ;
+	option_bg_set( 44 ) ;
 }

@@ -7,6 +7,8 @@
 typedef struct {
     uint64_t gd_ns, tex_ns, conv_ns;
     uint64_t sync_ns, lz_ns, open_ns, end_ns, adx_ns, fopen_ns, seek_ns, fclose_ns;
+    uint64_t vbl_ns, gpuw_ns, lists_ns, draws_ns, fend_ns;     /* the 3DS's present: its waits and its work */
+    uint32_t luts, lut_words;                                 /* the 3DS's palettes sent to the lighting's tables */
     uint32_t gd_bytes, gd_sync, gd_req, gd_open, tex_calls, tex_conv, gd_wait;
 } FRAME_LOG;
 extern FRAME_LOG fl;

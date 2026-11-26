@@ -23,6 +23,7 @@
 #include "input_sdl.h"
 #include "menu_sdl.h"
 #include "front_art.h"
+#include "menu_font.h"
 #include "hunt.h"
 #ifdef _WIN32
 #include "console_win32.h"
@@ -890,56 +891,315 @@ static void present_menu(void) {
     show(screen);
 }
 
-/* broken at spaces into lines of cols characters; the y below it */
-static int draw_wrapped(int x, int y, int cols, const char* text, uint32_t color) {
-    char line[128];
-    while (*text != 0) {
-        int n = (int)strcspn(text, "\n"), cut = n;
-        if (n > cols) {
-            for (cut = cols; cut > 0 && text[cut] != ' '; cut--) {
-            }
-            cut = cut > 0 ? cut : cols;
+/* ---- the player's own screens: which game to play, what data is missing, and why the game stops. They are drawn
+   in the window and work with a controller, the keyboard or the mouse, never a system dialog, which Steam's Game Mode
+   gives no controller. CvS2's yellow diamonds behind them (front_ground.c), its logo, and its font when it can be
+   read, else the menus' own ---- */
+
+static int screen_font;     /* the game's font read */
+static uint64_t main_thread;
+
+static void screen_plot(void* to, int x, int y, uint32_t rgb, int alpha) {
+    uint32_t* p;
+    (void)to;
+    if (x < 0 || y < 0 || x >= RD_WIDTH || y >= RD_HEIGHT) {
+        return;
+    }
+    p = &frame[y * RD_WIDTH + x];
+    if (alpha < 255) {
+        uint32_t out = 0;
+        int k;
+        for (k = 0; k < 24; k += 8) {
+            int a = (int)(*p >> k & 255), b = (int)(rgb >> k & 255);
+            out |= (uint32_t)(a + (b - a) * alpha / 255) << k;
         }
-        snprintf(line, sizeof line, "%.*s", cut, text);
-        menu_text(frame, RD_WIDTH, RD_HEIGHT, x, y, line, color, 1);
-        y += 12;
-        text += cut;
-        text += *text == ' ' || *text == '\n';
+        rgb = out;
+    }
+    *p = 0xFF000000u | rgb;
+}
+
+static int screen_small;    /* text too long for the large letters: smaller ones */
+#define SCREEN_SIZE (screen_small ? 11 : 16)    /* the text's height */
+#define SCREEN_LINE (screen_small ? 14 : 22)
+
+static int screen_text_width(const char* s) {
+    return screen_font ? front_text_width(s, SCREEN_SIZE) : (int)strlen(s) * (screen_small ? 6 : 12);
+}
+
+static void screen_text(int x, int y, const char* s, uint32_t rgb) {
+    char line[256], *c;
+    snprintf(line, sizeof line, "%s", s);
+    for (c = line; *c != 0; c++) {
+        *c = *c == '\\' ? '/' : *c;     /* the game's font has a heart there */
+    }
+    s = line;
+    if (screen_font) {
+        front_text(screen_plot, NULL, x, y, s, rgb, SCREEN_SIZE, 0);
+    } else {
+        menu_text(frame, RD_WIDTH, RD_HEIGHT, x, y + 1, s, 0xFF000000u | rgb, screen_small ? 1 : 2);
+    }
+}
+
+static void screen_centred(int y, const char* s, uint32_t rgb) {
+    screen_text((RD_WIDTH - screen_text_width(s)) / 2, y, s, rgb);
+}
+
+/* text broken into lines at most w wide (at spaces, or inside a word too long for one line), drawn from y when draw;
+   the y below it */
+static int screen_wrapped(int x, int y, int w, const char* text, uint32_t rgb, int draw) {
+    char line[256];
+    while (*text != 0) {
+        int n = 0, fit = 0, space = 0;
+        while (text[n] != 0 && text[n] != '\n' && n < (int)sizeof line - 1) {
+            memcpy(line, text, (size_t)n + 1);
+            line[n + 1] = 0;
+            if (screen_text_width(line) > w) {
+                break;
+            }
+            n++;
+            fit = n;
+            space = text[n - 1] == ' ' ? n : space;
+        }
+        if (text[n] != 0 && text[n] != '\n' && space > 0) {
+            fit = space;
+        }
+        fit = fit > 0 ? fit : 1;
+        snprintf(line, sizeof line, "%.*s", fit, text);
+        if (draw) {
+            screen_text(x, y, line, rgb);
+        }
+        y += SCREEN_LINE;
+        text += fit;
+        while (*text == ' ') {
+            text++;
+        }
+        if (*text == '\n') {
+            y += text[1] == '\n' ? SCREEN_LINE / 2 : 0;
+            text += text[1] == '\n' ? 2 : 1;
+        }
     }
     return y;
 }
 
-/* what data is missing, until Enter finds it (1) or Escape quits (0) */
-static int missing_screen(int argc, char** argv) {
-    if (pick_message()[0] == 0 || getenv("CVS2_FRAMES") != NULL) {
+/* the ground and the logo, and text on a dark panel below it, with room left for below pixels over the hint; text
+   too long for that is drawn without the logo, then smaller. The y below the text */
+static int screen_back(const char* text, int below) {
+    int y = 160, bottom = y, logo = 1, limit = RD_HEIGHT - 52 - below;
+    front_background(screen_plot, NULL, 0, 0, RD_WIDTH, RD_HEIGHT, 0, 0);
+    while (*text == '\n') {
+        text++;
+    }
+    screen_small = 0;
+    if (*text != 0 && (bottom = screen_wrapped(56, y, RD_WIDTH - 112, text, 0xFFFFFF, 0)) > limit) {
+        logo = 0;
+        bottom += 24 - y;
+        y = 24;
+        if (bottom > limit) {
+            screen_small = 1;
+            bottom = screen_wrapped(56, y, RD_WIDTH - 112, text, 0xFFFFFF, 0);
+        }
+    }
+    if (logo) {
+        front_logo(screen_plot, NULL, (RD_WIDTH - front_logo_width(120)) / 2, 14, 120);
+    }
+    if (*text == 0) {
+        return y;
+    }
+    front_shade(screen_plot, NULL, 40, y - 10, RD_WIDTH - 80, bottom - y + 12);
+    y = screen_wrapped(56, y, RD_WIDTH - 112, text, 0xFFFFFF, 1) + 2;
+    screen_small = 0;
+    return y;
+}
+
+static void screen_hint(const char* s) {
+    int w = screen_text_width(s);
+    front_shade(screen_plot, NULL, (RD_WIDTH - w) / 2 - 10, RD_HEIGHT - 42, w + 20, SCREEN_LINE + 8);
+    screen_centred(RD_HEIGHT - 36, s, 0xC0C8D8);
+}
+
+static void screen_show(void) {
+    SDL_UpdateTexture(screen, NULL, frame, RD_WIDTH * 4);
+    show(screen);
+}
+
+enum { NAV_NONE, NAV_LEFT, NAV_RIGHT, NAV_OK, NAV_BACK, NAV_OTHER, NAV_POINT, NAV_CLICK, NAV_QUIT };
+
+/* an event as a screen's move: the arrows, the d-pad or the left stick; Enter, Space, A or Start; Escape, B or Back;
+   the mouse, at *x, *y in the picture's 640 by 480 */
+static int screen_nav(SDL_Event* e, int* x, int* y) {
+    static int stick;
+    if (window_key(e)) {
+        return NAV_NONE;
+    }
+    switch (e->type) {
+    case SDL_EVENT_QUIT:
+        return NAV_QUIT;
+    case SDL_EVENT_GAMEPAD_ADDED:
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        input_event(e);     /* the controllers opened, as the game will use them */
+        return NAV_NONE;
+    case SDL_EVENT_KEY_DOWN:
+        switch (key_sym(e)) {
+        case SDLK_LEFT:
+        case SDLK_UP:
+            return NAV_LEFT;
+        case SDLK_RIGHT:
+        case SDLK_DOWN:
+            return NAV_RIGHT;
+        case SDLK_RETURN:
+        case SDLK_KP_ENTER:
+        case SDLK_SPACE:
+            return e->key.repeat ? NAV_NONE : NAV_OK;
+        case SDLK_ESCAPE:
+            return e->key.repeat ? NAV_NONE : NAV_BACK;
+        default:
+            return e->key.repeat ? NAV_NONE : NAV_OTHER;
+        }
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+        switch (e->gbutton.button) {
+        case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+        case SDL_GAMEPAD_BUTTON_DPAD_UP:
+            return NAV_LEFT;
+        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+        case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
+            return NAV_RIGHT;
+        case SDL_GAMEPAD_BUTTON_SOUTH:
+        case SDL_GAMEPAD_BUTTON_START:
+            return NAV_OK;
+        case SDL_GAMEPAD_BUTTON_EAST:
+        case SDL_GAMEPAD_BUTTON_BACK:
+            return NAV_BACK;
+        default:
+            return NAV_OTHER;
+        }
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        if (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFTX || e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY) {
+            int way = e->gaxis.value > 24000 ? 1 : e->gaxis.value < -24000 ? -1 : 0, was = stick;
+            stick = way;
+            return way != 0 && way != was ? (way < 0 ? NAV_LEFT : NAV_RIGHT) : NAV_NONE;
+        }
+        return NAV_NONE;
+    case SDL_EVENT_MOUSE_MOTION:
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+#ifdef CVS2_SDL3
+        SDL_ConvertEventToRenderCoordinates(renderer, e);
+#endif
+        if (e->type == SDL_EVENT_MOUSE_MOTION) {
+            *x = (int)e->motion.x, *y = (int)e->motion.y;
+            return NAV_POINT;
+        }
+        *x = (int)e->button.x, *y = (int)e->button.y;
+        return e->button.button == SDL_BUTTON_LEFT ? NAV_CLICK : NAV_OTHER;
+    default:
+        return NAV_NONE;
+    }
+}
+
+/* a window for the screens before the game's: 0 when none can be opened */
+static int screen_window(void) {
+    if (window == NULL && !open_window()) {
         return 0;
     }
-    if (!open_window()) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Capcom vs. SNK 2", pick_message(), NULL);
+    if (!screen_font) {
+        screen_font = front_font_load();
+    }
+    return 1;
+}
+
+/* both versions found: which to play, 0 the arcade, 1 the Dreamcast, -1 to quit (start.c) */
+int sdl_ask(const char* text) {
+    static const char* const name[2] = { "ARCADE", "DREAMCAST" };
+    static const char* const note[2] = { "NAOMI", "Japanese disc" };
+    static const uint32_t diamond[2] = { FRONT_RED, FRONT_BLUE };
+    enum { BOX_W = 240, BOX_H = 64, GAP = 32, BOX_X = (RD_WIDTH - 2 * BOX_W - GAP) / 2 };
+    int chosen = 0;
+    if (!screen_window()) {
+        fprintf(stderr, "%s\nno window: %s\n", text, SDL_GetError());
+        return -1;
+    }
+    SDL_SetWindowTitle(window, "Capcom vs. SNK 2");
+    for (;;) {
+        SDL_Event e;
+        int i, y = screen_back(text, 100), box_y = y + 18;
+        for (i = 0; i < 2; i++) {
+            int x = BOX_X + i * (BOX_W + GAP), on = i == chosen;
+            front_box(screen_plot, NULL, x, box_y, BOX_W, BOX_H, 0, on ? FRONT_YELLOW : 0x484058, 3);
+            front_diamond(screen_plot, NULL, x + 26, box_y + BOX_H / 2, 12, diamond[i]);
+            screen_text(x + 50, box_y + 10, name[i], on ? FRONT_YELLOW : 0x8088A0);
+            screen_text(x + 50, box_y + 36, note[i], on ? 0xFFFFFF : 0x8088A0);
+        }
+        screen_hint("A or ENTER: PLAY      B or ESC: QUIT");
+        screen_show();
+        while (SDL_PollEvent(&e)) {
+            int mx = -1, my = -1, nav = screen_nav(&e, &mx, &my), at = -1;
+            for (i = 0; i < 2; i++) {
+                int x = BOX_X + i * (BOX_W + GAP);
+                at = mx >= x && mx < x + BOX_W && my >= box_y && my < box_y + BOX_H ? i : at;
+            }
+            if (nav == NAV_LEFT || nav == NAV_RIGHT) {
+                chosen = nav == NAV_LEFT ? 0 : 1;
+            } else if (nav == NAV_POINT && at >= 0) {
+                chosen = at;
+            } else if (nav == NAV_OK || (nav == NAV_CLICK && at >= 0)) {
+                return at >= 0 ? at : chosen;
+            } else if (nav == NAV_BACK || nav == NAV_QUIT) {
+                return -1;
+            }
+        }
+    }
+}
+
+/* why the game stops, in the window until a key, a button or a click; with no window, only on stderr. A test run,
+   or a call from another thread, says it on stderr alone */
+void sdl_stop(const char* text) {
+    fprintf(stderr, "%s\n", text);
+    if (test_run || thread_id() != main_thread) {
+        return;
+    }
+    if (!SDL_WasInit(SDL_INIT_VIDEO) || !screen_window()) {
+#ifdef _WIN32
+        if (!console_read) {     /* no window to say it in: Windows' own box, the only way left */
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Capcom vs. SNK 2", text, NULL);
+        }
+#endif
+        return;
+    }
+    for (;;) {
+        SDL_Event e;
+        screen_back(text, 0);
+        screen_hint("PRESS ANY BUTTON TO QUIT");
+        screen_show();
+        while (SDL_PollEvent(&e)) {
+            int mx, my, nav = screen_nav(&e, &mx, &my);
+            if (nav != NAV_NONE && nav != NAV_POINT) {
+                return;
+            }
+        }
+    }
+}
+
+/* what data is missing, until A or Enter finds it (1) or B or Escape quits (0) */
+static int missing_screen(int argc, char** argv) {
+    if (pick_message()[0] == 0 || test_run) {
+        return 0;
+    }
+    if (!screen_window()) {
+        fprintf(stderr, "no window: %s\n", SDL_GetError());
         return 0;
     }
     SDL_SetWindowTitle(window, "Capcom vs. SNK 2");
     for (;;) {
         SDL_Event e;
-        int i, y;
-        for (i = 0; i < RD_WIDTH * RD_HEIGHT; i++) {
-            frame[i] = 0xFF101830u;
-        }
-        y = draw_wrapped(16, 16, 100, "CAPCOM VS. SNK 2", 0xFFFFE040u);
-        y = draw_wrapped(16, y + 12, 100, pick_message(), 0xFFFFFFFFu);
-        draw_wrapped(16, y + 12, 100, "ENTER: LOOK AGAIN    ESCAPE: QUIT", 0xFFA0A0A0u);
-        SDL_UpdateTexture(screen, NULL, frame, RD_WIDTH * 4);
-        show(screen);
+        screen_back(pick_message(), 0);
+        screen_hint("A or ENTER: LOOK AGAIN      B or ESC: QUIT");
+        screen_show();
         while (SDL_PollEvent(&e)) {
-            if (window_key(&e)) {
-                continue;
-            }
-            if (e.type == SDL_EVENT_QUIT || (e.type == SDL_EVENT_KEY_DOWN && key_sym(&e) == SDLK_ESCAPE)) {
+            int mx, my, nav = screen_nav(&e, &mx, &my);
+            if (nav == NAV_BACK || nav == NAV_QUIT) {
                 return 0;
             }
-            if (e.type == SDL_EVENT_KEY_DOWN && (key_sym(&e) == SDLK_RETURN || key_sym(&e) == SDLK_KP_ENTER)) {
+            if (nav == NAV_OK || nav == NAV_CLICK) {
                 if (pick_game(argc, argv)) {
-                    SDL_SetWindowTitle(window, game_title());
                     return 1;
                 }
                 if (pick_message()[0] == 0) {
@@ -958,20 +1218,12 @@ void* host_try_calloc(size_t n, size_t size) {
     return calloc(n, size);
 }
 
-/* why the game stops: on stderr, and in a box where nobody would read that */
-static void stop_box(const char* text) {
-    fprintf(stderr, "%s\n", text);
-    if (!console_read && !test_run) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Capcom vs. SNK 2", text, window);
-    }
-}
-
 /* a start that failed, unless the player was already told why */
 static void not_started(void) {
     if (pick_why() == PICK_BAD_DISC) {
         return;
     }
-    stop_box(console_read || test_run ? "The game could not start."
+    sdl_stop(console_read || test_run ? "The game could not start."
                                       : "The game could not start. With console = yes in cvs2.cfg, the console says why.");
 }
 
@@ -980,9 +1232,7 @@ void host_out_of_memory(const char* what, size_t bytes) {
     snprintf(text, sizeof text, "Out of memory: %s of %lu bytes failed.", what, (unsigned long)bytes);
     host_log("stopped: %s", text);
     sdl_save_flush();
-    if (getenv("CVS2_FRAMES") == NULL) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Capcom vs. SNK 2", text, NULL);
-    }
+    sdl_stop(text);
     exit(1);
 }
 
@@ -991,6 +1241,7 @@ int main(int argc, char** argv) {
     long frames_left = getenv("CVS2_FRAMES") ? atol(getenv("CVS2_FRAMES")) : -1;
 
     test_run = frames_left >= 0;
+    main_thread = thread_id();
 #ifdef _WIN32
     console_read = console_start();
 #endif
@@ -999,7 +1250,7 @@ int main(int argc, char** argv) {
     if (!naomi_map_ram()) {
         char text[100];
         snprintf(text, sizeof text, "Could not map the game's main RAM at %08X.", NAOMI_RAM_BASE);
-        stop_box(text);
+        sdl_stop(text);
         return 1;
     }
     host_divzero_install();
@@ -1012,7 +1263,7 @@ int main(int argc, char** argv) {
 #endif
         char text[300];
         snprintf(text, sizeof text, "SDL_Init: %s", SDL_GetError());
-        stop_box(text);
+        sdl_stop(text);
         return 1;
     }
 #ifdef _WIN32
@@ -1024,6 +1275,9 @@ int main(int argc, char** argv) {
     if (!pick_game(argc, argv) && !missing_screen(argc, argv)) {
         return 1;
     }
+    if (window != NULL) {
+        SDL_SetWindowTitle(window, game_title());
+    }
     rd_quality(config_get("render"));   /* CVS2_RDQUALITY overrides it */
 #ifdef CVS2_SDL3
     view_settings();
@@ -1032,7 +1286,7 @@ int main(int argc, char** argv) {
     if (window == NULL && !open_window()) {
         char text[300];
         snprintf(text, sizeof text, "No window: %s", SDL_GetError());
-        stop_box(text);
+        sdl_stop(text);
         return 1;
     }
     if (frames_left < 0 || getenv("CVS2_FL_AUDIO")) {

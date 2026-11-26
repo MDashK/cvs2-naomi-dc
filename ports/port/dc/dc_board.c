@@ -13,10 +13,17 @@
 
 #include "naomi_host.h"
 
-void gdFsFinish(void);
+void ADXT_Finish(void);
 
 #define DC_PROGRAM_ADDRESS 0x0C010000u     /* in main RAM, as the SH-4 sees it */
 #define DC_PROGRAM_MAX 0x00400000
+
+/* the board's stop: the music's player stopped, its stream's reads ended and its file closed, before the files and
+   before a restart clears the player */
+static void dc_stop(void) {
+    ADXT_Finish();
+    dc_gd_stop();
+}
 
 int dc_init(const HOST_PROGRAM* program, const char* disc_path) {
     long size;
@@ -30,7 +37,7 @@ int dc_init(const HOST_PROGRAM* program, const char* disc_path) {
         host_log("no 1ST_READ.BIN in %s", disc_path);
         return 0;
     }
-    board_at_stop(gdFsFinish);
+    board_at_stop(dc_stop);
     board_start(program);
     return 1;
 }

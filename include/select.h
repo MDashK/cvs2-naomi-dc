@@ -66,10 +66,10 @@ typedef struct {
 extern Sint8 sel_ratio_tbl[3][3][3] ;	/* sel_end.c: each member's ratio less one, by the members and the choice */
 extern Sint8 sel_start_ck( PLAYER_WORK *w ) ;	/* sel_end.c: set if the side started the game */
 extern Sint8 sel_ratio_ck( PLAYER_WORK *w ) ;	/* sel_end.c: set if the side's team has more than one member */
-extern void sel_ratio_obj_set( void ) ;	/* sel_ratio.c: the ratio screen's models */
-extern void sel_ratio_mark_set( void ) ;	/* sel_ratio.c: each side's members' faces and ratios */
-extern void sel_ratio_ok_set( PLAYER_WORK *w ) ;	/* sel_ratio.c: a side's OK */
+extern void dm02_00_set( void ) ;	/* sel_ratio.c: the ratio screen's models */
+extern void dm02_00_set2( void ) ;	/* sel_ratio.c: each side's members' faces and ratios */
+extern void dm02_00_set4( PLAYER_WORK *w ) ;	/* sel_ratio.c: a side's OK */
 extern void sel_spark_set( PLAYER_WORK *w ) ;	/* sel_ratio.c: four sparks off a side's band */
-extern void sel_back_set( void ) ;	/* sel_model.c: the select's back */
+extern void sel_item00_set( void ) ;	/* sel_model.c: the select's back */
 
 #endif

@@ -6,6 +6,10 @@
  * Each frame's sound is made on a thread of its own (the second core) while the game makes the next frame
  * (CVS2_SNDTHREAD=0: on the game's thread): a sound call from the game first waits for it, and the calls the game
  * makes at a frame's start are kept and run after it, in their order, as on the PSP.
+ *
+ * Where a frame is so late that the ring would run dry (a load), a guard thread plays its last sample down to silence
+ * first, and the frame after is brought back up from it, so that neither end clicks; CVS2_SNDDRY=n logs where, n
+ * times at most (40).
  */
 
 #define _GNU_SOURCE
@@ -24,6 +28,8 @@
 #define OUT_RATE 48000
 #define TARGET 3.0                  /* frames kept queued */
 #define FRAME_BYTES (OUT_RATE / 59.94 * 4)
+#define FADE 128                    /* samples to silence where the ring runs dry, and back after */
+#define GUARD_BYTES (OUT_RATE / 250 * 4)    /* 4 ms: less left than this with no frame come, the guard fades out */
 
 static int dev = -1;
 static int64_t pos;                 /* in 2^-32 of an input sample */
@@ -45,6 +51,16 @@ static struct {
     int a, b;
 } pending[32];                      /* the game's calls while a frame is being made, run after it */
 static int pending_n;
+
+/* the device's writes, the frames' and the guard's */
+static pthread_mutex_t out_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t out_changed = PTHREAD_COND_INITIALIZER;
+static pthread_t guard;
+static int guarded, guard_quit;
+static int16_t out_last[2];         /* the last sample written */
+static uint64_t put_at;             /* when the last frame was written */
+static int faded;                   /* the guard brought out_last down to silence: the next frame fades in */
+static unsigned dry_left = 40;
 
 static void put32(uint8_t* p, uint32_t v) {
     p[0] = (uint8_t)v, p[1] = (uint8_t)(v >> 8), p[2] = (uint8_t)(v >> 16), p[3] = (uint8_t)(v >> 24);
@@ -98,10 +114,11 @@ static void put(const int16_t* s, int n) {
     }
 }
 
-static void queue(const int16_t* in, int n, double stretch) {
+/* the frame's samples at the output's rate, stretched; after the ring has run dry, brought up from silence */
+static void queue(const int16_t* in, int n, double stretch, int fade_in) {
     static int16_t out[2 * 2048];
     int64_t step = (int64_t)(4294967296.0 * SND_RATE / (OUT_RATE * (1.0 + stretch)));
-    int o = 0;
+    int o = 0, k;
     while (o < 2048) {
         int i = (int)(pos >> 32), c;
         int32_t f = (int32_t)((uint32_t)pos >> 17);
@@ -118,7 +135,44 @@ static void queue(const int16_t* in, int n, double stretch) {
     pos -= (int64_t)n << 32;
     in_last[0] = in[(n - 1) * 2];
     in_last[1] = in[(n - 1) * 2 + 1];
+    for (k = 0; fade_in && k < FADE && k < o; k++) {
+        out[k * 2] = (int16_t)(out[k * 2] * k / FADE);
+        out[k * 2 + 1] = (int16_t)(out[k * 2 + 1] * k / FADE);
+    }
+    if (o > 0) {
+        out_last[0] = out[(o - 1) * 2];
+        out_last[1] = out[(o - 1) * 2 + 1];
+    }
     put(out, o);
+}
+
+/* the guard's thread: while a frame is overdue, the ring watched every 2 ms; with less than GUARD_BYTES left, the last
+   sample written is played down to silence after it */
+static void* guard_thread(void* arg) {
+    (void)arg;
+    pthread_mutex_lock(&out_lock);
+    while (!guard_quit) {
+        uint64_t now = mister_us();
+        struct timespec t;
+        int q;
+        if (!faded && put_at != 0 && now - put_at > SND_FRAME_US && (q = queued()) >= 0 && q < GUARD_BYTES) {
+            int16_t tail[FADE * 2];
+            int i;
+            for (i = 0; i < FADE; i++) {
+                tail[i * 2] = (int16_t)(out_last[0] * (FADE - 1 - i) / FADE);
+                tail[i * 2 + 1] = (int16_t)(out_last[1] * (FADE - 1 - i) / FADE);
+            }
+            put(tail, FADE);
+            faded = 1;
+        }
+        /* until the next frame is due, or 2 ms while it is late */
+        now = faded || put_at == 0 ? now + 20000 : now - put_at < SND_FRAME_US ? put_at + SND_FRAME_US : now + 2000;
+        t.tv_sec = (time_t)(now / 1000000u);     /* mister_us's clock, the condition's (mister_audio_open) */
+        t.tv_nsec = (long)(now % 1000000u) * 1000;
+        pthread_cond_timedwait(&out_changed, &out_lock, &t);
+    }
+    pthread_mutex_unlock(&out_lock);
+    return NULL;
 }
 
 /* a frame's samples saved and played */
@@ -126,12 +180,17 @@ static void publish(const int16_t* s, int n) {
     static const int16_t quiet[2 * 2048];
     static unsigned last = ~0u;
     double frames, stretch;
-    int q, stuck;
+    int q, stuck, fade = 0;
     if (n > 0 && wav != NULL) {
         fwrite(s, 4, (size_t)n, wav);
         wav_samples += (uint32_t)n;
     }
-    if (dev < 0 || n <= 0 || (q = queued()) < 0) {
+    if (dev < 0 || n <= 0) {
+        return;
+    }
+    pthread_mutex_lock(&out_lock);
+    if ((q = queued()) < 0) {
+        pthread_mutex_unlock(&out_lock);
         return;
     }
     mister_audio_queued = (uint32_t)q;
@@ -139,22 +198,34 @@ static void publish(const int16_t* s, int n) {
     stuck = read_at == last;
     last = read_at;
     frames = q / FRAME_BYTES;
-    if (frames < 0.25) {
+    if (frames < 0.25 || faded) {
+        /* ran dry: silence ahead to fill the ring again, then this frame, brought up from it */
         int fill = (int)((TARGET - 1) * OUT_RATE / 59.94);
+        if (dry_left > 0 && put_at != 0) {
+            dry_left--;
+            host_log("audio: ran dry at frame %u, %u us after the last frame's sound%s", host_frame(),
+                     (unsigned)(mister_us() - put_at), faded ? ", faded out" : "");
+        }
         put(quiet, fill < 2048 ? fill : 2048);
         level = TARGET - 1;
+        fade = 1;
+        faded = 0;
         dry++;
         mister_audio_dry++;
     } else if (frames > 4 * TARGET && !stuck) {
         level = TARGET;
         dropped++;
         mister_audio_dropped++;
+        pthread_mutex_unlock(&out_lock);
         return;
     }
     level = level < 0 ? frames : level + (frames - level) * 0.05;
     stretch = (TARGET - level) * 0.0025;
     stretch = stretch > 0.005 ? 0.005 : stretch < -0.005 ? -0.005 : stretch;
-    queue(s, n, stretch);
+    queue(s, n, stretch, fade);
+    put_at = mister_us();
+    pthread_cond_broadcast(&out_changed);
+    pthread_mutex_unlock(&out_lock);
     played++;
 }
 
@@ -266,7 +337,16 @@ void mister_audio_open(void) {
             host_log("audio: /dev/MrAudio can't be opened");
         } else {
             static const int16_t quiet[2 * 512];
+            pthread_condattr_t a;
             put(quiet, 512);    /* a period of silence first: what a core just loaded starts from */
+            if (getenv("CVS2_SNDDRY") != NULL) {
+                dry_left = (unsigned)atoi(getenv("CVS2_SNDDRY"));
+            }
+            pthread_condattr_init(&a);
+            pthread_condattr_setclock(&a, CLOCK_MONOTONIC);
+            pthread_cond_init(&out_changed, &a);
+            pthread_condattr_destroy(&a);
+            guarded = pthread_create(&guard, NULL, guard_thread, NULL) == 0;
         }
     }
     /* with the driver ordering the translucent list, CPU 1 is its thread's and the game's has room for the sound */
@@ -343,6 +423,14 @@ void mister_audio_close(void) {
         wav_header();
         fclose(wav);
         wav = NULL;
+    }
+    if (guarded) {
+        pthread_mutex_lock(&out_lock);
+        guard_quit = 1;
+        pthread_cond_broadcast(&out_changed);
+        pthread_mutex_unlock(&out_lock);
+        pthread_join(guard, NULL);
+        guarded = 0;
     }
     if (dev >= 0) {
         host_log("audio: %d frames played, %d ran dry, %d dropped", played, dry, dropped);

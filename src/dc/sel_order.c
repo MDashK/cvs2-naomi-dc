@@ -4,28 +4,28 @@
 #include "scr.h"
 #include "player.h"
 
-extern void sel_obj_free( PLAYER_WORK *w ) ;
+extern void esel_work_die( PLAYER_WORK *w ) ;
 
 extern Sint8 sel_order_obj[3][4] ;	/* by the members and the order: the model */
 extern Sint8 sel_order_pos_no[3][4] ;	/* the place */
 extern Sint8 sel_order_rot_no[3][4] ;	/* the turn */
 extern Sint8 sel_order_mark[3][3][3] ;	/* by the members, the order and the member: its mark, -1 none */
 
-void sel_obj_9_1( PLAYER_WORK *w ) ;
-void sel_obj_9_2( PLAYER_WORK *w ) ;
-void sel_obj_10( PLAYER_WORK *w ) ;
-void sel_obj_11( PLAYER_WORK *w ) ;
-void sel_obj_12( PLAYER_WORK *w ) ;
-void sel_obj_13( PLAYER_WORK *w ) ;
-void sel_obj_14( PLAYER_WORK *w ) ;
-void sel_obj_15( PLAYER_WORK *w ) ;
-void sel_obj_15_0( PLAYER_WORK *w ) ;
-void sel_obj_15_1( PLAYER_WORK *w ) ;
-void sel_obj_15_2( PLAYER_WORK *w ) ;
-void sel_obj_16( PLAYER_WORK *w ) ;
+void esel_work_mov09_01( PLAYER_WORK *w ) ;
+void esel_work_mov09_02( PLAYER_WORK *w ) ;
+void esel_work_mov0a( PLAYER_WORK *w ) ;
+void esel_work_mov0b( PLAYER_WORK *w ) ;
+void esel_work_mov0c( PLAYER_WORK *w ) ;
+void esel_work_mov0d( PLAYER_WORK *w ) ;
+void esel_work_mov0e( PLAYER_WORK *w ) ;
+void esel_work_mov0f( PLAYER_WORK *w ) ;
+void esel_work_mov0f_00( PLAYER_WORK *w ) ;
+void esel_work_mov0f_01( PLAYER_WORK *w ) ;
+void esel_work_mov0f_02( PLAYER_WORK *w ) ;
+void esel_work_mov10( PLAYER_WORK *w ) ;
 
 /* the order's picture of a side, by its members and the order chosen */
-void sel_obj_9_1( PLAYER_WORK *w )
+void esel_work_mov09_01( PLAYER_WORK *w )
 {
 	Sint8 side, n, no ;
 
@@ -43,7 +43,7 @@ void sel_obj_9_1( PLAYER_WORK *w )
 }
 
 /* a member's mark in the order (sub_no: the side by three, and the member) */
-void sel_obj_9_2( PLAYER_WORK *w )
+void esel_work_mov09_02( PLAYER_WORK *w )
 {
 	Sint8 side, k, s, n, c ;
 	int no ;
@@ -66,7 +66,7 @@ void sel_obj_9_2( PLAYER_WORK *w )
 
 /* a cursor's arrow in the order's step (sub_no: the side by sixteen, the arrow's place by two and
    its way), pushed as the side's stick is */
-void sel_obj_10( PLAYER_WORK *w )
+void esel_work_mov0a( PLAYER_WORK *w )
 {
 	Sint8 side, k, h, m, flag ;
 	Uint16 key ;
@@ -115,7 +115,7 @@ void sel_obj_10( PLAYER_WORK *w )
 }
 
 /* a side's frame of the grid, flashed once the side is done */
-void sel_obj_11( PLAYER_WORK *w )
+void esel_work_mov0b( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -157,7 +157,7 @@ void sel_obj_11( PLAYER_WORK *w )
 }
 
 /* a side's mark, in its colour, for a side choosing (or in the training) */
-void sel_obj_12( PLAYER_WORK *w )
+void esel_work_mov0c( PLAYER_WORK *w )
 {
 	if( ( ( sel_w.side_flag | Sys->play_side ) & ( 1 << w->sub_no ) ) || sel_w.type == 3 ){
 		if( w->routine_0 == 0 ){
@@ -176,7 +176,7 @@ void sel_obj_12( PLAYER_WORK *w )
 }
 
 /* the training's piece, moved over for a side that may pause */
-void sel_obj_13( PLAYER_WORK *w )
+void esel_work_mov0d( PLAYER_WORK *w )
 {
 	if( w->routine_0 == 0 ){
 		w->routine_0 ++ ;
@@ -189,7 +189,7 @@ void sel_obj_13( PLAYER_WORK *w )
 
 /* the cover of a character that may not be chosen (sub_no: the character), lit while a side chooses
    its characters */
-void sel_obj_14( PLAYER_WORK *w )
+void esel_work_mov0e( PLAYER_WORK *w )
 {
 	Sint8 n, b ;
 	Sint16 flag ;
@@ -200,7 +200,7 @@ void sel_obj_14( PLAYER_WORK *w )
 	if( w->routine_0 == 0 ){
 		if( Sys->char_enable[n] & ( 1 << b ) ){
 			w->disp_flag = 0 ;
-			sel_obj_free( w ) ;
+			esel_work_die( w ) ;
 			return ;
 		}
 		w->routine_0 ++ ;
@@ -227,10 +227,10 @@ void sel_obj_14( PLAYER_WORK *w )
 }
 
 /* the order's and the members' pieces, by sub_no's high bits */
-void sel_obj_15( PLAYER_WORK *w )
+void esel_work_mov0f( PLAYER_WORK *w )
 {
 	static void ( *sel_obj_15_jmp[] )( PLAYER_WORK *w ) = {
-		sel_obj_15_0, sel_obj_15_1, sel_obj_15_2,
+		esel_work_mov0f_00, esel_work_mov0f_01, esel_work_mov0f_02,
 	} ;
 	Sint8 no ;
 
@@ -240,7 +240,7 @@ void sel_obj_15( PLAYER_WORK *w )
 
 /* a member's frame in the order (sub_no: the side by three, and the member), faded in, and flashed
    once the side is done */
-void sel_obj_15_0( PLAYER_WORK *w )
+void esel_work_mov0f_00( PLAYER_WORK *w )
 {
 	int no ;
 	Sint8 side, k, s ;
@@ -287,7 +287,7 @@ void sel_obj_15_0( PLAYER_WORK *w )
 }
 
 /* a member's piece in the order, in its side's colour */
-void sel_obj_15_1( PLAYER_WORK *w )
+void esel_work_mov0f_01( PLAYER_WORK *w )
 {
 	Sint16 side, k, s ;
 
@@ -314,7 +314,7 @@ end :
 }
 
 /* a member's piece in the order, drawn over the one before */
-void sel_obj_15_2( PLAYER_WORK *w )
+void esel_work_mov0f_02( PLAYER_WORK *w )
 {
 	Sint16 side, k, s ;
 
@@ -337,7 +337,7 @@ end :
 
 /* a cursor's arrow in the stage's step (sub_no: the side by sixteen, the arrow's place by two and
    its way), pushed as the side's stick is */
-void sel_obj_16( PLAYER_WORK *w )
+void esel_work_mov10( PLAYER_WORK *w )
 {
 	Sint8 side, k, h, m ;
 	Uint16 key ;

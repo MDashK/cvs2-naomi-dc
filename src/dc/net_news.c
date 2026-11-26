@@ -5,19 +5,19 @@
 #include "font.h"
 #include "key.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
 extern Sint8 net_sel_move( Uint8 *p, Uint8 a, int b ) ;	/* a choice moved by the keys */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void net_mdm_mark_set( void ) ;
-extern Sint32 net_start_exit_ck( void ) ;
-extern void net_text_put( Float x, Float y, Float z, char *str ) ;
-extern void net_set_news_req( Uint8 no ) ;
-extern void net_set_news_show( Uint8 no ) ;
+extern Sint32 Task_bar_ck( void ) ;
+extern void nwDispStr_Html( Float x, Float y, Float z, char *str ) ;
+extern void nwReq_InvitationText( Uint8 no ) ;
+extern void nwReq_InvitationRequest( Uint8 no ) ;
 extern void font_zoom_set( Float x, Float y ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
 extern unsigned long strlen( const char *s ) ;
@@ -53,23 +53,23 @@ Sint32 net_news_kind_sel( NET_FILE *file )
 	switch( file->routine_0 ){
 	case 0 :
 		file->routine_0 ++ ;
-		net_bg_set() ;
-		w = net_wk_set( 1, 0x94, net_news_kinds_disp ) ;
+		tk_bg_set() ;
+		w = tk_eff_set( 1, 0x94, net_news_kinds_disp ) ;
 		w->ef_w = ( PLAYER_WORK * )file ;
-		net_wk_set( 1, 0xb4, net_wk_nop ) ;
+		tk_eff_set( 1, 0xb4, tk_eff_dummy ) ;
 		for( i = 0 ; i < net_news_kinds ; i ++ ){
-			w = net_wk_set( 1, no_tbl[i], net_news_tab ) ;
+			w = tk_eff_set( 1, no_tbl[i], net_news_tab ) ;
 			/* type: its tab, the kind of news it stands for */
 			w->type = i ;
 			w->ef_w = ( PLAYER_WORK * )file ;
 		}
-		w = net_wk_set( 1, 26, net_news_kind_cursor ) ;
+		w = tk_eff_set( 1, 26, net_news_kind_cursor ) ;
 		w->type = 0 ;
 		w->ef_w = ( PLAYER_WORK * )file ;
 		net_mdm_mark_set() ;
 		break ;
 	case 1 :
-		if( net_start_exit_ck() ) break ;
+		if( Task_bar_ck() ) break ;
 		if( net_sel_move( &file->sel_no, net_news_kinds - 1, SEL_LR_STOP ) ){
 			file->routine_0 = 2 ;
 			file->routine_1 = 0 ;
@@ -77,10 +77,10 @@ Sint32 net_news_kind_sel( NET_FILE *file )
 		else if( net_trg_ck( 0x1010 ) ){
 			file->routine_0 = 3 ;
 			file->routine_1 = 0 ;
-			net_se_req( 0, NET_SE_DECIDE ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 		}
 		else if( net_trg_ck( KEY_MK ) ){
-			net_se_req( 0, NET_SE_CANCEL ) ;
+			Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			return 0 ;
 		}
 		break ;
@@ -128,7 +128,7 @@ void net_news_kinds_disp( PLAYER_WORK *w )
 		len = strlen( net_news_kind_name[i] ) ;
 		font_print( net_news_kind_x[i] - ( Float )len * 8.4f / 2.0f, 65.0f, 858.0f, net_news_kind_name[i] ) ;
 	}
-	net_text_put( net_news_mes_pos[0], net_news_mes_pos[1], 858.0f, net_news_kind_mes[file->sel_no] ) ;
+	nwDispStr_Html( net_news_mes_pos[0], net_news_mes_pos[1], 858.0f, net_news_kind_mes[file->sel_no] ) ;
 }
 
 /* a kind's tab, lit while it is the one chosen */
@@ -207,14 +207,14 @@ void net_news_list_disp( PLAYER_WORK *w ) ;
 void net_news_list_cursor( PLAYER_WORK *w ) ;
 
 /* the list's page put up */
-void net_news_list_set( NET_FILE *file )
+void nwSetChar_Invitation( NET_FILE *file )
 {
 	PLAYER_WORK *w ;
 
-	net_bg_set() ;
-	w = net_wk_set( 1, 0x9c, net_news_list_disp ) ;
+	tk_bg_set() ;
+	w = tk_eff_set( 1, 0x9c, net_news_list_disp ) ;
 	w->ef_w = ( PLAYER_WORK * )file ;
-	w = net_wk_set( 1, 56, net_news_list_cursor ) ;
+	w = tk_eff_set( 1, 56, net_news_list_cursor ) ;
 	w->type = 0 ;
 	w->ef_w = ( PLAYER_WORK * )file ;
 	net_mdm_mark_set() ;
@@ -222,43 +222,43 @@ void net_news_list_set( NET_FILE *file )
 
 /* the list of a kind's news, page by page, and the one chosen shown and saved if asked: -2 when
    the player goes back, -1 until then */
-Sint32 net_news_list( NET_FILE *file )
+Sint32 nwSetMenu_Invitation( NET_FILE *file )
 {
 	switch( file->routine_0 ){
 	case 0 :
 		file->routine_0 ++ ;
-		net_news_list_set( file ) ;
+		nwSetChar_Invitation( file ) ;
 		break ;
 	case 1 :
-		if( net_start_exit_ck() ) break ;
+		if( Task_bar_ck() ) break ;
 		if( net_trg_ck( KEY_UP ) ){
 			if( !file->sel_no ){
 				if( file->list_no ){
-					net_se_req( 0, NET_SE_CURSOR ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 					file->routine_0 ++ ;
 					file->list_no -- ;
 					file->ans_no = 0 ;
-					net_set_news_req( file->list_no ) ;
+					nwReq_InvitationText( file->list_no ) ;
 				}
 			}
 			else {
 				file->sel_no -- ;
-				net_se_req( 0, NET_SE_CURSOR ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 			}
 		}
 		else if( net_trg_ck( KEY_DOWN ) ){
 			if( file->sel_no >= net_news_cnt - 1 ){
 				if( file->list_no < net_list_pages - 1 ){
-					net_se_req( 0, NET_SE_CURSOR ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 					file->routine_0 ++ ;
 					file->list_no ++ ;
 					file->ans_no = 1 ;
-					net_set_news_req( file->list_no ) ;
+					nwReq_InvitationText( file->list_no ) ;
 				}
 			}
 			else {
 				file->sel_no ++ ;
-				net_se_req( 0, NET_SE_CURSOR ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CURSOR ) ;
 				break ;
 			}
 			break ;
@@ -270,12 +270,12 @@ Sint32 net_news_list( NET_FILE *file )
 					file->routine_1 = 0 ;
 					file->mes_no = 1 ;
 					file->timer = 16 ;
-					net_se_req( 0, NET_SE_DECIDE ) ;
+					Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 					break ;
 				}
 			}
 			if( net_trg_ck( KEY_MK ) ){
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				return -2 ;
 			}
 		}
@@ -302,7 +302,7 @@ Sint32 net_news_list( NET_FILE *file )
 			file->routine_1 ++ ;
 			file->yes_no = 1 ;
 			file->timer = 32 ;
-			net_mes2_set_pict( 20, net_news_texts[file->sel_no], &file->yes_no ) ;
+			nwSetEff_FreeDialog2( 20, net_news_texts[file->sel_no], &file->yes_no ) ;
 			break ;
 		case 1 :
 			file->timer -- ;
@@ -314,12 +314,12 @@ Sint32 net_news_list( NET_FILE *file )
 				net_mes_decided = 1 ;
 				file->routine_1 ++ ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_trg_ck( KEY_MK ) ){
 				file->routine_0 = 1 ;
 				file->routine_1 = 0 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				net_mes_answer( 20 ) ;
 			}
 			else net_sel_move( &file->yes_no, 1, SEL_UD_STOP ) ;
@@ -342,7 +342,7 @@ Sint32 net_news_list( NET_FILE *file )
 			else {
 				file->routine_0 = 5 ;
 				file->routine_1 = 0 ;
-				net_set_news_show( net_news_no[file->sel_no] ) ;
+				nwReq_InvitationRequest( net_news_no[file->sel_no] ) ;
 			}
 			break ;
 		}
@@ -352,7 +352,7 @@ Sint32 net_news_list( NET_FILE *file )
 		case 0 :
 			file->routine_1 ++ ;
 			file->timer = 32 ;
-			net_mes2_set( 20, net_ans_str ) ;
+			nwSetEff_FreeDialog( 20, net_ans_str ) ;
 			break ;
 		case 1 :
 			file->timer -- ;
@@ -386,9 +386,9 @@ void net_news_list_disp( PLAYER_WORK *w )
 	char str[32] ;
 	int i ;
 
-	net_text_put( net_news_title_pos[0], net_news_title_pos[1], 858.0f, net_list_title ) ;
+	nwDispStr_Html( net_news_title_pos[0], net_news_title_pos[1], 858.0f, net_list_title ) ;
 	for( i = 0 ; i < net_news_cnt ; i ++ ){
-		net_text_put( net_news_list_pos[0], net_news_list_pos[net_news_cnt] + ( Float )i * 24.0f, 858.0f, net_news_titles[i] ) ;
+		nwDispStr_Html( net_news_list_pos[0], net_news_list_pos[net_news_cnt] + ( Float )i * 24.0f, 858.0f, net_news_titles[i] ) ;
 	}
 	font_col_set( FONT_WHITE ) ;
 	font_zoom_set( 1.0f, 1.0f ) ;

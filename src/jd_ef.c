@@ -37,7 +37,7 @@ static void jd_ef_one_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	ew->work_func = jd_ef_main ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
@@ -89,17 +89,17 @@ static void jd_ef_main( PLAYER_WORK *ew )
 
 	if( ew->timer0 >= 13 ){
 		ew->disp_flag = 0 ;
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->disp_flag = 1 ;
 	tbl = &jd_tbl[ew->dir] ;
 	cnt = &jd_cnt[ew->dir] ;
-	ew->scale.x = tbl_line_get( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
-	ew->scale.y = tbl_line_get( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
+	ew->scale.x = motion_float_liner( tbl[0], ew->timer0, cnt[0] ) / 16.0f ;
+	ew->scale.y = motion_float_liner( tbl[1], ew->timer0, cnt[1] ) / 16.0f ;
 	if( ew->type ){
 		ew->obj_flag |= OBJ_FADE ;
-		ew->col.r = ew->col.g = ew->col.b = tbl_line_get( tbl[2], ew->timer0, cnt[2] ) / 16.0f ;
+		ew->col.r = ew->col.g = ew->col.b = motion_float_liner( tbl[2], ew->timer0, cnt[2] ) / 16.0f ;
 	}
 	ew->timer0 ++ ;
 }

@@ -465,7 +465,7 @@ static int pl_file_set( int side, FILE_REQ *req )
 /*			The files of the sides' team members read, by the	*/
 /*			sides' bits											*/
 /****************************************************************/
-void pl_file_load( int side )
+void load_player_face( int side )
 {
 	FILE_REQ req[6], *p ;
 	int i, n ;
@@ -481,7 +481,7 @@ void pl_file_load( int side )
 /****************************************************************/
 /*			The same, asked for									*/
 /****************************************************************/
-void pl_file_req( int side )
+void load_req_player_face( int side )
 {
 	FILE_REQ req[6], *p ;
 	int i, n ;
@@ -497,7 +497,7 @@ void pl_file_req( int side )
 /****************************************************************/
 /*			A side's member no's file asked for					*/
 /****************************************************************/
-void pl_member_req( PLAYER_WORK *pl, int no )
+void load_req_player_face_once( PLAYER_WORK *pl, int no )
 {
 	load_req( pl_file_no_get( pl->team_pl_type[no], pl->pl_index, pl->snk_groove ) + 15,
 		( Uint8 * )RAM_ADRS( 0x0cc18000 ) + ( pl->pl_index * 3 + no ) * 0x1c000 ) ;
@@ -507,7 +507,7 @@ void pl_member_req( PLAYER_WORK *pl, int no )
 /*			The files of the sides' team members read, by the	*/
 /*			sides' bits, in the order of their numbers			*/
 /****************************************************************/
-void pl_file_load( int side )
+void load_player_face( int side )
 {
 	FILE_REQ req[6], tmp, *p ;
 	PLAYER_WORK *w ;

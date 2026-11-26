@@ -2,8 +2,9 @@
 
 **AI Disclosure**:
 Yes, this used Claude.
-No source or symbol map of this game has turned up, so most of the names in here are ours, written in Capcom's
-style. Blame us for those.
+The names in here are Capcom's wherever they could be found, so blame them for `pl0c.c` and `pshl27_`. The US PS2
+version's program kept its symbols, which name about 9,700 of the routines and the fighters' files. The rest, and
+every struct and field, are ours, written in Capcom's style. Blame us for those.
 
 ## What this is
 
@@ -30,8 +31,8 @@ its style and its tools, and takes its names where the two games share code.
 The same C also runs elsewhere. `ports/` compiles it into PC, Linux, 3DS, PSP and MiSTer versions of the game,
 which play from your own disc.
 
-This is release 0.0.1, the first: all three programs build byte for byte, and the ports play all three (the
-PSP the Dreamcast's alone).
+This is release 0.0.2: all three programs build byte for byte, and the ports play all three (the PSP the
+Dreamcast's alone).
 
 For a tour of how the game itself works (the frame loop, inputs, grooves, ratios, special moves, hit boxes, damage,
 the computer's play), read `docs/HOW_THE_GAME_WORKS.md`.
@@ -236,14 +237,20 @@ nothing from your disc. (The arcade's build is the same with nine folders as wit
                    to load the program's data
     ports/         the ports
 
-A character's code is `src/plNN.c`, where NN is the character's number (`pl00.c` is Ryu). Its fireballs and other
-effects are in `shlNN_*.c`, and the code all the fighters share in `pl_*.c`.
+A character's code is `src/plNN.c`, where NN is the character's number in hex (`pl00.c` is Ryu, `pl0c.c` Cammy,
+character 12). Its shots are in `pshlNN.c`, its other effects in `plsNN.c` and `shlNN_*.c` (these numbered in
+decimal), and the code all the fighters share in `pl_*.c`.
 
 ## Names
 
-Capcom's names for this game are not known. The Japanese arcade disc was searched end to end, and it has no
-source text, symbols or map. So the names come from three places, in this order:
+The arcade and Dreamcast discs have no source text, symbols or map. The US PS2 version's program does: it was
+built with its symbols left in, which name every routine but give no types or fields. Its routines were matched to
+these by their shape (the tables, calls and data they share, their size and order), so the names come from four
+places, in this order:
 
+- **The PS2 version's.** Capcom's own names, for about 9,700 of the routines and for the files it names whole: the
+  fighters (`pl00.c` to `pl2f.c`), their shots (`pshlNN.c`) and effects (`plsNN.c`, `efctNN.c`), and the stages
+  (`st00.c` to `st0a.c`).
 - **Marvel vs. Capcom 2's.** Capcom's text left in that game's cartridges gave its decompilation Capcom's own
   names (`PLAYER_WORK`, `routine_2`, `pl_char_set`, `Sys`). The two games share some code (much of the system's,
   a little of the memory card's, and Sega's libraries), and a lot of the shape of their works, so those have the
@@ -253,7 +260,7 @@ source text, symbols or map. So the names come from three places, in this order:
 - **What the code does.** Everything else is named for what it does, in the same style. The game's own debug
   screens print a few names, which are used too. A field we don't understand yet is called `unk_` and its offset.
 
-The file names are ours too, in the style of Marvel vs. Capcom 2's (`pl00.c`, `pl_main.c`, `s_play.c`).
+The other file names are ours, in the style of Marvel vs. Capcom 2's (`pl_main.c`, `s_play.c`).
 
 ## Compiler
 

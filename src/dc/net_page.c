@@ -4,17 +4,17 @@
 #include "net_wk.h"
 #include "font.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_mode_name_set( Sint8 no, Float x, Float y ) ;	/* the mode's name put up */
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
 extern void net_sel_move( Sint8 *p, int a, int b ) ;	/* a choice moved by the keys */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
-extern void net_se_req( int a, int b ) ;
-extern Sint32 net_start_exit_ck( void ) ;
-extern void net_draw_words_set( void ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
+extern Sint32 Task_bar_ck( void ) ;
+extern void Set_disp_tour_info( void ) ;
 extern void net_mdm_mark( PLAYER_WORK *w ) ;
 extern int sprintf( char *s, const char *format, ... ) ;
 extern unsigned long strlen( const char *s ) ;
@@ -39,11 +39,11 @@ extern char net_srv_lines[2][64] ;
 extern Uint8 net_list_pages ;
 
 void net_mdm_mark_set( void ) ;
-static void net_srv_lines_disp( PLAYER_WORK *w ) ;
-static void net_my_place_disp( PLAYER_WORK *w ) ;
-static void net_my_money_disp( PLAYER_WORK *w ) ;
-static void net_page_sel_cursor( PLAYER_WORK *w ) ;
-static void net_page_cursor( PLAYER_WORK *w ) ;
+static void tk_eff_invitaion( PLAYER_WORK *w ) ;
+static void tk_eff_mv( PLAYER_WORK *w ) ;
+static void tk_eff_mv1( PLAYER_WORK *w ) ;
+static void tk_eff_mv2( PLAYER_WORK *w ) ;
+static void tk_eff_mv3( PLAYER_WORK *w ) ;
 void net_page_choice_set( Sint8 no ) ;
 
 Sint32 net_mdm_mark_on = 0 ;	/* the modem's mark is up */
@@ -51,25 +51,25 @@ Float net_srv_lines_pos[4] = { 165.0f, 327.0f, 305.0f, 327.0f } ;	/* the places 
 Float net_rank_x = 310.0f ;	/* the ranking's x */
 
 /* the choice of what to do on the network: the choice made, or -1 until it is */
-Sint32 net_page_sel_main( NET_FILE *file )
+Sint32 nwSetMenu_LobbyTop( NET_FILE *file )
 {
 	PLAYER_WORK *w ;
 
 	switch( file->routine_0 ){
 	case 0 :
 		file->routine_0 ++ ;
-		net_bg_set() ;
-		net_wk_set( 1, 147, net_wk_nop ) ;
-		net_wk_set( 1, 179, net_wk_nop ) ;
-		net_wk_set( 1, 15, net_my_money_disp ) ;
-		if( net_list_pages ) net_wk_set( 1, 146, net_srv_lines_disp ) ;
-		w = net_wk_set( 1, 26, net_page_sel_cursor ) ;
+		tk_bg_set() ;
+		tk_eff_set( 1, 147, tk_eff_dummy ) ;
+		tk_eff_set( 1, 179, tk_eff_dummy ) ;
+		tk_eff_set( 1, 15, tk_eff_mv1 ) ;
+		if( net_list_pages ) tk_eff_set( 1, 146, tk_eff_invitaion ) ;
+		w = tk_eff_set( 1, 26, tk_eff_mv2 ) ;
 		w->type = 0 ;
 		w->ef_w = (PLAYER_WORK *)file ;
 		net_mdm_mark_set() ;
 		break ;
 	case 1 :
-		if( net_start_exit_ck() == 0 ){
+		if( Task_bar_ck() == 0 ){
 			if( net_list_pages == 0 ) net_sel_move( &net_page_sel[0], 3, SEL_UD_STOP ) ;
 			else net_sel_move( &net_page_sel[0], 4, SEL_UD_STOP ) ;
 			file->sel_no = net_page_sel[0] ;
@@ -77,7 +77,7 @@ Sint32 net_page_sel_main( NET_FILE *file )
 				file->routine_0 ++ ;
 				file->mes_no = 1 ;
 				file->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 		}
 		break ;
@@ -90,7 +90,7 @@ Sint32 net_page_sel_main( NET_FILE *file )
 }
 
 /* the two lines of a message from the network */
-static void net_srv_lines_disp( PLAYER_WORK *w )
+static void tk_eff_invitaion( PLAYER_WORK *w )
 {
 	Uint8 len ;
 
@@ -102,37 +102,37 @@ static void net_srv_lines_disp( PLAYER_WORK *w )
 }
 
 /* the page of the player's ranking */
-void net_rank_page_set( void )
+void tk_dcon_junle_sel( void )
 {
 	PLAYER_WORK *w ;
 
-	net_bg_set() ;
-	net_wk_set( 1, 12, net_my_place_disp ) ;
-	net_wk_set( 1, 13, net_wk_nop ) ;
-	net_wk_set( 1, 158, net_wk_nop ) ;
-	net_wk_set( 1, 15, net_my_money_disp ) ;
-	w = net_wk_set( 1, 26, net_page_cursor ) ;
+	tk_bg_set() ;
+	tk_eff_set( 1, 12, tk_eff_mv ) ;
+	tk_eff_set( 1, 13, tk_eff_dummy ) ;
+	tk_eff_set( 1, 158, tk_eff_dummy ) ;
+	tk_eff_set( 1, 15, tk_eff_mv1 ) ;
+	w = tk_eff_set( 1, 26, tk_eff_mv3 ) ;
 	w->type = 1 ;
 	w->ef_w = (PLAYER_WORK *)&net_page_sel[1] ;
 	net_mode_name_set( net_my_rank, 232.0f, 192.0f ) ;
-	net_draw_words_set() ;
+	Set_disp_tour_info() ;
 	net_mdm_mark_set() ;
 }
 
 /* the page of the player's battles */
-void net_battle_page_set( void )
+void tk_dcon_in_junle( void )
 {
 	PLAYER_WORK *w ;
 
-	net_bg_set() ;
-	net_wk_set( 1, 12, net_my_place_disp ) ;
-	net_wk_set( 1, 14, net_wk_nop ) ;
-	net_wk_set( 1, 159, net_wk_nop ) ;
-	net_wk_set( 1, 15, net_my_money_disp ) ;
-	w = net_wk_set( 1, 26, net_page_cursor ) ;
+	tk_bg_set() ;
+	tk_eff_set( 1, 12, tk_eff_mv ) ;
+	tk_eff_set( 1, 14, tk_eff_dummy ) ;
+	tk_eff_set( 1, 159, tk_eff_dummy ) ;
+	tk_eff_set( 1, 15, tk_eff_mv1 ) ;
+	w = tk_eff_set( 1, 26, tk_eff_mv3 ) ;
 	w->type = 2 ;
 	w->ef_w = (PLAYER_WORK *)&net_page_sel[2] ;
-	if( net_my_win + net_my_lose >= 50 ) net_wk_set( 1, 21, net_wk_nop ) ;
+	if( net_my_win + net_my_lose >= 50 ) tk_eff_set( 1, 21, tk_eff_dummy ) ;
 	else net_page_choice_set( 2 ) ;
 	net_page_choice_set( 1 ) ;
 	net_mode_name_set( net_my_rank, 232.0f, 192.0f ) ;
@@ -140,7 +140,7 @@ void net_battle_page_set( void )
 }
 
 /* the player's name, place in the ranking and, in the tournament, the people in it */
-static void net_my_place_disp( PLAYER_WORK *w )
+static void tk_eff_mv( PLAYER_WORK *w )
 {
 	char str[48] ;
 
@@ -157,7 +157,7 @@ static void net_my_place_disp( PLAYER_WORK *w )
 }
 
 /* the player's money */
-static void net_my_money_disp( PLAYER_WORK *w )
+static void tk_eff_mv1( PLAYER_WORK *w )
 {
 	char str[32] ;
 	Uint32 money ;
@@ -169,7 +169,7 @@ static void net_my_money_disp( PLAYER_WORK *w )
 }
 
 /* the cursor of the network's choice */
-static void net_page_sel_cursor( PLAYER_WORK *w )
+static void tk_eff_mv2( PLAYER_WORK *w )
 {
 	static const Float pos_tbl[5] = { 101.0f, 51.0f, 1.0f, -49.0f, -99.0f } ;
 	NET_FILE *file = (NET_FILE *)w->ef_w ;
@@ -195,7 +195,7 @@ static void net_page_sel_cursor( PLAYER_WORK *w )
 }
 
 /* the cursor of a page's choice */
-static void net_page_cursor( PLAYER_WORK *w )
+static void tk_eff_mv3( PLAYER_WORK *w )
 {
 	static const Float pos_tbl[3][5] = {
 		{ 101.0f, 51.0f, 1.0f, -49.0f, -99.0f },
@@ -227,7 +227,7 @@ static void net_page_cursor( PLAYER_WORK *w )
 }
 
 /* a choice of the page shown only while it can be made */
-static void net_page_choice( PLAYER_WORK *w )
+static void tk_eff_mv7( PLAYER_WORK *w )
 {
 	static const Float pos_tbl[6] = { 250.0f, -107.0f, 260.0f, 50.0f, 260.0f, 0.0f } ;
 
@@ -261,7 +261,7 @@ void net_page_choice_set( Sint8 no )
 {
 	PLAYER_WORK *w ;
 
-	w = net_wk_set( 1, 177, net_page_choice ) ;
+	w = tk_eff_set( 1, 177, tk_eff_mv7 ) ;
 	w->char_side = no ;
 	w->disp_flag = 0 ;
 }
@@ -272,7 +272,7 @@ void net_mdm_mark_set( void )
 	PLAYER_WORK *w ;
 
 	if( net_routine_0 != 3 ) return ;
-	w = net_wk_set( 1, 43, net_mdm_mark ) ;
+	w = tk_eff_set( 1, 43, net_mdm_mark ) ;
 	w->routine_0 = 0 ;
 	w->routine_1 = 0 ;
 	w->disp_flag = 0 ;

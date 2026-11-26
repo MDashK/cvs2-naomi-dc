@@ -17,6 +17,14 @@ New in $version:
 
 EOF
     git tag -l --format='%(contents)' "${3:-$version}" | sed '/^-----BEGIN PGP SIGNATURE-----$/,$d'
+    # FBI's remote install: the code always names the latest release's cvs2.cia
+    repo=${GH_REPO:-$GITHUB_REPOSITORY}
+    [ -n "$repo" ] && cat <<EOF
+
+**3DS:** install straight from FBI: Remote Install, Scan QR Code, and scan this. It always fetches the latest release's \`cvs2.cia\`.
+
+![FBI QR code for the latest cvs2.cia](https://raw.githubusercontent.com/$repo/main/ports/port/ctr/cia/install-qr.png)
+EOF
 fi
 cat <<EOF
 

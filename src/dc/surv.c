@@ -9,30 +9,30 @@ typedef struct SURV_COL {
 	Float	r, g, b;
 } SURV_COL;
 
-extern void sel_back_set( void ) ;
+extern void sel_item00_set( void ) ;
 extern int groove_snk_ck( int side, int groove ) ;	/* 1 for the S, N and K grooves, and for a side's edited one like them */
 extern Sint8 cpu_color_get( int side, int no ) ;	/* a member's colour */
 extern int sprintf( char *s, const char *format, ... ) ;
 extern void *memset( void *s, int c, unsigned long n ) ;
 
-void surv_next_task( void ) ;
-void surv_end_task( void ) ;
-void surv_enemy_set( PLAYER_WORK *pl ) ;
-static void surv_next_obj_set( void ) ;
-static void surv_end_obj_set( void ) ;
+void SurvivalDemoMain( void ) ;
+void SurvivalClearDemo( void ) ;
+void suv_stage_set( PLAYER_WORK *pl ) ;
+static void Dc13_model_set( void ) ;
+static void Dc13_result_set( void ) ;
 void surv_obj_main( PLAYER_WORK *w ) ;
-void surv_obj_0( PLAYER_WORK *w ) ;
-void surv_obj_1( PLAYER_WORK *w ) ;
-void surv_obj_2( PLAYER_WORK *w ) ;
-void surv_obj_3( PLAYER_WORK *w ) ;
-void surv_obj_4( PLAYER_WORK *w ) ;
-static void surv_face_set( PLAYER_WORK *w, PLAYER_WORK *pl ) ;
-void surv_obj_8( PLAYER_WORK *w ) ;
-void surv_obj_9( PLAYER_WORK *w ) ;
-void surv_obj_10( PLAYER_WORK *w ) ;
-void surv_obj_11( PLAYER_WORK *w ) ;
-void surv_obj_12( PLAYER_WORK *w ) ;
-void surv_obj_13( PLAYER_WORK *w ) ;
+void dc13_mv00( PLAYER_WORK *w ) ;
+void dc13_mv01( PLAYER_WORK *w ) ;
+void dc13_mv02( PLAYER_WORK *w ) ;
+void dc13_mv03( PLAYER_WORK *w ) ;
+void dc13_mv04( PLAYER_WORK *w ) ;
+static void dc13_mv08_mdl( PLAYER_WORK *w, PLAYER_WORK *pl ) ;
+void dc13_mv08( PLAYER_WORK *w ) ;
+void dc13_mv09( PLAYER_WORK *w ) ;
+void dc13_mv0a( PLAYER_WORK *w ) ;
+void dc13_mv0b( PLAYER_WORK *w ) ;
+void dc13_mv0c( PLAYER_WORK *w ) ;
+void dc13_mv0d( PLAYER_WORK *w ) ;
 
 /* the characters a ten's fighters are picked from, and its last one's */
 Sint8 surv_chr_tbl[40] = {
@@ -70,23 +70,23 @@ char surv_str[16] ;	/* the time, then the score, as digits */
 /****************************************************************/
 /*			Between survival's fights							*/
 /****************************************************************/
-void surv_next_task( void )
+void SurvivalDemoMain( void )
 {
 	PLAYER_WORK *pl ;
 
 	switch( Sys->routine_1 ){
 	case 0:
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		fade_set( -1, 16, 5 ) ;
 		Palette_Init() ;
 		Texture_Init() ;
-		work_init() ;
+		Work_init_all() ;
 		cam_init( 0 ) ;
 		back_color_set( 0 ) ;
 		light_set( 0 ) ;
-		fog_set( 0 ) ;
+		fog_init( 0 ) ;
 		if( Sys->low_mem ){
-			pl_file_load( 3 - Sys->pause_side ) ;
+			load_player_face( 3 - Sys->pause_side ) ;
 			scene_load( SCENE_SURVIVAL ) ;
 			scene_load( SCENE_COMMON ) ;
 			scene_file_req( SCENE_STAGE ) ;
@@ -118,16 +118,16 @@ void surv_next_task( void )
 				if( pl->stage_cnt % 10 == 0 ) Sys->timer7 = 1 ;
 			} else pl->game_flag |= 8 ;
 		}
-		se_req( 123, 8 ) ;
+		CpSnd_na_vo_Req( 123, 8 ) ;
 		bgm_load( BGM_VS ) ;
-		surv_next_obj_set() ;
+		Dc13_model_set() ;
 		break ;
 	case 1:
 		if( fade_cnt() ) break ;
 		Sys->routine_1 ++ ;
 		Sys->timer3 = 600 ;
 	case 2:
-		if( any_sw_ck() && !load_ck() ) Sys->routine_1 = 3 ;
+		if( any_sw_ck() && !LoadBusyCheck() ) Sys->routine_1 = 3 ;
 		if( -- Sys->timer3 < 0 ) Sys->routine_1 = 3 ;
 		break ;
 	case 3:
@@ -144,32 +144,32 @@ void surv_next_task( void )
 		pl->load_pl_type = pl->team_pl_type[pl->team_order[0]] ;
 		pl->load_color = pl->team_color[pl->team_order[0]] ;
 		pl->load_dm_rate = pl->team_ratio[pl->team_order[0]] ;
-		work_init() ;
+		Work_init_all() ;
 		Sys->routine_0 ++ ;
 		Sys->routine_1 = 0 ;
-		stream_stop() ;
+		sdStreamStopN() ;
 	case 5:
 	case 6:
 		break ;
 	}
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
 /****************************************************************/
 /*			Survival's end										*/
 /****************************************************************/
-void surv_end_task( void )
+void SurvivalClearDemo( void )
 {
 	PLAYER_WORK *pl ;
 
 	pl = ( Sys->entry_side == 1 ) ? &pl_work[0] : &pl_work[1] ;
 	switch( Sys->routine_1 ){
 	case 0:
-		if( load_ck() ) return ;
+		if( LoadBusyCheck() ) return ;
 		surv_prize_flag = 0 ;
 		if( Sys->play_side && !Sys->ending_flag ){
-			work_init() ;
+			Work_init_all() ;
 			Sys->routine_0 = 0 ;
 			Sys->routine_1 = 0 ;
 			Sys->routine_2 = 0 ;
@@ -177,7 +177,7 @@ void surv_end_task( void )
 			Sys->timer4 = 0 ;
 			Sys->timer5 = 0 ;
 			Sys->entry_stop = 1 ;
-			stream_stop() ;
+			sdStreamStopN() ;
 			break ;
 		}
 		Sys->routine_1 ++ ;
@@ -185,11 +185,11 @@ void surv_end_task( void )
 		fade_set( -1, 16, 5 ) ;
 		Palette_Init() ;
 		Texture_Init() ;
-		work_init() ;
+		Work_init_all() ;
 		cam_init( 0 ) ;
 		back_color_set( 0 ) ;
 		light_set( 0 ) ;
-		fog_set( 0 ) ;
+		fog_init( 0 ) ;
 		stg_sound_load() ;
 		if( Sys->low_mem ){
 			scene_load( SCENE_SURVIVAL ) ;
@@ -200,7 +200,7 @@ void surv_end_task( void )
 			scene_file_set( SCENE_SURVIVAL ) ;
 			scene_load( SCENE_COMMON ) ;
 		}
-		surv_end_obj_set() ;
+		Dc13_result_set() ;
 		bgm_load( BGM_WIN5 ) ;
 		if( Sys->battle_type != BATTLE_SINGLE && Sys->ending_flag && !option_w.point_free ){
 			if( option_w.edit_open ) Sys->new_open |= 0x10 ;
@@ -228,22 +228,22 @@ void surv_end_task( void )
 		}
 		break ;
 	case 4:
-		if( entry_sw_ck() && !load_ck() ) Sys->routine_1 ++ ;
+		if( entry_sw_ck() && !LoadBusyCheck() ) Sys->routine_1 ++ ;
 		break ;
 	case 5:
-		work_init() ;
+		Work_init_all() ;
 		Sys->scene_no = 5 ;
 		Sys->routine_0 = Sys->routine_1 = 0 ;
 		break ;
 	}
-	work_list_move( 5 ) ;
-	work_list_move( 6 ) ;
+	Work_move( 5 ) ;
+	Work_move( 6 ) ;
 	SysTransSet( scene_disp_c ) ;
 }
 
 /* the next fighter for pl's opponent: from the ratio match's order, or from a ten picked at random,
    with the stage */
-void surv_enemy_set( PLAYER_WORK *pl )
+void suv_stage_set( PLAYER_WORK *pl )
 {
 	PLAYER_WORK *em ;
 	int old, chr ;
@@ -253,7 +253,7 @@ void surv_enemy_set( PLAYER_WORK *pl )
 	if( Sys->battle_type == BATTLE_RATIO ){
 		old = stage_no ;
 		do {
-			stage_no = random() % 7 ;
+			stage_no = Rnd() % 7 ;
 		} while( stage_no == old ) ;
 		chr = surv_enemy_tbl[( pl->com_team_no & 3 ) * 48 + pl->stage_cnt] ;
 	} else {
@@ -263,24 +263,24 @@ void surv_enemy_set( PLAYER_WORK *pl )
 				for( i = 0 ; i < 10 ; i ++ ) surv_old[i] = surv_list[i] ;
 			}
 			for( i = 0 ; i < 9 ; i ++ ){
-				chr = surv_chr_tbl[random() % 40] ;
+				chr = surv_chr_tbl[Rnd() % 40] ;
 				while( 1 ){
 					flag = 0 ;
 					for( j = 0 ; j < i ; j ++ ){
 						if( surv_list[j] == chr ) flag = 1 ;
 					}
 					if( !flag ) break ;
-					chr = surv_chr_tbl[random() % 40] ;
+					chr = surv_chr_tbl[Rnd() % 40] ;
 				}
 				surv_list[i] = chr ;
 			}
-			if( pl->stage_cnt == 40 ) surv_list[9] = ( random() & 1 ) ? 45 : 46 ;
-			else surv_list[9] = surv_boss_tbl[random() % 6] ;
+			if( pl->stage_cnt == 40 ) surv_list[9] = ( Rnd() & 1 ) ? 45 : 46 ;
+			else surv_list[9] = surv_boss_tbl[Rnd() % 6] ;
 		}
 		chr = surv_list[pl->stage_cnt % 10] ;
 		old = stage_no ;
 		while( 1 ){
-			stage_no = random() % 7 ;
+			stage_no = Rnd() % 7 ;
 			if( stage_no != old ) break ;
 		}
 	}
@@ -295,7 +295,7 @@ void surv_enemy_set( PLAYER_WORK *pl )
 		break ;
 	}
 	em->team_cnt = 1 ;
-	em->groove = random() % 6 ;
+	em->groove = Rnd() % 6 ;
 	em->snk_groove = groove_snk_ck( em->pl_index, em->groove ) ;
 	em->team_pl_type[0] = chr ;
 	em->team_order[0] = 0 ;
@@ -311,7 +311,7 @@ void surv_enemy_set( PLAYER_WORK *pl )
 }
 
 /* the screen's works: the grid of faces, or the ten's */
-static void surv_next_obj_set( void )
+static void Dc13_model_set( void )
 {
 	/* each: its model, kind, type, sub_type, place, rate_y and size */
 	static Uint8 ratio_tbl[] = {
@@ -424,7 +424,7 @@ static void surv_next_obj_set( void )
 	Uint8 *p ;
 	int i, max ;
 
-	sel_back_set() ;
+	sel_item00_set() ;
 	if( Sys->battle_type == BATTLE_RATIO ){
 		p = ratio_tbl ;
 		max = 64 ;
@@ -433,7 +433,7 @@ static void surv_next_obj_set( void )
 		max = 38 ;
 	}
 	for( i = 0 ; i < max ; i ++, p ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = surv_obj_main ;
 		w->disp_flag = 1 ;
 		w->routine_3 = *p ++ ;
@@ -450,7 +450,7 @@ static void surv_next_obj_set( void )
 }
 
 /* survival's end's works: the time and the score in digits, and the rest */
-static void surv_end_obj_set( void )
+static void Dc13_result_set( void )
 {
 	static Uint8 end_tbl[] = {
 		33, 0, 0, 0, 0, 0, 0, 0,
@@ -484,7 +484,7 @@ static void surv_end_obj_set( void )
 	Sys->timer4 = pl->surv_win_cnt ;
 	Sys->timer5 = 0 ;
 	Sys->timer6 = 0 ;
-	sel_back_set() ;
+	sel_item00_set() ;
 	time = Sys->surv_time ;
 	h = time / 3600 ;
 	m = ( time - h * 3600 ) / 60 ;
@@ -497,7 +497,7 @@ static void surv_end_obj_set( void )
 	}
 	sprintf( surv_str, "%03d%02d%02d", h, m, cs ) ;
 	for( i = 0 ; i < 9 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = surv_obj_main ;
 		w->disp_flag = 1 ;
 		w->sub_no = 0 ;
@@ -516,7 +516,7 @@ static void surv_end_obj_set( void )
 	flag = 0 ;
 	str = &surv_str[0] ;
 	for( i = 0 ; i < 9 ; i ++ ){
-		if( ( w = work_get( 0, 5, 0 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 		w->work_func = surv_obj_main ;
 		w->disp_flag = 1 ;
 		w->sub_no = 0 ;
@@ -544,7 +544,7 @@ static void surv_end_obj_set( void )
 	p = end_tbl ;
 	num = 19 ;	/* its rows */
 	for( i = 0 ; i < num ; i ++, p ++ ){
-		if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+		if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 		w->work_func = surv_obj_main ;
 		w->disp_flag = 1 ;
 		w->routine_3 = *p ++ ;
@@ -560,7 +560,7 @@ static void surv_end_obj_set( void )
 		} else w->disp_flag = 0 ;
 		w->ef_w = pl ;
 	}
-	if( ( w = work_get( 0, 5, 1 ) ) == 0 ) return ;
+	if( ( w = Pull_work( 0, 5, 1 ) ) == 0 ) return ;
 	w->work_func = surv_obj_main ;
 	w->disp_flag = 1 ;
 	w->sub_no = 13 ;
@@ -668,8 +668,8 @@ VEC3 surv_scale[3] = {
 void surv_obj_main( PLAYER_WORK *w )
 {
 	static void ( *surv_obj_jmp[] )( PLAYER_WORK *w ) = {
-		surv_obj_0, surv_obj_1, surv_obj_2, surv_obj_3, surv_obj_4, surv_obj_0, surv_obj_0, surv_obj_0,
-		surv_obj_8, surv_obj_9, surv_obj_10, surv_obj_11, surv_obj_12, surv_obj_13,
+		dc13_mv00, dc13_mv01, dc13_mv02, dc13_mv03, dc13_mv04, dc13_mv00, dc13_mv00, dc13_mv00,
+		dc13_mv08, dc13_mv09, dc13_mv0a, dc13_mv0b, dc13_mv0c, dc13_mv0d,
 	} ;
 
 	/* a model's bytes: sub_no its routine (surv_obj_jmp), type and sub_type its own from the table, dir its row of flash colours */
@@ -677,12 +677,12 @@ void surv_obj_main( PLAYER_WORK *w )
 }
 
 /* nothing */
-void surv_obj_0( PLAYER_WORK *w )
+void dc13_mv00( PLAYER_WORK *w )
 {
 }
 
 /* a face of the grid (rate_x its place): grey once beaten, dropped in turn by type */
-void surv_obj_1( PLAYER_WORK *w )
+void dc13_mv01( PLAYER_WORK *w )
 {
 	static Sint16 drop_tbl[] = { 48, 32, 16, 0, 0, 16, 32, 48, 0 } ;
 	PLAYER_WORK *pl ;
@@ -737,7 +737,7 @@ void surv_obj_1( PLAYER_WORK *w )
 }
 
 /* a name slid in from the side (type its line); the third is the next fighter's */
-void surv_obj_2( PLAYER_WORK *w )
+void dc13_mv02( PLAYER_WORK *w )
 {
 	static Sint16 wait_tbl[] = { 108, 123, 123, 123, 123 } ;
 	static Sint16 time_tbl[] = { 30, 15, 15, 15, 15 } ;
@@ -782,7 +782,7 @@ void surv_obj_2( PLAYER_WORK *w )
 }
 
 /* the cursor on the next face, shown late and pulsing */
-void surv_obj_3( PLAYER_WORK *w )
+void dc13_mv03( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 
@@ -830,7 +830,7 @@ void surv_obj_3( PLAYER_WORK *w )
 
 /* a face of the ten (rate_y its place), dropped in turn by type; turned over to the ten before
    while Sys's timer7 is set */
-void surv_obj_4( PLAYER_WORK *w )
+void dc13_mv04( PLAYER_WORK *w )
 {
 	static Sint16 drop4_tbl[] = { 32, 16, 0 } ;
 	PLAYER_WORK *pl ;
@@ -896,7 +896,7 @@ void surv_obj_4( PLAYER_WORK *w )
 }
 
 /* the face on a card of the end (type its side), of the fighter timer1 beat */
-static void surv_face_set( PLAYER_WORK *w, PLAYER_WORK *pl )
+static void dc13_mv08_mdl( PLAYER_WORK *w, PLAYER_WORK *pl )
 {
 	static Uint8 face_model_tbl[6] = { 35, 36, 77, 79, 78, 80 } ;
 	int chr, n ;
@@ -917,7 +917,7 @@ static void surv_face_set( PLAYER_WORK *w, PLAYER_WORK *pl )
 }
 
 /* a card of the end, turned over once for each fighter beaten (sub_type 3 counts them) */
-void surv_obj_8( PLAYER_WORK *w )
+void dc13_mv08( PLAYER_WORK *w )
 {
 	static VEC3 card_pos = { 3.5618f, -1.0381f, -9.0f } ;
 	PLAYER_WORK *pl ;
@@ -939,7 +939,7 @@ void surv_obj_8( PLAYER_WORK *w )
 			}
 			if( w->rate_x ){
 				w->obj_flag |= OBJ_UV_SCROLL ;
-				surv_face_set( w, pl ) ;
+				dc13_mv08_mdl( w, pl ) ;
 			}
 			w->timer0 = 10 ;
 			w->scale.x = w->scale.y = w->scale.z = 1.0f ;
@@ -947,7 +947,7 @@ void surv_obj_8( PLAYER_WORK *w )
 			break ;
 		}
 		Sys->timer6 = 1 ;
-		work_free( w ) ;
+		Push_work( w ) ;
 		break ;
 	case 1:
 		if( -- w->timer0 >= 0 ) break ;
@@ -971,21 +971,21 @@ void surv_obj_8( PLAYER_WORK *w )
 		if( !w->rate_x ) break ;
 		if( w->rot.y < 180.0f ) break ;
 		w->timer1 += 2 ;
-		surv_face_set( w, pl ) ;
+		dc13_mv08_mdl( w, pl ) ;
 		break ;
 	case 3:
 		w->scale.x += w->spd.x ;
 		w->scale.y += w->spd.x ;
 		if( -- w->timer0 <= 0 ){
 			Sys->timer6 = 1 ;
-			work_free( w ) ;
+			Push_work( w ) ;
 		}
 		break ;
 	}
 }
 
 /* a digit of the count of fighters beaten (type which), slid down once the cards are done */
-void surv_obj_9( PLAYER_WORK *w )
+void dc13_mv09( PLAYER_WORK *w )
 {
 	static Float cnt_z_tbl[6] = { -9.02f, -9.02f, -9.02f, -9.02f, -9.02f, -9.08f } ;
 	int n ;
@@ -1038,13 +1038,13 @@ void surv_obj_9( PLAYER_WORK *w )
 }
 
 /* a bar slid in from above or below (type) once the count is down, when survival gave a prize */
-void surv_obj_10( PLAYER_WORK *w )
+void dc13_mv0a( PLAYER_WORK *w )
 {
 	PLAYER_WORK *pl ;
 
 	pl = w->ef_w ;
 	if( !Sys->battle_type && !Sys->ending_flag || Sys->battle_type && pl->surv_win_cnt <= 99 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	switch( w->routine_0 ){
@@ -1070,7 +1070,7 @@ void surv_obj_10( PLAYER_WORK *w )
 }
 
 /* the prize's message (type 0) and its frame (1): shown, then flashing through colours */
-void surv_obj_11( PLAYER_WORK *w )
+void dc13_mv0b( PLAYER_WORK *w )
 {
 	static SURV_COL flash_col_tbl[6] = {
 		{ 1.0f, 1.0f, 0.5f }, { 1.0f, 0.2f, 0.0f }, { 1.0f, 1.0f, 0.5f },
@@ -1081,7 +1081,7 @@ void surv_obj_11( PLAYER_WORK *w )
 
 	pl = w->ef_w ;
 	if( !Sys->battle_type && !Sys->ending_flag || Sys->battle_type && pl->surv_win_cnt <= 99 ){
-		work_free( w ) ;
+		Push_work( w ) ;
 		return ;
 	}
 	switch( w->routine_0 ){
@@ -1110,7 +1110,7 @@ void surv_obj_11( PLAYER_WORK *w )
 		else if( w->type == 1 ) w->scale.z += w->acc.z ;
 		if( -- w->timer0 > 0 ) break ;
 		w->routine_0 ++ ;
-		if( w->type == 1 ) work_free( w ) ;
+		if( w->type == 1 ) Push_work( w ) ;
 		break ;
 	case 3:
 		if( !w->type ){
@@ -1143,7 +1143,7 @@ void surv_obj_11( PLAYER_WORK *w )
 }
 
 /* a work placed at surv_pos[rate_x] */
-void surv_obj_12( PLAYER_WORK *w )
+void dc13_mv0c( PLAYER_WORK *w )
 {
 	if( w->routine_0 == 0 ){
 		w->routine_0 ++ ;
@@ -1153,7 +1153,7 @@ void surv_obj_12( PLAYER_WORK *w )
 }
 
 /* the screen darkened behind the prize */
-void surv_obj_13( PLAYER_WORK *w )
+void dc13_mv0d( PLAYER_WORK *w )
 {
 	if( w->routine_0 == 0 ){
 		w->disp_flag = 0 ;

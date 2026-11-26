@@ -101,20 +101,34 @@ static void note_old(uint32_t a, int n) {
 #define SLOTS 0xD800u               /* 64 bytes for each channel */
 #define WATCH (WORK + 0x110)        /* what channels_watch reads next, and from which slot and record */
 static unsigned watch_ram;          /* writes there by anything else */
+static unsigned flag_writes;        /* writes to a slot's or a track's first byte, the watch's too; and the RAM put
+                                       back */
 static int in_watch;
 
 static inline void watched(uint32_t a, uint32_t n) {
     uint32_t o;
     a &= aica_ram_mask;
-    if (in_watch || a >= SLOTS + 64 * 64 || (a >= WATCH + 3 && a + n <= SLOTS)) {
+    if (a >= SLOTS + 64 * 64) {
+        if (a + n > TRACKS && a < TRACKS + 16 * TRACK_SIZE &&
+            (a < TRACKS || (o = (a - TRACKS) % TRACK_SIZE) == 0 || o + n > TRACK_SIZE)) {
+            flag_writes++;          /* a track's first byte */
+        }
         return;
     }
     if (a + n > SLOTS) {
         o = (a - SLOTS) & 63;
-        if (a < SLOTS || o == 0 || (o <= 19 && o + n > 19) || o + n > 64) {
-            watch_ram++;            /* a slot's first byte or its 19th */
+        if (a < SLOTS || o == 0 || o + n > 64) {
+            flag_writes++;          /* a slot's first byte */
+            watch_ram += !in_watch;
+        } else if (o <= 19 && o + n > 19) {
+            watch_ram += !in_watch; /* or its 19th */
         }
-    } else if (a < 0x400 ? a + n > RECORDS : (a <= WORK + 6 && a + n > WORK + 6) || a + n > WATCH) {
+        return;
+    }
+    if (in_watch || a >= WATCH + 3) {
+        return;
+    }
+    if (a < 0x400 ? a + n > RECORDS : (a <= WORK + 6 && a + n > WORK + 6) || a + n > WATCH) {
         watch_ram++;
     }
 }
@@ -224,6 +238,33 @@ static void bus_wr32(uint32_t a, uint32_t v) {
 /* the cycles the ARM code takes for what is done here, as the interpreter counts them */
 static int cyc;
 
+/* the tracks by their first byte, one bit each: on, on and held, and playing (not 0 and not held). Read again
+   only after a write that could change one, by the C side (flag_writes), the ARM code (its cycles) or the host */
+typedef struct {
+    uint32_t on, held, live;
+} TRACK_BITS;
+
+static const TRACK_BITS* track_bits(void) {
+    static TRACK_BITS b;
+    static unsigned writes = ~0u;
+    static uint64_t cycles;
+    static uint32_t host;
+    uint32_t i, f;
+    if (writes != flag_writes || cycles != arm7_cycles() || host != arm7_host_writes()) {
+        b.on = b.held = b.live = 0;
+        for (i = 0; i < 16; i++) {
+            f = rd8(TRACKS + i * TRACK_SIZE);
+            b.on |= (uint32_t)((f & T_ON) != 0) << i;
+            b.held |= (uint32_t)((f & T_ON) && (f & T_HELD)) << i;
+            b.live |= (uint32_t)(f != 0 && !(f & T_HELD)) << i;
+        }
+        writes = flag_writes;
+        cycles = arm7_cycles();
+        host = arm7_host_writes();
+    }
+    return &b;
+}
+
 /* 0x7114: each tick, the playing tracks' time and volume slides; a tick owed is made up at once */
 static void tracks_tick(void) {
     int32_t lag;
@@ -236,18 +277,14 @@ static void tracks_tick(void) {
         return;
     }
     for (;;) {
-        uint32_t t;
+        const TRACK_BITS* b = track_bits();     /* the loop writes no first byte */
+        uint32_t t, m;
         cyc += 3 + 15 * 5 + 3;
-        for (t = TRACKS; t < TRACKS + 16 * TRACK_SIZE; t += TRACK_SIZE) {
-            uint32_t f = rd8(t);
-            if (!(f & T_ON)) {
-                cyc += 7;
-                continue;
-            }
-            if (f & T_HELD) {
-                cyc += 10;
-                continue;
-            }
+        cyc += 7 * (16 - __builtin_popcount(b->on)) + 10 * __builtin_popcount(b->held);   /* the tracks passed */
+        for (m = b->on & ~b->held; m != 0; m &= m - 1) {
+            uint32_t f;
+            t = TRACKS + (uint32_t)__builtin_ctz(m) * TRACK_SIZE;
+            f = rd8(t);
             wr32(t + 20, rd32(t + 20) - rd32(t + 4));
             cyc += 21;
             if (f & T_SLIDE) {
@@ -357,10 +394,14 @@ static void fiq(int depth) {
     } else {
         cyc += 3;
     }
-    chip_wr8(INTCLEAR, 1);
-    chip_wr8(INTCLEAR, 1);
-    chip_wr8(INTCLEAR, 1);
-    chip_wr8(INTCLEAR, 1);
+    if (noting) {
+        chip_wr8(INTCLEAR, 1);
+        chip_wr8(INTCLEAR, 1);
+        chip_wr8(INTCLEAR, 1);
+        chip_wr8(INTCLEAR, 1);
+    } else {
+        aica_arm_intclear(1, 4);
+    }
     cyc += 23;
 }
 
@@ -497,6 +538,7 @@ static void fiq_checked(void) {
     arm7_set_regs(&before);
     aica_state_load(chip0);
     memcpy(aica_ram, ram0, CHECK_RAM);
+    flag_writes++;
     log_now = log_c;
     log_n = 0;
     aica_write_log = logged;
@@ -542,6 +584,7 @@ static void fiq_checked(void) {
     arm7_set_regs(&after_i);            /* the interpreter's kept */
     aica_state_load(chip_i);
     memcpy(aica_ram, ram_i, CHECK_RAM);
+    flag_writes++;
 }
 
 /* ---- the main loop ---- */
@@ -688,6 +731,7 @@ static int journaled(int (*fn)(uint32_t), uint32_t arg) {
         for (i = old_n; i-- > 0;) {
             aica_ram[old[i].a] = old[i].v;
         }
+        flag_writes++;
         held_n = 0;
         return -1;
     }
@@ -2376,6 +2420,26 @@ static void slot_watch(uint32_t s) {
     }
 }
 
+/* the slots in use (first byte's top bit), one bit each: read again only after a write that could change
+   one, by the C side (flag_writes), the ARM code (its cycles) or the host */
+static uint64_t slots_used(void) {
+    static uint64_t used;
+    static unsigned writes = ~0u;
+    static uint64_t cycles;
+    static uint32_t host;
+    uint32_t s;
+    if (writes != flag_writes || cycles != arm7_cycles() || host != arm7_host_writes()) {
+        for (used = 0, s = 0; s < 64; s++) {
+            used |= (uint64_t)(rd8(SLOTS + s * 64) >> 7) << s;
+        }
+        writes = flag_writes;
+        cycles = arm7_cycles();
+        host = arm7_host_writes();
+    }
+    return used;
+}
+
+
 /* 0x0984: a record's or a slot's channel chosen each pass, and looked at the next: the record's position
    kept, the slot's sound watched */
 static void channels_watch(void) {
@@ -2407,15 +2471,21 @@ static void channels_watch(void) {
         }
     }
     wr8(WATCH + 2, next);
-    for (s = rd8(WATCH + 1); s != 64; s++) {
-        if (rd8(SLOTS + s * 64) & 0x80) {
-            wr8(WATCH + 1, s);
-            watch_choose(s);
-            watch_chosen = 1;
-            wr8(WATCH, 2);
-            in_watch = 0;
-            return;
+    s = rd8(WATCH + 1);
+    if (s < 64) {
+        uint64_t m = slots_used() >> s;
+        s = m != 0 ? s + (uint32_t)__builtin_ctzll(m) : 64;
+    } else {
+        for (; s != 64 && !(rd8(SLOTS + s * 64) & 0x80); s++) {
         }
+    }
+    if (s != 64) {
+        wr8(WATCH + 1, s);
+        watch_choose(s);
+        watch_chosen = 1;
+        wr8(WATCH, 2);
+        in_watch = 0;
+        return;
     }
     wr8(WATCH + 1, 0);
     wr8(WATCH, 0);
@@ -2489,8 +2559,16 @@ static void slots(void) {
     wr32(WORK + 0x20, n - 1);
     first = rd8(WORK + 0x25);
     wr8(WORK + 0x25, first + 8);
-    for (s = first & 63; s < (first & 63) + 8; s++) {
-        slot_tick(s);
+    s = first & 63;
+    if (s + 8 <= 64) {
+        uint32_t m = (uint32_t)(slots_used() >> s) & 0xFF;     /* the ticks write no slot's first byte */
+        for (; m != 0; m &= m - 1) {
+            slot_tick(s + (uint32_t)__builtin_ctz(m));
+        }
+    } else {
+        for (; s < (first & 63) + 8; s++) {
+            slot_tick(s);
+        }
     }
     n = rd8(WORK + 0x30);
     wr8(WORK + 0x30, n - 1);
@@ -2514,8 +2592,12 @@ static void slots(void) {
 /* 0x06B4: the ticks since the last pass, and their most */
 static void load_meter(void) {
     uint32_t ticks = rd32(WORK + 0x2C);
-    wr32(WORK + 0x28, ticks);
-    wr32(WORK + 0x2C, 0);
+    if (rd32(WORK + 0x28) != ticks) {   /* a word that already holds its value left alone */
+        wr32(WORK + 0x28, ticks);
+    }
+    if (ticks != 0) {
+        wr32(WORK + 0x2C, 0);
+    }
     if (ticks > rd32(SHARED + 0xA8)) {
         wr32(SHARED + 0xA8, ticks);
     }
@@ -2689,12 +2771,11 @@ static void track_read(uint32_t t) {
 /* 0x71DC: each track's volume sent as it slides, the track ended at silence; and the events of each track
    that is due */
 static void tracks(void) {
-    uint32_t t, f, vol;
-    for (t = TRACKS; t < TRACKS + 16 * TRACK_SIZE; t += TRACK_SIZE) {
+    uint32_t i, m, t, f, vol;
+    for (i = 0; (m = track_bits()->live >> i) != 0; i++) {     /* read again each time: a track may end another */
+        i += (uint32_t)__builtin_ctz(m);
+        t = TRACKS + i * TRACK_SIZE;
         f = rd8(t);
-        if (f == 0 || (f & T_HELD)) {
-            continue;
-        }
         if (f & T_SLIDE) {
             vol = rd32(t + T_VOL) & 0x7F0000;
             if (vol != rd32(t + T_VOL_SENT)) {
@@ -2730,7 +2811,7 @@ static void main_pass(void) {
 
 /* whether a pass would do more than count itself, watch the channels and keep its meter */
 static int work_waiting(void) {
-    uint32_t t, f;
+    uint32_t i, m, t, f;
     if (rd32(WORK + 0x20) != 0 || rd32(Q_COUNT) != 0 || rd32(MAILBOX + rd32(SHARED + 4)) != 0) {
         return 1;
     }
@@ -2742,11 +2823,10 @@ static int work_waiting(void) {
     if (f == 1 || f == 2 || rd8(SH4_WAITS) != 0 || (chip_rd32(MIDI_OUT) & 0x200)) {
         return 1;
     }
-    for (t = TRACKS; t < TRACKS + 16 * TRACK_SIZE; t += TRACK_SIZE) {
+    for (m = track_bits()->live; m != 0; m &= m - 1) {
+        i = (uint32_t)__builtin_ctz(m);
+        t = TRACKS + i * TRACK_SIZE;
         f = rd8(t);
-        if (f == 0 || (f & T_HELD)) {
-            continue;
-        }
         if ((f & T_SLIDE) && (rd32(t + T_VOL) & 0x7F0000) != rd32(t + T_VOL_SENT)) {
             return 1;
         }
@@ -2908,9 +2988,7 @@ static int interpreted_pass(void) {
 
 /* a pass in C from the top; what it hands to the interpreter is left there */
 static void c_pass(void) {
-    ARM7_REGS s;
-    arm7_get_regs(&s);
-    pass_sp = s.r[13];
+    pass_sp = arm7_sp();
     pass_arm = 0;
     if (setjmp(not_here) == 0) {
         main_pass();
@@ -2973,6 +3051,7 @@ static int pass_checked(void) {
     arm7_set_regs(&before);
     aica_state_load(chip0);
     memcpy(aica_ram, ram0, CHECK_RAM);
+    flag_writes++;
     log_now = log_c;
     log_n = 0;
     aica_write_log = logged;
@@ -3007,6 +3086,7 @@ static int pass_checked(void) {
     arm7_set_regs(&after_i);
     aica_state_load(chip_i);
     memcpy(aica_ram, ram_i, CHECK_RAM);
+    flag_writes++;
     return ran;
 }
 

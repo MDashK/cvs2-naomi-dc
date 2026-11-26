@@ -21,11 +21,11 @@ extern int sprintf( char *s, const char *format, ... ) ;
 #ifdef TARGET_DC
 /* the game's other Dreamcast modules */
 extern void SysTransReset( void ) ;
-extern void work_all_init( void ) ;	/* every work's buffer cleared and its lists emptied */
+extern void Work_init_all_all( void ) ;	/* every work's buffer cleared and its lists emptied */
 extern void sound_init( void ) ;
 extern void sound_vsync( void ) ;
 extern void stereo_set( int stereo ) ;
-extern void stream_stop( void ) ;
+extern void sdStreamStopN( void ) ;
 extern void sound_all_off( void ) ;
 extern void vib_stop( void ) ;
 extern void vms_main( int a ) ;
@@ -118,7 +118,7 @@ void main( void )
 		gd_door_ck() ;
 		if( exit_req == 1 && !Sys->vms_busy ){
 			vib_stop() ;
-			stream_stop() ;
+			sdStreamStopN() ;
 			sound_all_off() ;
 			nlWaitVSync() ;
 			exit_wait() ;
@@ -130,7 +130,7 @@ void main( void )
 		vsync_count = 0 ;
 		System_Main() ;
 		vms_main( 1 ) ;
-		SysTrans() ;
+		GameTrans() ;
 		sys_trans_flag = 1 ;
 		SysTrans2() ;
 		vsync_wait() ;
@@ -171,7 +171,7 @@ void main( void )
 		vsync_count = 0 ;
 		System_Main() ;
 		play_time_ck() ;
-		SysTrans() ;
+		GameTrans() ;
 		sys_trans_flag = 1 ;
 		SysTrans2() ;
 		vsync_wait() ;
@@ -481,8 +481,8 @@ void exit_wait( void )
 
 	SysTransReset() ;
 	SysTransReset2() ;
-	fade_init() ;
-	work_all_init() ;
+	screen_init() ;
+	Work_init_all_all() ;
 	back_color_set( 0 ) ;
 	Texture_Init() ;
 	Palette_Init() ;
@@ -858,11 +858,11 @@ void soft_reset( int trans )
 	load_init() ;
 	SysTransReset() ;
 	SysTransReset2() ;
-	fade_init() ;
-	work_all_init() ;
+	screen_init() ;
+	Work_init_all_all() ;
 	back_color_set( 0 ) ;
 	sys_conf_set() ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	sound_all_off() ;
 	vib_stop() ;
 	net_reset() ;
@@ -976,7 +976,7 @@ int test_sw_ck( void )
 		Sys->routine_1 = 0 ;
 		Sys->routine_2 = 0 ;
 		Sys->routine_3 = 0 ;
-		stream_stop() ;
+		sdStreamStopN() ;
 #ifdef TARGET_US
 		sound_all_off() ;
 #endif
@@ -1215,7 +1215,7 @@ int sys_set_load( void )
 static void msg_disp( const MES_WORK *msg )
 {
 	while( msg->x >= 0 ){
-		mes_font_disp( msg, 0.9f ) ;
+		FontPut( msg, 0.9f ) ;
 		msg ++ ;
 	}
 }
@@ -2217,7 +2217,7 @@ end:
 	return nsct ;
 err:
 	vib_stop() ;
-	stream_stop() ;
+	sdStreamStopN() ;
 	sound_all_off() ;
 	nlWaitVSync() ;
 	exit_req = 2 ;
@@ -2283,7 +2283,7 @@ void load_req( Uint32 no, void *adrs )
 }
 
 /****************************************************************/
-Sint32 load_ck( void )
+Sint32 LoadBusyCheck( void )
 {
 	return ld_ctrl.flag ;
 }
@@ -2343,7 +2343,7 @@ static void load_speed_set( void )
 /****************************************************************/
 void load_init( void )
 {
-	if( load_ck() && adxf && adxf != ( ADXF )-1 ) ADXF_Close( adxf ) ;
+	if( LoadBusyCheck() && adxf && adxf != ( ADXF )-1 ) ADXF_Close( adxf ) ;
 	memset( &ld_ctrl, 0, sizeof( LOAD_CTRL ) ) ;
 }
 #else

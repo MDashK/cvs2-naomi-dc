@@ -35,7 +35,7 @@ static void ef20_set( PLAYER_WORK *w, Uint8 no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 0, 0 ) ) ){
+	if( ( ew = Pull_work( 0, 0, 0 ) ) ){
 		ew->work_func = ef20_main ;
 		ew->master_w = w ;
 		ew->pl_type = w->pl_type ;
@@ -63,7 +63,7 @@ static void ef20_main( PLAYER_WORK *ew )
 	PLAYER_WORK *em = w->em_w ;
 
 	if( ew->pl_type != w->pl_type ){
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->prio = w->prio ;
@@ -92,7 +92,7 @@ static void ef20_init( PLAYER_WORK *ew )
 	ew->rl_flag = w->rl_flag ;
 	hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 	tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-	ef_char_set2( ew, tbl, ew->type + 20 ) ;
+	ef_char_set( ew, tbl, ew->type + 20 ) ;
 	ew->rate_x = 70 ;
 	ew->trnsl_src = 4 ;
 	ew->trnsl_dst = 1 ;
@@ -121,13 +121,13 @@ static void ef20_on( PLAYER_WORK *ew )
 	Sint32 *tbl ;
 
 	ew->xyz = w->xyz ;
-	if( scr_in_x_ck( ew ) == 0 ) ew->routine_1 ++ ;
+	if( screen_lr_ck( ew ) == 0 ) ew->routine_1 ++ ;
 	else if( ( w->routine_0 != 1 && w->routine_1 != 1 ) || p[1] == 0 ){
 		ew->routine_1 ++ ;
 		if( !ew->type ){
 			hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 			tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-			ef_char_set2( ew, tbl, 22 ) ;
+			ef_char_set( ew, tbl, 22 ) ;
 		}
 		else ew->disp_flag = 0 ;
 	}
@@ -140,10 +140,10 @@ static void ef20_on( PLAYER_WORK *ew )
 		if( !ew->type ){
 			hd = ( PL_CHAR_HEAD * )w->pl_adrs->char_adrs ;
 			tbl = ( Sint32 * )( hd->ef_tbl + w->pl_adrs->char_adrs ) ;
-			ef_char_set2( ew, tbl, 22 ) ;
+			ef_char_set( ew, tbl, 22 ) ;
 		}
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 /* at her place to its animation's end, or until her move is over */
@@ -152,13 +152,13 @@ static void ef20_end( PLAYER_WORK *ew )
 	PLAYER_WORK *w = ew->master_w ;
 
 	ew->xyz = w->xyz ;
-	if( scr_in_x_ck( ew ) == 0 ) ew->routine_0 ++ ;
+	if( screen_lr_ck( ew ) == 0 ) ew->routine_0 ++ ;
 	else if( ( w->routine_0 != 1 && w->routine_1 != 1 ) || ew->cg_end_flag < 0
 	  || w->routine_2 != 7 || w->pl_sp_kind != 7 ){
 		ew->routine_0 ++ ;
 		ew->disp_flag = 0 ;
 	}
-	ef_char_move2( ew ) ;
+	ef_char_move( ew ) ;
 }
 
 /*==============================================================*/
@@ -171,5 +171,5 @@ static void ef20_die( PLAYER_WORK *ew )
 
 static void ef20_free( PLAYER_WORK *ew )
 {
-	work_free( ew ) ;
+	Push_work( ew ) ;
 }

@@ -3,15 +3,15 @@
 #include "scr.h"
 #include "player.h"
 
-void sel_obj_6( PLAYER_WORK *w ) ;
-void sel_obj_6_0( PLAYER_WORK *w ) ;
-void sel_obj_6_1( PLAYER_WORK *w ) ;
+void esel_work_mov06( PLAYER_WORK *w ) ;
+void esel_work_mov06_00( PLAYER_WORK *w ) ;
+void esel_work_mov06_01( PLAYER_WORK *w ) ;
 
 /* the handicap's pieces, by sub_no's high bits */
-void sel_obj_6( PLAYER_WORK *w )
+void esel_work_mov06( PLAYER_WORK *w )
 {
 	static void ( *sel_obj_6_jmp[] )( PLAYER_WORK *w ) = {
-		sel_obj_6_0, sel_obj_6_1,
+		esel_work_mov06_00, esel_work_mov06_01,
 	} ;
 	int no ;
 
@@ -21,7 +21,7 @@ void sel_obj_6( PLAYER_WORK *w )
 
 /* a star of a side's handicap (sub_no: the side by eight, and the star), shown while the handicap
    is above it */
-void sel_obj_6_0( PLAYER_WORK *w )
+void esel_work_mov06_00( PLAYER_WORK *w )
 {
 	Sint8 side, no ;
 
@@ -41,7 +41,7 @@ void sel_obj_6_0( PLAYER_WORK *w )
 }
 
 /* the handicap's frame of a side, faded in, and flashed once the side is done */
-void sel_obj_6_1( PLAYER_WORK *w )
+void esel_work_mov06_01( PLAYER_WORK *w )
 {
 	Sint8 side ;
 

@@ -9,7 +9,7 @@
 #include "dc.h"
 #endif
 
-extern Sint32 talk_main( void ) ;
+extern Sint32 Dm20_set( void ) ;
 #ifdef TARGET_DC
 extern SW_WORK net_game_sw[2] ;	/* each side's keys in the network game */
 #endif
@@ -18,7 +18,7 @@ extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
 extern void *memset( void *s, int c, unsigned long n ) ;
 extern unsigned long strlen( const char *s ) ;
 extern char *strcpy( char *s1, const char *s2 ) ;
-extern void win_obj_set( void ) ;
+extern void Dm06_set( void ) ;
 Sint16 win_mes_kind ;	/* the winner's words: 0 to its partner, 1 about a boss, 2 its own */
 static Sint16 win_mes_lines ;	/* their lines, 1 or 2 */
 static Sint16 win_mes_chr ;	/* the partner or boss they are about */
@@ -57,19 +57,19 @@ extern int groove_snk_ck( int groove ) ;	/* s_play.c: 1 for an SNK groove */
 #endif
 extern Sint8 cpu_color_get( int side, int no ) ;	/* s_play.c: a computer member's colour */
 extern void play_exit( void ) ;
-extern void win_join_main( void ) ;	/* sel_join.c: a side joining in the win scene */
-void boss_ck( PLAYER_WORK *pl ) ;
+extern void CpuHereMain( void ) ;	/* sel_join.c: a side joining in the win scene */
+void CpuHereCheck( PLAYER_WORK *pl ) ;
 void boss_select_set( Sint8 no ) ;
 void boss_win_ck( void ) ;
-void boss_team_set( PLAYER_WORK *pl ) ;
+void BossBattleSet( PLAYER_WORK *pl ) ;
 void win_main( void ) ;
-static void win_0( void ) ;
-static void win_1( void ) ;
-static void win_2( void ) ;
-static void win_3( void ) ;
-static void win_4( void ) ;
-static void win_5( void ) ;
-static void win_6( void ) ;
+static void win_demo00( void ) ;
+static void win_demo01( void ) ;
+static void win_demo02( void ) ;
+static void win_demo03( void ) ;
+static void win_demo04( void ) ;
+static void win_demo05( void ) ;
+static void win_demo06( void ) ;
 static void win_mes_set( Sint8 chr, Uint16 no ) ;
 static char *win_mes_get( Sint8 no ) ;
 static void win_mes_main( int flag ) ;
@@ -89,7 +89,7 @@ static Uint8 win_col_tbl[PL_MAX] = {
 /*			match, and the last boss after the fifth			*/
 /*==============================================================*/
 /* a hidden fighter for the fifth match, when a side has played well enough */
-void boss_ck( PLAYER_WORK *pl )
+void CpuHereCheck( PLAYER_WORK *pl )
 {
 	PLAYER_WORK *em ;
 	int chr, i ;
@@ -115,13 +115,13 @@ void boss_ck( PLAYER_WORK *pl )
 		if( pl->judge_flag ) return ;
 		if( pl->first_dm_cnt > 5 ) return ;
 		if( Sys->cpu_finish[pl->pl_index] > 2 ) return ;
-		if( !pl->chouhatsu_cnt ) Sys->boss_type = random() & 3 ;
+		if( !pl->chouhatsu_cnt ) Sys->boss_type = Rnd() & 3 ;
 		else Sys->boss_type = ( pl->chouhatsu_cnt - 1 ) & 3 ;
 		Sys->boss_stage = stage_no ;
 	}
 	chr = Sys->boss_type & 1 ? PL_GEESE : PL_BISON ;
 	Sys->boss_flag = 1 ;
-	em->groove = random() % 6 ;
+	em->groove = Rnd() % 6 ;
 #ifdef CVS2_REV2
 	em->snk_groove = groove_snk_ck( em->pl_index, em->groove ) ;
 #else
@@ -243,7 +243,7 @@ void boss_win_ck( void )
 }
 
 /* the last boss's team: itself alone */
-void boss_team_set( PLAYER_WORK *pl )
+void BossBattleSet( PLAYER_WORK *pl )
 {
 	static Sint8 boss_tbl[4] = { 13, 25, 45, 46 } ;
 	PLAYER_WORK *em ;
@@ -251,7 +251,7 @@ void boss_team_set( PLAYER_WORK *pl )
 
 	em = pl->em_w ;
 	stage_no = Sys->talk_no < 2 ? 8 : 9 ;
-	em->groove = random() % 6 ;
+	em->groove = Rnd() % 6 ;
 #ifdef CVS2_REV2
 	em->snk_groove = groove_snk_ck( em->pl_index, em->groove ) ;
 #else
@@ -271,7 +271,7 @@ void boss_team_set( PLAYER_WORK *pl )
 	}
 	if( !Sys->entry_flag ){
 		Sys->cpu_difficulty = 7 ;
-		cpu_level_init() ;
+		nando_init() ;
 	}
 }
 
@@ -282,14 +282,14 @@ void boss_team_set( PLAYER_WORK *pl )
 void win_main( void )
 {
 	static void ( *win_jmp[7] )( void ) = {
-		win_0, win_1, win_2, win_3, win_4, win_5, win_6,
+		win_demo00, win_demo01, win_demo02, win_demo03, win_demo04, win_demo05, win_demo06,
 	} ;
 
 	win_jmp[Sys->routine_1]() ;
 }
 
 /* the scene's files and music, and the winner's words picked */
-static void win_0( void )
+static void win_demo00( void )
 {
 	PLAYER_WORK *w ;
 	Sint8 *no_tbl ;
@@ -297,15 +297,15 @@ static void win_0( void )
 	int chr, n, key ;
 
 #ifdef CVS2_REV2
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 #endif
 	Palette_Init() ;
 	Texture_Init() ;
-	work_init() ;
+	Work_init_all() ;
 	cam_init( 0 ) ;
 	back_color_set( 0 ) ;
 	light_set( 0 ) ;
-	fog_set( 0 ) ;
+	fog_init( 0 ) ;
 	if( Sys->low_mem ){
 #ifdef CVS2_REV2
 		memcpy( ( void * )MES_ADRS, ( void * )RAM_ADRS( 0x0c500000 ), 0x190000 ) ;
@@ -320,7 +320,7 @@ static void win_0( void )
 		if( Sys->play_side && !Sys->event_flag ){
 			scene_file_req( SCENE_VS ) ;
 			scene_file_req( SCENE_STAGE ) ;
-			pl_file_req( 1 << ( 1 - Sys->winner ) ) ;
+			load_req_player_face( 1 << ( 1 - Sys->winner ) ) ;
 		}
 #ifdef TARGET_DC
 		else if( Sys->cont_select ) scene_file_req( SCENE_VS ) ;
@@ -351,25 +351,25 @@ static void win_0( void )
 	Sys->entry_stop = 1 ;
 	if( !Sys->play_side || Sys->event_flag ) Sys->name_stop = 1 ;
 	fade_set( 0, 32, 5 ) ;
-	win_obj_set() ;
+	Dm06_set() ;
 #ifdef TARGET_DC
 	if( Sys->play_side && Sys->play_side != 3 && !Sys->home_mode ){
 		w = ( Sys->play_side == 1 ) ? &pl_work[0] : &pl_work[1] ;
 		if( w->stage_cnt == 4 ) n = BGM_WIN4 ;
-		else n = random() % 3 + BGM_WIN1 ;
-	} else n = random() % 3 + BGM_WIN1 ;
+		else n = Rnd() % 3 + BGM_WIN1 ;
+	} else n = Rnd() % 3 + BGM_WIN1 ;
 	bgm_load( n ) ;
 #else
 	if( Sys->play_side && Sys->play_side != 3 ){
 		w = ( Sys->play_side == 1 ) ? &pl_work[0] : &pl_work[1] ;
 		if( w->stage_cnt == 4 ) n = BGM_WIN4 ;
-		else n = random() % 3 + BGM_WIN1 ;
-	} else n = random() % 3 + BGM_WIN1 ;
+		else n = Rnd() % 3 + BGM_WIN1 ;
+	} else n = Rnd() % 3 + BGM_WIN1 ;
 	bgm_req( n ) ;
 #endif
 	win_mes_step = win_mes_end = 0 ;
 	do {	/* the message picked: a once-through block, left by break */
-		n = random() & 7 ;
+		n = Rnd() & 7 ;
 		w = &pl_work[Sys->winner] ;
 		chr = w->team_pl_type[w->team_order[w->team_no]] ;
 		key = MES_TBL[2] ;	/* the head's offset of the words about others */
@@ -395,7 +395,7 @@ static void win_0( void )
 		}
 		switch( chr ){
 		case 13 :
-			if( random() & 1 || n == 8 ) goto mes_boss ;
+			if( Rnd() & 1 || n == 8 ) goto mes_boss ;
 			goto mes_win ;
 		case 15 :
 		case 31 :
@@ -405,13 +405,13 @@ static void win_0( void )
 		}
 		if( w->team_cnt == 1 || Sys->battle_type == BATTLE_SINGLE ){
 			if( !key ) goto mes_win ;
-			if( random() & 1 || n == 8 ) goto mes_boss ;
+			if( Rnd() & 1 || n == 8 ) goto mes_boss ;
 			goto mes_win ;
 		}
 		if( n == 8 ) goto mes_boss ;
 		if( n == 9 ) goto mes_pair ;
 		if( key ) goto mes_win ;
-		win_mes_kind = random() % 3 ;
+		win_mes_kind = Rnd() % 3 ;
 		if( win_mes_kind == 1 ) goto mes_boss ;
 		if( win_mes_kind == 2 ) goto mes_win ;
 	mes_pair :
@@ -436,27 +436,27 @@ static void win_0( void )
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_NETWORK ) net_flag_set( 0 ) ;
 #endif
-	font_mode_set( 0 ) ;
-	work_list_move( 5 ) ;
+	nfInit( 0 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
 /* the fade in, and two seconds; the hidden fighter's challenge next */
-static void win_1( void )
+static void win_demo01( void )
 {
 	PLAYER_WORK *w ;
 
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_NETWORK ){
-		switch( net_key_trans() ){
+		switch( match_IO_read() ){
 		case 1 :
-			net_key_set() ;
+			match_IO_get() ;
 			break ;
 		case 0 :
 			SysTransSet( scene_disp_e ) ;
 			return ;
 		case -1 :
-			net_game_end( 0 ) ;
+			ret_lobby_init( 0 ) ;
 			return ;
 		}
 	}
@@ -492,25 +492,25 @@ static void win_1( void )
 			}
 		}
 	}
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
 /* the words, then the next match, the continue or the game's end */
-static void win_2( void )
+static void win_demo02( void )
 {
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_NETWORK ){
-		switch( net_key_trans() ){
+		switch( match_IO_read() ){
 		case 1 :
-			net_key_set() ;
+			match_IO_get() ;
 			break ;
 		case 0 :
 			win_mes_main( 0 ) ;
 			SysTransSet( scene_disp_e ) ;
 			return ;
 		case -1 :
-			net_game_end( 0 ) ;
+			ret_lobby_init( 0 ) ;
 			return ;
 		}
 	}
@@ -537,25 +537,25 @@ static void win_2( void )
 		}
 	}
 	win_mes_main( 1 ) ;
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
 /* a player won: the words a while longer */
-static void win_3( void )
+static void win_demo03( void )
 {
 #ifdef TARGET_DC
 	if( Sys->home_mode == HOME_NETWORK ){
-		switch( net_key_trans() ){
+		switch( match_IO_read() ){
 		case 1 :
-			net_key_set() ;
+			match_IO_get() ;
 			break ;
 		case 0 :
 			win_mes_main( 0 ) ;
 			SysTransSet( scene_disp_e ) ;
 			return ;
 		case -1 :
-			net_game_end( 0 ) ;
+			ret_lobby_init( 0 ) ;
 			return ;
 		}
 	}
@@ -572,13 +572,13 @@ static void win_3( void )
 		Sys->routine_2 = 0 ;
 		Sys->entry_stop = 1 ;
 		Sys->routine_1 ++ ;
-		work_list_move( 5 ) ;
+		Work_move( 5 ) ;
 		SysTransSet( scene_disp_e ) ;
 		if( Sys->home_mode == HOME_NETWORK ) net_flag_set( 1 ) ;
 		return ;
 	}
 	win_mes_main( 1 ) ;
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 #else
 	if( Sys->timer3 == 300 ) bgm_req( BGM_NOIS ) ;
@@ -587,13 +587,13 @@ static void win_3( void )
 		Sys->entry_stop = 1 ;
 		Sys->routine_1 ++ ;
 	} else win_mes_main( 1 ) ;
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 #endif
 }
 
 /* the fade out, then the next match */
-static void win_4( void )
+static void win_demo04( void )
 {
 	PLAYER_WORK *w ;
 
@@ -608,7 +608,7 @@ static void win_4( void )
 		w->team_order[0] = 0 ;
 		w->team_order[1] = 1 ;
 		w->team_order[2] = 2 ;
-		work_init() ;
+		Work_init_all() ;
 #ifdef TARGET_DC
 		if( Sys->home_mode == HOME_NETWORK ){
 			Sys->routine_0 = 6 ;
@@ -627,24 +627,24 @@ static void win_4( void )
 		Sys->timer4 = 0 ;
 		Sys->timer5 = 0 ;
 		Sys->entry_stop = 1 ;
-		stream_stop() ;
+		sdStreamStopN() ;
 	}
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
 }
 
 /* the hidden fighter's challenge */
-static void win_5( void )
+static void win_demo05( void )
 {
-	work_list_move( 5 ) ;
+	Work_move( 5 ) ;
 	SysTransSet( scene_disp_e ) ;
-	win_join_main() ;
+	CpuHereMain() ;
 }
 
 /* its talk */
-static void win_6( void )
+static void win_demo06( void )
 {
-	if( talk_main() ) Sys->routine_1 = 4 ;
+	if( Dm20_set() ) Sys->routine_1 = 4 ;
 }
 
 /* a character's message no: its lines and their count */

@@ -5,12 +5,12 @@
 #include "op.h"
 #include "work.h"
 
-static void op2_move( PLAYER_WORK *w ) ;
-static void op2_move0( PLAYER_WORK *w ) ;
-static void op2_move1( PLAYER_WORK *w ) ;
-static void op2_move2( PLAYER_WORK *w ) ;
-static void op2_move3( PLAYER_WORK *w ) ;
-static void op2_move4( PLAYER_WORK *w ) ;
+static void ad_item20( PLAYER_WORK *w ) ;
+static void ad_item20_00( PLAYER_WORK *w ) ;
+static void ad_item20_01( PLAYER_WORK *w ) ;
+static void ad_item20_02( PLAYER_WORK *w ) ;
+static void ad_item20_03( PLAYER_WORK *w ) ;
+static void ad_item20_04( PLAYER_WORK *w ) ;
 
 /* the times of a model's path */
 #define TIME( w )	op2_time_tbl[( w )->sub_type]
@@ -30,7 +30,7 @@ static void op2_move4( PLAYER_WORK *w ) ;
 /*==============================================================*/
 /*	The models of the third part's list 0, from a table			*/
 /*==============================================================*/
-void op2_set0( void )
+void ad_demo_set20( void )
 {
 	/* each: its model, routine, keys, path, pl_type, rate_x, rate_y and rate_gx */
 	static const Uint8 tbl[] = {
@@ -66,8 +66,8 @@ void op2_set0( void )
 
 	p = tbl ;
 	for( i = 0 ; i < 15 ; i ++ ){
-		if( ( w = work_get( 0, 0, 1 ) ) == 0 ) return ;
-		w->work_func = op2_move ;
+		if( ( w = Pull_work( 0, 0, 1 ) ) == 0 ) return ;
+		w->work_func = ad_item20 ;
 		/* a model's bytes: dir its model, type its routine, sub_type its keys, sub_no its path and picture keys */
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
@@ -85,7 +85,7 @@ void op2_set0( void )
 /*==============================================================*/
 /*	The models of the third part's list 4, from a table			*/
 /*==============================================================*/
-void op2_set1( void )
+void ad_demo_set21( void )
 {
 	/* each: its model, routine, keys, path, pl_type, rate_x, rate_y and rate_gx */
 	static const Uint8 tbl[] = {
@@ -174,8 +174,8 @@ void op2_set1( void )
 
 	p = tbl ;
 	for( i = 0 ; i < 78 ; i ++ ){
-		if( ( w = work_get( 0, 4, 1 ) ) == 0 ) return ;
-		w->work_func = op2_move ;
+		if( ( w = Pull_work( 0, 4, 1 ) ) == 0 ) return ;
+		w->work_func = ad_item20 ;
 		w->dir = *p ++ ;
 		w->obj_no = w->dir ;
 		w->obj = scene_head->obj[w->dir] ;
@@ -192,14 +192,14 @@ void op2_set1( void )
 /*==============================================================*/
 /*	A model of the third part: the routine it was given			*/
 /*==============================================================*/
-static void op2_move( PLAYER_WORK *w )
+static void ad_item20( PLAYER_WORK *w )
 {
 	static void ( *op2_jmp[] )( PLAYER_WORK *w ) = {
-		op2_move0,
-		op2_move1,
-		op2_move2,
-		op2_move3,
-		op2_move4,
+		ad_item20_00,
+		ad_item20_01,
+		ad_item20_02,
+		ad_item20_03,
+		ad_item20_04,
 	} ;
 
 	op2_jmp[w->type]( w ) ;
@@ -1379,7 +1379,7 @@ static const OP_KEY3 *op2_pkey_tbl[48] = {
 /*==============================================================*/
 /*	Shown as it stands											*/
 /*==============================================================*/
-static void op2_move0( PLAYER_WORK *w )
+static void ad_item20_00( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1410,7 +1410,7 @@ static void op2_move0( PLAYER_WORK *w )
 /*	Placed when its path starts, turned up or down, then moved	*/
 /*	along its path												*/
 /*==============================================================*/
-static void op2_move1( PLAYER_WORK *w )
+static void ad_item20_01( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1440,7 +1440,7 @@ static void op2_move1( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( TIME( w )[w->routine_3] == OP_KEY_END ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}
@@ -1457,7 +1457,7 @@ static void op2_move1( PLAYER_WORK *w )
 /*==============================================================*/
 /*	Placed when its path starts, and kept there to its end		*/
 /*==============================================================*/
-static void op2_move2( PLAYER_WORK *w )
+static void ad_item20_02( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1480,7 +1480,7 @@ static void op2_move2( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( TIME( w )[w->routine_3] == OP_KEY_END ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}
@@ -1491,7 +1491,7 @@ static void op2_move2( PLAYER_WORK *w )
 /*==============================================================*/
 /*	Placed when its keys start, its texture scrolled by them	*/
 /*==============================================================*/
-static void op2_move3( PLAYER_WORK *w )
+static void ad_item20_03( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1516,7 +1516,7 @@ static void op2_move3( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( UV( w )[w->routine_3].time == OP_KEY_END ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		} else if( w->rate_gx == 0 ){
@@ -1537,7 +1537,7 @@ static void op2_move3( PLAYER_WORK *w )
 /*==============================================================*/
 /*	Moved by its keys, its texture scrolled by others			*/
 /*==============================================================*/
-static void op2_move4( PLAYER_WORK *w )
+static void ad_item20_04( PLAYER_WORK *w )
 {
 	switch( w->routine_0 ){
 	case 0:
@@ -1562,7 +1562,7 @@ static void op2_move4( PLAYER_WORK *w )
 			w->routine_3 ++ ;
 			if( UV( w )[w->routine_3].time == OP_KEY_END ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		} else if( w->rate_gx == 0 ){
@@ -1580,7 +1580,7 @@ static void op2_move4( PLAYER_WORK *w )
 			w->routine_2 ++ ;
 			if( PKEY( w )[w->routine_2].time == OP_KEY_END ){
 				w->disp_flag = 0 ;
-				work_free( w ) ;
+				Push_work( w ) ;
 				return ;
 			}
 		}

@@ -4,6 +4,8 @@
  * CVS2_LZ_CACHE=1: a cell unpacked before is copied back, found by its source's address and size and checked by
  * its packed bytes' hash. =2: the game unpacks it as well, and the two are compared.
  *
+ * The game's lz_unpack16 too, for the scenes' textures: below.
+ *
  * CVS2_LZ_KEYS (on by default on the PSP, with the cache): a tile the game loads from a cell it has just unpacked is
  * known by the cell's key, and hashed only the first time; and a cell's source isn't hashed again while there has been
  * no ROM or disc read since it was. =2: each tile compared with its cell, and each source hashed, as well.
@@ -247,4 +249,154 @@ int nl_lz_key(const void* p, size_t n, uint64_t* key) {
     }
     *key = (last.key ^ ((uint64_t)at << 16 | n)) * 0xC2B2AE3D27D4EB4Full;
     return 1;
+}
+
+/* ---- the scenes' textures: the game's lz_unpack16 (o_sub1.c), faster ----
+ * The same words out, but a flag word's run of words as they are is found at once (its leading zeros), and a copy's
+ * words go two at a time. The program's calls come here through port/game/lz16_wrap.c. CVS2_LZ16=0: the game's own;
+ * =2: both, and the two compared. */
+
+static int lz16_mode = -1;
+static uint32_t lz16_checked, lz16_differ;
+
+/* n words of a copy from w words back (w > 0), in order: when w < n, it copies words it has just written */
+static inline __attribute__((always_inline)) uint16_t* lz16_copy(uint16_t* d, uint32_t w, uint32_t n) {
+    const uint16_t* p = d - w;
+    if (w == 1) {
+        uint16_t v = p[0];
+        do {
+            *d++ = v;
+        } while (--n);
+        return d;
+    }
+    if (n >= 4) {
+        if ((uintptr_t)d & 2) {
+            *d++ = *p++;
+            n--;
+        }
+        do {    /* two words at a time, read before written: w is 2 or more */
+            uint32_t v;
+            memcpy(&v, p, 4);
+            *(uint32_t*)d = v;
+            d += 2, p += 2;
+        } while ((n -= 2) >= 2);
+        if (n != 0) {
+            *d++ = *p;
+        }
+        return d;
+    }
+    do {
+        *d++ = *p++;
+    } while (--n);
+    return d;
+}
+
+/* the words written */
+static uint32_t lz16(const uint16_t* s, uint16_t* d) {
+    uint16_t* d0 = d;
+    uint32_t f = 0x80000000u;       /* the flag word's bits from the top, with a bit after the last: 1 alone when used */
+    for (;;) {
+        uint32_t n, w;
+        if (f == 0x80000000u) {
+            f = (uint32_t)*s++ << 16 | 0x8000u;
+        }
+        if ((n = (uint32_t)__builtin_clz(f)) != 0) {     /* words as they are, up to the next copy */
+            f <<= n;
+            do {
+                *d++ = *s++;
+            } while (--n);
+            if (f == 0x80000000u) {
+                continue;
+            }
+        }
+        f <<= 1;
+        w = *s++;
+        if ((n = w >> 11) != 0) {
+            w &= 0x7ff;
+        } else {
+            n = *s++;
+        }
+        if (w != 0) {
+            d = lz16_copy(d, w, n);
+        } else if (n != 0) {
+            memset(d, 0, n * 2);
+            d += n;
+        } else {
+            return (uint32_t)(d - d0);
+        }
+    }
+}
+
+/* the packed words, read through, and the words they unpack to */
+static uint32_t lz16_packed(const uint16_t* s, uint32_t* words) {
+    const uint16_t* s0 = s;
+    uint32_t flag = 0, bit = 0;
+    *words = 0;
+    for (;; bit >>= 1) {
+        uint32_t w, n;
+        if (bit == 0) {
+            flag = *s++;
+            bit = 0x8000;
+        }
+        if (!(flag & bit)) {
+            s++;
+            ++*words;
+            continue;
+        }
+        w = *s++;
+        if ((n = w >> 11) != 0) {
+            w &= 0x7ff;
+        } else {
+            n = *s++;
+        }
+        if (w == 0 && n == 0) {
+            return (uint32_t)(s - s0);
+        }
+        *words += n;
+    }
+}
+
+/* =2: the game's unpack from a copy of the source, then ours from the source, put back where it was (it can be in
+   the unpack's way), and the two compared */
+static void lz16_check(int16_t* src, uint16_t* dst, void (*game)(int16_t*, uint16_t*)) {
+    uint32_t n, packed = lz16_packed((const uint16_t*)src, &n);
+    int16_t* copy = host_try_malloc(packed * 2);
+    uint16_t* theirs = copy != NULL ? host_try_malloc(n * 2) : NULL;
+    if (theirs != NULL) {
+        memcpy(copy, src, packed * 2);
+        game(copy, dst);
+        memcpy(theirs, dst, n * 2);
+        memset(dst, 0x55, n * 2);
+        memcpy(src, copy, packed * 2);
+    } else {
+        host_log("lz16: no room to check the unpack at %p", (void*)src);
+        free(copy);
+        lz16((const uint16_t*)src, dst);
+        return;
+    }
+    lz16_checked++;
+    if (lz16((const uint16_t*)src, dst) != n || memcmp(theirs, dst, n * 2) != 0) {
+        lz16_differ++;
+        host_log("lz16: the unpack at %p, %u words, differs from the game's", (void*)src, (unsigned)n);
+    }
+    host_log("lz16: %u words, %u unpacks checked, %u differ", (unsigned)n, (unsigned)lz16_checked, (unsigned)lz16_differ);
+    free(theirs);
+    free(copy);
+}
+
+void nl_lz_unpack16(int16_t* src, uint16_t* dst, void (*game)(int16_t*, uint16_t*));
+void nl_lz_unpack16(int16_t* src, uint16_t* dst, void (*game)(int16_t*, uint16_t*)) {
+    uint64_t t = fl_now();
+    if (lz16_mode < 0) {
+        const char* e = getenv("CVS2_LZ16");
+        lz16_mode = e == NULL ? 1 : atoi(e);
+    }
+    if (lz16_mode == 0) {
+        game(src, dst);
+    } else if (lz16_mode == 2) {
+        lz16_check(src, dst, game);
+    } else {
+        lz16((const uint16_t*)src, dst);
+    }
+    fl.lz_ns += fl_now() - t;
 }

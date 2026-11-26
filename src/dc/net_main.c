@@ -5,10 +5,10 @@
 
 extern void *memset( void *s, int c, unsigned long n ) ;
 extern void *memcpy( void *s1, const void *s2, unsigned long n ) ;
-extern void font_mode_set( int mode ) ;
+extern void nfInit( int mode ) ;
 extern void game_start( int side ) ;	/* the home attract's: a side starts a game */
 extern void scene_file_set( int no ) ;
-extern void s3l_vol_set( Uint8 vol ) ;	/* the song's volume */
+extern void sdStrVolumeSetN( Uint8 vol ) ;	/* the song's volume */
 
 /* the network library's settings (ntInf) */
 extern Sint32 ntInfInit( void *work, Sint32 size ) ;
@@ -17,22 +17,22 @@ extern void ntInfExit( void ) ;
 
 /* the network game's other modules */
 extern void net_name_list_clear( void ) ;
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
 extern void net_kbd_read( void ) ;
 extern void net_wk_kill( void ) ;
 extern void net_bgm_fade_out( int a, int b ) ;
 extern void net_bgm_fade_in( int a, int b ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 extern void net_sel_move( Sint16 *p, int a, int b ) ;
 extern void net_chat_nop( void ) ;
-extern Sint32 net_mode_menu( void *work ) ;
+extern Sint32 netSetMenu_NetworkMode( void *work ) ;
 extern Sint16 net_go_menu( void *work ) ;
 extern Sint8 net_work_init( void ) ;
-extern Sint32 net_mdm_close( void ) ;
+extern Sint32 modem_finish( void ) ;
 extern Sint8 net_step( void ) ;
-extern void net_game_init( void ) ;
-extern Sint8 net_ready( void ) ;
+extern void modem_IO_sync_init( void ) ;
+extern Sint8 match_IO_sync( void ) ;
 
 extern NET_WIN net_win_wk ;
 extern Uint8 net_mes_state ;
@@ -66,36 +66,36 @@ extern Sint32 net_info_ret ;	/* what reading the settings gave: 0 read, -3 none 
 extern NET_INFO net_info ;
 extern NET_INFO *net_info_p ;
 
-void net_dummy( void ) ;
-void net_init( void ) ;
-Sint32 net_main( void ) ;
+void dcon_dummy( void ) ;
+void dcon_task_init( void ) ;
+Sint32 dcon_task( void ) ;
 void net_quit( void ) ;
 void net_restart( void ) ;
 void net_back( void ) ;
-void net_0( void ) ;
+void dcon_init( void ) ;
 void net_1( void ) ;
-void net_2( void ) ;
-void net_2_0( void ) ;
-void net_2_3( void ) ;
-void net_2_1( void ) ;
-void net_2_2( void ) ;
-void net_2_4( void ) ;
-void net_3( void ) ;
-void net_4( void ) ;
-void net_5( void ) ;
-void net_err( Sint8 mes ) ;
+void network_select_menu( void ) ;
+void new_connect( void ) ;
+void change_connect( void ) ;
+void continue_connect( void ) ;
+void rules_and_regulation( void ) ;
+void mess_setting( void ) ;
+void network_data_load( void ) ;
+void network_rules_and_regulation( void ) ;
+void network_connect( void ) ;
+void Set_DirectModemError( Sint8 mes ) ;
 void net_end( Uint8 mes ) ;
 void net_sw_read( void ) ;
-void net_tex_load() ;	/* declared without its parameter: its callers pass an int */
+void net_char_load() ;	/* declared without its parameter: its callers pass an int */
 void net_info_init( void ) ;
 Sint32 net_info_ck( void ) ;
 
-void net_dummy( void )
+void dcon_dummy( void )
 {
 }
 
 /* the network game's work set up */
-void net_init( void )
+void dcon_task_init( void )
 {
 	memset( &net_w, 0, sizeof( net_w ) ) ;
 	net_name_list_clear() ;
@@ -109,10 +109,10 @@ void net_init( void )
 }
 
 /* the network game run a frame: 1 back to the menu, 2 to the title */
-Sint32 net_main( void )
+Sint32 dcon_task( void )
 {
 	static void ( *net_jmp[] )( void ) = {
-		net_0, net_1, net_2, net_3, net_4, net_5, net_dummy, net_dummy, net_dummy,
+		dcon_init, net_1, network_select_menu, network_data_load, network_rules_and_regulation, network_connect, dcon_dummy, dcon_dummy, dcon_dummy,
 	} ;
 
 	net_sw_read() ;
@@ -132,7 +132,7 @@ Sint32 net_main( void )
 		NET_R_NO_SET( 4, 0 ) ;
 		if( !net_bgm_on ){
 			bgm_load( BGM_MENU ) ;
-			s3l_vol_set( 0 ) ;
+			sdStrVolumeSetN( 0 ) ;
 			net_bgm_fade_in( 30, 0 ) ;
 			net_bgm_on = 1 ;
 		}
@@ -144,10 +144,10 @@ Sint32 net_main( void )
 		NET_R_NO_SET( 4, 0 ) ;
 		net_kbd_open = 0 ;
 		net_wk_kill() ;
-		net_tex_load( 0 ) ;
+		net_char_load( 0 ) ;
 		if( !net_bgm_on ){
 			bgm_load( BGM_MENU ) ;
-			s3l_vol_set( 0 ) ;
+			sdStrVolumeSetN( 0 ) ;
 			net_bgm_fade_in( 30, 0 ) ;
 			net_bgm_on = 1 ;
 		}
@@ -160,7 +160,7 @@ Sint32 net_main( void )
 		net_chat_nop() ;
 		if( !net_bgm_on ){
 			bgm_load( BGM_MENU ) ;
-			s3l_vol_set( 0 ) ;
+			sdStrVolumeSetN( 0 ) ;
 			net_bgm_fade_in( 30, 0 ) ;
 			net_bgm_on = 1 ;
 		}
@@ -185,11 +185,11 @@ void net_back( void )
 }
 
 /* the files loaded: the first screen's textures */
-void net_0( void )
+void dcon_init( void )
 {
-	if( load_ck() ) return ;
+	if( LoadBusyCheck() ) return ;
 	net_wk_kill() ;
-	net_tex_load( 0 ) ;
+	net_char_load( 0 ) ;
 	/* the steps cleared, each with a zero of its own (+0) */
 	net_routine_0 = +0 ;
 	net_routine_1 = +0 ;
@@ -210,10 +210,10 @@ void net_1( void )
 }
 
 /* the network game's first menu, and the mode chosen there */
-void net_2( void )
+void network_select_menu( void )
 {
 	static void ( *net_2_jmp[] )( void ) = {
-		net_2_0, net_2_1, net_2_2, net_2_3, net_2_4,
+		new_connect, continue_connect, rules_and_regulation, change_connect, mess_setting,
 	} ;
 	Uint8 ret ;
 
@@ -230,7 +230,7 @@ void net_2( void )
 		if( 0 ) memset( net_my_mes, 0, sizeof( net_my_mes ) ) ;	/* left out of the build */
 		break ;
 	case 1 :
-		ret = net_mode_menu( &net_win_wk ) ;
+		ret = netSetMenu_NetworkMode( &net_win_wk ) ;
 		switch( ret ){
 		case 0 :
 			net_login_kind = 1 ;
@@ -264,7 +264,7 @@ void net_2( void )
 }
 
 /* the network's settings looked at */
-void net_2_0( void )
+void new_connect( void )
 {
 	switch( net_w.r_no[4] ){
 	case 0 :
@@ -289,7 +289,7 @@ void net_2_0( void )
 	}
 }
 
-void net_2_3( void )
+void change_connect( void )
 {
 	switch( net_w.r_no[4] ){
 	case 0 :
@@ -314,7 +314,7 @@ void net_2_3( void )
 	}
 }
 
-void net_2_1( void )
+void continue_connect( void )
 {
 	switch( net_w.r_no[4] ){
 	case 0 :
@@ -331,7 +331,7 @@ void net_2_1( void )
 	}
 }
 
-void net_2_2( void )
+void rules_and_regulation( void )
 {
 	switch( net_w.r_no[4] ){
 	case 0 :
@@ -343,7 +343,7 @@ void net_2_2( void )
 		case 0 :
 			net_wk_kill() ;
 			net_w.r_no[2] = 0 ;
-			net_tex_load( net_w.r_no[4] = 0 ) ;	/* the step and the texture both 0 */
+			net_char_load( net_w.r_no[4] = 0 ) ;	/* the step and the texture both 0 */
 			break ;
 		case -1 :
 			break ;
@@ -352,7 +352,7 @@ void net_2_2( void )
 	}
 }
 
-void net_2_4( void )
+void mess_setting( void )
 {
 	Uint32 i ;
 
@@ -367,7 +367,7 @@ void net_2_4( void )
 			memcpy( unk_8C266695[i].text, unk_8C26D0F0[i].text, sizeof( unk_8C266695[i].text ) ) ;
 		}
 	case 1 :
-		switch( net_six_edit( &net_menu_wk ) ){
+		switch( nwSetMenu_BalloonMessage( &net_menu_wk ) ){
 		case 1 :
 			net_w.r_no[4] ++ ;
 			return ;
@@ -379,14 +379,14 @@ void net_2_4( void )
 		break ;
 	case 2 :
 		net_w.r_no[4] ++ ;
-		card_init() ;
+		memory_card_move_init() ;
 		break ;
 	case 3 :
-		if( card_main( CARD_SYS | CARD_SAVE ) ){
+		if( memory_card_move( CARD_SYS | CARD_SAVE ) ){
 			net_wk_kill() ;
 			net_w.r_no[2] = 0 ;
 			net_w.r_no[4] = 0 ;
-			net_tex_load( 0 ) ;
+			net_char_load( 0 ) ;
 		} else {
 			net_disp_set = 1 ;
 			SysTransSet( scene_disp_c ) ;
@@ -395,7 +395,7 @@ void net_2_4( void )
 	}
 }
 
-void net_3( void )
+void network_data_load( void )
 {
 	net_w.r_no[1] ++ ;
 	net_w.r_no[2] = 0 ;
@@ -403,7 +403,7 @@ void net_3( void )
 	net_w.r_no[4] = 0 ;
 }
 
-void net_4( void )
+void network_rules_and_regulation( void )
 {
 	switch( net_w.r_no[2] ){
 	case 0 :
@@ -432,7 +432,7 @@ void net_4( void )
 }
 
 /* the connection, the game over the network, and the ways it ends */
-void net_5( void )
+void network_connect( void )
 {
 	Sint8 ret ;
 
@@ -442,7 +442,7 @@ void net_5( void )
 		case 0 :
 			net_wk_kill() ;
 			net_w.r_no[5] ++ ;
-			net_tex_load( 1 ) ;
+			net_char_load( 1 ) ;
 			net_work_init() ;
 			net_line_lost = 0 ;
 			memset( &net_win_wk, 0, sizeof( net_win_wk ) ) ;
@@ -467,42 +467,42 @@ void net_5( void )
 			break ;
 		case 3 :
 			net_w.r_no[4] ++ ;
-			net_game_init() ;
+			modem_IO_sync_init() ;
 			break ;
 		case -1 :
-			net_err( 37 ) ;
+			Set_DirectModemError( 37 ) ;
 			break ;
 		case -2 :
-			net_err( 8 ) ;
+			Set_DirectModemError( 8 ) ;
 			break ;
 		case -20 :
 		case -3 :
-			net_err( 8 ) ;
+			Set_DirectModemError( 8 ) ;
 			break ;
 		case -4 :
-			net_err( 10 ) ;
+			Set_DirectModemError( 10 ) ;
 			break ;
 		case -5 :
-			net_err( 37 ) ;
+			Set_DirectModemError( 37 ) ;
 			break ;
 		case -6 :
-			net_err( 8 ) ;
+			Set_DirectModemError( 8 ) ;
 			break ;
 		case -18 :
 		case -7 :
-			net_err( 7 ) ;
+			Set_DirectModemError( 7 ) ;
 			break ;
 		case -8 :
 			net_end( 75 ) ;
 			break ;
 		case -9 :
-			if( !net_mdm_close() ) net_restart() ;
+			if( !modem_finish() ) net_restart() ;
 			break ;
 		case -10 :
-			net_err( 68 ) ;
+			Set_DirectModemError( 68 ) ;
 			break ;
 		case -16 :
-			net_err( 79 ) ;
+			Set_DirectModemError( 79 ) ;
 			break ;
 		case -11 :
 			net_back() ;
@@ -529,8 +529,8 @@ void net_5( void )
 		}
 		return ;
 	case 2 :
-		ret = net_ready() ;
-		if( ret < 0 ) net_err( 43 ) ;
+		ret = match_IO_sync() ;
+		if( ret < 0 ) Set_DirectModemError( 43 ) ;
 		if( net_start_step == 5 ){
 			Sys->routine_0 = 1 ;
 			Sys->routine_1 = 0 ;
@@ -541,7 +541,7 @@ void net_5( void )
 			Sys->cont_enable = 0 ;
 			Sys->pause_side = 3 ;
 			game_start( 3 ) ;
-			work_init() ;
+			Work_init_all() ;
 			Palette_Init() ;
 			Texture_Init() ;
 		}
@@ -549,10 +549,10 @@ void net_5( void )
 	case 3 :
 		switch( net_w.r_no[5] ){
 		case 0 :
-			if( net_mdm_close() ) break ;
+			if( modem_finish() ) break ;
 			net_w.r_no[5] ++ ;
 			net_w.timer[0] = 900 ;
-			fade_init() ;
+			screen_init() ;
 			break ;
 		case 1 :
 			if( -- net_w.timer[0] > 540 ) break ;
@@ -564,7 +564,7 @@ void net_5( void )
 		case 2 :
 			if( -- net_w.timer[0] > 0 ) break ;
 			net_line_lost = 0 ;
-			net_game_end( 0 ) ;
+			ret_lobby_init( 0 ) ;
 			break ;
 		}
 		break ;
@@ -574,9 +574,9 @@ void net_5( void )
 			fade_set( 0xff000000, 1, 0 ) ;
 			net_w.r_no[5] ++ ;
 			net_wk_kill() ;
-			net_bg_set() ;
+			tk_bg_set() ;
 			net_w.timer[0] = 0 ;
-			net_mes_set( net_w.mes ) ;
+			tk_disp_dialog( net_w.mes ) ;
 			break ;
 		case 1 :
 			net_w.timer[0] ++ ;
@@ -602,10 +602,10 @@ void net_5( void )
 		case 0 :
 			net_w.r_no[5] ++ ;
 			net_wk_kill() ;
-			net_bg_set() ;
+			tk_bg_set() ;
 			net_timer = 0 ;
 			net_dial_left = 0 ;
-			net_mes_set_pict( 78, &net_dial_left ) ;
+			tk_disp_dialog2( 78, &net_dial_left ) ;
 			fade_set( 0xff000000, 1, 0 ) ;
 		case 1 :
 			if( ++ net_timer < 32 ) break ;
@@ -614,7 +614,7 @@ void net_5( void )
 			net_sel_move( &net_dial_left, 1, SEL_UD_STOP ) ;
 			if( net_trg_ck( 0x1010 ) ){
 				net_mes_decided = 1 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				net_timer = 16 ;
 				net_w.r_no[5] ++ ;
 			}
@@ -628,7 +628,7 @@ void net_5( void )
 			break ;
 		case 4 :
 			if( -- net_w.timer[0] > 0 ) break ;
-			if( net_dial_left == 0 ) net_game_end( 0 ) ;
+			if( net_dial_left == 0 ) ret_lobby_init( 0 ) ;
 			else net_restart() ;
 			break ;
 		}
@@ -636,15 +636,15 @@ void net_5( void )
 }
 
 /* the network game ends with a message */
-void net_err( Sint8 mes )
+void Set_DirectModemError( Sint8 mes )
 {
 	if( net_routine_0 == 21 ) net_end_code = 3 ;
 	net_w.r_no[4] = 3 ;
 	net_w.r_no[5] = 0 ;
 	net_w.timer[0] = 600 ;
 	net_wk_kill() ;
-	net_bg_set() ;
-	net_mes_set( mes ) ;
+	tk_bg_set() ;
+	tk_disp_dialog( mes ) ;
 	fade_set( 0xff000000, 1, 0 ) ;
 }
 
@@ -677,7 +677,7 @@ void net_sw_read( void )
 }
 
 /* the textures of the network game's screens */
-void net_tex_load( Uint8 no )
+void net_char_load( Uint8 no )
 {
 	switch( no ){
 	case 0 :
@@ -686,7 +686,7 @@ void net_tex_load( Uint8 no )
 		scene_file_set( SCENE_NET_1 ) ;
 		scene_file_set( SCENE_NET_COMMON ) ;
 		scene_file_set( SCENE_COMMON ) ;
-		font_mode_set( 2 ) ;
+		nfInit( 2 ) ;
 		ask_file_load() ;
 		break ;
 	case 1 :
@@ -695,7 +695,7 @@ void net_tex_load( Uint8 no )
 		scene_file_set( SCENE_NET_2 ) ;
 		scene_file_set( SCENE_NET_COMMON ) ;
 		scene_file_set( SCENE_COMMON ) ;
-		font_mode_set( 2 ) ;
+		nfInit( 2 ) ;
 		ask_file_load() ;
 		break ;
 	case 2 :
@@ -704,21 +704,21 @@ void net_tex_load( Uint8 no )
 		Texture_Init() ;
 		scene_file_set( SCENE_NET_RESULT ) ;
 		scene_file_set( SCENE_COMMON ) ;
-		font_mode_set( 2 ) ;
+		nfInit( 2 ) ;
 		break ;
 	case 4 :
 		Palette_Init() ;
 		Texture_Init() ;
 		scene_file_set( SCENE_NET_HELP ) ;
 		scene_file_set( SCENE_COMMON ) ;
-		font_mode_set( 2 ) ;
+		nfInit( 2 ) ;
 		break ;
 	case 5 :
 		Palette_Init() ;
 		Texture_Init() ;
 		scene_file_set( SCENE_NET_HOME ) ;
 		scene_file_set( SCENE_COMMON ) ;
-		font_mode_set( 2 ) ;
+		nfInit( 2 ) ;
 		ask_file_load() ;
 		break ;
 	}

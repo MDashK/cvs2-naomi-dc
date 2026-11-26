@@ -33,6 +33,10 @@ CRASH_REGS psp_crash_regs;
 uint32_t psp_crash_probe_pc = 1;                /* the test fault's address while it runs, else 1 */
 uint32_t psp_crash_sp;                          /* the report's own stack, for a crash on none of the program's */
 uint32_t psp_crash_hits;                        /* the times the handler has sent a thread to the report */
+/* a float's exception (a division by 0, an overflow) the thread's FCR31 trapped: the SH-4 under the game doesn't trap
+   them, so the vector turns the traps off for that thread and runs the instruction again, which then gives the
+   infinity or NaN the SH-4 would. Counted, and the FCR31 it had kept for the log */
+uint32_t psp_crash_fpe_count, psp_crash_fpe_fcr31, psp_crash_fpe_epc;
 static uint32_t crash_stack[4096] __attribute__((aligned(16)));
 
 extern char _ftext[], _etext[];
@@ -42,7 +46,8 @@ void psp_crash_vector(void);
 void psp_crash_vector_ibe(void);
 void psp_crash_vector_dbe(void);
 
-/* kernel mode, interrupts off: the vector has put v0 and v1 in COP0 control registers 4 and 5. The registers are
+/* kernel mode, interrupts off: the vector has put v0 and v1 in COP0 control registers 4 and 5. A float's exception
+   goes back to its instruction with the thread's FPU traps off (psp_crash_fpe_count). Else the registers are
    kept, the FPU's exceptions turned off, and the eret goes to psp_crash_report, in the thread's own mode, 1 KB down
    the thread's own stack (the kernel ends a thread whose sp leaves its stack), or on crash_stack when the stack
    isn't the program's memory */
@@ -76,6 +81,37 @@ __asm__(".text\n"
         "eret\n"
         "nop\n"
         "2:\n"
+        "mfc0 $3, $13\n"                       /* a float's exception, with the FPU the thread's: traps off, again */
+        "andi $3, $3, 0x7C\n"
+        "li $2, 0x3C\n"
+        "bne $2, $3, 6f\n"
+        "nop\n"
+        "mfc0 $3, $12\n"
+        "lui $2, 0x2000\n"
+        "and $3, $3, $2\n"
+        "beqz $3, 6f\n"
+        "nop\n"
+        "cfc1 $3, $31\n"
+        "lui $2, %hi(psp_crash_fpe_fcr31)\n"
+        "sw $3, %lo(psp_crash_fpe_fcr31)($2)\n"
+        "li $2, 0xFFFC007F\n"                  /* its cause and enable bits cleared; flush and rounding kept */
+        "and $3, $3, $2\n"
+        "ctc1 $3, $31\n"
+        "mfc0 $3, $14\n"
+        "lui $2, %hi(psp_crash_fpe_epc)\n"
+        "sw $3, %lo(psp_crash_fpe_epc)($2)\n"
+        "lui $2, %hi(psp_crash_fpe_count)\n"
+        "lw $3, %lo(psp_crash_fpe_count)($2)\n"
+        "addiu $3, $3, 1\n"
+        "sw $3, %lo(psp_crash_fpe_count)($2)\n"
+        "cfc0 $2, $4\n"
+        "cfc0 $3, $5\n"
+        "sync\n"
+        "nop\n"
+        "nop\n"
+        "eret\n"
+        "nop\n"
+        "6:\n"
         "lui $2, %hi(psp_crash_regs)\n"
         "addiu $2, $2, %lo(psp_crash_regs)\n"
         "sw $0, 0($2)\n"
@@ -612,6 +648,20 @@ void psp_crash_install(void) {
 }
 
 /* CVS2_CRASH=align|null|break|fpe|hang|sleep at CVS2_CRASH_AT's frame (0: at once) */
+/* once a frame: the floats' exceptions the vector turned off since the last, logged */
+void psp_crash_fpe_log(void) {
+    static uint32_t seen;
+    if (psp_crash_fpe_count != seen) {
+        SceKernelThreadInfo ti;
+        ti.size = sizeof ti;
+        seen = psp_crash_fpe_count;
+        host_log("FPU: a float's exception at %08lX (FCR31 %08lX) on thread %s or another: its traps turned off, as "
+                 "the SH-4's are (%lu so far, frame %u)", (unsigned long)psp_crash_fpe_epc,
+                 (unsigned long)psp_crash_fpe_fcr31, sceKernelReferThreadStatus(0, &ti) == 0 ? ti.name : "?",
+                 (unsigned long)seen, host_frame());
+    }
+}
+
 void psp_crash_test(unsigned frame) {
     static uint32_t words[2];
     const char* kind = getenv("CVS2_CRASH");
@@ -635,10 +685,11 @@ void psp_crash_test(unsigned frame) {
         volatile float z = 0.0f, q;
         uint32_t fcr;
         __asm__ volatile("cfc1 %0, $31" : "=r"(fcr));
-        fcr |= 0x00000800u;     /* invalid operation enabled */
+        fcr |= 0x00000E00u;     /* invalid operation, division by 0 and overflow enabled, as a new thread has them */
         __asm__ volatile("ctc1 %0, $31" : : "r"(fcr));
         q = z / z;
-        (void)q;
+        __asm__ volatile("cfc1 %0, $31" : "=r"(fcr));
+        host_log("crash test: 0/0 gave %g, FCR31 now %08lX", (double)q, (unsigned long)fcr);
     } else if (strcmp(kind, "hang") == 0) {
         for (;;) {
         }

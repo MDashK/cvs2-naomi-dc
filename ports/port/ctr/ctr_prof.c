@@ -69,6 +69,8 @@ static const char* const names[PZ_COUNT] = {
     [PZ_GAME_MATH] = "  nl math", [PZ_GAME_BOARD] = "  nl board", [PZ_GAME_ROM] = "  rom reads",
     [PZ_STATES] = "  states", [PZ_SND_LISTS] = "  snd lists", [PZ_GX_RUN] = "    gx run",
     [PZ_GX_SUBMIT] = "      gx submit", [PZ_GX_LATE] = "  gx late",
+    [PZ_GX_LIST] = "        gx list", [PZ_GX_FILL] = "        gx fill", [PZ_GX_XFER] = "        gx transfer",
+    [PZ_GX_COPY] = "        gx copy", [PZ_GX_SLOW] = "        gx slow",
     [PZ_GPU_FILL] = "  gpu fill", [PZ_GPU_FILL1] = "  gpu fill 1", [PZ_GPU_COPIES] = "  gpu copies",
     [PZ_GPU_3D] = "  gpu 3d", [PZ_GPU_OUT] = "gpu out", [PZ_GPU_AFTER] = "gpu after",
     [PZ_TEX_STAGE] = "  tex stage", [PZ_GPU_IDLE] = "gpu idle",
@@ -602,7 +604,16 @@ Result __wrap_gspSubmitGxCommand(const u32 gxCommand[0x8]) {
     int zone = gx_running ? PZ_GX_SUBMIT : PZ_GX_LATE;
     uint32_t t = prof_now();
     Result r = __real_gspSubmitGxCommand(gxCommand);
-    prof_add(zone, prof_now() - t);
+    uint32_t d = prof_now() - t;
+    static const int16_t kind[8] = { -1, PZ_GX_LIST, PZ_GX_FILL, PZ_GX_XFER, PZ_GX_COPY, -1, -1, -1 };
+    prof_add(zone, d);
     prof_count(zone, (gxCommand[0] & 0xFF) == 1);
+    if ((gxCommand[0] & 0xFF) < 8 && kind[gxCommand[0] & 0xFF] >= 0) {
+        prof_add(kind[gxCommand[0] & 0xFF], d);
+    }
+    if (d > 268u * 50) {
+        prof_add(PZ_GX_SLOW, d);
+        prof_count(PZ_GX_SLOW, 1);
+    }
     return r;
 }

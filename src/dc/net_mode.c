@@ -3,14 +3,14 @@
 #include "dc.h"
 #include "net_wk.h"
 
-extern void net_wk_nop( PLAYER_WORK *w ) ;
+extern void tk_eff_dummy( PLAYER_WORK *w ) ;
 extern void net_blink_init( PLAYER_WORK *w ) ;
 extern void net_blink( PLAYER_WORK *w ) ;
 extern void net_flash( PLAYER_WORK *w ) ;
 extern Sint8 net_sel_move( Uint8 *p, Uint8 a, int b ) ;	/* a choice moved by the keys */
-extern void net_bg_set( void ) ;
+extern void tk_bg_set( void ) ;
 extern Sint16 net_trg_ck( int key ) ;
-extern void net_se_req( int a, int b ) ;
+extern void Sound_Heart_SYSTEM( int a, int b ) ;
 
 extern Uint8 net_mes_decided ;
 
@@ -19,7 +19,7 @@ Float net_mode_cursor_y[6] = { 66.0f, 16.0f, -35.0f, -84.0f, -134.0f, -184.0f } 
 void net_mode_cursor( PLAYER_WORK *w ) ;
 
 /* the network game's first menu: the mode chosen, 0 to 5 (5 back), once made sure of, -1 until then */
-Sint32 net_mode_menu( NET_ASK *ask )
+Sint32 netSetMenu_NetworkMode( NET_ASK *ask )
 {
 	PLAYER_WORK *w ;
 
@@ -29,13 +29,13 @@ Sint32 net_mode_menu( NET_ASK *ask )
 		ask->step2 ++ ;
 		ask->sel = 0 ;
 		ask->decided = 0 ;
-		net_bg_set() ;
-		net_wk_set( 0, 13, net_wk_nop ) ;
-		w = net_wk_set( 0, 30, net_wk_nop ) ;
+		tk_bg_set() ;
+		tk_eff_set( 0, 13, tk_eff_dummy ) ;
+		w = tk_eff_set( 0, 30, tk_eff_dummy ) ;
 		w->pos.x = 0.0f ;
 		w->pos.y = -1.5f ;
 		w->pos.z = 0.1f ;
-		w = net_wk_set( 0, 26, net_mode_cursor ) ;
+		w = tk_eff_set( 0, 26, net_mode_cursor ) ;
 		w->ef_w = ( PLAYER_WORK * )ask ;
 		ask->fade_timer = 60 ;
 		fade_set( -1, 60, 0 ) ;
@@ -52,10 +52,10 @@ wait : ;
 				ask->step2 ++ ;
 				ask->decided = 1 ;
 				ask->timer = 16 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 			}
 			else if( net_trg_ck( KEY_MK ) && ask->sel != 5 ){
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 				ask->sel = 5 ;
 			}
 			break ;
@@ -86,7 +86,7 @@ wait : ;
 			ask->decided = 0 ;
 			ask->yes_no = 1 ;
 			ask->timer = 32 ;
-			net_mes_set_pict( 39, &ask->yes_no ) ;
+			tk_disp_dialog2( 39, &ask->yes_no ) ;
 			break ;
 		case 1 :
 			ask->timer -- ;
@@ -96,7 +96,7 @@ wait : ;
 			net_sel_move( &ask->yes_no, 1, SEL_UD_STOP ) ;
 			if( net_trg_ck( 0x1010 ) ){
 				net_mes_decided = 1 ;
-				net_se_req( 0, NET_SE_DECIDE ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_DECIDE ) ;
 				if( !ask->yes_no ) ask->step2 = 5 ;
 				else ask->step2 = 3 ;
 				ask->timer = 16 ;
@@ -104,7 +104,7 @@ wait : ;
 			else if( net_trg_ck( KEY_MK ) ){
 				ask->step2 = 3 ;
 				ask->timer = 0 ;
-				net_se_req( 0, NET_SE_CANCEL ) ;
+				Sound_Heart_SYSTEM( 0, NET_SE_CANCEL ) ;
 			}
 			break ;
 		case 3 :

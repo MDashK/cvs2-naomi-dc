@@ -3,7 +3,7 @@
     *cvs2dc_host.o(.text.nlGetMatrix)    /* nlGetMatrix */
     *libc.a:libc_a-memcmp.o(.text)    /* memcmp */
     *cvs2dc_host.o(.text.nlhot)    /* mul */
-    *dc.o(.text.work_list_move)    /* work_list_move */
+    *dc.o(.text.Work_move)    /* Work_move */
     *cvs2dc_host.o(.text.unlikely.cache_put)    /* cache_put */
     *dc.o(.text.char_cache_move)    /* char_cache_move */
     *cvs2dc_host.o(.text.unlikely.obj_log_frame.constprop.0)    /* obj_log_frame.constprop.0 */
@@ -34,7 +34,7 @@
     *cvs2dc_host.o(.text.rotate.constprop.0)    /* rotate.constprop.0 */
     *cvs2dc_host.o(.text.strip_tex)    /* strip_tex */
     *cvs2dc_host.o(.text.add_tri.isra.0)    /* add_tri.isra.0 */
-    *dc.o(.text.stg3_ef_main)    /* stg3_ef_main */
+    *dc.o(.text.st03_wk_move)    /* st03_wk_move */
     *psp_render.c.obj(.text.add_flat)    /* add_flat */
     *psp_audio.c.obj(.text.publish)    /* publish */
     *libc.a:libc_a-envlock.o(.text)    /* __env_lock */
@@ -111,39 +111,39 @@
     *libc.a:libc_a-sprint_r.o(.text)    /* __sprint_r */
     *dc.o(.text.cam_matrix_set)    /* cam_matrix_set */
     *dc.o(.text.System_Main)    /* System_Main */
-    *dc.o(.text.col_mul)    /* col_mul */
-    *dc.o(.text.SysTrans)    /* SysTrans */
-    *dc.o(.text.sel_obj5_move)    /* sel_obj5_move */
+    *dc.o(.text.set_col_03)    /* set_col_03 */
+    *dc.o(.text.GameTrans)    /* GameTrans */
+    *dc.o(.text.sel_item10)    /* sel_item10 */
     *cvs2dc_host.o(.text.arm7_cycles)    /* arm7_cycles */
-    *dc.o(.text.stg3_ef_1)    /* stg3_ef_1 */
+    *dc.o(.text.st03_01_move)    /* st03_01_move */
     *cvs2dc_host.o(.text.nlSetTrnslMode)    /* nlSetTrnslMode */
     *psp_render.c.obj(.text.mesh_release)    /* mesh_release */
-    *dc.o(.text.bonus_num_main)    /* bonus_num_main */
+    *dc.o(.text.sign_type06)    /* sign_type06 */
     *dc.o(.text.VBlankInIrq)    /* VBlankInIrq */
     *dc.o(.text.gauge_main)    /* gauge_main */
-    *dc.o(.text.score_num_main)    /* score_num_main */
+    *dc.o(.text.pit02_mv02_sub)    /* pit02_mv02_sub */
     *dc.o(.text.game_disp)    /* game_disp */
     *dc.o(.text.scr_move)    /* scr_move */
     *psp_render.c.obj(.text.texture)    /* texture */
     *cvs2dc_host.o(.text.nlScreenPoint)    /* nlScreenPoint */
-    *dc.o(.text.name_decode)    /* name_decode */
+    *dc.o(.text.no2code)    /* no2code */
     *dc.o(.text.work_list_disp)    /* work_list_disp */
     *cvs2dc_host.o(.text.arm7_set_fiq)    /* arm7_set_fiq */
     *cvs2dc_host.o(.text.__wrap_nlCos)    /* __wrap_nlCos */
     *libgcc.a:_fpcmp_parts_df.o(.text)    /* __fpcmp_parts_d */
     *coro_psp.c.obj(.text.coro_switch)    /* coro_switch */
     *dc.o(.text.SysTransReset2)    /* SysTransReset2 */
-    *dc.o(.text.play_fight)    /* play_fight */
+    *dc.o(.text.game_body)    /* game_body */
     *psp_audio.c.obj(.text.psp_audio_due)    /* psp_audio_due */
     *libgcc.a:_unord_df.o(.text)    /* __unorddf2 */
     *cvs2dc_host.o(.text.aica_stats)    /* aica_stats */
     *libc.a:libc_a-vsprintf.o(.text)    /* vsprintf */
-    *dc.o(.text.stg3_ef_2)    /* stg3_ef_2 */
+    *dc.o(.text.st03_02_move)    /* st03_02_move */
     *libc.a:libc_a-setjmp.o(.text)    /* setjmp */
     *dc.o(.text.pl_em_dm_atck_clear)    /* pl_em_dm_atck_clear */
     *libgcc.a:_make_sf.o(.text)    /* __make_fp */
     *cvs2dc_host.o(.text.turn_sin_kept)    /* turn_sin_kept */
-    *dc.o(.text.bonus_chr_main)    /* bonus_chr_main */
+    *dc.o(.text.sign_type01)    /* sign_type01 */
     *dc.o(.text.name_disp)    /* name_disp */
     *libc.a:libc_a-memmove.o(.text)    /* memmove */
     *cvs2dc_host.o(.text.unlikely.mesh_shared)    /* mesh_shared */
@@ -165,10 +165,10 @@
     *dc.o(.text.s3l_fade_move)    /* s3l_fade_move */
     *psp_audio.c.obj(.text.me_done)    /* me_done */
     *dc.o(.text.com_nml_start)    /* com_nml_start */
-    *dc.o(.text.c_bar_main)    /* c_bar_main */
-    *dc.o(.text.play_move)    /* play_move */
+    *dc.o(.text.pit01_mv02_c1)    /* pit01_mv02_c1 */
+    *dc.o(.text.game_move_sub)    /* game_move_sub */
     *cvs2dc_host.o(.text.nlShiftPerspective)    /* nlShiftPerspective */
-    *dc.o(.text.game_move)    /* port_static_game_game_move */
+    *dc.o(.text.game_root_main)    /* port_static_game_game_root_main */
     *dc.o(.text.fade_move)    /* fade_move */
     *dc.o(.text.char_tex_load)    /* char_tex_load */
     *libc.a:libc_a-snprintf.o(.text)    /* snprintf */
@@ -178,9 +178,9 @@
     *dc.o(.text.shadow_disp)    /* shadow_disp */
     *cvs2dc_host.o(.text.nlWaitVSync)    /* nlWaitVSync */
     *cvs2dc_host.o(.text.work_waiting)    /* work_waiting */
-    *dc.o(.text.mes_font_disp)    /* mes_font_disp */
+    *dc.o(.text.FontPut)    /* FontPut */
     *libc.a:libc_a-ssprint_r.o(.text)    /* __ssprint_r */
-    *dc.o(.text.time_tenth_get)    /* time_tenth_get */
+    *dc.o(.text.round_timer_calc)    /* round_timer_calc */
     *cvs2dc_host.o(.text.wr32)    /* wr32 */
     *dc.o(.text.vs_obj_move)    /* vs_obj_move */
     *dc.o(.text.nml_03)    /* nml_03 */
@@ -188,24 +188,24 @@
     *cvs2dc_host.o(.text.snd_frame)    /* snd_frame */
     *psp_audio.c.obj(.text.play_thread)    /* play_thread */
     *dc.o(.text.naomi_main)    /* naomi_main */
-    *dc.o(.text.cpu_level_frame)    /* cpu_level_frame */
+    *dc.o(.text.nando_move)    /* nando_move */
     *dc.o(.text.vital_red_main)    /* vital_red_main */
     *cvs2dc_host.o(.text.aica_arm_write8)    /* aica_arm_write8 */
     *cvs2dc_host.o(.text.wr8)    /* wr8 */
     *libc.a:libc_a-fvwrite.o(.text)    /* __sfvwrite_r */
     *cvs2dc_host.o(.text.snd_prepare)    /* snd_prepare */
     *dc.o(.text.sound_vsync)    /* sound_vsync */
-    *dc.o(.text.time_main)    /* time_main */
+    *dc.o(.text.pit02_mv00)    /* pit02_mv00 */
     *dc.o(.text.guard_bar_main)    /* guard_bar_main */
-    *dc.o(.text.k_bar_main)    /* k_bar_main */
+    *dc.o(.text.pit01_mv02_k1)    /* pit01_mv02_k1 */
     *dc.o(.text.pad_read)    /* pad_read */
-    *dc.o(.text.com_214214k)    /* com_214214k */
-    *dc.o(.text.score_main)    /* score_main */
-    *dc.o(.text.pl00_com_ck)    /* pl00_com_ck */
+    *dc.o(.text.cmd_214214k_check)    /* cmd_214214k_check */
+    *dc.o(.text.pit02_mv02)    /* pit02_mv02 */
+    *dc.o(.text.pl00_special_ck)    /* pl00_special_ck */
     *psp_me.c.obj(.text.psp_me_wait)    /* psp_me_wait */
-    *dc.o(.text.game_main)    /* game_main */
+    *dc.o(.text.GameMainMove)    /* GameMainMove */
     *dc.o(.text.spr_disp)    /* spr_disp */
-    *dc.o(.text.stg3_ef_4)    /* stg3_ef_4 */
+    *dc.o(.text.st03_04_move)    /* st03_04_move */
     *cvs2dc_host.o(.text.pdExecPeripheralServer)    /* pdExecPeripheralServer */
     *cvs2dc_host.o(.text.nlRotateAX)    /* nlRotateAX */
     *cvs2dc_host.o(.text.nlObjPutSetTrnslMode)    /* nlObjPutSetTrnslMode */
@@ -215,10 +215,10 @@
     *cvs2dc_host.o(.text.arm7_get_regs)    /* arm7_get_regs */
     *psp_render.c.obj(.text.drawn_times)    /* drawn_times */
     *dc.o(.text.shot_list_move)    /* shot_list_move */
-    *dc.o(.text.STrPrint)    /* STrPrint */
+    *dc.o(.text.GTrPrint)    /* GTrPrint */
     *cvs2dc_host.o(.text.texel_bytes)    /* texel_bytes */
-    *dc.o(.text.stg_move_3)    /* stg_move_3 */
-    *dc.o(.text.bonus_chr_pos)    /* bonus_chr_pos */
+    *dc.o(.text.st03_move)    /* st03_move */
+    *dc.o(.text.sign_pos_calc_cw)    /* sign_pos_calc_cw */
     *psp_render.c.obj(.text.after_end.part.0)    /* after_end.part.0 */
     *dc.o(.text.task_game)    /* task_game */
     *dc.o(.text.stg_ef_move)    /* stg_ef_move */
@@ -227,7 +227,7 @@
     *dc.o(.text.rate_main)    /* rate_main */
     *cvs2dc_host.o(.text.unpack_again)    /* unpack_again */
     *dc.o(.text.vsync_wait)    /* vsync_wait */
-    *dc.o(.text.pl_act_move)    /* pl_act_move */
+    *dc.o(.text.pl_move_2)    /* pl_move_2 */
     *cvs2dc_host.o(.text.write_reg16)    /* write_reg16 */
     *dc.o(.text.se_fade_move)    /* se_fade_move */
     *cvs2dc_host.o(.text.watch_steps)    /* watch_steps */
@@ -236,32 +236,32 @@
     *libgcc.a:_ne_df.o(.text)    /* __nedf2 */
     *dc.o(.text.round_finish_ck)    /* round_finish_ck */
     *libm.a:libm_a-s_sin.o(.text)    /* sin */
-    *dc.o(.text.pl_land_ck)    /* pl_land_ck */
+    *dc.o(.text.land_pos_ck)    /* land_pos_ck */
     *cvs2dc_host.o(.text.update_irq)    /* update_irq */
     *dc.o(.text.shot_list_disp)    /* shot_list_disp */
     *psp_render.c.obj(.text.kicker)    /* kicker */
     *dc.o(.text.gd_door_ck)    /* gd_door_ck */
     *psp_audio.c.obj(.text.run_pending)    /* run_pending */
-    *dc.o(.text.com_236236k)    /* com_236236k */
+    *dc.o(.text.cmd_23623k_check)    /* cmd_23623k_check */
     *psp_me.c.obj(.text.psp_me_sleep_asked)    /* psp_me_sleep_asked */
-    *dc.o(.text.key_conf_set)    /* key_conf_set */
-    *dc.o(.text.pl00_ex_ck)    /* pl00_ex_ck */
+    *dc.o(.text.sw_data_conv_sub)    /* sw_data_conv_sub */
+    *dc.o(.text.cmd_gc00_ck)    /* cmd_gc00_ck */
     *cvs2dc_host.o(.text.pdGetPeripheral)    /* pdGetPeripheral */
-    *dc.o(.text.shinkuu_tatsu_ck)    /* shinkuu_tatsu_ck */
+    *dc.o(.text.cmd_sp_senpu_ck)    /* cmd_sp_senpu_ck */
     *dc.o(.text.game_obj_disp)    /* game_obj_disp */
     *dc.o(.text.vib_move)    /* vib_move */
-    *dc.o(.text.bonus_combo_main)    /* bonus_combo_main */
+    *dc.o(.text.sign_type02)    /* sign_type02 */
     *main_psp.c.obj(.text.decide_next)    /* decide_next */
     *cvs2dc_host.o(.text.syTmrGetCount)    /* syTmrGetCount */
     *dc.o(.text.net_msg_disp)    /* net_msg_disp */
-    *dc.o(.text.random)    /* random */
+    *dc.o(.text.Rnd)    /* Rnd */
     *dc.o(.text.ef_disp)    /* ef_disp */
     *cvs2dc_host.o(.text.nlSetPaletteData)    /* nlSetPaletteData */
     *dc.o(.text.com_66)    /* com_66 */
-    *dc.o(.text.pl_sw_set)    /* pl_sw_set */
+    *dc.o(.text.pl_lever_set)    /* pl_lever_set */
     *main_psp.c.obj(.text.psp_lat_shown)    /* psp_lat_shown */
     *psp_video.c.obj(.text.psp_video_flip)    /* psp_video_flip */
-    *dc.o(.text.com_623p)    /* com_623p */
+    *dc.o(.text.cmd_623p_check)    /* cmd_623p_check */
     *psp_render.c.obj(.text.pool_take)    /* pool_take */
     *cvs2dc_host.o(.text.nlLookAt)    /* nlLookAt */
     *dc.o(.text.vms_main)    /* vms_main */
@@ -269,36 +269,39 @@
     *cvs2dc_host.o(.text.reload)    /* reload */
     *cvs2dc_host.o(.text.snd_drv_main)    /* snd_drv_main */
     *dc.o(.text.vital_bar_main)    /* vital_bar_main */
-    *dc.o(.text.pl_nml)    /* pl_nml */
+    *dc.o(.text.pl_move0)    /* pl_move0 */
     *libc.a:libc_a-mprec.o(.text)    /* __d2b */
-    *dc.o(.text.pl_timer_dec)    /* pl_timer_dec */
+    *dc.o(.text.timer_dec_sub)    /* timer_dec_sub */
     *dc.o(.text.vs_obj12)    /* vs_obj12 */
-    *dc.o(.text.vs_obj10)    /* vs_obj10 */
+    *dc.o(.text.dm03_id0a)    /* dm03_id0a */
     *dc.o(.text.appear_move)    /* appear_move */
-    *dc.o(.text.call_obj_move)    /* call_obj_move */
-    *dc.o(.text.entry_play)    /* entry_play */
-    *dc.o(.text.dm_stand)    /* dm_stand */
-    *dc.o(.text.nml_00)    /* nml_00 */
-    *dc.o(.text.pl00_hadou)    /* pl00_hadou */
+    *dc.o(.text.dm09_00_move)    /* dm09_00_move */
+    *dc.o(.text.pl_move)    /* pl_move */
+    *dc.o(.text.damage0)    /* damage0 */
+    *dc.o(.text.pl_mv00)    /* pl_mv00 */
+    *dc.o(.text.pl00_sp1)    /* pl00_sp1 */
+    *dc.o(.text.pshl01_00_die)    /* pshl01_00_die */
+    *dc.o(.text.pshl0f_00_die)    /* pshl0f_00_die */
     *dc.o(.text.hadou_hit)    /* hadou_hit */
     *dc.o(.text.spark_main)    /* spark_main */
     *dc.o(.text.pl_sa_freeze_ck)    /* pl_sa_freeze_ck */
-    *dc.o(.text.walk_wait)    /* walk_wait */
-    *dc.o(.text.pl_jump_move)    /* pl_jump_move */
+    *dc.o(.text.em_move1)    /* em_move1 */
+    *dc.o(.text.pl_jump_sub)    /* pl_jump_sub */
     *cvs2dc_host.o(.text.arm7_fiq_due)    /* arm7_fiq_due */
-    *dc.o(.text.pl00_t3)    /* pl00_t3 */
+    *dc.o(.text.pl00_win)    /* pl00_win */
     *libc.a:libc_a-ssputs_r.o(.text)    /* __ssputs_r */
-    *dc.o(.text.pl_scr_end_set)    /* pl_scr_end_set */
+    *dc.o(.text.pl_range_ck)    /* pl_range_ck */
     *psp_audio.c.obj(.text.settle)    /* settle */
     *psp_audio.c.obj(.text.ring_put)    /* ring_put */
-    *dc.o(.text.hit_score)    /* hit_score */
+    *dc.o(.text.hit_checker)    /* hit_checker */
     *psp_log.c.obj(.text.psp_crumb)    /* psp_crumb */
     *psp_video.c.obj(.text.psp_video_wait_past)    /* psp_video_wait_past */
-    *dc.o(.text.c_level_main)    /* c_level_main */
-    *dc.o(.text.shouryu_ck)    /* shouryu_ck */
+    *dc.o(.text.pit01_mv02_c0)    /* pit01_mv02_c0 */
+    *dc.o(.text.cmd_syoryu_ck)    /* cmd_syoryu_ck */
+    *dc.o(.text.com_syoryu)    /* com_syoryu */
     *cvs2dc_host.o(.text.read_reg16)    /* read_reg16 */
     *cvs2dc_host.o(.text.aica_arm_write32)    /* aica_arm_write32 */
-    *dc.o(.text.entry_play_wait)    /* entry_play_wait */
+    *dc.o(.text.pl_move01)    /* pl_move01 */
     *psp_render.c.obj(.text.psp_render_input)    /* psp_render_input */
     *cvs2dc_host.o(.text.arm7_fiq_return)    /* arm7_fiq_return */
     *cvs2dc_host.o(.text.c_pass)    /* c_pass */
@@ -311,28 +314,29 @@
     *cvs2dc_host.o(.text.snd_drv_fiq)    /* snd_drv_fiq */
     *cvs2dc_host.o(.text.set_cpsr)    /* set_cpsr */
     *libgcc.a:_divdi3.o(.text)    /* __divdi3 */
-    *dc.o(.text.hadou_ck)    /* hadou_ck */
-    *dc.o(.text.shin_shouryu_ck)    /* shin_shouryu_ck */
+    *dc.o(.text.cmd_hadou_ck)    /* cmd_hadou_ck */
+    *dc.o(.text.com_hadou_ck2)    /* com_hadou_ck2 */
+    *dc.o(.text.com_hadou)    /* com_hadou */
+    *dc.o(.text.cmd_sp_syoryu_ck)    /* cmd_sp_syoryu_ck */
     *dc.o(.text.move_player_work)    /* move_player_work */
     *dc.o(.text.pl_em_len_set)    /* pl_em_len_set */
-    *dc.o(.text.side_script_rank_set)    /* side_script_rank_set */
+    *dc.o(.text.em_level_sub)    /* em_level_sub */
     *dc.o(.text.dust_main)    /* dust_main */
     *libm.a:libm_a-k_cos.o(.text)    /* __kernel_cos */
-    *dc.o(.text.pl_main_move)    /* pl_main_move */
     *psp_render.c.obj(.text.rd_gpu_mesh_make)    /* rd_gpu_mesh_make */
-    *dc.o(.text.cpu_move)    /* cpu_move */
+    *dc.o(.text.enemy_read)    /* enemy_read */
     *cvs2dc_host.o(.text.source_size)    /* source_size */
     *libm.a:libm_a-k_sin.o(.text)    /* __kernel_sin */
     *dc.o(.text.disp_prio_init)    /* disp_prio_init */
-    *dc.o(.text.pl_com_ck)    /* pl_com_ck */
+    *dc.o(.text.pl_special_ck)    /* pl_special_ck */
     *psp_render.c.obj(.text.room_for)    /* room_for */
-    *dc.o(.text.com_sjump_start)    /* com_sjump_start */
+    *dc.o(.text.button0_ck_init)    /* button0_ck_init */
     *libc.a:libc_a-fwalk.o(.text)    /* _fwalk_sglue */
-    *dc.o(.text.com_start)    /* com_start */
-    *dc.o(.text.k_rage_main)    /* k_rage_main */
+    *dc.o(.text.cmd_start_check)    /* cmd_start_check */
+    *dc.o(.text.pit01_mv02_k0)    /* pit01_mv02_k0 */
     *dc.o(.text.hit_ck0)    /* hit_ck0 */
     *cvs2dc_host.o(.text.fiq_run)    /* fiq_run */
-    *dc.o(.text.bonus_main)    /* bonus_main */
+    *dc.o(.text.sign_control)    /* sign_control */
     *cvs2dc_host.o(.text.fiq)    /* fiq */
     *cvs2dc_host.o(.text.aica_render)    /* aica_render */
     *libc.a:libc_a-strcasecmp.o(.text)    /* strcasecmp */
@@ -340,37 +344,40 @@
     *dc.o(.text.net_reset_ck)    /* net_reset_ck */
     *dc.o(.text.scr_move_1)    /* scr_move_1 */
     *libpspgu.a:sceGuFinishId.o(.text)    /* sceGuFinishId */
-    *dc.o(.text.nml_00_1)    /* nml_00_1 */
+    *dc.o(.text.pl_mv001)    /* pl_mv001 */
     *dc.o(.text.SysTrans2)    /* SysTrans2 */
-    *dc.o(.text.com_dash_start)    /* com_dash_start */
+    *dc.o(.text.dash_ck_init)    /* dash_ck_init */
     *dc.o(.text.scr_move_1.part.0)    /* scr_move_1.part.0 */
     *cvs2dc_host.o(.text.seq_put)    /* seq_put */
     *psp_render.c.obj(.text.rd_zrange_begin)    /* rd_zrange_begin */
     *dc.o(.text.entry_wait)    /* entry_wait */
-    *dc.o(.text.hop_puff_main)    /* hop_puff_main */
+    *dc.o(.text.ef_jmp_move2)    /* ef_jmp_move2 */
     *dc.o(.text.vblank_func)    /* vblank_func */
-    *dc.o(.text.stg3_ef_3)    /* stg3_ef_3 */
-    *dc.o(.text.fight_main)    /* fight_main */
-    *dc.o(.text.pl_prio_set)    /* pl_prio_set */
+    *dc.o(.text.st03_03_move)    /* st03_03_move */
+    *dc.o(.text.body_main)    /* body_main */
+    *dc.o(.text.pl_yusen_set)    /* pl_yusen_set */
     *dc.o(.text.cpu_mode_0)    /* cpu_mode_0 */
     *libm.a:libm_a-s_cos.o(.text)    /* cos */
     *libgcc.a:_df_to_si.o(.text)    /* __fixdfsi */
     *cvs2dc_host.o(.text.unlikely.mesh_triangle)    /* mesh_triangle */
-    *dc.o(.text.hadou_main)    /* hadou_main */
-    *dc.o(.text.pl_dm)    /* pl_dm */
+    *dc.o(.text.pshl00_00_move)    /* pshl00_00_move */
+    *dc.o(.text.pshl01_00_move)    /* pshl01_00_move */
+    *dc.o(.text.pshl0b_00_move)    /* pshl0b_00_move */
+    *dc.o(.text.pshl0f_00_move)    /* pshl0f_00_move */
+    *dc.o(.text.pl_move1)    /* pl_move1 */
     *cvs2dc_host.o(.text.nl_tex_frame)    /* nl_tex_frame */
     *dc.o(.text.pause_sw_ck)    /* pause_sw_ck */
     *dc.o(.text.nml_07)    /* nml_07 */
     *psp_mem.c.obj(.text.psp_copy)    /* psp_copy */
     *dc.o(.text.font_search)    /* font_search */
-    *dc.o(.text.pl_move)    /* pl_move */
+    *dc.o(.text.pl_rate_add)    /* pl_rate_add */
     *cvs2dc_host.o(.text.unlikely.triangle)    /* triangle */
     *libgcc.a:_pack_sf.o(.text)    /* __pack_f */
     *dc.o(.text.pl_nml_atck_ck.part.0)    /* pl_nml_atck_ck.part.0 */
-    *dc.o(.text.pl_col_line_mix)    /* pl_col_line_mix */
+    *dc.o(.text.fade_col_set)    /* fade_col_set */
     *dc.o(.text.cpu_mode_2)    /* cpu_mode_2 */
     *coro_psp.c.obj(.text.coro_self)    /* coro_self */
-    *dc.o(.text.score_mark_main)    /* score_mark_main */
+    *dc.o(.text.pit02_mv06)    /* pit02_mv06 */
     *cvs2dc_host.o(.text.host_log)    /* host_log */
     *cvs2dc_host.o(.text.retire)    /* retire */
     *cvs2dc_host.o(.text.nlLoadMatrix)    /* nlLoadMatrix */
@@ -380,13 +387,14 @@
     *dc.o(.text.pl_col_kind_get)    /* pl_col_kind_get */
     *cvs2dc_host.o(.text.bu_server)    /* bu_server */
     *psp_audio.c.obj(.text.frame)    /* frame */
+    *dc.o(.text.set02_ef_move)    /* set02_ef_move */
     *dc.o(.text.piece_main)    /* piece_main */
     *cvs2dc_host.o(.text.watch_choose)    /* watch_choose */
     *psp_render.c.obj(.text.kick)    /* kick */
     *cvs2dc_host.o(.text.ADXF_ReadNw32)    /* ADXF_ReadNw32 */
     *dc.o(.text.tex_req_send)    /* tex_req_send */
-    *dc.o(.text.tbl_line_get)    /* tbl_line_get */
-    *dc.o(.text.com_dash_lever)    /* com_dash_lever */
-    *dc.o(.text.pl_col_on)    /* pl_col_on */
+    *dc.o(.text.motion_float_liner)    /* motion_float_liner */
+    *dc.o(.text.dash_ck_move)    /* dash_ck_move */
+    *dc.o(.text.plt_chg)    /* plt_chg */
     *libc.a:libc_a-vfprintf.o(.text)    /* _vfprintf_r */
 }

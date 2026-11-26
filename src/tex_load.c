@@ -141,10 +141,10 @@ void pl_data_set( PLAYER_WORK *pl )
 	pa->unk_10 = 0 ;
 	pa->unk_0c = DATA_ADRS( dat, 3 ) ;
 	if( pl->pl_color > 7 ){
-		col_set( pa->col_adrs, pl->col_no, 6 ) ;
-		col_set( Sys->edit_pal, pl->col_no, 1 ) ;
+		cpsprpltset( pa->col_adrs, pl->col_no, 6 ) ;
+		cpsprpltset( Sys->edit_pal, pl->col_no, 1 ) ;
 	} else {
-		col_set( pa->col_adrs + pl->pl_color * 192, pl->col_no, 6 ) ;
+		cpsprpltset( pa->col_adrs + pl->pl_color * 192, pl->col_no, 6 ) ;
 	}
 #ifdef TARGET_DC
 	/* the character data is read whole, 0x180000 bytes for each side */
@@ -914,7 +914,7 @@ static void scene45_load( const Sint32 *ofs )
 	scene_obj_load( 0x890, ofs, &scene_head ) ;
 	top = ( Sint32 * )RAM_ADRS( 0x0cbac000 ) ;
 	lz_unpack16( ( Sint16 * )RAM_ADRS( 0x0ca60000 ), ( Uint16 * )top ) ;
-	col_set( ( Uint8 * )top + top[0], 0, 4 ) ;
+	cpsprpltset( ( Uint8 * )top + top[0], 0, 4 ) ;
 	for( i = 0 ; i < 4 ; i ++ ){
 		n = top[( i & 1 ) + 1] ;
 		if( !n ) n = top[1] ;

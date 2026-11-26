@@ -33,7 +33,7 @@ extern Uint16 *net_word_send_p ;	/* the words to send with the keys */
 extern Uint16 *net_word_recv_p ;	/* where the words received go */
 extern Uint8 net_word_left ;	/* the bytes left to send */
 
-static void key_conf_set( int side ) ;
+static void sw_data_conv_sub( int side ) ;
 void replay_rec( void ) ;
 void replay_play( void ) ;
 static void rec_sw_clear( void ) ;
@@ -96,7 +96,7 @@ void rnd_init( void )
 /****************************************************************/
 /*			The next random number, 0 to 255					*/
 /****************************************************************/
-Uint32 random( void )
+Uint32 Rnd( void )
 {
 	Uint16 seed ;
 	int n ;
@@ -112,13 +112,13 @@ Uint32 random( void )
 /*			Each fighter given its side's switches, and a copy	*/
 /*			of them for the frame								*/
 /****************************************************************/
-void pl_sw_copy( void )
+void sw_set( void )
 {
 	pl_work[0].side_sw = &sw_work[0] ;
 	pl_work[1].side_sw = &sw_work[1] ;
 #ifdef TARGET_DC
-	key_conf_set( 0 ) ;
-	key_conf_set( 1 ) ;
+	sw_data_conv_sub( 0 ) ;
+	sw_data_conv_sub( 1 ) ;
 #else
 	sw_copy[0] = sw_work[0] ;
 	sw_copy[1] = sw_work[1] ;
@@ -137,7 +137,7 @@ void pl_sw_copy( void )
 /*			The side's pad turned into the game's keys by its	*/
 /*			key config, with the newly pressed and released		*/
 /*==============================================================*/
-static void key_conf_set( int side )
+static void sw_data_conv_sub( int side )
 {
 	SW_WORK *sw ;
 	Uint16 *conf ;
@@ -230,7 +230,7 @@ void sub_dummy( PLAYER_WORK *w )
 /*			Whether the work is on the screen: 1 it is, 0 it	*/
 /*			is not												*/
 /****************************************************************/
-int scr_in_ck( PLAYER_WORK *w )
+int screen_in_ck( PLAYER_WORK *w )
 {
 	int x, y ;
 
@@ -246,7 +246,7 @@ int scr_in_ck( PLAYER_WORK *w )
 /****************************************************************/
 /*			Whether the work is on the screen across			*/
 /****************************************************************/
-int scr_in_x_ck( PLAYER_WORK *w )
+int screen_lr_ck( PLAYER_WORK *w )
 {
 	int x ;
 
@@ -376,7 +376,7 @@ static void rec_sw_clear( void )
 /*			The replay's file begun: the match's settings, the	*/
 /*			teams and their text, and the recording started		*/
 /****************************************************************/
-void replay_init( void )
+void Replay_record( void )
 {
 	EDIT_GROOVE *g0, *g1 ;
 	int side, i ;
@@ -679,7 +679,7 @@ void replay_play_init( void )
 	rnd_lo = replay_file.seed >> 8 ;
 	rnd_hi = replay_file.seed ;
 	Sys->cpu_difficulty = replay_file.cpu_difficulty ;
-	cpu_level_init() ;
+	nando_init() ;
 	Sys->handicap[0] = replay_file.handicap[0] ;
 	Sys->handicap[1] = replay_file.handicap[1] ;
 	rec_skip = 1 ;

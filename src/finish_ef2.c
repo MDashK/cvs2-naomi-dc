@@ -1,4 +1,4 @@
-/* The finishes of a round won with a super (Sys->finish_type 2 and 3; round_end_se makes them): for
+/* The finishes of a round won with a super (Sys->finish_type 2 and 3; akebono_pull makes them): for
    the first, a spinning mark that swells and two models that grow and fade; for the second, the
    screen's colour that flashes and fades. */
 #include "player.h"
@@ -14,14 +14,14 @@ typedef struct {
 	float	r, g, b ;
 } FINISH_EF2_COL ;
 
-static void finish_ef2_0( PLAYER_WORK *ew ) ;
-static void finish_ef2_0_sub( PLAYER_WORK *ew ) ;
-static void finish_ef2_1( PLAYER_WORK *ew ) ;
-static void finish_ef2_1_sub( PLAYER_WORK *ew ) ;
-static void finish_ef2_2( PLAYER_WORK *ew ) ;
-static void finish_ef2_2_sub( PLAYER_WORK *ew ) ;
-static void finish_ef2_3( PLAYER_WORK *ew ) ;
-static void finish_ef2_3_sub( PLAYER_WORK *ew ) ;
+static void dm09_02_0000( PLAYER_WORK *ew ) ;
+static void scale_z_move00( PLAYER_WORK *ew ) ;
+static void dm09_02_0001( PLAYER_WORK *ew ) ;
+static void scale_xy_move01( PLAYER_WORK *ew ) ;
+static void dm09_02_0002( PLAYER_WORK *ew ) ;
+static void scale_xy_move02( PLAYER_WORK *ew ) ;
+static void dm09_02_0003( PLAYER_WORK *ew ) ;
+static void alp_move03( PLAYER_WORK *ew ) ;
 
 /****************************************************************/
 /*			A work of the finishes, by its kind (sub_no)		*/
@@ -29,7 +29,7 @@ static void finish_ef2_3_sub( PLAYER_WORK *ew ) ;
 static void finish_ef2_move( PLAYER_WORK *ew )
 {
 	static void ( *finish_ef2_jmp[] )( PLAYER_WORK *ew ) = {
-		finish_ef2_0, finish_ef2_1, finish_ef2_2, finish_ef2_3,
+		dm09_02_0000, dm09_02_0001, dm09_02_0002, dm09_02_0003,
 	} ;
 
 	/* sub_no: its routine (finish_ef2_jmp); dir the step its times are read at */
@@ -37,7 +37,7 @@ static void finish_ef2_move( PLAYER_WORK *ew )
 }
 
 /* the mark: it spins and swells to each size by its time */
-static void finish_ef2_0( PLAYER_WORK *ew )
+static void dm09_02_0000( PLAYER_WORK *ew )
 {
 	static FINISH_EF2_SCALE finish_ef2_0_scale[] = {
 		{ 0.1f, 0.1f }, { 1.5f, 1.5f }, { 0.5f, 0.5f }, { 2.5f, 2.5f }, { 4.5f, 4.5f },
@@ -52,7 +52,7 @@ static void finish_ef2_0( PLAYER_WORK *ew )
 		ew->routine_1 = ew->routine_2 = ew->routine_3 = 0 ;
 		ew->dir = 0 ;
 	case 1:
-		finish_ef2_0_sub( ew ) ;
+		scale_z_move00( ew ) ;
 		if( ew->timer1 >= finish_ef2_0_time[ew->dir] ){
 			ew->dir ++ ;
 			if( ew->dir >= 5 ){
@@ -69,13 +69,13 @@ static void finish_ef2_0( PLAYER_WORK *ew )
 		ew->scale.y = ew->scale.y + ew->acc.y ;
 		break ;
 	case 2:
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* its spin about z, to its 120th frame */
-static void finish_ef2_0_sub( PLAYER_WORK *ew )
+static void scale_z_move00( PLAYER_WORK *ew )
 {
 	switch( ew->routine_1 ){
 	case 0:
@@ -92,7 +92,7 @@ static void finish_ef2_0_sub( PLAYER_WORK *ew )
 }
 
 /* a model that grows wide, then fades */
-static void finish_ef2_1( PLAYER_WORK *ew )
+static void dm09_02_0001( PLAYER_WORK *ew )
 {
 	ew->timer1 ++ ;
 	switch( ew->routine_0 ){
@@ -100,7 +100,7 @@ static void finish_ef2_1( PLAYER_WORK *ew )
 		ew->routine_0 ++ ;
 		ew->disp_flag = 1 ;
 	case 1:
-		finish_ef2_1_sub( ew ) ;
+		scale_xy_move01( ew ) ;
 		if( ew->timer1 >= 20 ){
 			ew->routine_0 ++ ;
 			ew->obj_flag |= OBJ_TRNSL ;
@@ -109,7 +109,7 @@ static void finish_ef2_1( PLAYER_WORK *ew )
 		}
 		break ;
 	case 2:
-		finish_ef2_1_sub( ew ) ;
+		scale_xy_move01( ew ) ;
 		if( ew->timer1 >= 48 ){
 			ew->routine_0 ++ ;
 			ew->disp_flag = 0 ;
@@ -118,13 +118,13 @@ static void finish_ef2_1( PLAYER_WORK *ew )
 		}
 		break ;
 	case 3:
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* its growth, from its 10th frame to its 30th */
-static void finish_ef2_1_sub( PLAYER_WORK *ew )
+static void scale_xy_move01( PLAYER_WORK *ew )
 {
 	switch( ew->routine_1 ){
 	case 0:
@@ -145,7 +145,7 @@ static void finish_ef2_1_sub( PLAYER_WORK *ew )
 }
 
 /* a model that grows and turns, then fades */
-static void finish_ef2_2( PLAYER_WORK *ew )
+static void dm09_02_0002( PLAYER_WORK *ew )
 {
 	ew->timer1 ++ ;
 	switch( ew->routine_0 ){
@@ -154,7 +154,7 @@ static void finish_ef2_2( PLAYER_WORK *ew )
 		ew->disp_flag = 1 ;
 		ew->obj_flag |= OBJ_ROT_X | OBJ_ROT_Y ;
 	case 1:
-		finish_ef2_2_sub( ew ) ;
+		scale_xy_move02( ew ) ;
 		if( ew->timer1 >= 50 ){
 			ew->routine_0 ++ ;
 			ew->obj_flag |= OBJ_TRNSL ;
@@ -163,7 +163,7 @@ static void finish_ef2_2( PLAYER_WORK *ew )
 		}
 		break ;
 	case 2:
-		finish_ef2_2_sub( ew ) ;
+		scale_xy_move02( ew ) ;
 		if( ew->timer1 >= 70 ){
 			ew->routine_0 ++ ;
 			ew->disp_flag = 0 ;
@@ -172,14 +172,14 @@ static void finish_ef2_2( PLAYER_WORK *ew )
 		}
 		break ;
 	case 3:
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* its growth in y and z and its turn, from its 40th frame to its 60th; the turns are set from
    the size in x and y, not added to */
-static void finish_ef2_2_sub( PLAYER_WORK *ew )
+static void scale_xy_move02( PLAYER_WORK *ew )
 {
 	switch( ew->routine_1 ){
 	case 0:
@@ -204,7 +204,7 @@ static void finish_ef2_2_sub( PLAYER_WORK *ew )
 }
 
 /* the screen's colour: it goes through each colour by its time */
-static void finish_ef2_3( PLAYER_WORK *ew )
+static void dm09_02_0003( PLAYER_WORK *ew )
 {
 	static FINISH_EF2_COL finish_ef2_3_col[] = {
 		{ 0.0f, 0.0f, 0.0f }, { 0.05f, 0.05f, 0.05f }, { 0.4f, 0.4f, 0.4f }, { 0.9f, 0.9f, 0.9f },
@@ -219,7 +219,7 @@ static void finish_ef2_3( PLAYER_WORK *ew )
 		ew->routine_1 = ew->routine_2 = ew->routine_3 = 0 ;
 		ew->dir = 0 ;
 	case 1:
-		finish_ef2_3_sub( ew ) ;
+		alp_move03( ew ) ;
 		if( ew->timer1 >= finish_ef2_3_time[ew->dir] ){
 			ew->dir ++ ;
 			if( ew->dir >= 7 ){
@@ -240,13 +240,13 @@ static void finish_ef2_3( PLAYER_WORK *ew )
 		}
 		break ;
 	case 2:
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		break ;
 	}
 }
 
 /* its fade, from its 50th frame to its 240th */
-static void finish_ef2_3_sub( PLAYER_WORK *ew )
+static void alp_move03( PLAYER_WORK *ew )
 {
 	switch( ew->routine_1 ){
 	case 0:
@@ -267,7 +267,7 @@ static void finish_ef2_3_sub( PLAYER_WORK *ew )
 /****************************************************************/
 /*			The first finish's works: the mark and two models	*/
 /****************************************************************/
-void finish_ef2_set( void )
+void dm09_akebono_set( void )
 {
 	static VEC3 finish_ef2_pos[] = {
 		{ 0.0f, 0.0f, -140.0f }, { 0.0f, 0.0f, -102.0f }, { 0.0f, 0.0f, -102.0f },
@@ -283,9 +283,9 @@ void finish_ef2_set( void )
 
 	for( i = 0 ; i < 3 ; i ++ ){
 #ifdef TARGET_DC
-		if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) return ;	/* on the Dreamcast, list 5 as the other finishes' */
+		if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) return ;	/* on the Dreamcast, list 5 as the other finishes' */
 #else
-		if( ( ew = work_get( 0, 8, 0 ) ) == 0 ) return ;
+		if( ( ew = Pull_work( 0, 8, 0 ) ) == 0 ) return ;
 #endif
 		ew->work_func = finish_ef2_move ;
 		ew->disp_flag = 0 ;
@@ -307,11 +307,11 @@ void finish_ef2_set( void )
 /****************************************************************/
 /*			The second finish's work: the screen's colour		*/
 /****************************************************************/
-void finish_ef3_set( void )
+void dm09_akebono_set2( void )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 5, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 5, 0 ) ) == 0 ) return ;
 	ew->work_func = finish_ef2_move ;
 	ew->disp_flag = 1 ;
 	ew->obj_flag = OBJ_TRNSL | OBJ_FADE | OBJ_BOX ;

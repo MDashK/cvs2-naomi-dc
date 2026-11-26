@@ -14,7 +14,7 @@ typedef struct DUST_DATA {
 	Float	sx, sy ;	/* 00c: its scale */
 } DUST_DATA ;
 
-static void dust_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind ) ;
+static void ef_gr_hit_public( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind ) ;
 static void dust_main( PLAYER_WORK *ew ) ;
 
 /* the landings', a slam's and the wall's */
@@ -30,20 +30,20 @@ static DUST_DATA dust_tbl[5] = {
 /****************************************************************/
 /*			A heavy landing's dust, with the pad's shake		*/
 /****************************************************************/
-void ef_land_shake_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+void ef_gr_hit_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
-	vib_req( w->pl_index, 4 ) ;
-	dust_set( w, x, y, 0 ) ;
+	Vib_req( w->pl_index, 4 ) ;
+	ef_gr_hit_public( w, x, y, 0 ) ;
 }
 
 /****************************************************************/
 /*			The dust as someone is slammed down					*/
 /****************************************************************/
-void ef_slam_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+void ef_sp_gr_hit_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
-	vib_req( w->pl_index, 4 ) ;
-	dust_set( w, x, y, 1 ) ;
-	dust_set( w, x, y, 0 ) ;
+	Vib_req( w->pl_index, 4 ) ;
+	ef_gr_hit_public( w, x, y, 1 ) ;
+	ef_gr_hit_public( w, x, y, 0 ) ;
 }
 
 /****************************************************************/
@@ -51,41 +51,41 @@ void ef_slam_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 /****************************************************************/
 void pl_land_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
-	dust_set( w, x, y, 2 ) ;
+	ef_gr_hit_public( w, x, y, 2 ) ;
 }
 
 /****************************************************************/
 /*			The dust as someone hits the screen's side			*/
 /****************************************************************/
-void ef_wall_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+void ef_sp_wall_hit_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
-	vib_req( w->pl_index, 4 ) ;
-	dust_set( w, x, y, 3 ) ;
+	Vib_req( w->pl_index, 4 ) ;
+	ef_gr_hit_public( w, x, y, 3 ) ;
 }
 
 /****************************************************************/
 /*			A blow's spark, with the pad's shake				*/
 /****************************************************************/
-void ef_blow_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+void ef_bomb_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
 #ifdef CVS2_REV2
-	vib_req( w->char_side, 4 ) ;	/* the side of the effect's fighter */
+	Vib_req( w->char_side, 4 ) ;	/* the side of the effect's fighter */
 #else
-	vib_req( w->pl_index, 4 ) ;
+	Vib_req( w->pl_index, 4 ) ;
 #endif
-	ef_blow_spark_set( w, x, y ) ;
+	ef_explosion_set( w, x, y ) ;
 }
 
 /*==============================================================*/
 /*			A dust of its kind, x and y from the fighter (the	*/
 /*			wall's at the screen's side)						*/
 /*==============================================================*/
-static void dust_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind )
+static void ef_gr_hit_public( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind )
 {
 	PLAYER_WORK *ew ;
 	DUST_DATA *dd ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
 	ew->work_func = dust_main ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
@@ -125,7 +125,7 @@ static void dust_main( PLAYER_WORK *ew )
 {
 	if( ew->timer0 >= ew->dir * ew->timer1 ){
 		ew->disp_flag = 0 ;
-		work_free( ew ) ;
+		Push_work( ew ) ;
 		return ;
 	}
 	ew->disp_flag = 1 ;

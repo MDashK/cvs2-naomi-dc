@@ -6,7 +6,7 @@
                           its body boxes in body_box_tbl0 to 2, of its push box and of the box it
                           is caught by
    pl09_box_tbl        the body boxes (three tables), the push boxes and the attacks, as
-                          pl_round_init sets them (HIT_BOX: a place from the fighter's and a half
+                          pl_type_set sets them (HIT_BOX: a place from the fighter's and a half
                           width and height; a row of -1 ends a table)
    pl09_hit_data       the attacks (HIT_DATA), a row for each frame's atck: the attack's box and
                           what a hit does
@@ -14,7 +14,7 @@
                           character it can throw, by its pl_type, and a row for each frame's catch
    pl09_ef_pos_tbl     the places of the four pictures round the fighter (attr_ef.c), by a frame's
                           ef_pos
-   pl09_box_set_tbl    other forms of its frame boxes, body boxes and attacks (pl_box_change):
+   pl09_box_set_tbl    other forms of its frame boxes, body boxes and attacks (pshl_tbl_set):
                           for each, a set of the three for each vitality
    pl09_unk_14, pl09_unk_20, pl09_unk_24  what the program is not seen to read */
 #include "player.h"

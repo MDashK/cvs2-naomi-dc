@@ -1,16 +1,14 @@
-/* Ryuji Yamazaki (character 23): his own work. */
+/* Eagle's own work. */
 #ifndef PL23_DEF_H
 #define PL23_DEF_H
 
-#include "pl_work.h"
-
-/* the character's own work, in tlocal */
-typedef struct {
-	Uint8	unk_3c4 ;
-	Uint8	catch_shot_flag ;	/* 3c5: set as the Baigaeshi meets a shot */
-	Uint8	hebi_flag ;	/* 3c6: set as Hebi Tsukai is asked for during special move 4 */
-	Uint8	hebi_level ;	/* 3c7: its strength */
+typedef union {
+	struct FRAME_DATA *cg ;	/* 3c4: in his moves with voices, the frame whose voice was played last */
+	struct {
+		Uint8	cry_flag ;	/* 3c4: set when a move's hit or catch has played its cry */
+		Uint8	counter_flag ;	/* 3c5: set when his counter super combo has caught an attack */
+	} f ;
 } PL23_LOCAL ;
-#define	PL23_LW( w )	( ( PL23_LOCAL * )( w )->tlocal )
+#define	PL23_LW( w )	( ( PL23_LOCAL * )&( w )->tlocal[0] )
 
 #endif

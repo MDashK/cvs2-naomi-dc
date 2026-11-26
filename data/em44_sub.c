@@ -1,7 +1,7 @@
 /* Yun (fighter 44): the computer's play, the scripts CMD_SUB runs and SUB_RETURN leaves. A part of
    EM2C_DAT.BIN on the Dreamcast; PL_ADRS's cpu_sub_adrs points here.
 
-   em44_sub_tbl  a script for each number CMD_SUB takes (cpu_cmd_12)
+   em44_sub_tbl  a script for each number CMD_SUB takes (em_readc)
    em44_sub_NN   a script, in cpu_cmd.h's commands: first what it does when the fighter gets up
                  (RC_), last the command that says what runs next (GO_, or SUB_RETURN), then
                  CMD_FILL to four bytes */

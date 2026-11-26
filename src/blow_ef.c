@@ -11,8 +11,8 @@ typedef struct BLOW_FRAME {
 } BLOW_FRAME ;
 #define BLOW_WK( w )	( ( BLOW_FRAME * )&( w )->rate_x )
 
-static void blow_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no ) ;
-static void blow_ef_main( PLAYER_WORK *ew ) ;
+static void ef_work_comn( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no ) ;
+static void set09_mv( PLAYER_WORK *ew ) ;
 static void blow_frame_set( PLAYER_WORK *ew, BLOW_FRAME *f ) ;
 static Sint8 blow_frame_next( PLAYER_WORK *ew ) ;
 
@@ -39,27 +39,27 @@ static BLOW_FRAME *blow_anim[2] = { blow_anim0, blow_anim1 } ;
 /*			A blow's spark at x and y from the fighter: a flash	*/
 /*			and a burst, of one of sixteen turns				*/
 /****************************************************************/
-void ef_blow_spark_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
+void ef_explosion_set( PLAYER_WORK *w, Sint16 x, Sint16 y )
 {
 	Sint8 no ;
 
 	if( w->rl_flag ) x = w->xyz.x.w.h - x ;
 	else x += w->xyz.x.w.h ;
 	y += w->xyz.y.w.h ;
-	no = random() & 15 ;
-	blow_ef_set( w, x, y, 0, no ) ;
-	blow_ef_set( w, x, y, 1, no ) ;
+	no = Rnd() & 15 ;
+	ef_work_comn( w, x, y, 0, no ) ;
+	ef_work_comn( w, x, y, 1, no ) ;
 }
 
 /*==============================================================*/
 /*			One of them at x and y on the stage					*/
 /*==============================================================*/
-static void blow_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
+static void ef_work_comn( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
 {
 	PLAYER_WORK *ew ;
 
-	if( ( ew = work_get( 0, 3, 0 ) ) == 0 ) return ;
-	ew->work_func = blow_ef_main ;
+	if( ( ew = Pull_work( 0, 3, 0 ) ) == 0 ) return ;
+	ew->work_func = set09_mv ;
 	ew->master_w = w ;
 	ew->pl_type = w->pl_type ;
 	ew->char_side = w->pl_index ;
@@ -89,7 +89,7 @@ static void blow_ef_set( PLAYER_WORK *w, Sint16 x, Sint16 y, int kind, int no )
 /*			Its size and brightness by frame, and its pictures	*/
 /*			in turn, then freed								*/
 /*==============================================================*/
-static void blow_ef_main( PLAYER_WORK *ew )
+static void set09_mv( PLAYER_WORK *ew )
 {
 	switch( ew->routine_0 ){
 	case 0 :
@@ -98,15 +98,15 @@ static void blow_ef_main( PLAYER_WORK *ew )
 		ew->timer0 = 0 ;
 		blow_frame_set( ew, blow_anim[ew->type] ) ;
 	case 1 :
-		ew->scale.x = tbl_line_get( blow_tbl[ew->type * 2], ew->timer0, blow_cnt[ew->type * 2] ) / 16.0f ;
-		ew->scale.y = tbl_line_get( blow_tbl[ew->type * 2], ew->timer0, blow_cnt[ew->type * 2] ) / 16.0f ;
-		ew->col.r = tbl_line_get( blow_tbl[ew->type * 2 + 1], ew->timer0, blow_cnt[ew->type * 2 + 1] ) / 16.0f ;
+		ew->scale.x = motion_float_liner( blow_tbl[ew->type * 2], ew->timer0, blow_cnt[ew->type * 2] ) / 16.0f ;
+		ew->scale.y = motion_float_liner( blow_tbl[ew->type * 2], ew->timer0, blow_cnt[ew->type * 2] ) / 16.0f ;
+		ew->col.r = motion_float_liner( blow_tbl[ew->type * 2 + 1], ew->timer0, blow_cnt[ew->type * 2 + 1] ) / 16.0f ;
 		ew->col.g = ew->col.b = ew->col.r ;
 		ew->timer0 ++ ;
 		if( ew->timer0 >= blow_end[ew->type] ) ew->timer0 = blow_end[ew->type] ;
 		if( Sys->finish_timer > -1 ) ew->disp_flag = 1 ;
 		else ew->disp_flag = 0 ;
-		if( blow_frame_next( ew ) < 0 ) work_free( ew ) ;
+		if( blow_frame_next( ew ) < 0 ) Push_work( ew ) ;
 		break ;
 	}
 }

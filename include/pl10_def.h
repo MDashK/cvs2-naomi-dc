@@ -1,4 +1,4 @@
-/* M. Bison's own work (character 10). */
+/* Kyo's own work (character 16). */
 #ifndef PL10_DEF_H
 #define PL10_DEF_H
 
@@ -6,18 +6,11 @@
 
 /* the character's own work, in tlocal */
 typedef struct {
-	Uint8	unk_3c4[0x3c8 - 0x3c4] ;
-#ifdef CVS2_REV2
-	Sint16	warp_alpha ;	/* 3c8: how solid he is drawn as he warps, in steps (what follows is 2 bytes sooner) */
-#else
-	Float	warp_alpha ;	/* 3c8: how solid he is drawn as he warps */
-#endif
-	Uint8	unk_3cc[0x3cf - 0x3cc] ;
-	Uint8	entry_step ;	/* 3cf: the step of an entrance */
-	Uint8	diver_drop_flag ;	/* 3d0: set as the Skull Diver is to come down */
-	Uint8	press_drop_flag ;	/* 3d1: the same for the Head Press */
-	Uint8	turn_flag ;	/* 3d2: set once it has turned to the opponent on the way down */
-	Uint8	unk_3d3 ;
+	Sint8	next_no ;	/* 3c4: the Aragami's next move once asked for, 1 by a punch or -1 by a kick */
+	Uint8	next_cnt ;	/* 3c5: the Aragami's next moves made */
+	Uint8	unk_3c6 ;
+	Uint8	renda_cnt ;	/* 3c7: the buttons mashed in the super combo by 236236 */
+	Uint8	kick2_flag ;	/* 3c8: the 75 Shiki Kai's second kick, once asked for */
 } PL10_LOCAL ;
 #define	PL10_LW( w )	( ( PL10_LOCAL * )( w )->tlocal )
 

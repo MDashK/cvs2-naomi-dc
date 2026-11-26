@@ -8,7 +8,7 @@ extern Sint8 net_my_side ;	/* in a network game, the side that is this console's
 extern Sint32 sel_cur_pos[2][2] ;	/* select.c: each side's cursor's place, x then y */
 
 extern int groove_snk_ck( int side, int groove ) ;	/* 1 for the S, N and K grooves, and for a side's edited one like them */
-extern void pl_member_req( PLAYER_WORK *w, int no ) ;
+extern void load_req_player_face_once( PLAYER_WORK *w, int no ) ;
 extern void net_col_copy( Sint32 side ) ;
 extern void net_col_set( int side, int no, int col ) ;
 extern void sel_move_se( int side, int no ) ;
@@ -137,7 +137,7 @@ void sel_side_1( PLAYER_WORK *w )
 			w->timer0 = 32 ;
 			sw->cur_state[w->pl_index] = 1 ;
 			w->pl_type = -1 ;
-			if( Sys->home_mode != HOME_COLOR_EDIT && Sys->low_mem ) pl_member_req( w, w->team_cnt - 1 ) ;
+			if( Sys->home_mode != HOME_COLOR_EDIT && Sys->low_mem ) load_req_player_face_once( w, w->team_cnt - 1 ) ;
 			net_col_copy( w->pl_index ) ;
 			return ;
 		}
@@ -147,7 +147,7 @@ void sel_side_1( PLAYER_WORK *w )
 			sw->cur_state[w->pl_index] = 1 ;
 			w->timer0 = 8 ;
 		}
-		if( Sys->home_mode != HOME_COLOR_EDIT && Sys->low_mem ) pl_member_req( w, w->team_cnt - 1 ) ;
+		if( Sys->home_mode != HOME_COLOR_EDIT && Sys->low_mem ) load_req_player_face_once( w, w->team_cnt - 1 ) ;
 		break ;
 	case 2 :
 		if( -- w->timer0 <= 0 ){
@@ -296,7 +296,7 @@ void sel_side_4( PLAYER_WORK *w )
 			w->timer0 = 32 ;
 			sel_w.cur_state[w->pl_index] = 1 ;
 			if( stage_no == 11 ){
-				stage_no = random() % 11 ;
+				stage_no = Rnd() % 11 ;
 				if( !( ( ( ( Sys->stage_enable & 1 ) ? 0x100 : 0 ) | ( ( Sys->stage_enable & 2 ) ? 0x200 : 0 ) | 0xcff ) & ( 1 << stage_no ) ) ){
 					stage_no = ( stage_no + 2 ) % 11 ;
 				}
@@ -336,7 +336,7 @@ void sel_side_5( PLAYER_WORK *w )
 		w->rate_y = 3 ;
 		stage_no = 11 ;
 		sel_w.end_side = ( net_game_cnt + 1 ) % 2 ;
-		sel_w.end_flag = random() % 11 ;
+		sel_w.end_flag = Rnd() % 11 ;
 	case 2 :
 		if( -- w->timer0 > 0 ) break ;
 		w->routine_0 ++ ;
@@ -720,7 +720,7 @@ static void sel_random_roll( PLAYER_WORK *w )
 		old = sel_w.random_char[w->pl_index] ;
 		same = Sys->same_char ;
 		if( Sys->game_timer % 3 ) same = 0 ;
-		no = random() % PL_MAX ;
+		no = Rnd() % PL_MAX ;
 		sel_w.random_char[w->pl_index] = sel_random_char( w, no, old, same ) ;
 		w->pl_type = sel_w.random_char[w->pl_index] ;
 		sel_move_se( w->pl_index, w->pl_index ) ;

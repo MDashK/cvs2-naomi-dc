@@ -13,8 +13,8 @@ character open, and each side's cursor started on its character.
 import os
 import sys
 
-# a place on the arcade's select panel (sel_cur_pos, in pixels) inside each character's cell, as select_init
-# builds the panel (a place off the cells stops the game in sel_panel_get)
+# a place on the arcade's select panel (sel_cur_pos, in pixels) inside each character's cell, as sel_init
+# builds the panel (a place off the cells stops the game in point2id)
 PLACE = {0: (88, 200), 1: (120, 168), 2: (216, 264), 3: (152, 264), 4: (408, 264), 5: (376, 232), 6: (248, 168),
          7: (344, 200), 8: (280, 200), 9: (120, 232), 10: (248, 104), 11: (344, 264), 12: (312, 232),
          13: (280, 136), 14: (280, 264), 16: (504, 360), 17: (472, 328), 18: (472, 392), 19: (440, 296),
