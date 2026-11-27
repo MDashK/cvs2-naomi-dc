@@ -915,7 +915,8 @@ function(cvs2_executable TARGET)
             # the bubble options menu update history: the port credits (app_ver as the VPK version)
             file(MAKE_DIRECTORY ${VITA_ART}/changeinfo)
             configure_file(${PORT}/vita/changeinfo.xml.in ${VITA_ART}/changeinfo/changeinfo.xml @ONLY)
-            vita_create_self(${TARGET}.self ${TARGET})
+            # unsafe: the update history goes in ux0:patch (vita_sys.c), which a safe app cannot reach
+            vita_create_self(${TARGET}.self ${TARGET} UNSAFE)
             vita_create_vpk(${TARGET}.vpk ${CVS2_VITA_TITLEID} ${TARGET}.self VERSION ${CVS2_VITA_VERSION}
                             NAME "${CVS2_VITA_TITLE}"
                             FILE ${VITA_ART}/icon0.png sce_sys/icon0.png

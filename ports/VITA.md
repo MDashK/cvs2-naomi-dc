@@ -39,7 +39,8 @@ CROSS. vitaGL's logo stays up while the game loads, and fades out at its first f
 The LiveArea's update history (the bubble's options, "Update History") is read from
 `ux0:patch/CVSK00002/sce_sys/changeinfo/changeinfo.xml`, which installing a VPK does not write: the game copies the
 VPK's own there at its start when it is missing or differs (`port/vita/changeinfo.xml.in`). Deleting the bubble
-deletes it too.
+deletes it too. Reaching ux0:patch takes an unsafe app (`vita_create_self ... UNSAFE`), so VitaShell says at the
+install that the VPK asks for extended permissions.
 
 ## Controls
 
