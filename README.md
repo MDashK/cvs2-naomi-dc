@@ -1,3 +1,88 @@
+Capcom vs. SNK 2 - Millionaire Fighting 2001 for PS Vita - v1.00
+================================================================
+
+A native PS Vita port of the Japanese Dreamcast version, compiled from the game's
+decompiled source (not an emulator).
+
+Based on the code here: https://github.com/gibletto/cvs2-naomi-dc
+
+Port by MDashK / AI assisted by Claude
+
+NO GAME DATA IS INCLUDED. You need your own Japanese Dreamcast disc (T-1249M).
+
+
+What is here
+------------
+
+  cvs2.vpk           the game, for the Vita (install with VitaShell)
+  cvs2-extract.exe   a Windows tool that takes the game's files from your disc image
+
+
+What you need
+-------------
+
+- A PS Vita or PS TV with HENkaku/Enso (any firmware that runs homebrew VPKs).
+- ur0:data/libshacccg.suprx, Sony's shader compiler (most vitaGL ports ask for it;
+  the vitaGL README says how to extract it).
+- An image of the Japanese Dreamcast disc: a Redump BIN/CUE, a GDI, or track 3's BIN or ISO.
+
+
+Installing
+----------
+
+1. Install cvs2.vpk with VitaShell.
+
+2. On a PC, run cvs2-extract.exe and give it your disc's .cue (or .gdi):
+   drop the .cue on the .exe, or run it and answer its two questions, or
+
+       cvs2-extract.exe "Capcom vs. SNK 2 - Millionaire Fighting 2001 (Japan).cue"
+
+   It checks the disc and writes the files (about 790 files, 210 MB) to a "cvs2"
+   folder beside the image, in cvs2\disc.
+
+3. Copy that "cvs2" folder into ux0:data/ on the Vita (VitaShell's USB or FTP), so that
+   you have ux0:data/cvs2/disc/1ST_READ.BIN and the rest.
+
+The game reads the files loose only: disc images (CUE, BIN, GDI, ISO, CHD) are not read
+on the Vita, as loose files load fastest. Without the files, the game says what is missing.
+
+
+Controls
+--------
+
+  D-pad, left stick        move
+  Square, Triangle, L      light, medium, heavy punch
+  Cross, Circle, R         light, medium, heavy kick
+  START                    start
+  SELECT + START (2 s)     quit
+
+A PS TV's second pad is player 2 (untested).
+
+
+Files on the Vita
+-----------------
+
+  ux0:data/cvs2/disc/      the disc's files
+  ux0:data/cvs2/cvs2.cfg   settings (optional; scale = fit / integer / stretch, pillars = off)
+  ux0:data/cvs2/env.txt    switches, one NAME=value a line (optional)
+  ux0:data/cvs2/cvs2.log   the last run's log (send it with a bug report)
+  ux0:data/cvs2/vmu_save_A1.bin   the memory card
+
+More (settings, switches, how it is built): ports/VITA.md in the source.
+
+
+Notice
+------
+
+Capcom vs. SNK 2 and Capcom are trademarks of Capcom; SNK is a trademark of SNK Corporation.
+This project is not affiliated with or endorsed by Capcom, SNK or Sega. It does not include
+or grant rights to the game's assets or disc images: use your own copy.
+The Vita build uses VitaSDK, SDL2, and Rinnegatamante's vitaGL, vitaShaRK and libmathneon.
+
+----------------------------------------------------
+
+Original Read-me:
+
 # Capcom vs. SNK 2 - NAOMI and Dreamcast program source
 
 **AI Disclosure**:
