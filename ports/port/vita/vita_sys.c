@@ -139,6 +139,48 @@ static void boot_report(void) {
     }
 }
 
+#ifndef CVS2_VITA_TITLEID
+#define CVS2_VITA_TITLEID "CVSK00002"
+#endif
+#define PATCH_DIR "ux0:patch/" CVS2_VITA_TITLEID
+
+/* the LiveArea's update history: the system reads it from ux0:patch/TITLEID/sce_sys/changeinfo/changeinfo.xml, which
+   installing a VPK does not write (it leaves the VPK's copy in ux0:app), so the game puts the VPK's own there when it
+   is missing or differs, as Adrenaline's installer does; deleting the bubble deletes it with the rest */
+static void put_changeinfo(void) {
+    static char want[8192], have[8192];
+    const char* where = PATCH_DIR "/sce_sys/changeinfo/changeinfo.xml";
+    int n, m = -1, fd = sceIoOpen("app0:sce_sys/changeinfo/changeinfo.xml", SCE_O_RDONLY, 0);
+    if (fd < 0) {
+        return;
+    }
+    n = sceIoRead(fd, want, sizeof want);
+    sceIoClose(fd);
+    if (n <= 0 || n >= (int)sizeof want) {
+        return;
+    }
+    fd = sceIoOpen(where, SCE_O_RDONLY, 0);
+    if (fd >= 0) {
+        m = sceIoRead(fd, have, sizeof have);
+        sceIoClose(fd);
+    }
+    if (m == n && memcmp(want, have, (size_t)n) == 0) {
+        return;
+    }
+    sceIoMkdir("ux0:patch", 0777);
+    sceIoMkdir(PATCH_DIR, 0777);
+    sceIoMkdir(PATCH_DIR "/sce_sys", 0777);
+    sceIoMkdir(PATCH_DIR "/sce_sys/changeinfo", 0777);
+    fd = sceIoOpen(where, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0666);
+    if (fd < 0) {
+        host_log("update history: %s not written (0x%08X)", where, (unsigned)fd);
+        return;
+    }
+    m = sceIoWrite(fd, want, (SceSize)n);
+    sceIoClose(fd);
+    host_log("update history: %s %s", where, m == n ? "written" : "not written whole");
+}
+
 void vita_start(void) {
     if (environ == NULL) {
         environ = no_environment;
@@ -155,6 +197,7 @@ void vita_start(void) {
     }
     host_log("Capcom vs. SNK 2 for the PS Vita");
     host_log("main RAM at %p, %u MB", (void*)host_vita_ram, (unsigned)(CVS2_RAM_SIZE >> 20));
+    put_changeinfo();
     read_env();
     set_defaults();
     set_clocks();

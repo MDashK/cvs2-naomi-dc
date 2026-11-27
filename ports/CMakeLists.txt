@@ -343,6 +343,9 @@ elseif(VITA)
     set_source_files_properties(${PORT}/nl/nl_obj.c ${PORT}/render/rd.c ${PORT}/nl/nl_matha.c PROPERTIES
                                 COMPILE_OPTIONS -O3)
     set(HOST_SOURCES ${PORT}/render/rd_soft.c)
+    # the title ID, for the update history vita_sys.c puts in ux0:patch
+    set_source_files_properties(${PORT}/vita/vita_sys.c PROPERTIES
+                                COMPILE_DEFINITIONS "CVS2_VITA_TITLEID=\"${CVS2_VITA_TITLEID}\"")
     set(SYS_SOURCES ${PORT}/sys/coro_vita.c ${PORT}/sys/divzero_arm.c)
     set(FRONT_SOURCES ${PORT}/vita/main_vita.c ${PORT}/vita/vita_sys.c ${PORT}/vita/vita_audio.c ${PORT}/sdl/start.c
         ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/front_art.c ${PORT}/sdl/front_ground.c

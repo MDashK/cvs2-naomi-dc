@@ -36,6 +36,11 @@ which makes one `cvs2-extract.exe` that needs no .NET installed (`-r linux-x64` 
 Without the disc's files the game says what it needs, how to get it, and where to put it, and looks again on
 CROSS. vitaGL's logo stays up while the game loads, and fades out at its first frame.
 
+The LiveArea's update history (the bubble's options, "Update History") is read from
+`ux0:patch/CVSK00002/sce_sys/changeinfo/changeinfo.xml`, which installing a VPK does not write: the game copies the
+VPK's own there at its start when it is missing or differs (`port/vita/changeinfo.xml.in`). Deleting the bubble
+deletes it too.
+
 ## Controls
 
 | Button               |                                   |

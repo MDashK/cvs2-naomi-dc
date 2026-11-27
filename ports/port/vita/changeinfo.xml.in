@@ -2,16 +2,16 @@
 <changeinfo>
   <changes app_ver="@CVS2_VITA_VERSION@">
     <![CDATA[
-Capcom vs. SNK 2 - native PS Vita port
-Port by MDashK / AI assisted by Claude
-
-- The Japanese Dreamcast version, built from the game's decompiled source
-- GPU drawing through vitaGL, 60 fps on core 1 a frame behind the game
-- The sound made on its own core, the music going on through loads
-- Borders beside the 4:3 picture, following the game's transitions
-
-Data: the Japanese Dreamcast disc's files, loose, in ux0:data/cvs2/disc/
-(cvs2-extract.exe takes them from your BIN/CUE or GDI on a PC)
+Capcom vs. SNK 2 - native PS Vita port<br>
+Port by MDashK / AI assisted by Claude<br>
+<br>
+- The Japanese Dreamcast version, built from the game's decompiled source<br>
+- GPU drawing through vitaGL, 60 fps on core 1 a frame behind the game<br>
+- The sound made on its own core, the music going on through loads<br>
+- Borders beside the 4:3 picture, following the game's transitions<br>
+<br>
+Data: the Japanese Dreamcast disc's files, loose, in ux0:data/cvs2/disc/<br>
+(cvs2-extract.exe takes them from your BIN/CUE or GDI on a PC)<br>
     ]]>
   </changes>
 </changeinfo>
