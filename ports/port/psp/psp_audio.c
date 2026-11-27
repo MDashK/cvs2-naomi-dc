@@ -700,13 +700,14 @@ static void frame(int me);
 /* The ME's job is given to it by the kicker once it has the list, which it comes to only after the GE has drawn the
    frame before: a frame the GE takes long over (a wipe's bars over the stage) makes the next frame's sound late on
    the ME however quick its list. CVS2_SNDME_SLOW=us (12000 unless set; 0 never): where the last frame's job was
-   given that long after its list was, this frame's sound is made by the sound thread on the main CPU instead, which
-   the game's waits for the GE leave idle. The time is taken every frame, the job given or not */
+   given that long after its list was, this frame's sound is made by the sound thread on the main CPU instead, raised
+   above the game's for it. The time is taken every frame, the job given or not */
 static uint32_t slow_us = 12000;
 static unsigned kept_off;           /* frames so made, over each REPORT */
 static volatile uint32_t list_at;   /* when the frame's list was given to the ME */
 static volatile uint32_t given_us;  /* the last frame's list to its job's giving, as the kicker came to it */
 static uint32_t given_sum, given_most, given_n, given_over;
+static int maker_prio, maker_up;    /* the sound thread's priority below the game's, and whether it is above it now */
 
 /* once the frame's list is given to the ME (psp_render.c), the last frame's sound made there ended */
 static void before_list(int on_me) {
@@ -714,6 +715,12 @@ static void before_list(int on_me) {
     if (due) {
         int slow = on_me && slow_us != 0 && given_us > slow_us;
         kept_off += (unsigned)slow;
+        if (slow != maker_up) {
+            /* a frame kept off the ME is made at once, above the game's thread, which would otherwise run its own
+               frame first: the frame is the GE's to wait for, not the main CPU's */
+            sceKernelChangeThreadPriority(maker, slow ? maker_prio - 2 : maker_prio);
+            maker_up = slow;
+        }
         frame(on_me && !slow);
     }
 }
@@ -974,7 +981,8 @@ void psp_audio_init(void) {
     lock = sceKernelCreateSema("sound", 0, 1, 1, NULL);
     threaded = getenv("CVS2_SNDTHREAD") == NULL || atoi(getenv("CVS2_SNDTHREAD")) != 0;
     if (threaded && flags >= 0 && lock >= 0) {
-        maker = sceKernelCreateThread("sound", make_thread, prio + 1, 0x10000, PSP_THREAD_ATTR_USER, NULL);
+        maker_prio = prio + 1;
+        maker = sceKernelCreateThread("sound", make_thread, maker_prio, 0x10000, PSP_THREAD_ATTR_USER, NULL);
         threaded = maker >= 0 && sceKernelStartThread(maker, 0, NULL) >= 0;
     } else {
         threaded = 0;

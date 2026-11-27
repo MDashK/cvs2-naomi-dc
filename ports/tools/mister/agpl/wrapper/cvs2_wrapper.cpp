@@ -4,6 +4,7 @@
 // the game through shared memory), turns the CVS2 core's frame reader on, and
 // goes back to the menu core when the game ends.
 
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -59,6 +60,7 @@ constexpr int kBitExit    = 22;
 FILE *g_log;
 const char *g_mode;     // --arcade or --dc, from the .mgl's <file path="arcade"> or "dc"; else cvs2.cfg's mode
 const char *g_version;  // the arcade disc, from path="arcade-0008" (the US disc's entry); else cvs2.cfg's version
+char g_replay[128];     // replays/NAME.txt, a Fightcade replay's script played on the US disc, from path="replay/NAME"
 volatile uint32_t *g_ctrl;
 MisterJoyShm *g_joy;
 volatile sig_atomic_t g_signal;
@@ -312,6 +314,16 @@ void video_poll()
 		cfg.vga_mode[0] ? cfg.vga_mode : "rgb");
 }
 
+// a replay's name: letters, digits, spaces, '_', '-' and '.', not starting with '.'
+bool replay_name(const char *s)
+{
+	size_t n = strlen(s);
+	if (n == 0 || n > 100 || s[0] == '.') return false;
+	for (; *s; s++)
+		if (!isalnum((unsigned char)*s) && !strchr(" _-.", *s)) return false;
+	return true;
+}
+
 pid_t game_start()
 {
 	if (g_joy) g_joy->unpack_kb_total = 0;
@@ -342,6 +354,11 @@ pid_t game_start()
 		setenv("CVS2_MISTER", "1", 1);
 		if (g_gl) setenv("CVS2_VIDEO", "pinedra", 1);
 		if (g_version) setenv("CVS2_ARC_VERSION", g_version, 1);
+		if (g_replay[0])
+		{
+			setenv("CVS2_HUNT", g_replay, 1);
+			setenv("CVS2_FREEPLAY", "1", 1);   // a side may join mid-fight, with coins the replay does not show
+		}
 		// a test binary can stand in for the game until the next boot
 		char alt[256] = {};
 		FILE *f = fopen(kTestRun, "r");
@@ -437,6 +454,11 @@ int main(int argc, char *argv[])
 		if (!strcasecmp(p, "arcade")) g_mode = "--arcade";
 		else if (!strcasecmp(p, "arcade-0008")) g_mode = "--arcade", g_version = "0008";
 		else if (!strcasecmp(p, "dc")) g_mode = "--dc";
+		else if (!strncasecmp(p, "replay/", 7) && replay_name(p + 7))
+		{
+			snprintf(g_replay, sizeof(g_replay), "replays/%s.txt", p + 7);
+			g_mode = "--arcade", g_version = "0008";    // Fightcade's disc, which the script was made on
+		}
 	}
 	mgl_get()->done = 1;
 

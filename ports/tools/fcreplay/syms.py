@@ -2,7 +2,7 @@
 symbols_us.txt) and the same names in the port's executable, to turn a pointer of the board's into the port's."""
 import bisect, os, re, subprocess
 
-NM = "C:/msys64/mingw32/bin/nm.exe"
+NM = os.environ.get("FCR_NM", "C:/msys64/mingw32/bin/nm.exe")     # the executable's own binutils' nm
 FILES = 0x0C300000      # from here main RAM holds the files the game loads, at the same addresses in both
 PROGRAM = 0x0C021000    # and below the program, the system's area (and words that are not pointers)
 
@@ -46,25 +46,30 @@ class Symbols:
         self.by_name = dict((n, a) for a, n in self.arcade)
         self.sizes = {}
         self.port_addrs = sorted(set(self.port.values()))
+        with open(exe, "rb") as f:
+            head = f.read(20)
+        self.thumb = int(head[:4] == b"\x7fELF" and head[18] == 40)    # an ARM build's code is Thumb: its pointers odd
 
     @staticmethod
     def _port(exe, arc_o):
         """Each name's address in the executable: the arcade program's copy, by the shift of each section of
-        arc.o that most of its names agree on; names in the executable once are taken as they are."""
+        arc.o that most of its names agree on; names in the executable once are taken as they are. A name with
+        a copy in each program votes for each copy's shift a part, so where two programs' sections are laid out
+        alike (the ARM build's .rodata) the names in the executable once decide."""
         ex = {}
         for a, _, n in nm(exe):
             ex.setdefault(n, []).append(a)
-        arc = nm(arc_o)
+        arc = [(a, t.lower(), n) for a, t, n in nm(arc_o)]     # a section's local and global names together
         count = {}
         for _, t, n in arc:
             count[(t, n)] = count.get((t, n), 0) + 1
         out = {}
-        for sect in set(t for _, t, _ in arc if t.lower() in "tbdr"):
+        for sect in set(t for _, t, _ in arc if t in "tbdr"):
             names = [(a, n) for a, t, n in arc if t == sect and n in ex and count[(t, n)] == 1]
             votes = {}
             for a, n in names:
                 for e in ex[n]:
-                    votes[e - a] = votes.get(e - a, 0) + 1
+                    votes[e - a] = votes.get(e - a, 0) + 1 / len(ex[n])
             if not votes:
                 continue
             shift = max(votes, key=votes.get)
@@ -104,7 +109,8 @@ class Symbols:
         if ptr < PROGRAM or ptr >= FILES:
             return ptr
         if ptr in self.routines:
-            return self.port.get(self.routines[ptr][0])
+            r = self.port.get(self.routines[ptr][0])
+            return r | self.thumb if r is not None else None
         name, off = self.where(ptr)
         if name is None or name not in self.port or name in self.code:
             return None

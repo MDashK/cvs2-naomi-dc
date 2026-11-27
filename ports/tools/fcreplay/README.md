@@ -35,6 +35,13 @@ frame of every round.
    - the select's and the arcade's records (score, ranks, routes);
    - the model matrices, which are only drawn.
 
+5. `fcstat.py SCRDDIR OUT --match=N --write=FILE`: the match's script written to `FILE`, not run: a replay to
+   watch. Its `sym` lines hold the executable's addresses, and so do its pokes, so a script fits only the build
+   it was made from. For the MiSTer's ARM build, run it in the `cvs2-mister-gcc` image with
+   `--exe=build-mister/cvs2`, `FCR_BUILD=build-mister` and `FCR_NM=arm-linux-gnueabihf-nm` (the build's code is
+   Thumb's, so its routine pointers are odd). Played with `CVS2_HUNT=FILE` and `CVS2_FREEPLAY=1` outside a test
+   run, the game paces it and plays its sound, and the keys and pads play on after it.
+
 Replays and their lists hold players' names (the stream's header, the list's rows), and the SCRD archives are
 the game's RAM. All of them stay outside the repo, and out of commits and reports. Name a replay by its quark's
 last digits.

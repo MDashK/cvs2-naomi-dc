@@ -1340,7 +1340,7 @@ int main(int argc, char** argv) {
         }
     }
     ctr_options_show();
-    hunting = frames_left >= 0 && hunt_init();
+    hunting = frames_left >= 0 && hunt_init(0);
 #ifdef CVS2_PROF
     /* inside PZ_GAME, which runs from one present's end to the next's start */
     uint32_t t_loop = prof_now();

@@ -238,9 +238,11 @@ static uint64_t cpu_us(void) {
 
 static void make(void) {
     const int16_t* s;
-    uint64_t t0 = cpu_us();
+    uint64_t t0 = mister_timed ? cpu_us() : 0;
     int n = snd_frame(&s);
-    mister_audio_make_us = (uint32_t)(cpu_us() - t0);
+    if (mister_timed) {
+        mister_audio_make_us = (uint32_t)(cpu_us() - t0);
+    }
     publish(s, n);
 }
 

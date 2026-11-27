@@ -7,7 +7,7 @@
 
 #include "naomi_input.h"
 
-int hunt_init(void);
+int hunt_init(int no_log);     /* CVS2_HUNT's script, if set; no_log: no line for each step */
 int hunt_frame(HOST_INPUT* in, unsigned frame);
 
 #endif

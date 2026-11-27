@@ -1365,7 +1365,7 @@ int main(int argc, char** argv) {
         return fail("The game could not start: see " LOG ".");
     }
     psp_audio_init();
-    hunting = test_run && hunt_init();
+    hunting = test_run && hunt_init(0);
     /* CVS2_LOG_HOLD=0 (tests): the lines written as they come, so a hang that stops the whole PSP loses none */
     if (feel && (getenv("CVS2_LOG_HOLD") == NULL || atoi(getenv("CVS2_LOG_HOLD")) != 0)) {
         host_log("playing: the log held in memory until the end");

@@ -11,6 +11,7 @@
 #include "naomi_input.h"
 
 uint64_t mister_us(void);                   /* CLOCK_MONOTONIC */
+extern int mister_timed;                    /* the frame's parts timed (CVS2_STATS, CVS2_FRAMELOG) */
 
 /* the lists drawn by the Pinedra core's OpenGL */
 int mister_gl_init(void);                   /* 0 without the core's library or context */

@@ -222,6 +222,22 @@ static int unpack_level(int kind, int w, int h, const void* data, void* out) {
     }
 }
 
+/* of a PAL4 level in 8x8 blocks, those whose 32 bytes of source are from `from` to `to` (each a multiple of 32) */
+static void unpack_pal4_blocks(int w, int h, const uint8_t* b, uint8_t* out, size_t from, size_t to) {
+    int x, y;
+    twiddle_axes((uint32_t)w, (uint32_t)h);
+    for (y = 0; y < h; y += 8) {
+        for (x = 0; x < w; x += 8) {
+            size_t at = (twiddle_col[x] + twiddle_row[y]) >> 1;
+            if (at >= from && at < to) {
+                const uint8_t* s = b + at;
+                uint8_t* o = out + y * w + x;
+                BLOCK8(o, w, NIBBLE);
+            }
+        }
+    }
+}
+
 static int mipmapped(int kind) {
     return kind == KM_TWIDDLED_MM || kind == KM_VQ_MM || kind == KM_PAL4_MM || kind == KM_PAL8_MM;
 }
@@ -236,7 +252,7 @@ int nl_tex_fresh;
    unpacked when its GPU texture is made. Elsewhere, with nl_tex_sources, a PAL4 or VQ texture, or a 16-bit twiddled
    square of 512 or less, keeps only its source, unpacked when the renderer wants it (the PSP's converts PAL4 and
    twiddled squares straight from it) */
-static size_t source_kept(int type, int w, int h) {
+static size_t source_only(int type, int w, int h) {
 #ifdef __3DS__
     int kind = type >> 8 & 0xff;
     if (kind == KM_PAL4 && w >= 8 && h >= 8 && (w & (w - 1)) == 0 && (h & (h - 1)) == 0) {
@@ -257,6 +273,25 @@ static size_t source_kept(int type, int w, int h) {
     return 0;
 }
 
+/* the most source the reload cache takes */
+#define CACHE_SOURCE 512
+
+/* Elsewhere a PAL4 texture whose texels are made, too big for the reload cache, keeps its whole source after them:
+   a reload unpacks again only the blocks whose source it changes (the fighters' 128x128 cells, reloaded by
+   kmyCopyToTextureRom a piece at a time) */
+static int source_compared(int type, int w, int h) {
+#ifdef __3DS__
+    (void)type, (void)w, (void)h;
+    return 0;
+#else
+    return (type >> 8 & 0xff) == KM_PAL4 && source_only(type, w, h) == 0 && (size_t)w * h / 2 > CACHE_SOURCE;
+#endif
+}
+
+static size_t source_kept(int type, int w, int h) {
+    return source_compared(type, w, h) ? (size_t)w * h / 2 : source_only(type, w, h);
+}
+
 /* Without the software renderer nothing reads the texels of one drawn from its kept source, so they aren't
    made. Its source and texels are one to one: the same source is the same texels. */
 static int texels_made(int type, int w, int h) {
@@ -264,7 +299,7 @@ static int texels_made(int type, int w, int h) {
     (void)type, (void)w, (void)h;
     return 1;
 #else
-    return source_kept(type, w, h) == 0;
+    return source_only(type, w, h) == 0;
 #endif
 }
 
@@ -325,15 +360,19 @@ static size_t source_at(int type, int w, int h, size_t bytes) {
     return texels_made(type, w, h) ? bytes : 0;
 }
 
-/* of a corner tile, the source of its corner alone */
+/* of a corner tile, the source of its corner alone, but where it is compared */
 static void keep_source(NL_TEX* t, const void* src, size_t bytes) {
-    size_t n = source_kept(t->type, t->tex.width, t->tex.height), c = (size_t)t->tex.corner * t->tex.corner / 2;
+    size_t n = source_kept(t->type, t->tex.width, t->tex.height),
+           c = source_compared(t->type, t->tex.width, t->tex.height) ? 0 : (size_t)t->tex.corner * t->tex.corner / 2;
     void* at = n != 0 ? big_copy((uint8_t*)t->tex.texels + source_at(t->type, t->tex.width, t->tex.height, bytes), src,
                                c != 0 && c < n ? c : n)
                       : NULL;
     HOST_WRITTEN(HOST_W_KEEP, at != NULL ? (c != 0 && c < n ? c : n) : 0);
     t->kept_from = at != NULL && (c == 0 || c >= n) ? src : NULL;
-    t->tex.twiddled = (t->type >> 8 & 0xff) == KM_PAL4 || (t->type >> 8 & 0xff) == KM_TWIDDLED ? at : NULL;
+    t->tex.twiddled = ((t->type >> 8 & 0xff) == KM_PAL4 || (t->type >> 8 & 0xff) == KM_TWIDDLED) &&
+                              !source_compared(t->type, t->tex.width, t->tex.height)
+                          ? at
+                          : NULL;
 }
 
 static void retire(void* texels);
@@ -347,6 +386,34 @@ static void let_go(void* texels) {
     }
 }
 
+/* of a texture whose source is compared, the 8x8 blocks from the first whose 32 bytes of source changed to the last
+   unpacked again, in new memory with nl_tex_fresh; none changed, the serial is kept */
+static void unpack_changed(NL_TEX* t, const uint8_t* src, size_t bytes) {
+    size_t n = source_kept(t->type, t->tex.width, t->tex.height), first, end;
+    uint8_t *p = t->tex.texels, *kept = p + bytes;
+    for (first = 0; first < n && memcmp(kept + first, src + first, 32) == 0; first += 32) {
+    }
+    if (first == n) {
+        return;
+    }
+    for (end = n; memcmp(kept + end - 32, src + end - 32, 32) == 0; end -= 32) {
+    }
+    if (nl_tex_fresh) {
+        uint8_t* q = host_try_malloc(t->bytes);
+        if (q != NULL) {
+            memcpy(q, p, t->bytes);
+            retire(p);
+            t->tex.texels = p = q;
+            kept = p + bytes;
+        }
+    }
+    memcpy(kept + first, src + first, end - first);
+    HOST_WRITTEN(HOST_W_KEEP, end - first);
+    unpack_pal4_blocks(t->tex.width, t->tex.height, kept, p, first, end);
+    t->kept_from = src;
+    t->tex.serial = ++serials;
+}
+
 /* a load that changes no texels keeps the serial */
 static int unpack_again(NL_TEX* t, const void* src, size_t bytes, size_t texel) {
     size_t kept = source_kept(t->type, t->tex.width, t->tex.height), room = bytes + kept;
@@ -357,6 +424,11 @@ static int unpack_again(NL_TEX* t, const void* src, size_t bytes, size_t texel) 
             keep_source(t, src, bytes);
             t->tex.serial = ++serials;
         }
+        return 1;
+    }
+    if (source_compared(t->type, t->tex.width, t->tex.height) && t->tex.levels == 0 &&
+        blocks(t->tex.width, t->tex.height)) {
+        unpack_changed(t, src, bytes);
         return 1;
     }
     made = host_try_malloc(room);
@@ -373,6 +445,9 @@ static int unpack_again(NL_TEX* t, const void* src, size_t bytes, size_t texel) 
         free(made);
         t->tex.texels = old;
         set_mips(&t->tex, texel);
+        if (source_compared(t->type, t->tex.width, t->tex.height)) {
+            keep_source(t, src, bytes);
+        }
         return 1;
     }
     let_go(old);
@@ -739,7 +814,6 @@ int nl_tex_load(NL_TEX* t, const NLthd* thd) {
 #else
 #define CACHE_SETS TEXEL_SETS
 #endif
-#define CACHE_SOURCE 512
 #define CACHE_TEXELS 1024
 
 typedef struct {

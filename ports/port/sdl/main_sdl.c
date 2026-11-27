@@ -116,6 +116,9 @@ static void read_input(void) {
     if (hunting) {
         hunt_done = hunt_frame(&input, presented);
         input.test = 0;
+        if (hunt_done && !test_run) {
+            hunting = 0;    /* the replay over: the keys and pads play on */
+        }
         return;
     }
     input.player[0] = pressed(0);
@@ -1677,7 +1680,7 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     console_read = console_start();
 #endif
-    hunting = test_run && hunt_init();
+    hunting = hunt_init(!test_run);   /* a test run's script, or a replay to watch, as played */
 
     if (!naomi_map_ram()) {
         char text[100];
@@ -1811,7 +1814,7 @@ int main(int argc, char** argv) {
                 memset(&fl, 0, sizeof fl);
             }
         }
-        if ((frames_left > 0 && --frames_left == 0) || hunt_done) {
+        if ((frames_left > 0 && --frames_left == 0) || (hunt_done && test_run)) {
             quit = 1;
         }
     }
