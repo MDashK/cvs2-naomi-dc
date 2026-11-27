@@ -28,10 +28,10 @@ does, with `TARGET_US`; the changes the two later versions share are under `CVS2
 It follows the Marvel vs. Capcom 2 decompilation, for the same arcade board and the same compiler, in its layout,
 its style and its tools, and takes its names where the two games share code.
 
-The same C also runs elsewhere. `ports/` compiles it into PC, Linux, 3DS, PSP and MiSTer versions of the game,
+The same C also runs elsewhere. `ports/` compiles it into PC, Linux, 3DS, PSP, PS Vita and MiSTer versions of the game,
 which play from your own disc.
 
-This is release 0.1: all three programs build byte for byte, and the ports play all three (the PSP the
+This is release 0.0.2: all three programs build byte for byte, and the ports play all three (the PSP the
 Dreamcast's alone).
 
 For a tour of how the game itself works (the frame loop, inputs, grooves, ratios, special moves, hit boxes, damage,
@@ -53,6 +53,7 @@ To build a port, which plays the game on another machine:
 - PC (Windows) and Linux: [ports/README.md](ports/README.md)
 - Nintendo 3DS: [ports/3DS.md](ports/3DS.md)
 - PSP: [ports/PSP.md](ports/PSP.md), the Dreamcast version
+- PS Vita: [ports/VITA.md](ports/VITA.md), the Dreamcast version (port by MDashK, AI assisted by Claude)
 - MiSTer: [ports/MISTER.md](ports/MISTER.md), each version with its own launcher
 
 These need only the ports' own tools (ports/README.md says which). The releases have them ready to play.

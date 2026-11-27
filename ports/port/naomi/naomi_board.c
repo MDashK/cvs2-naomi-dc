@@ -49,6 +49,9 @@ void psp_log_line(const char* fmt, va_list ap); /* port/psp/psp_log.c: written t
 #ifdef CVS2_MISTER
 int mister_log_line(const char* fmt, va_list ap);   /* port/mister/mister_log.c: queued for a thread to write */
 #endif
+#ifdef __vita__
+int vita_log_line(const char* fmt, va_list ap);     /* port/vita/vita_sys.c: written through with sceIo, any thread */
+#endif
 
 void (*host_crumb)(const char* what);
 
@@ -68,6 +71,12 @@ void host_log(const char* fmt, ...) {
 #endif
 #ifdef CVS2_MISTER
     if (mister_log_line(fmt, ap)) {
+        va_end(ap);
+        return;
+    }
+#endif
+#ifdef __vita__
+    if (vita_log_line(fmt, ap)) {
         va_end(ap);
         return;
     }
@@ -149,6 +158,9 @@ int naomi_map_ram(void) {
 #elif defined(__PSP__)
     extern int psp_ram_mapped;      /* taken before newlib's heap (port/psp/psp_mem.c) */
     return psp_ram_mapped;
+#elif defined(__vita__)
+    /* the eboot's own array (port/vita/vita_sys.c), which the loader placed: clear of the SH-4's addresses */
+    return NAOMI_RAM_BASE + NAOMI_RAM_SIZE <= SH4_RAM_BASE || NAOMI_RAM_BASE >= SH4_RAM_BASE + SH4_RAM_SIZE;
 #elif defined(__linux__)
     void* want = (void*)(uintptr_t)NAOMI_RAM_BASE;
     void* p = mmap(want, NAOMI_RAM_SIZE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);

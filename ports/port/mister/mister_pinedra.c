@@ -472,7 +472,7 @@ void mister_gl_draw(void) {
 void mister_gl_swap(void) {
     static unsigned n;
     uint32_t v0 = reg(PND_VBLANKS) & 0xFFFF;
-    uint64_t t0 = pipe_log != NULL ? mister_us() : 0;
+    uint64_t t0 = mister_us();
     pnd_swap();
     if (pipe_log != NULL) {
         n++;

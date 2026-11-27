@@ -11,3 +11,7 @@ vmu_save_*
 *.bmp
 *.log
 __pycache__/
+# the release and GitHub copies made for upload, and the C# tool's build
+/_dist/
+bin/
+obj/

@@ -13,7 +13,11 @@
 #include "snd.h"
 
 #define CHANNELS 2
+#ifdef __vita__
+#define TARGET 5.0                  /* frames kept queued: the Vita's, through a stage's load or a new shader */
+#else
 #define TARGET 3.0                  /* frames kept queued */
+#endif
 #define FADE 128                    /* samples to silence where the queue runs dry, and back after */
 
 #ifdef CVS2_SDL3

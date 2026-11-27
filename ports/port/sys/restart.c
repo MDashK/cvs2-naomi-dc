@@ -12,9 +12,6 @@
 extern char host_span_data_begin[], host_span_data_end[], host_span_bss_begin[], host_span_bss_end[];
 
 HOST_ARCADE host_arcade;
-/* the front end's settings, here so that the switch to the test program and back keeps them */
-int host_freeplay;
-int host_unlock;    /* the Dreamcast's bosses and hidden stages open for each game (o_sub1.c), never saved */
 
 static const HOST_SPAN host_span = { host_span_data_begin, host_span_data_end, host_span_bss_begin, host_span_bss_end };
 

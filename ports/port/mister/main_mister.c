@@ -35,9 +35,7 @@ static HOST_INPUT input;
 static unsigned presented;
 static int test_run;
 static int coin_req, test_req;
-/* CVS2_HUNT: both players' input from a script (port/sdl/hunt.c): a test run's, or a replay the wrapper starts,
-   played as the game is (paced, with sound) */
-static int hunting, hunt_done;
+static int hunting, hunt_done;      /* CVS2_HUNT: a script's input and dumps (port/sdl/hunt.c) */
 
 const HOST_INPUT* host_input(void) {
     return &input;
@@ -131,16 +129,8 @@ static int test_release;
 
 static void read_input(void) {
     if (hunting) {
-        if (!test_run) {
-            HOST_INPUT pads;
-            memset(&pads, 0, sizeof pads);
-            mister_input_read(&pads);   /* the menu button still quits */
-        }
         hunt_done = hunt_frame(&input, presented);
         input.test = 0;
-        if (hunt_done && !test_run) {
-            hunting = 0;                /* the replay over: the pads play on */
-        }
         return;
     }
     input.player[0] = pressed(0);
@@ -278,25 +268,9 @@ static long switches(void) {
     return r.ru_nivcsw;
 }
 
-/* the frame's parts timed: a run that logs its stats or its frames (each clock read is a system call on the A9: none a
-   frame in play) */
-int mister_timed;
-
-static uint64_t span_us(void) {
-    return mister_timed ? mister_us() : 0;
-}
-
-static uint64_t span_cpu(void) {
-    return mister_timed ? cpu_us() : 0;
-}
-
 /* the process's page faults so far: the major ones read a page from the card */
 static void faults(long* major, long* minor) {
     struct rusage r;
-    if (!mister_timed) {
-        *major = *minor = 0;
-        return;
-    }
     getrusage(RUSAGE_SELF, &r);
     *major = r.ru_majflt;
     *minor = r.ru_minflt;
@@ -336,12 +310,7 @@ static void frame_log(void) {
         tried = 1;
         frame_file = path != NULL ? fopen(path, "w") : NULL;
         if (frame_file != NULL) {
-            /* written at the end: the card is mounted sync, and each of glibc's own 8 KB writes held the game's
-               thread 5 to 13 ms, a frame lost every 2 s. A buffer of its own, as glibc takes no size without one */
-            char* buf = malloc(1 << 22);
-            if (buf != NULL) {
-                setvbuf(frame_file, buf, _IOFBF, 1 << 22);
-            }
+            setvbuf(frame_file, NULL, _IOFBF, 1 << 20);   /* written at the end: the card is mounted sync */
             f = frame_file;
             fprintf(f, "n");
             for (i = 0; i < T_SPANS; i++) {
@@ -404,54 +373,15 @@ static void slow_frame(uint64_t took, long major, long minor) {
              g->upload_bytes / 1024, g->us_build / 1000.0, g->us_draw / 1000.0);
 }
 
-/* the time between one frame's measured part and the next's, over CVS2_STALL_MS (50 unless set): whether the game's
-   thread ran (its CPU time), waited (its voluntary switches: a read, a lock), was put off its CPU for another, or read
-   pages from the card. Only in a run that logs its stats: the clock reads are system calls on the A9 */
-typedef struct {
-    uint64_t at, cpu;
-    long waits, preempted, major;
-} GAP;
-
-static uint64_t stall_us = 50000;
-
-static void gap_mark(GAP* g) {
-    struct rusage r;
-    long minor;
-    if (stat_every == 0) {
-        return;
-    }
-    g->at = mister_us();
-    g->cpu = cpu_us();
-    getrusage(RUSAGE_THREAD, &r);
-    g->waits = r.ru_nvcsw;
-    g->preempted = r.ru_nivcsw;
-    faults(&g->major, &minor);
-}
-
-static void gap_check(const GAP* from) {
-    GAP now;
-    if (from->at == 0 || stat_every == 0) {
-        return;
-    }
-    gap_mark(&now);
-    if (now.at - from->at >= stall_us) {
-        host_log("stall before frame %u: %.1f ms between frames: the game's thread on its CPU %.1f ms, %ld waits, put off "
-                 "its CPU %ld times, %ld pages read", presented + 1, (now.at - from->at) / 1000.0,
-                 (now.cpu - from->cpu) / 1000.0, now.waits - from->waits, now.preempted - from->preempted,
-                 now.major - from->major);
-    }
-}
-
 static void stats_frame(void) {
     char line[600];
     int i, n;
-    uint64_t now;
+    uint64_t now = mister_us();
     if (stat_every == 0) {
         memset(&gl_sum, 0, sizeof gl_sum);
         memset(spans, 0, sizeof spans);
         return;
     }
-    now = mister_us();
     if (stat_start == 0) {
         stat_start = now;
     }
@@ -513,11 +443,11 @@ static void present_piped(uint64_t start) {
     }
     mister_gl_hand(presented);
     gl_sum_add(mister_gl_stats());
-    handed = span_us();
+    handed = mister_us();
     span_add(T_DRAW, mister_gl_draw_us());
     mister_gl_next();
-    span_add(T_OUT, span_us() - handed);
-    present_us += span_us() - start;
+    span_add(T_OUT, mister_us() - handed);
+    present_us += mister_us() - start;
 }
 
 static unsigned gl_pending;      /* the frame whose shot the GL frame gives next time */
@@ -549,10 +479,10 @@ static void present_text(uint64_t start) {
         gl_pending = presented;
     }
     rd_begin_frame();
-    span_add(T_DRAW, span_us() - start);
+    span_add(T_DRAW, mister_us() - start);
     mister_gl_swap();
     pace();
-    present_us += span_us() - start;
+    present_us += mister_us() - start;
 }
 
 /* the lists drawn by the core's GPU; a shot drawn by rd_soft too, and read back a frame later (the driver reads the
@@ -577,12 +507,12 @@ static void present_gl(uint64_t start) {
         gl_pending = presented;
     }
     rd_begin_frame();
-    drawn = span_us();
+    drawn = mister_us();
     span_add(T_DRAW, drawn - start);
     mister_gl_swap();
-    span_add(T_OUT, span_us() - drawn);
+    span_add(T_OUT, mister_us() - drawn);
     pace();
-    present_us += span_us() - start;
+    present_us += mister_us() - start;
 }
 
 /* CVS2_STATELOG=file: a hash of each frame's program data, and every 60th frame's main RAM too, to show that a setting
@@ -627,7 +557,7 @@ static void state_log(void) {
 }
 
 void host_present(void) {
-    uint64_t start = span_us(), cpu = span_cpu();
+    uint64_t start = mister_us(), cpu = cpu_us();
     state_log();
     mister_prof_phase = 1;
     if (mister_gl_piped()) {
@@ -635,7 +565,7 @@ void host_present(void) {
     } else {
         present_gl(start);
     }
-    present_cpu += span_cpu() - cpu;
+    present_cpu += cpu_us() - cpu;
     mister_prof_phase = 0;
 }
 
@@ -741,15 +671,12 @@ static void fatal_install(void) {
 int main(int argc, char** argv) {
     long frames_left = getenv("CVS2_FRAMES") ? atol(getenv("CVS2_FRAMES")) : -1;
     uint64_t frame_start = 0;
-    GAP gap = { 0 };
     test_run = frames_left >= 0;
     atexit(mister_log_flush);
     stat_every = test_run ? 300 : 0;
     if (getenv("CVS2_STATS") != NULL) {
         stat_every = (unsigned)atoi(getenv("CVS2_STATS"));
     }
-    mister_timed = stat_every != 0 || getenv("CVS2_FRAMELOG") != NULL;
-    rd_gl1_timed = mister_timed;
     snd_drv_quiet(stat_every == 0);
     host_stubs_quiet = stat_every == 0;
     set_defaults();
@@ -770,9 +697,6 @@ int main(int argc, char** argv) {
     }
     rd_quality(config_get("render"));
     fl_timing = getenv("CVS2_LOAD_TIMES") != NULL && atoi(getenv("CVS2_LOAD_TIMES")) != 0;
-    if (getenv("CVS2_STALL_MS") != NULL) {
-        stall_us = (uint64_t)atoi(getenv("CVS2_STALL_MS")) * 1000u;
-    }
     nl_tex_later = 1;
     if (!mister_gl_init()) {
         fprintf(stderr, "no Pinedra GPU core to draw on\n");
@@ -790,7 +714,7 @@ int main(int argc, char** argv) {
     if (!start_game()) {
         return pick_why() != PICK_QUIT ? 10 + pick_why() : 1;
     }
-    hunting = hunt_init(!test_run);
+    hunting = test_run && hunt_init();
     for (;;) {
         uint64_t start, presenting, sounded, cpu, cpu_presenting;
         uint32_t waited;
@@ -799,16 +723,15 @@ int main(int argc, char** argv) {
         faults(&major, &minor);
         draw_major = 0;
         read_input();
-        gap_check(&gap);
-        start = span_us(), presenting = present_us;
-        cpu = span_cpu(), cpu_presenting = present_cpu;
+        start = mister_us(), presenting = present_us;
+        cpu = cpu_us(), cpu_presenting = present_cpu;
         naomi_run_frame();
-        sounded = span_us();
-        span_add(T_CPU, span_cpu() - cpu - (present_cpu - cpu_presenting));
+        sounded = mister_us();
+        span_add(T_CPU, cpu_us() - cpu - (present_cpu - cpu_presenting));
         mister_prof_phase = 2;
         mister_audio_frame();
         mister_prof_phase = 0;
-        span_add(T_SOUND, span_us() - sounded);
+        span_add(T_SOUND, mister_us() - sounded);
         span_add(T_MAKE, mister_audio_make_us);
         span_add(T_WAIT, mister_audio_wait_us - waited);
         /* the arcade's test program, or the game again after it: the host's layers and the programs as they
@@ -833,11 +756,10 @@ int main(int argc, char** argv) {
         }
         frame_start = start;
         faults(&major_end, &minor_end);
-        gap_mark(&gap);
-        slow_frame(span_us() - start, major_end - major, minor_end - minor);
+        slow_frame(mister_us() - start, major_end - major, minor_end - minor);
         frame_log();
         stats_frame();
-        if ((frames_left > 0 && --frames_left == 0) || (hunt_done && test_run) || mister_input_quit() || stop_req) {
+        if ((frames_left > 0 && --frames_left == 0) || hunt_done || mister_input_quit() || stop_req) {
             break;
         }
     }

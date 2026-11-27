@@ -913,7 +913,7 @@ int snd_frame(const int16_t** out) {
     return (int)n;
 }
 
-#if defined(__3DS__) || defined(__PSP__)
+#if defined(__3DS__) || defined(__PSP__) || defined(__vita__)
 static SND_EXTRA_MIXER extra_mixer;
 static int16_t extra_buf[2 * 2048];
 
@@ -938,7 +938,7 @@ static int frame_extra_mixed(const int16_t** out) {
 
 int snd_frame_extra(const int16_t** out) {
     uint32_t n;
-#if defined(__3DS__) || defined(__PSP__)
+#if defined(__3DS__) || defined(__PSP__) || defined(__vita__)
     if (snd_enabled() && inited && mixer != NULL && extra_mixer != NULL) {
         return frame_extra_mixed(out);
     }

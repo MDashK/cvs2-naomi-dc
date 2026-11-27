@@ -5,8 +5,7 @@
  * the last mixes in the table fog: a ramp of the table's value over w, which a perspective-correct texture
  * coordinate equal to w reads. Depth: the frame's 1/w values laid out on the depth buffer, the 3D triangles'
  * range evenly and each flat 1/w outside it on a step of its own. A flat triangle goes in at its own pixels,
- * w 1; a 3D one as x * w, y * w, w. Translucent triangles are drawn far to near, in their order where level; those
- * blended by their alpha first where they are solid, with depth written (tl=).
+ * w 1; a 3D one as x * w, y * w, w. Translucent triangles are drawn far to near, in their order where level.
  */
 
 #include <limits.h>
@@ -21,6 +20,12 @@
 #include "rd_gl1.h"
 #include "rd_gl1_tex.h"
 #include "rd_sys.h"
+
+#ifdef __vita__
+/* the Vita's newlib keeps stderr a thread at a time, and it reaches no file: what is said goes to the port's log */
+void host_log(const char* fmt, ...);
+#define fprintf(f, ...) host_log(__VA_ARGS__)
+#endif
 
 #if defined(_WIN32) && !defined(_WIN64)
 #define GLCALL __stdcall
@@ -41,8 +46,7 @@ enum {
     GL_TRIANGLES = 0x0004, GL_CULL_FACE = 0x0B44, GL_LIGHTING = 0x0B50, GL_FOG = 0x0B60, GL_DEPTH_TEST = 0x0B71,
     GL_ALPHA_TEST = 0x0BC0, GL_DITHER = 0x0BD0, GL_BLEND = 0x0BE2, GL_SCISSOR_TEST = 0x0C11, GL_TEXTURE_2D = 0x0DE1,
     GL_PERSPECTIVE_CORRECTION_HINT = 0x0C50, GL_NICEST = 0x1102, GL_UNPACK_ALIGNMENT = 0x0CF5, GL_PACK_ALIGNMENT = 0x0D05,
-    GL_UNPACK_ROW_LENGTH = 0x0CF2,
-    GL_NEVER = 0x0200, GL_LESS = 0x0201, GL_GEQUAL = 0x0206, GL_ALWAYS = 0x0207,
+    GL_NEVER = 0x0200, GL_GEQUAL = 0x0206, GL_ALWAYS = 0x0207,
     GL_SRC_COLOR = 0x0300, GL_ONE_MINUS_SRC_COLOR = 0x0301, GL_SRC_ALPHA = 0x0302, GL_ONE_MINUS_SRC_ALPHA = 0x0303,
     GL_DST_ALPHA = 0x0304, GL_ONE_MINUS_DST_ALPHA = 0x0305, GL_DST_COLOR = 0x0306, GL_ONE_MINUS_DST_COLOR = 0x0307,
     GL_DEPTH_BUFFER_BIT = 0x0100, GL_COLOR_BUFFER_BIT = 0x4000,
@@ -65,14 +69,14 @@ enum {
     GL_ORDERED_TRANSLUCENCY_PND = 0x1D100, GL_WINDOW_VERTICES_PND = 0x1D105, GL_LOWER_LEFT = 0x8CA1, GL_UPPER_LEFT = 0x8CA2,
     /* GL_EXT_paletted_texture */
     GL_COLOR_INDEX = 0x1900, GL_COLOR_INDEX4_EXT = 0x80E4, GL_COLOR_INDEX8_EXT = 0x80E5, GL_RGBA8 = 0x8058,
-    /* framebuffer objects (GL 3.0, GL_ARB_framebuffer_object, GL_EXT_framebuffer_object) */
-    GL_FRAMEBUFFER = 0x8D40, GL_RENDERBUFFER = 0x8D41, GL_COLOR_ATTACHMENT0 = 0x8CE0, GL_DEPTH_ATTACHMENT = 0x8D00,
-    GL_FRAMEBUFFER_COMPLETE = 0x8CD5, GL_DEPTH_COMPONENT16 = 0x81A5, GL_DEPTH_COMPONENT24 = 0x81A6,
-    GL_TEXTURE_RECTANGLE = 0x84F5
+    /* GL 1.5's buffers (vbo) */
+    GL_ARRAY_BUFFER = 0x8892, GL_STREAM_DRAW = 0x88E0
 };
+typedef long GLsizeiptr_;
 
 #define GL_FUNCS(X) \
     X(void, Viewport, (GLint, GLint, GLsizei, GLsizei)) \
+    X(void, Scissor, (GLint, GLint, GLsizei, GLsizei)) \
     X(void, ClearColor, (GLfloat, GLfloat, GLfloat, GLfloat)) \
     X(void, ClearDepth, (GLclampd)) \
     X(void, Clear, (GLbitfield)) \
@@ -111,24 +115,8 @@ enum {
     X(const unsigned char*, GetString, (GLenum)) \
     X(GLenum, GetError, (void))
 
-/* rd_gl1_offscreen's, by their GL 3.0 names or the extensions' (the same calls) */
-#define FBO_FUNCS(X) \
-    X(void, GenFramebuffers, (GLsizei, GLuint*)) \
-    X(void, DeleteFramebuffers, (GLsizei, const GLuint*)) \
-    X(void, BindFramebuffer, (GLenum, GLuint)) \
-    X(void, FramebufferTexture2D, (GLenum, GLenum, GLenum, GLuint, GLint)) \
-    X(void, GenRenderbuffers, (GLsizei, GLuint*)) \
-    X(void, DeleteRenderbuffers, (GLsizei, const GLuint*)) \
-    X(void, BindRenderbuffer, (GLenum, GLuint)) \
-    X(void, RenderbufferStorage, (GLenum, GLenum, GLsizei, GLsizei)) \
-    X(void, FramebufferRenderbuffer, (GLenum, GLenum, GLenum, GLuint)) \
-    X(GLenum, CheckFramebufferStatus, (GLenum))
-
 #define GL_PTR(ret, name, args) static ret(GLCALL* gl##name) args;
 GL_FUNCS(GL_PTR)
-FBO_FUNCS(GL_PTR)
-static void(GLCALL* glUseProgram)(GLuint);
-static RD_GL_PROC gl_proc;
 
 RD_GL1_STATS rd_gl1_stats;
 
@@ -138,28 +126,62 @@ RD_GL1_STATS rd_gl1_stats;
 static int order_want, clut_want, ord_on, ord_frame, ord_live, clut_on;
 static void(GLCALL* glWindowOriginPND)(GLenum);
 static void(GLCALL* glColorTableEXT)(GLenum, GLenum, GLsizei, GLenum, GLenum, const void*);
+static void(GLCALL* glGenBuffers)(GLsizei, GLuint*);
+static void(GLCALL* glBindBuffer)(GLenum, GLuint);
+static void(GLCALL* glBufferData)(GLenum, GLsizeiptr_, const void*, GLenum);
 
 static int units;                   /* texture units: 3, offset on 1 and fog on 2; 2, both on 1, the offset lost */
 static int fog_unit, offset_unit;
 static int depth_bits;
 static int lod_bias_ok;
 static int tex16, upward, less, atlas, pool_on;
+/* nogap: unit 0 never off under a later unit that is on (vitaGL's fixed function writes a shader that doesn't compile
+   for a gap there): an untextured triangle's offset or fog has unit 0 pass its colour through a white texel */
+static int no_gap;
+/* nohint: no GL_PERSPECTIVE_CORRECTION_HINT (vitaGL takes any value as GL_FASTEST: half-precision texture coordinates,
+   half a texel off in a large texture, and the sprites' cells showing a line of the next); vfog2: table fog 2 (the fog
+   colour, the table's value its alpha) put in the corners' colour, with no fog unit */
+static int no_hint, vfog2;
+/* vfog: table fog's value worked out at each corner as rd_soft does (fog_value of its 1/w) and sent as the ramp's
+   coordinate, the ramp the identity: no ramp over the frame's 1/w range, whose coordinates a dense fog put far outside
+   it (the Vita's flat triangles took the whole fog there). A flat triangle's is exact, a 3D one's blended between
+   its corners */
+static int vfog;
+/* merge: the translucent list's triangles kept and drawn a group at a time, each triangle in an earlier group alike
+   when it meets none of the groups after that one on the screen (merge_put): where triangles overlap their order is
+   the list's, and the rest are drawn with fewer calls (each a driver's whole state on vitaGL) */
+static int merge_on;
+/* mergeall: the opaque and punch lists kept as the translucent one is, and drawn a group at a time before it */
+static int merge_all;
+/* zmerge: an opaque or punch 3D triangle tested against the depth and writing it (as the 3DS's rd_order_free, its corners' depths
+   not all one) goes back over groups it meets that are all such triangles too: the depth test orders them, where only
+   equal depths could come out otherwise. A model's triangles, its textures in turn, are drawn a texture at a time */
+static int merge_z;
+/* vbo: merge's groups sent in one buffer a flush (glBufferData), each drawn from its place in it: vitaGL copies a
+   draw's client arrays once for each of their attributes, the whole interleaved run each time */
+static int vbo_want, vbo_on;
+static GLuint vbo;
+/* afog: the opaque list's table fog in its corners' alpha (unused there: no blend, no alpha test), mixed in by the fog
+   unit from the primary colour's alpha: per corner, and no group parted by its fog (cfog's constant) */
+static int afog;
+#define FOGQ_AFOG 1000
+/* cfog: table fog as the fog unit's constant, its alpha the batch's fog (its triangles' corners' fog_value, in 64
+   steps), no ramp texture: on vitaGL a texture on the second unit reads as alpha 1 whatever it holds. A flat
+   triangle's is exact; the batches part where the value changes */
+static int cfog;
+#define CFOG_STEPS 64
+/* respec: a texture given new texels whole is made again (glTexImage2D), not updated (glTexSubImage2D): vitaGL copies a
+   texture the GPU may still read before it updates it, a read of uncached memory, where a remade one takes new memory */
+static int respec;
 static float snap = 256.0f;         /* the GPU's grid, a pixel's parts; 0: corners sent as they are */
 /* a translucent triangle whose farthest 1/w is past deep_k times its nearest is cut at the depths of the shallow ones
    (shallow_k) its box meets */
 static float deep_k = 1.05f, shallow_k = 1.25f;
-/* tl=: the translucent triangles blended by their alpha drawn twice (1: the deep ones, 2: every 3D one, 0: not), their
-   texels of alpha cut= (of 255) and over first, each written to the depth buffer as an opaque one's, then the rest
-   far to near behind none of them: a model on the translucent list (the desert's rally car), whose triangles no order
-   draws right a pixel at a time, drawn as the PVR sorts it where it is solid */
-static float tl_mode = 2.0f, tl_cut = 254.0f;
-enum { TL_SOLID = RD_TRANS + 1, TL_REST };   /* the batches' lists of the two passes */
 static uint32_t frame_no;
 static RD_FRAME* fr;                /* the frame drawn, its palette (rd_gl1_pal) and its fog */
 static const RD_FOG* frame_fog = &rd_fog;
 static int out_w = RD_WIDTH, out_h = RD_HEIGHT;
-static GLuint fbo, fbo_tex, fbo_depth;  /* rd_gl1_offscreen's, drawn into in place of framebuffer 0 */
-static int fbo_w, fbo_h, fbo_had;
+static int out_x, out_y;            /* where the picture starts in the framebuffer (rd_gl1_origin) */
 static GLuint dummy_tex, fog_tex;
 
 static void option(const char* words, const char* name, float* value) {
@@ -174,19 +196,44 @@ void rd_gl1_size(int width, int height) {
     out_h = height > 0 ? height : RD_HEIGHT;
 }
 
+void rd_gl1_origin(int x, int y) {
+    out_x = x, out_y = y;
+}
+
+/* the picture's place; moved off 0, 0 (the Vita's 4:3 in its wide screen), the frame's clears kept to it too */
+static void viewport(void) {
+    glViewport(out_x, out_y, out_w, out_h);
+    if (out_x != 0 || out_y != 0) {
+        glScissor(out_x, out_y, out_w, out_h);
+        glEnable(GL_SCISSOR_TEST);
+    } else {
+        glDisable(GL_SCISSOR_TEST);
+    }
+}
+
 void rd_gl1_options(const char* words) {
     tex16 = words != NULL && strstr(words, "tex16") != NULL;
     atlas = words != NULL && strstr(words, "atlas") != NULL;
     pool_on = words != NULL && strstr(words, "pool") != NULL;
     upward = words != NULL && strstr(words, "up") != NULL;
     less = words != NULL && strstr(words, "less") != NULL;
+    no_gap = words != NULL && strstr(words, "nogap") != NULL;
+    no_hint = words != NULL && strstr(words, "nohint") != NULL;
+    vfog2 = words != NULL && strstr(words, "vfog2") != NULL;
+    merge_on = words != NULL && strstr(words, "merge") != NULL;
+    merge_all = words != NULL && strstr(words, "mergeall") != NULL;
+    merge_z = words != NULL && strstr(words, "zmerge") != NULL;
+    vbo_want = words != NULL && strstr(words, "vbo") != NULL;
+    afog = words != NULL && strstr(words, "afog") != NULL;
+    cfog = words != NULL && strstr(words, "cfog") != NULL;
+    respec = words != NULL && strstr(words, "respec") != NULL;
+    vfog = words != NULL && strstr(words, "vfog ") != NULL;
+    vfog |= words != NULL && strlen(words) >= 4 && strcmp(words + strlen(words) - 4, "vfog") == 0;
     order_want = words != NULL && strstr(words, "order") != NULL;
     clut_want = words != NULL && strstr(words, "clut") != NULL;
     option(words, "snap=", &snap);
     option(words, "deep=", &deep_k);
     option(words, "shallow=", &shallow_k);
-    option(words, "tl=", &tl_mode);
-    option(words, "cut=", &tl_cut);
 }
 
 /* ---- the GL's state, as last set ---- */
@@ -205,7 +252,7 @@ static struct {
     UNIT u[4];
     int active, client;
     int blend, src, dst;
-    int depth_func, depth_mask, alpha_test, alpha_func;
+    int depth_func, depth_mask, alpha_test;
 } gs;
 
 static void forget_binds(void) {
@@ -237,6 +284,7 @@ static void bind(int u, GLuint tex) {
         active(u);
         gs.u[u].tex = tex;
         glBindTexture(GL_TEXTURE_2D, tex);
+        rd_gl1_stats.binds += u == 0;
     }
 }
 
@@ -368,16 +416,11 @@ static void set_depth(int func, int mask) {
     }
 }
 
-/* 0 none; 1 punch-through's; 2 and 3 the solid texels of a translucent triangle drawn twice and the rest */
-static void set_alpha_test(int test) {
-    if (test != 0 && test != gs.alpha_func) {
-        gs.alpha_func = test;
-        glAlphaFunc(test == 3 ? GL_LESS : GL_GEQUAL, test == 1 ? 128.0f / 255.0f : tl_cut / 255.0f);
+static void set_alpha_test(int on) {
+    if (on != gs.alpha_test) {
+        gs.alpha_test = on;
+        (on ? glEnable : glDisable)(GL_ALPHA_TEST);
     }
-    if ((test != 0) != (gs.alpha_test > 0) || gs.alpha_test < 0) {
-        (test != 0 ? glEnable : glDisable)(GL_ALPHA_TEST);
-    }
-    gs.alpha_test = test;
 }
 
 /* ---- textures ---- */
@@ -598,7 +641,7 @@ static GTEX* pool_texture(GTEX* e, const RD_TEXTURE* t, int palette, int form, u
         }
         bind(0, p->name);
         active(0);
-        if (p->form != form || p->w == 0) {
+        if (p->form != form || p->w == 0 || respec) {
             p->min = p->mag = p->wrap_s = p->wrap_t = 0;
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
             glTexImage2D(GL_TEXTURE_2D, 0, format == GL_RGB ? GL_RGB : GL_RGBA, t->width, t->height, 0, format, type, d);
@@ -701,7 +744,7 @@ static GTEX* texture(const RD_TEXTURE* t, int palette, int sampling) {
         }
     }
     remake = e->name == 0 || e->w != t->width || e->h != t->height || e->levels != t->levels || e->format != t->format ||
-             e->form != form;
+             e->form != form || respec;
     if (e->name == 0) {
         e->name = new_name();
     }
@@ -1008,10 +1051,13 @@ static float fog_value(float z) {
     return frame_fog->table[i] + (frame_fog->table[i + 1] - frame_fog->table[i]) * (pos - (float)i);
 }
 
-static uint8_t* st_fogged;          /* each state's fogged(), this frame, and with fog on the ramp at its triangles */
-static int any_fogged;              /* a state fogged this frame */
-static uint32_t* st_z;              /* each fogged state's triangles' 1/w range, on its bits: lowest, highest */
-static int maxst, maxst_z;
+static uint8_t* st_fogged;
+static int* st_canon;               /* each state's first alike (same_gl_state) this frame: merge_put's compare */
+static int maxcanon;
+static int* canon_hash;             /* states' indices by their hash, -1 empty */
+static int maxcanon_hash;
+static int any_fogged;              /* a state fogged this frame */         /* each state's fogged(), this frame */
+static int maxst;
 
 static int grow(void** p, int* room, int want, size_t size);
 
@@ -1020,11 +1066,75 @@ static int fogged(const RD_STATE* s) {
 }
 
 /* the ramp over the fogged triangles' w where the table's value changes with it */
+/* vfog's ramp: texel i holds the value at its centre, so the linear filter gives s back */
+/* two states the GL draws alike: culling, flat colours and what drew them are the triangles' own, done here */
+static int same_gl_state(const RD_STATE* a, const RD_STATE* b) {
+    RD_STATE x = *a, y = *b;
+    x.cull = y.cull = 0, x.flat = y.flat = 0, x.origin = y.origin = 0;
+    return rd_same_state(&x, &y);
+}
+
+/* st_canon: each state numbered by its first alike, through a hash of what same_gl_state compares */
+static void canon_states(void) {
+    int n = fr->nstates, size = 64, i, j;
+    while (size < 2 * n) {
+        size *= 2;
+    }
+    if (!grow((void**)&st_canon, &maxcanon, n + 1, sizeof *st_canon) ||
+        !grow((void**)&canon_hash, &maxcanon_hash, size, sizeof *canon_hash)) {
+        return;
+    }
+    for (j = 0; j < size; j++) {
+        canon_hash[j] = -1;
+    }
+    for (i = 0; i < n; i++) {
+        const RD_STATE* a = &fr->states[i];
+        uint32_t h = (uint32_t)a->list | (uint32_t)a->depth << 2 | (uint32_t)a->zwrite << 5 | (uint32_t)a->src << 6 |
+                     (uint32_t)a->dst << 9 | (uint32_t)a->shading << 12 | (uint32_t)a->use_alpha << 14 |
+                     (uint32_t)a->tex_alpha << 15 | (uint32_t)a->bilinear << 16 | (uint32_t)a->offset << 17 |
+                     (uint32_t)a->fog << 18 | (uint32_t)a->uv_mode << 20 | (uint32_t)a->mip_d << 24;
+        h ^= (uint32_t)(uintptr_t)a->tex * 2654435761u ^ (uint32_t)a->palette * 40503u;
+        h ^= h >> 15, h *= 2246822519u, h ^= h >> 13;
+        for (j = (int)(h & (uint32_t)(size - 1));; j = (j + 1) & (size - 1)) {
+            if (canon_hash[j] < 0) {
+                canon_hash[j] = i;
+                st_canon[i] = i;
+                break;
+            }
+            if (same_gl_state(&fr->states[canon_hash[j]], a)) {
+                st_canon[i] = canon_hash[j];
+                break;
+            }
+        }
+    }
+}
+
+static void ramp_identity(void) {
+    int i;
+    for (i = 0; i < RAMP; i++) {
+        int f = (int)(((float)i + 0.5f) / RAMP * 255.0f + 0.5f);
+        ramp[4 * i] = ramp[4 * i + 1] = ramp[4 * i + 2] = ramp[4 * i + 3] = (uint8_t)f;
+    }
+    for (i = 0; i < RAMP; i++) {
+        ramp_nz[i + 1] = (uint16_t)(ramp_nz[i] + (ramp[4 * i] != 0));
+    }
+    if (memcmp(ramp, ramp_sent, sizeof ramp) != 0) {
+        memcpy(ramp_sent, ramp, sizeof ramp);
+        active(0);
+        bind(0, fog_tex);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RAMP, 1, GL_RGBA, GL_UNSIGNED_BYTE, ramp);
+    }
+}
+
 /* the fogged triangles' 1/w range (scan's) */
 static void fog_ramp(uint32_t lo, uint32_t hi) {
     float wlo, whi, d = frame_fog->density, w0, w1;
     int i;
     if (hi == 0) {
+        return;
+    }
+    if (vfog) {
+        ramp_identity();
         return;
     }
     wlo = 1.0f / zfloat(hi), whi = 1.0f / zfloat(lo);
@@ -1073,20 +1183,6 @@ static int fog_none(float s0, float s1) {
     j = j > RAMP - 1 ? RAMP - 1 : j;
     i = i > RAMP - 1 ? RAMP - 1 : i;
     return ramp_nz[j + 1] == ramp_nz[i];
-}
-
-/* The fog unit off for a fogged state whose triangles' 1/w range the ramp gives no fog, as a corner's fog
-   coordinate is put_tri's (s falls as 1/w rises), and on for all of another's: a state's batches aren't split by
-   their triangles' fog, and where the ramp has none it changes nothing */
-static void fog_states(void) {
-    int i;
-    for (i = 0; i < fr->nstates; i++) {
-        if (st_fogged[i] && fr->states[i].fog == RD_FOG_TABLE && st_z[2 * i + 1] != 0) {
-            float s0 = (1.0f / zfloat(st_z[2 * i + 1]) - ramp_w0) * ramp_k;
-            float s1 = (1.0f / zfloat(st_z[2 * i]) - ramp_w0) * ramp_k;
-            st_fogged[i] = (uint8_t)!fog_none(s0, s1);
-        }
-    }
 }
 
 /* ---- the frame's scan ---- */
@@ -1147,16 +1243,15 @@ static void scan(void) {
     for (i = 0; i < 128; i++) {
         fog_on |= frame_fog->table[i] != 0.0f;
     }
-    if (!grow((void**)&st_fogged, &maxst, fr->nstates + 1, 1) ||
-        !grow((void**)&st_z, &maxst_z, 2 * fr->nstates + 2, sizeof *st_z)) {
+    if (!grow((void**)&st_fogged, &maxst, fr->nstates + 1, 1)) {
         return;
     }
     any_fogged = 0;
     for (i = 0; i < fr->nstates; i++) {
         st_fogged[i] = (uint8_t)fogged(&fr->states[i]);
         any_fogged |= st_fogged[i];
-        st_z[2 * i] = 0xFFFFFFFFu, st_z[2 * i + 1] = 0;
     }
+    canon_states();
     nflats = 0;
     for (l = 0; l < RD_LISTS; l++) {
         const RD_TRI* t = fr->tris[l];
@@ -1193,25 +1288,20 @@ static void scan(void) {
                 last = a;
             }
             if (st_fogged[t->state]) {
-                uint32_t* r = &st_z[2 * t->state];
-                uint32_t tl = 0xFFFFFFFFu, th = 0;
                 if (ua) {
-                    tl = a < tl ? a : tl, th = a > th ? a : th;
+                    flo = a < flo ? a : flo, fhi = a > fhi ? a : fhi;
                 }
                 if (ub) {
-                    tl = b < tl ? b : tl, th = b > th ? b : th;
+                    flo = b < flo ? b : flo, fhi = b > fhi ? b : fhi;
                 }
                 if (uc) {
-                    tl = c < tl ? c : tl, th = c > th ? c : th;
+                    flo = c < flo ? c : flo, fhi = c > fhi ? c : fhi;
                 }
-                flo = tl < flo ? tl : flo, fhi = th > fhi ? th : fhi;
-                r[0] = tl < r[0] ? tl : r[0], r[1] = th > r[1] ? th : r[1];
             }
         }
     }
     layout_depth(lo, hi);
     fog_ramp(flo, fhi);
-    fog_states();
 }
 
 /* ---- the vertices and batches ---- */
@@ -1227,6 +1317,7 @@ typedef struct {
     int first, count, state, list;  /* indices */
     uint32_t offset;
     int fog;                        /* fogged(), and the fog not 0 on it */
+    int fogq;                       /* cfog: its fog in CFOG_STEPS, else -1 */
 } BATCH;
 
 static GV* verts;
@@ -1279,12 +1370,8 @@ static int above(uint32_t b, uint32_t c) {
 }
 
 static int unseen(const RD_TRI* t) {
-    uint32_t x0 = zbits(t->v[0].x), x1, x2;
-    uint32_t y0 = zbits(t->v[0].y), y1, y2;
-    if (!(below_m1(x0) | above(x0, 0x44204000u) | below_m1(y0) | above(y0, 0x43F08000u))) {
-        return 0;       /* the first corner on the screen (most are) */
-    }
-    x1 = zbits(t->v[1].x), x2 = zbits(t->v[2].x), y1 = zbits(t->v[1].y), y2 = zbits(t->v[2].y);
+    uint32_t x0 = zbits(t->v[0].x), x1 = zbits(t->v[1].x), x2 = zbits(t->v[2].x);
+    uint32_t y0 = zbits(t->v[0].y), y1 = zbits(t->v[1].y), y2 = zbits(t->v[2].y);
     return (below_m1(x0) & below_m1(x1) & below_m1(x2)) | (below_m1(y0) & below_m1(y1) & below_m1(y2)) |
            (above(x0, 0x44204000u) & above(x1, 0x44204000u) & above(x2, 0x44204000u)) |
            (above(y0, 0x43F08000u) & above(y1, 0x43F08000u) & above(y2, 0x43F08000u));
@@ -1385,7 +1472,6 @@ static void snapped(const RD_TRI* t, GV* g) {
 
 static const RD_TRI* last_tri;     /* the triangle put last, and its corners' indices */
 static GLuint last_ix[3];
-static int last_plain, last_state;  /* it went by put_tri's 3D way, its corners with colours of their own; its state */
 
 static int same_vertex(const GV* a, const GV* b) {
     const uint32_t *x = (const uint32_t*)a, *y = (const uint32_t*)b;
@@ -1407,12 +1493,6 @@ static GLuint vertex(const RD_TRI* t, int k, const GV* g) {
     return (GLuint)nverts++;
 }
 
-/* two states the GL draws alike: culling, flat colours and what drew them are the triangles' own, done here */
-static int same_gl_state(const RD_STATE* a, const RD_STATE* b) {
-    RD_STATE x = *a, y = *b;
-    x.cull = y.cull = 0, x.flat = y.flat = 0, x.origin = y.origin = 0;
-    return rd_same_state(&x, &y);
-}
 
 /* a 1/w in the 3D triangles' range, on its bits */
 static int in_3d(uint32_t u) {
@@ -1435,25 +1515,94 @@ static __attribute__((noinline, cold)) float depth_w(uint32_t u, float* z) {
 static void corner(GV* g, const RD_VTX* v, float w, uint32_t argb) {
     g->x = v->x * w, g->y = v->y * w, g->w = w;
     g->u = v->u, g->v = v->v;
-    g->s = (w - ramp_w0) * ramp_k, g->t = 0.5f;
+    g->s = vfog ? fog_value(v->z) : (w - ramp_w0) * ramp_k, g->t = 0.5f;
     g->rgba = argb_to_rgba(argb);
 }
 
-/* a 3D corner by itself, as put_tri makes it with the others: from the corner, its state and the frame alone */
-static void corner_alone(GV* g, const RD_VTX* v, uint32_t argb) {
-    uint32_t u = zbits(v->z);
-    float w;
-    if (scaled3 && in_3d(u)) {
-        float z = zfloat(u);
-        w = 1.0f / z;
-        g->z = (float)((z3_a + z * z3_b) * w);
-    } else {
-        w = depth_w(u, &g->z);
-    }
-    corner(g, v, w, argb);
-}
-
 static void draw_batches(int upto);
+
+typedef struct {
+    int state, fog, fogq, ntris, list;
+    int canon;                      /* its state's st_canon */
+    int zfree;                      /* its triangles all zmerge's */
+    uint32_t offset;
+    float x0, y0, x1, y1;           /* its triangles' box on the screen */
+} TGROUP;
+
+#define MERGE_BACK 48               /* the groups a triangle may go back over */
+
+static int merging;                 /* the list being kept (merge; the opaque and punch lists too, mergeall) */
+static TGROUP* tg;
+static int ntg, maxtg;
+static GV* tgv;                     /* the kept triangles' corners, three each */
+static int* tgid;                   /* and their groups */
+static int ntt, maxtt;
+static int merged;                  /* the groups drawn this frame */
+
+static int grow(void** p, int* room, int want, size_t size);
+
+/* a translucent triangle kept in the last group alike it can go back to over groups it doesn't meet, else a new one */
+static void merge_put(int list, const RD_TRI* t, const RD_STATE* s, const GV* tri, uint32_t off, int fog, int fogq) {
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    int k, g, found = -1, met = 0, alike = 0;
+    int zf = merge_z && list != RD_TRANS && s->zwrite && s->depth != RD_NEVER && s->depth != RD_EQUAL &&
+             s->depth != RD_NOTEQUAL && s->depth != RD_ALWAYS &&
+             (list == RD_OPAQUE || (s->src == RD_ONE && s->dst == RD_ZERO)) && !flat_tri(t);   /* the opaque list unblended */
+    int canon = st_canon[t->state];
+    TGROUP* p;
+    (void)tri;
+    for (k = 0; k < 3; k++) {
+        float x = t->v[k].x, y = t->v[k].y;     /* the screen's: snapping moves a corner less than a pixel */
+        x0 = x < x0 ? x : x0, x1 = x > x1 ? x : x1;
+        y0 = y < y0 ? y : y0, y1 = y > y1 ? y : y1;
+    }
+    x0 -= 1.0f, y0 -= 1.0f, x1 += 1.0f, y1 += 1.0f;
+    for (g = ntg - 1; g >= 0 && g >= ntg - MERGE_BACK; g--) {
+        p = &tg[g];
+        if (p->canon == canon && p->list == list) {
+            if (p->offset == off && p->fog == fog && p->fogq == fogq) {
+                found = g;
+                break;
+            }
+            alike |= p->offset != off ? 1 : 2;     /* 1 its offset, 2 its fog */
+        }
+        if (x0 <= p->x1 && x1 >= p->x0 && y0 <= p->y1 && y1 >= p->y0 && !(zf && p->zfree)) {
+            met = 1;
+            break;      /* it may not be drawn before this one */
+        }
+    }
+    if (found < 0) {
+        rd_gl1_stats.split_met += met;
+        rd_gl1_stats.split_param += alike & 1;
+        rd_gl1_stats.split_fog += alike >> 1;
+        if (!grow((void**)&tg, &maxtg, ntg + 1, sizeof *tg)) {
+            return;
+        }
+        found = ntg++;
+        p = &tg[found];
+        p->state = t->state, p->fog = fog, p->fogq = fogq, p->offset = off, p->ntris = 0, p->list = list;
+        p->zfree = zf;
+        p->canon = canon;
+        p->x0 = p->y0 = 1e9f, p->x1 = p->y1 = -1e9f;
+    }
+    if (!grow((void**)&tgv, &maxtt, 3 * (ntt + 1), sizeof *tgv)) {
+        return;
+    }
+    {
+        static int maxid;
+        if (!grow((void**)&tgid, &maxid, ntt + 1, sizeof *tgid)) {
+            return;
+        }
+    }
+    memcpy(&tgv[3 * ntt], tri, 3 * sizeof(GV));
+    tgid[ntt++] = found;
+    p = &tg[found];
+    p->zfree &= zf;
+    p->x0 = x0 < p->x0 ? x0 : p->x0, p->x1 = x1 > p->x1 ? x1 : p->x1;
+    p->y0 = y0 < p->y0 ? y0 : p->y0, p->y1 = y1 > p->y1 ? y1 : p->y1;
+    p->ntris++;
+    rd_gl1_stats.tris++;
+}
 
 /* order: a translucent triangle's corners in window space, x and y as they are, the window depth and 1/w for the
    driver's rhw (its order key); the depth and fog as put_tri makes them */
@@ -1466,7 +1615,7 @@ static void win_tri(const RD_STATE* s, const RD_TRI* t, int flat, GV* g) {
         if (zb != last_z || last_frame != frame_no) {
             last_z = zb, last_frame = frame_no;
             last_d = (float)depth_of(t->v[0].z);
-            last_f = (1.0f / t->v[0].z - ramp_w0) * ramp_k;
+            last_f = vfog ? fog_value(t->v[0].z) : (1.0f / t->v[0].z - ramp_w0) * ramp_k;
         }
         if (snap > 0.0f) {
             snapped(t, g);
@@ -1489,7 +1638,7 @@ static void win_tri(const RD_STATE* s, const RD_TRI* t, int flat, GV* g) {
         g->x = v->x, g->y = v->y, g->u = v->u, g->v = v->v, g->w = v->z;
         g->z = scaled3 && usable(v->z) ? (float)((z3_a + v->z * z3_b) * 0.5 + 0.5) : (float)depth_of(v->z);
         if (any_fogged) {
-            g->s = (1.0f / v->z - ramp_w0) * ramp_k, g->t = 0.5f;
+            g->s = vfog ? fog_value(v->z) : (1.0f / v->z - ramp_w0) * ramp_k, g->t = 0.5f;
         }
         g->rgba = argb_to_rgba(s->use_alpha ? c : c | 0xFF000000u);
     }
@@ -1500,7 +1649,7 @@ static void win_tri(const RD_STATE* s, const RD_TRI* t, int flat, GV* g) {
 /* check: dropped as rd_soft drops it (not a part of one cut, which was) */
 static void put_tri(int list, const RD_TRI* t, int check) {
     const RD_STATE* s = &fr->states[t->state];
-    int flat = flat_tri(t), k, fog, plain = 0, shared[2] = { -1, -1 };
+    int flat = flat_tri(t), k, fog, fogq;
     uint32_t off;
     GV tri[3], *g = tri;
     BATCH* b;
@@ -1515,24 +1664,6 @@ static void put_tri(int list, const RD_TRI* t, int check) {
         !grow((void**)&ix, &maxix, nix + 3, sizeof *ix)) {
         return;
     }
-    fog = st_fogged[t->state];      /* fog_states's */
-    off = tri_offset(s, t);
-    b = nbatches > 0 ? &batches[nbatches - 1] : NULL;
-    if (b == NULL || b->count >= 3 * BATCH_TRIS || b->list != list || b->offset != off || b->fog != fog ||
-        (atlas ? st_key[b->state] != st_key[t->state]
-               : b->state != t->state && !same_gl_state(&fr->states[b->state], s))) {
-        if (!grow((void**)&batches, &maxbatches, nbatches + 1, sizeof *batches)) {
-            return;
-        }
-        b = &batches[nbatches++];
-        b->first = nix;
-        b->count = 0;
-        b->state = t->state;
-        b->list = list;
-        b->offset = off;
-        b->fog = fog;
-        draw_batches(nbatches - 1);
-    }
     if (ord_frame && list == RD_TRANS) {
         win_tri(s, t, flat, tri);
     } else if (flat) {
@@ -1544,7 +1675,7 @@ static void put_tri(int list, const RD_TRI* t, int check) {
         if (zb != last_z || last_frame != frame_no) {
             last_z = zb, last_frame = frame_no;
             last_d = (float)(depth_of(t->v[0].z) * 2.0 - 1.0);
-            last_f = (1.0f / t->v[0].z - ramp_w0) * ramp_k;
+            last_f = vfog ? fog_value(t->v[0].z) : (1.0f / t->v[0].z - ramp_w0) * ramp_k;
         }
         d = last_d, f = last_f;
         if (snap > 0.0f) {
@@ -1561,57 +1692,95 @@ static void put_tri(int list, const RD_TRI* t, int check) {
             g->rgba = argb_to_rgba(s->use_alpha ? c : c | 0xFF000000u);
         }
     } else {
+        /* 1/w's bits tested before its divisions, the corners a step at a time so that their divisions and
+           multiplies overlap: on the A9 a move from a float register waits for those before it */
         const RD_VTX* v = t->v;
+        uint32_t u0 = zbits(v[0].z), u1 = zbits(v[1].z), u2 = zbits(v[2].z);
         uint32_t c0 = s->flat ? v[2].base : v[0].base, c1 = s->flat ? v[2].base : v[1].base, c2 = v[2].base;
-        plain = !s->flat;
-        /* a corner the triangle before has (its share), where both came this way in one state with their corners'
-           own colours: the same vertex, as a corner is made from itself, its state and the frame alone */
-        if (plain && last_plain && last_tri == t - 1 && last_state == t->state) {
-            shared[0] = (t->share & 3) - 1, shared[1] = (t->share >> 2 & 3) - 1;
-        }
-        if (shared[0] >= 0 || shared[1] >= 0) {
-            if (shared[0] < 0) {
-                corner_alone(&tri[0], &v[0], s->use_alpha ? c0 : c0 | 0xFF000000u);
-            }
-            if (shared[1] < 0) {
-                corner_alone(&tri[1], &v[1], s->use_alpha ? c1 : c1 | 0xFF000000u);
-            }
-            corner_alone(&tri[2], &v[2], s->use_alpha ? c2 : c2 | 0xFF000000u);
+        float w0, w1, w2;
+        if (scaled3 && in_3d(u0) & in_3d(u1) & in_3d(u2)) {
+            float z0 = zfloat(u0), z1 = zfloat(u1), z2 = zfloat(u2);
+            w0 = 1.0f / z0, w1 = 1.0f / z1, w2 = 1.0f / z2;
+            tri[0].z = (float)((z3_a + z0 * z3_b) * w0);
+            tri[1].z = (float)((z3_a + z1 * z3_b) * w1);
+            tri[2].z = (float)((z3_a + z2 * z3_b) * w2);
         } else {
-            /* 1/w's bits tested before its divisions, the corners a step at a time so that their divisions and
-               multiplies overlap: on the A9 a move from a float register waits for those before it */
-            uint32_t u0 = zbits(v[0].z), u1 = zbits(v[1].z), u2 = zbits(v[2].z);
-            float w0, w1, w2;
-            if (scaled3 && in_3d(u0) & in_3d(u1) & in_3d(u2)) {
-                float z0 = zfloat(u0), z1 = zfloat(u1), z2 = zfloat(u2);
-                w0 = 1.0f / z0, w1 = 1.0f / z1, w2 = 1.0f / z2;
-                tri[0].z = (float)((z3_a + z0 * z3_b) * w0);
-                tri[1].z = (float)((z3_a + z1 * z3_b) * w1);
-                tri[2].z = (float)((z3_a + z2 * z3_b) * w2);
-            } else {
-                w0 = depth_w(u0, &tri[0].z), w1 = depth_w(u1, &tri[1].z), w2 = depth_w(u2, &tri[2].z);
-            }
-            corner(&tri[0], &v[0], w0, s->use_alpha ? c0 : c0 | 0xFF000000u);
-            corner(&tri[1], &v[1], w1, s->use_alpha ? c1 : c1 | 0xFF000000u);
-            corner(&tri[2], &v[2], w2, s->use_alpha ? c2 : c2 | 0xFF000000u);
+            w0 = depth_w(u0, &tri[0].z), w1 = depth_w(u1, &tri[1].z), w2 = depth_w(u2, &tri[2].z);
         }
+        corner(&tri[0], &v[0], w0, s->use_alpha ? c0 : c0 | 0xFF000000u);
+        corner(&tri[1], &v[1], w1, s->use_alpha ? c1 : c1 | 0xFF000000u);
+        corner(&tri[2], &v[2], w2, s->use_alpha ? c2 : c2 | 0xFF000000u);
     }
     if (atlas && st_at[t->state] >= 0) {
         float ax = (float)(st_at[t->state] % RD_ATLAS), ay = (float)(st_at[t->state] / RD_ATLAS);
         for (k = 0; k < 3; k++) {
-            if (k < 2 && shared[k] >= 0) {
-                continue;
-            }
             tri[k].u = (ax + tri[k].u * RD_TILE) * (1.0f / RD_ATLAS);
             tri[k].v = (ay + tri[k].v * RD_TILE) * (1.0f / RD_ATLAS);
         }
     }
+    fog = st_fogged[t->state];
+    if (fog && s->fog == RD_FOG_TABLE) {
+        float s0 = tri[0].s, s1 = tri[0].s;
+        for (k = 1; k < 3; k++) {
+            s0 = tri[k].s < s0 ? tri[k].s : s0;
+            s1 = tri[k].s > s1 ? tri[k].s : s1;
+        }
+        fog = !fog_none(s0, s1);
+    }
+    off = tri_offset(s, t);
+    if (vfog2 && s->fog == RD_FOG_TABLE2) {
+        /* the fog colour with the table's value as its alpha (rd_soft's fog()), put in the corners' colour: no
+           texture, no offset (the colour replaces both), no fog unit. A flat triangle, one 1/w, is exact */
+        for (k = 0; k < 3; k++) {
+            uint32_t a = (uint32_t)(fog_value(t->v[k].z) * 255.0f + 0.5f);
+            tri[k].rgba = argb_to_rgba((frame_fog->color & 0xFFFFFFu) | a << 24);
+        }
+        fog = 0;
+        off = 0;
+    }
+    fogq = -1;
+    if (fog && cfog && s->fog == RD_FOG_TABLE) {
+        float f = vfog ? (tri[0].s + tri[1].s + tri[2].s) * (1.0f / 3.0f)
+                       : (fog_value(t->v[0].z) + fog_value(t->v[1].z) + fog_value(t->v[2].z)) * (1.0f / 3.0f);
+        fogq = (int)(f * CFOG_STEPS + 0.5f);
+        fogq = fogq < 0 ? 0 : fogq > CFOG_STEPS ? CFOG_STEPS : fogq;
+        if (fogq == 0) {
+            fog = 0, fogq = -1;     /* no fog on it at all */
+        } else if (afog && vfog && list == RD_OPAQUE && rd_gl1_fog_debug == 0) {
+            for (k = 0; k < 3; k++) {
+                float v = tri[k].s < 0.0f ? 0.0f : tri[k].s > 1.0f ? 1.0f : tri[k].s;
+                tri[k].rgba = (tri[k].rgba & 0xFFFFFFu) | (uint32_t)(v * 255.0f + 0.5f) << 24;
+            }
+            fogq = FOGQ_AFOG;
+        }
+    }
+    if (merging) {
+        merge_put(list, t, s, tri, off, fog, fogq);
+        return;
+    }
+    b = nbatches > 0 ? &batches[nbatches - 1] : NULL;
+    if (b == NULL || b->count >= 3 * BATCH_TRIS || b->list != list || b->offset != off || b->fog != fog ||
+        b->fogq != fogq ||
+        (atlas ? st_key[b->state] != st_key[t->state]
+               : b->state != t->state && !same_gl_state(&fr->states[b->state], s))) {
+        if (!grow((void**)&batches, &maxbatches, nbatches + 1, sizeof *batches)) {
+            return;
+        }
+        b = &batches[nbatches++];
+        b->first = nix;
+        b->count = 0;
+        b->state = t->state;
+        b->list = list;
+        b->offset = off;
+        b->fog = fog;
+        b->fogq = fogq;
+        draw_batches(nbatches - 1);
+    }
     for (k = 0; k < 3; k++) {
-        ix[nix + k] = k < 2 && shared[k] >= 0 ? last_ix[shared[k]] : vertex(t, k, &tri[k]);
+        ix[nix + k] = vertex(t, k, &tri[k]);
     }
     memcpy(last_ix, &ix[nix], sizeof last_ix);
     last_tri = t;
-    last_plain = plain, last_state = t->state;
     nix += 3;
     b->count += 3;
     rd_gl1_stats.tris++;
@@ -1644,43 +1813,6 @@ typedef struct {
 } SORTED;
 
 #define PART 0x80000000u
-
-static uint8_t* twice;      /* each of the list's triangles drawn in both passes (tl) */
-static int maxtwice;
-
-/* blended by its alpha, so that where that is solid it hides what is behind it */
-static int by_alpha(const RD_TRI* t) {
-    const RD_STATE* s = &fr->states[t->state];
-    return s->src == RD_SRC_ALPHA && s->dst == RD_INV_SRC_ALPHA;
-}
-
-/* the passes of tl='s that draw some of a translucent triangle (as its alpha can be): TL_ONE its texels of alpha
-   cut= and over, TL_TWO the rest; a pass that would draw none of it is left out, as it changes nothing */
-enum { TL_ONE = 1, TL_TWO = 2, TL_TWICE = 4 };
-
-static int tl_passes(const RD_TRI* t) {
-    const RD_STATE* s = &fr->states[t->state];
-    int vlo = 255, vhi = 255, lo, hi, k;
-    if (s->fog == RD_FOG_TABLE2) {
-        return TL_ONE | TL_TWO;     /* its alpha the fog's */
-    }
-    if (s->use_alpha) {
-        vlo = 255, vhi = 0;
-        for (k = 0; k < 3; k++) {
-            int a = (int)((s->flat ? t->v[2].base : t->v[k].base) >> 24);
-            vlo = a < vlo ? a : vlo, vhi = a > vhi ? a : vhi;
-        }
-    }
-    /* the alpha shading_env gives: the corners', the texels' (1 without their own) or both's */
-    if (s->tex == NULL || s->shading == RD_DECAL_ALPHA) {
-        lo = vlo, hi = vhi;
-    } else if (s->shading == RD_MODULATE_ALPHA) {
-        lo = s->tex_alpha ? 0 : vlo, hi = vhi;
-    } else {
-        lo = s->tex_alpha ? 0 : 255, hi = 255;
-    }
-    return (hi > tl_cut - 4.0f ? TL_ONE : 0) | (lo < 255 ? TL_TWO : 0);
-}
 
 static SORTED *sorted, *sorted_tmp;
 static int maxsorted, maxsorted_tmp;
@@ -2363,22 +2495,15 @@ static void put_trans(void) {
         return;
     }
     if (!grow((void**)&cuts, &maxcuts, 2 * n + 1, sizeof *cuts) || !grow((void**)&shal, &maxshal, n + 1, sizeof *shal) ||
-        !grow((void**)&deep, &maxdeep, n + 1, sizeof *deep) || !grow((void**)&twice, &maxtwice, n + 1, sizeof *twice)) {
+        !grow((void**)&deep, &maxdeep, n + 1, sizeof *deep)) {
         return;
     }
     for (i = 0; i < n; i++) {
         float lo, hi;
         prefetch_tri(&tris[i + 8]);
-        twice[i] = 0;
         if (!z_range(&tris[i], &lo, &hi)) {
             add_item(0.0f, i << 8, &tris[i], 0);
             continue;
-        }
-        if (hi > lo && (tl_mode >= 2.0f || (tl_mode >= 1.0f && hi > lo * deep_k)) && by_alpha(&tris[i])) {
-            twice[i] = (uint8_t)(TL_TWICE | tl_passes(&tris[i]));
-            if (twice[i] & TL_ONE) {
-                put_tri(TL_SOLID, &tris[i], 1);
-            }
         }
         if (hi <= lo * shallow_k) {
             bounds(&tris[i], &shal[nshal]);
@@ -2457,25 +2582,24 @@ static void put_trans(void) {
             __builtin_prefetch(&fr->states[tris[r[i + 3].ref].state]);
         }
         if (ref & PART) {
-            const RD_TRI* t = &parts[ref & ~PART];      /* a deep one's */
-            if (!(tl_mode >= 1.0f && by_alpha(t))) {
-                put_tri(RD_TRANS, t, 0);
-            } else if (tl_passes(t) & TL_TWO) {
-                put_tri(TL_REST, t, 0);
-            }
-        } else if (!twice[ref]) {
+            put_tri(RD_TRANS, &parts[ref & ~PART], 0);
+        } else {
             put_tri(RD_TRANS, &tris[ref], 1);
-        } else if (twice[ref] & TL_TWO) {
-            put_tri(TL_REST, &tris[ref], 1);
         }
     }
 }
 
 /* ---- drawing ---- */
 
+/* rd_gl1_fog_debug, to find a driver's fault: 1 no fog unit, 2 the fog unit with a constant 0 in place of the ramp,
+   3 the ramp's texture one of 0s, 4 the ramp (not cfog's constant) */
+int rd_gl1_fog_debug;
+static GLuint zero_tex;
+
 static void set_state(const BATCH* b) {
     const RD_STATE* s = &fr->states[b->state];
-    int list = b->list, fog = b->fog, table2 = s->fog == RD_FOG_TABLE2, offset = b->offset != 0;
+    int list = b->list, fog = b->fog && rd_gl1_fog_debug != 1, table2 = s->fog == RD_FOG_TABLE2,
+        offset = b->offset != 0;
     GTEX* e = NULL;
     if (s->tex != NULL && !table2) {
         e = atlas && st_at[b->state] >= 0 ? &pages[st_form[b->state]] : texture(s->tex, s->palette, sampler(s));
@@ -2494,6 +2618,14 @@ static void set_state(const BATCH* b) {
                 glTexEnvf(GL_TEXTURE_FILTER_CONTROL, GL_TEXTURE_LOD_BIAS, k);
             }
         }
+    } else if (no_gap && (fog || offset)) {
+        static const COMBINE pass = { GL_REPLACE, { GL_PRIMARY_COLOR, GL_PRIMARY_COLOR, GL_PRIMARY_COLOR },
+                                      { GL_SRC_COLOR, GL_SRC_COLOR, GL_SRC_COLOR }, GL_REPLACE,
+                                      { GL_PRIMARY_COLOR, GL_PRIMARY_COLOR, GL_PRIMARY_COLOR },
+                                      { GL_SRC_ALPHA, GL_SRC_ALPHA, GL_SRC_ALPHA } };
+        unit_on(0, 1);
+        bind(0, dummy_tex);
+        set_combine(0, 299, &pass);
     } else {
         unit_on(0, 0);
     }
@@ -2510,17 +2642,42 @@ static void set_state(const BATCH* b) {
         offset_env(offset_unit);
         env_color(offset_unit, 0xFF000000u | b->offset);
     }
-    if (fog) {
-        bind(fog_unit, fog_tex);
+    if (fog && b->fogq == FOGQ_AFOG) {
+        static const COMBINE amix = { GL_INTERPOLATE, { GL_CONSTANT, GL_PREVIOUS, GL_PRIMARY_COLOR },
+                                      { GL_SRC_COLOR, GL_SRC_COLOR, GL_SRC_ALPHA }, GL_REPLACE,
+                                      { GL_CONSTANT, GL_CONSTANT, GL_CONSTANT },
+                                      { GL_SRC_ALPHA, GL_SRC_ALPHA, GL_SRC_ALPHA } };
+        bind(fog_unit, dummy_tex);
+        set_combine(fog_unit, 212, &amix);
+        env_color(fog_unit, frame_fog->color | 0xFF000000u);
+    } else if (fog && b->fogq >= 0 && rd_gl1_fog_debug == 0) {
+        static const COMBINE cmix = { GL_INTERPOLATE, { GL_CONSTANT, GL_PREVIOUS, GL_CONSTANT },
+                                      { GL_SRC_COLOR, GL_SRC_COLOR, GL_SRC_ALPHA }, GL_REPLACE,
+                                      { GL_PREVIOUS, GL_PREVIOUS, GL_PREVIOUS },
+                                      { GL_SRC_ALPHA, GL_SRC_ALPHA, GL_SRC_ALPHA } };
+        uint32_t a = (uint32_t)(b->fogq * 255 / CFOG_STEPS);
+        bind(fog_unit, dummy_tex);
+        set_combine(fog_unit, 211, &cmix);
+        env_color(fog_unit, (frame_fog->color & 0xFFFFFFu) | a << 24);
+    } else if (fog && rd_gl1_fog_debug == 2) {
+        static const COMBINE mixc = { GL_INTERPOLATE, { GL_CONSTANT, GL_PREVIOUS, GL_CONSTANT },
+                                      { GL_SRC_COLOR, GL_SRC_COLOR, GL_SRC_ALPHA }, GL_REPLACE,
+                                      { GL_PREVIOUS, GL_PREVIOUS, GL_PREVIOUS },
+                                      { GL_SRC_ALPHA, GL_SRC_ALPHA, GL_SRC_ALPHA } };
+        bind(fog_unit, dummy_tex);
+        set_combine(fog_unit, 210, &mixc);
+        env_color(fog_unit, frame_fog->color & 0xFFFFFFu);      /* alpha 0: no fog */
+    } else if (fog) {
+        bind(fog_unit, rd_gl1_fog_debug == 3 ? zero_tex : fog_tex);
         fog_env(fog_unit, table2);
         env_color(fog_unit, frame_fog->color | 0xFF000000u);
     }
     set_blend(list != RD_OPAQUE && !(s->src == RD_ONE && s->dst == RD_ZERO), s->src, s->dst);
-    set_alpha_test(list == RD_PUNCH ? 1 : list == TL_SOLID ? 2 : list == TL_REST ? 3 : 0);
+    set_alpha_test(list == RD_PUNCH);
     if (list == RD_OPAQUE) {
         set_depth(s->depth & 7, s->zwrite);
     } else {
-        set_depth(RD_GEQUAL, list == RD_PUNCH || list == TL_SOLID);
+        set_depth(RD_GEQUAL, list == RD_PUNCH);
     }
 }
 
@@ -2561,7 +2718,9 @@ static float bg_z(int i) {
 
 /* late: drawn after the opaque lists, where it shows (late_ok's frames) */
 static const GV* pointed;          /* verts, as the GL's arrays have it */
+static int late_done;               /* the late background drawn before the kept translucent list (merge) */
 static void pointers(void);
+static void pointers_at(const GV* base);
 
 static void background(int late) {
     const RD_VTX *a = &fr->background[0], *b = &fr->background[1], *c = &fr->background[2];
@@ -2621,15 +2780,20 @@ static void background(int late) {
 }
 
 static void pointers(void) {
-    int u;
     pointed = verts;
-    glVertexPointer(4, GL_FLOAT, vstride, &verts[0].x);
-    glColorPointer(4, GL_UNSIGNED_BYTE, vstride, &verts[0].rgba);
+    pointers_at(verts);
+}
+
+/* the arrays from base: verts, or 0 in the bound buffer (vbo) */
+static void pointers_at(const GV* base) {
+    int u;
+    glVertexPointer(4, GL_FLOAT, vstride, &base[0].x);
+    glColorPointer(4, GL_UNSIGNED_BYTE, vstride, &base[0].rgba);
     for (u = 0; u < units && u < 3; u++) {
         glClientActiveTexture(GL_TEXTURE0 + (GLenum)u);
         /* without fog the fog's unit draws only the offset, from a texel of its own: any coordinates do */
         glTexCoordPointer(2, GL_FLOAT, vstride,
-                          u == fog_unit && u != 0 && vstride == (int)sizeof(GV) ? &verts[0].s : &verts[0].u);
+                          u == fog_unit && u != 0 && vstride == (int)sizeof(GV) ? &base[0].s : &base[0].u);
     }
 }
 
@@ -2749,8 +2913,43 @@ static int late_ok(void) {
 
 /* batches [drawn, upto), each drawn as the next is begun, while its corners are in the cache (Pinedra copies a draw's
    vertices as it is called); the background's late part before the first after the opaque ones */
+/* rd_gl1_trace: the next frame drawn says each batch's state, its place on the screen and its first corner's colour */
+int rd_gl1_trace;
+static int trace_now;
+
+static void trace_batch(int i) {
+    const BATCH* b = &batches[i];
+    const RD_STATE* s = &fr->states[b->state];
+    const RD_TEXTURE* t = s->tex;
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f, s0 = 1e9f, s1 = -1e9f;
+    uint32_t c0 = 0;
+    int k;
+    for (k = 0; k < b->count; k++) {
+        const GV* g = VERT(ix[b->first + k]);
+        float w = g->w != 0.0f ? g->w : 1.0f, x = g->x / w, y = g->y / w;
+        x0 = x < x0 ? x : x0, x1 = x > x1 ? x : x1;
+        y0 = y < y0 ? y : y0, y1 = y > y1 ? y : y1;
+        if (k == 0) {
+            c0 = g->rgba;
+        }
+        if (vstride == (int)sizeof(GV)) {
+            s0 = g->s < s0 ? g->s : s0, s1 = g->s > s1 ? g->s : s1;
+        }
+    }
+    fprintf(stderr, "trace b%d list %d tris %d state %d: tex %s %dx%d fmt %d lv %d pal %d | shading %d use_alpha %d "
+            "tex_alpha %d blend %d,%d fog %d (batch %d) offset %d (%06X) bilinear %d uv %X depth %d zwrite %d flat %d | "
+            "box %.0f,%.0f to %.0f,%.0f rgba0 %08X fog s %g to %g\n",
+            i, b->list, b->count / 3, b->state, t != NULL ? "yes" : "no", t != NULL ? t->width : 0,
+            t != NULL ? t->height : 0, t != NULL ? t->format : -1, t != NULL ? t->levels : 0, s->palette, s->shading,
+            s->use_alpha, s->tex_alpha, s->src, s->dst, s->fog, b->fog, s->offset, (unsigned)b->offset & 0xFFFFFFu,
+            s->bilinear, s->uv_mode, s->depth, s->zwrite, s->flat, x0, y0, x1, y1, (unsigned)c0, s0, s1);
+}
+
 static void draw_batches(int upto) {
     for (; drawn < upto; drawn++) {
+        if (trace_now) {
+            trace_batch(drawn);
+        }
         if (late && drawn == solid) {
             background(1);
         }
@@ -2763,6 +2962,7 @@ static void draw_batches(int upto) {
             pointers();
         }
         set_state(&batches[drawn]);
+        rd_gl1_stats.list_batches[batches[drawn].list]++;
         glDrawElements(GL_TRIANGLES, batches[drawn].count, GL_UNSIGNED_INT, &ix[batches[drawn].first]);
     }
     /* all but a new batch drawn: the GL has read their vertices and indices, so the next ones take their place, and
@@ -2775,28 +2975,138 @@ static void draw_batches(int upto) {
     }
 }
 
-int rd_gl1_timed = 1;
+/* the kept translucent list drawn, a group at a time in the groups' order, each from the arrays' start as the batches
+   are (so that the GL copies its own vertices alone) */
+static void merge_flush(void) {
+    static int* order;
+    static int* start;
+    static int maxorder, maxstart;
+    int g, i, most = 0;
+    merging = 0;
+    if (ntt == 0) {
+        ntg = 0;
+        return;
+    }
+    if (!grow((void**)&order, &maxorder, ntt, sizeof *order) ||
+        !grow((void**)&start, &maxstart, ntg + 1, sizeof *start)) {
+        ntt = ntg = 0;
+        return;
+    }
+    for (g = 0; g <= ntg; g++) {
+        start[g] = 0;
+    }
+    for (i = 0; i < ntt; i++) {
+        start[tgid[i] + 1]++;
+    }
+    for (g = 0; g < ntg; g++) {
+        most = tg[g].ntris > most ? tg[g].ntris : most;
+        start[g + 1] += start[g];
+    }
+    for (i = 0; i < ntt; i++) {
+        order[start[tgid[i]]++] = i;        /* start[g] ends at group g + 1's first */
+    }
+    if (vbo_on) {
+        /* every group's corners in turn, sent once, each group drawn from its first */
+        int first = 0;
+        if (!grow((void**)&verts, &maxverts, 3 * ntt, sizeof *verts)) {
+            ntt = ntg = 0;
+            return;
+        }
+        for (i = 0; i < ntt; i++) {
+            int k;
+            for (k = 0; k < 3; k++) {
+                put_vertex(VERT(3 * i + k), &tgv[3 * order[i] + k]);
+            }
+        }
+        glBindBuffer(GL_ARRAY_BUFFER, vbo);
+        glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr_)(3 * ntt) * vstride, verts, GL_STREAM_DRAW);
+        pointers_at((const GV*)0);
+        for (g = 0; g < ntg; g++) {
+            BATCH b;
+            int n = tg[g].ntris;
+            if (n == 0) {
+                continue;
+            }
+            b.first = 0, b.count = 3 * n, b.state = tg[g].state, b.list = tg[g].list;
+            b.offset = tg[g].offset, b.fog = tg[g].fog, b.fogq = tg[g].fogq;
+            set_state(&b);
+            glDrawArrays(GL_TRIANGLES, first, 3 * n);
+            rd_gl1_stats.list_batches[b.list]++;
+            merged++;
+            first += 3 * n;
+        }
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        pointed = NULL;     /* the client arrays set again before the next draw from them */
+        if (trace_now) {
+            fprintf(stderr, "trace: %d triangles drawn in %d groups (merge, vbo)\n", ntt, ntg);
+        }
+        sent_verts += 3 * ntt;
+        ntt = ntg = 0;
+        return;
+    }
+    if (!grow((void**)&verts, &maxverts, 3 * most, sizeof *verts)) {
+        ntt = ntg = 0;
+        return;
+    }
+    for (g = 0, i = 0; g < ntg; g++) {
+        BATCH b;
+        int n = tg[g].ntris, k, j;
+        for (j = 0; j < n; j++, i++) {
+            for (k = 0; k < 3; k++) {
+                put_vertex(VERT(3 * j + k), &tgv[3 * order[i] + k]);
+            }
+        }
+        if (n == 0) {
+            continue;
+        }
+        b.first = 0, b.count = 3 * n, b.state = tg[g].state, b.list = tg[g].list;
+        b.offset = tg[g].offset, b.fog = tg[g].fog, b.fogq = tg[g].fogq;
+        if (pointed != verts) {
+            pointers();
+        }
+        set_state(&b);
+        glDrawArrays(GL_TRIANGLES, 0, 3 * n);
+        rd_gl1_stats.list_batches[b.list]++;
+        merged++;
+    }
+    if (trace_now) {
+        fprintf(stderr, "trace: %d triangles drawn in %d groups (merge)\n", ntt, ntg);
+    }
+    sent_verts += 3 * ntt;
+    ntt = ntg = 0;
+}
 
 void rd_gl1_draw_frame(RD_FRAME* f, const uint32_t* palette, const RD_FOG* fog_of) {
-    uint64_t t0 = rd_gl1_timed ? SDL_GetPerformanceCounter() : 0;
+    uint64_t t0 = SDL_GetPerformanceCounter(), tp;
     int l, i;
     fr = f;
     rd_gl1_pal = palette;
     frame_fog = fog_of;
     frame_no++;
+    trace_now = rd_gl1_trace;
+    rd_gl1_trace = 0;
+    if (trace_now) {
+        fprintf(stderr, "trace: frame %u, %d states; fog %06X density %.4f, table %.3f %.3f %.3f %.3f %.3f; ramp w0 %g "
+                "k %g%s\n", (unsigned)frame_no, f->nstates, (unsigned)fog_of->color & 0xFFFFFFu, fog_of->density,
+                fog_of->table[0], fog_of->table[32], fog_of->table[64], fog_of->table[96], fog_of->table[127],
+                ramp_w0, ramp_k, vfog ? " (vfog: s is the fog's value)" : "");
+    }
     memset(&rd_gl1_stats, 0, sizeof rd_gl1_stats);
     if (frame_no % 64 == 0) {
         evict();
     }
-    glViewport(0, 0, out_w, out_h);
+    viewport();
     projection();
     if (ord_on) {
         glWindowOriginPND(upward ? GL_LOWER_LEFT : GL_UPPER_LEFT);
     }
     any_fogged = 1;
     scan();
-    vstride = any_fogged ? (int)sizeof(GV) : (int)offsetof(GV, s);
+    /* cfog's fog is a constant (afog's the corners' alpha): s and t sent only for the ramp */
+    vstride = any_fogged && !(cfog && vfog2 && rd_gl1_fog_debug == 0) ? (int)sizeof(GV) : (int)offsetof(GV, s);
     tiles();
+    rd_gl1_stats.us_scan = us_since(t0);
+    tp = SDL_GetPerformanceCounter();
     nverts = nix = nbatches = drawn = sent_verts = 0;
     solid = INT_MAX;
     last_tri = NULL;
@@ -2812,6 +3122,11 @@ void rd_gl1_draw_frame(RD_FRAME* f, const uint32_t* palette, const RD_FOG* fog_o
     } else {
         background(0);
     }
+    merged = 0;
+    /* mergeall: the opaque and punch lists kept, and drawn a group at a time once both are in (merge_flush), before
+       the late background and the translucent list */
+    merging = merge_on && merge_all && !less && !ord_on;
+    ntt = ntg = 0;
     for (l = 0; l < RD_TRANS; l++) {
         if (less && l == RD_OPAQUE && near_first(fr->tris[l], fr->ntris[l])) {
             continue;
@@ -2821,26 +3136,48 @@ void rd_gl1_draw_frame(RD_FRAME* f, const uint32_t* palette, const RD_FOG* fog_o
             put_tri(l, &fr->tris[l][i], 1);
         }
     }
+    if (merging) {
+        merge_flush();
+    }
     solid = nbatches;
     ord_frame = ord_on && order_fits();
-    put_trans();
-    if (rd_gl1_timed) {
-        rd_gl1_stats.us_build = us_since(t0);
-        t0 = SDL_GetPerformanceCounter();
+    late_done = 0;
+    if (merge_on && !ord_frame) {
+        /* the opaque and punch lists' batches all drawn, and the arrays free for the kept list's groups */
+        draw_batches(nbatches);
+        sent_verts += nverts;
+        nverts = nix = 0;
+        last_tri = NULL;
+        merging = 1;
     }
+    rd_gl1_stats.us_lists = us_since(tp);
+    tp = SDL_GetPerformanceCounter();
+    put_trans();
+    rd_gl1_stats.us_trans = us_since(tp);
+    rd_gl1_stats.trans_tris = fr->ntris[RD_TRANS];
+    rd_gl1_stats.parts = nparts;
+    tp = SDL_GetPerformanceCounter();
+    if (merging) {
+        if (late) {
+            background(1);
+            late_done = 1;
+        }
+        merge_flush();
+    }
+    rd_gl1_stats.us_flush = us_since(tp);
+    rd_gl1_stats.us_build = us_since(t0);
+    t0 = SDL_GetPerformanceCounter();
     draw_batches(nbatches);
     if (ord_live) {
         glDisable(GL_ORDERED_TRANSLUCENCY_PND);
         glDisable(GL_WINDOW_VERTICES_PND);
         ord_live = 0;
     }
-    if (late && solid == nbatches) {
+    if (late && solid == nbatches && !late_done) {
         background(1);
     }
-    if (rd_gl1_timed) {
-        rd_gl1_stats.us_draw = us_since(t0);
-    }
-    rd_gl1_stats.batches = nbatches;
+    rd_gl1_stats.us_draw = us_since(t0);
+    rd_gl1_stats.batches = nbatches + merged;
     rd_gl1_stats.verts = sent_verts + nverts;
     rd_gl1_stats.textures = ngtex;
 }
@@ -2849,63 +3186,14 @@ void rd_gl1_end_frame(void) {
     rd_gl1_draw_frame(rd_frame, rd_palette, &rd_fog);
 }
 
-/* drawn larger than the game's size: each of its pixels the average of those drawn whose centres are in it */
-static void read_scaled(uint32_t* argb) {
-    uint8_t* big = malloc((size_t)out_w * out_h * 4);
-    int y, x, i, j, c;
-    if (big == NULL) {
-        memset(argb, 0, RD_WIDTH * RD_HEIGHT * sizeof *argb);
-        return;
-    }
-    glPixelStorei(GL_PACK_ALIGNMENT, 4);
-    glReadPixels(0, 0, out_w, out_h, GL_RGBA, GL_UNSIGNED_BYTE, big);
-    for (y = 0; y < RD_HEIGHT; y++) {
-        /* the rows from the top, the GL's from the bottom unless drawn upward */
-        int y0 = y * out_h / RD_HEIGHT, y1 = (y + 1) * out_h / RD_HEIGHT;
-        if (!upward) {
-            int t = out_h - y1;
-            y1 = out_h - y0, y0 = t;
-        }
-        for (x = 0; x < RD_WIDTH; x++) {
-            int x0 = x * out_w / RD_WIDTH, x1 = (x + 1) * out_w / RD_WIDTH;
-            uint32_t sum[4] = { 0, 0, 0, 0 }, n = (uint32_t)((x1 - x0) * (y1 - y0));
-            for (j = y0; j < y1; j++) {
-                const uint8_t* p = big + ((size_t)j * out_w + (size_t)x0) * 4;
-                for (i = x0; i < x1; i++, p += 4) {
-                    for (c = 0; c < 4; c++) {
-                        sum[c] += p[c];
-                    }
-                }
-            }
-            /* R, G, B, A in memory, as the read below takes them */
-            argb[y * RD_WIDTH + x] = argb_to_rgba((sum[0] + n / 2) / n | (sum[1] + n / 2) / n << 8 |
-                                                  (sum[2] + n / 2) / n << 16 | (sum[3] + n / 2) / n << 24);
-        }
-    }
-    free(big);
-}
-
 void rd_gl1_read(uint32_t* argb) {
     int y, x;
-    if (out_w < RD_WIDTH || out_h < RD_HEIGHT) {
-        memset(argb, 0, RD_WIDTH * RD_HEIGHT * sizeof *argb);
-        return;
-    }
-    if (fbo != 0) {
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-    }
     if (out_w != RD_WIDTH || out_h != RD_HEIGHT) {
-        read_scaled(argb);
-        if (fbo != 0) {
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        }
+        memset(argb, 0, RD_WIDTH * RD_HEIGHT * sizeof *argb);
         return;
     }
     glPixelStorei(GL_PACK_ALIGNMENT, 4);
     glReadPixels(0, 0, RD_WIDTH, RD_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, argb);
-    if (fbo != 0) {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    }
     for (y = 0; y < RD_HEIGHT / 2 && !upward; y++) {
         uint32_t* a = &argb[y * RD_WIDTH];
         uint32_t* b = &argb[(RD_HEIGHT - 1 - y) * RD_WIDTH];
@@ -2949,7 +3237,7 @@ void rd_gl1_show(const uint32_t* argb) {
     }
     bind(0, name);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RD_WIDTH, RD_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-    glViewport(0, 0, out_w, out_h);
+    viewport();
     projection();
     for (u = 1; u < units && u < 3; u++) {
         unit_on(u, 0);
@@ -2973,6 +3261,65 @@ void rd_gl1_show(const uint32_t* argb) {
     glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
+/* a picture over the whole framebuffer, w by h (to 1024 each) ARGB rows from the top, before the frame (the Vita's
+   borders round its 4:3 picture): sent again only when fresh, drawn through the state kept here */
+void rd_gl1_screen(const uint32_t* argb, int w, int h, int fresh) {
+    static const COMBINE c = { GL_REPLACE, { GL_TEXTURE, GL_TEXTURE, GL_TEXTURE },
+                               { GL_SRC_COLOR, GL_SRC_COLOR, GL_SRC_COLOR }, GL_REPLACE,
+                               { GL_TEXTURE, GL_TEXTURE, GL_TEXTURE }, { GL_SRC_ALPHA, GL_SRC_ALPHA, GL_SRC_ALPHA } };
+    static const int corner[6] = { 0, 1, 2, 0, 2, 3 };
+    static GLuint name;
+    int i, u;
+    if (w < 1 || h < 1 || w > 1024 || h > 1024 || !grow((void**)&verts, &maxverts, 6, sizeof *verts)) {
+        return;
+    }
+    if (name == 0 || fresh) {
+        uint32_t* rgba = malloc((size_t)w * h * sizeof *rgba);
+        if (rgba == NULL) {
+            return;
+        }
+        for (i = 0; i < w * h; i++) {
+            rgba[i] = argb_to_rgba(argb[i]);
+        }
+        if (name == 0) {
+            glGenTextures(1, &name);
+            bind(0, name);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1024, 1024, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        }
+        bind(0, name);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+        free(rgba);
+    }
+    bind(0, name);
+    glDisable(GL_SCISSOR_TEST);
+    glViewport(0, 0, w, h);
+    projection();
+    for (u = 1; u < units && u < 3; u++) {
+        unit_on(u, 0);
+    }
+    unit_on(0, 1);
+    set_combine(0, 300, &c);
+    set_blend(0, 0, 0);
+    set_alpha_test(0);
+    set_depth(RD_ALWAYS, 0);
+    vstride = (int)sizeof(GV);
+    for (i = 0; i < 6; i++) {
+        GV g;
+        int k = corner[i];
+        memset(&g, 0, sizeof g);
+        g.x = (float)bg_cx[k], g.y = (float)bg_cy[k], g.w = 1.0f;
+        g.u = g.x / RD_WIDTH * w / 1024.0f, g.v = g.y / RD_HEIGHT * h / 1024.0f;
+        g.rgba = 0xFFFFFFFFu;
+        put_vertex(VERT(i), &g);
+    }
+    pointers();
+    glDrawArrays(GL_TRIANGLES, 0, 6);
+}
+
 static GLuint small_texture(int w, const uint8_t* rgba) {
     GLuint name;
     glGenTextures(1, &name);
@@ -2989,158 +3336,10 @@ int rd_gl1_ordered(void) {
     return ord_on;
 }
 
-/* the GL's state as the drawing takes it, set again whatever another user of the context left (rd_gl1_offscreen) */
-static void base_state(void) {
-    static const float opaque[4] = { 0, 0, 0, 1 };
-    int u;
-    if (glUseProgram != NULL) {
-        glUseProgram(0);
-    }
-    glDisable(GL_CULL_FACE);
-    glDisable(GL_LIGHTING);
-    glDisable(GL_FOG);
-    glDisable(GL_DITHER);
-    glDisable(GL_SCISSOR_TEST);
-    glEnable(GL_DEPTH_TEST);
-    glShadeModel(GL_SMOOTH);
-    glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
-    glAlphaFunc(GL_GEQUAL, 128.0f / 255.0f);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glEnableClientState(GL_VERTEX_ARRAY);
-    glEnableClientState(GL_COLOR_ARRAY);
-    for (u = 0; u < units && u < 3; u++) {
-        glClientActiveTexture(GL_TEXTURE0 + (GLenum)u);
-        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
-    }
-    memset(&gs, 0, sizeof gs);
-    gs.active = -1;
-    gs.blend = gs.alpha_test = -1;
-    gs.alpha_func = 1;
-    gs.depth_func = gs.depth_mask = -1;
-    for (u = 0; u < 4; u++) {
-        gs.u[u].on = -1;
-        gs.u[u].tex = ~0u;
-        gs.u[u].color = 1;
-    }
-    active(0);
-    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, opaque);
-    gs.u[0].color = 0xFF000000u;
-    pointed = NULL;
-}
-
-/* ---- drawn into a framebuffer object, in a context shared with another user (the PC's SDL renderer) ---- */
-
-/* the framebuffer object's calls, 0 when the GL has none */
-static int fbo_calls(void) {
-    int missing = 0;
-    if (fbo_had == 0) {
-#define FBO_GET(ret, name, args)                                                                                    \
-    gl##name = (ret(GLCALL*) args)gl_proc("gl" #name);                                                             \
-    gl##name = gl##name != NULL ? gl##name : (ret(GLCALL*) args)gl_proc("gl" #name "EXT");                         \
-    missing += gl##name == NULL;
-        FBO_FUNCS(FBO_GET)
-        glUseProgram = (void(GLCALL*)(GLuint))gl_proc("glUseProgram");
-        glUseProgram = glUseProgram != NULL ? glUseProgram : (void(GLCALL*)(GLuint))gl_proc("glUseProgramObjectARB");
-        fbo_had = missing == 0 ? 1 : -1;
-        if (missing > 0) {
-            fprintf(stderr, "rd_gl1: no framebuffer objects\n");
-        }
-    }
-    return fbo_had > 0;
-}
-
-static void offscreen_free(void) {
-    if (fbo != 0) {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glDeleteFramebuffers(1, &fbo);
-        glDeleteRenderbuffers(1, &fbo_depth);
-        glDeleteTextures(1, &fbo_tex);
-        fbo = fbo_depth = fbo_tex = 0;
-        fbo_w = fbo_h = 0;
-    }
-}
-
-/* a framebuffer object of width by height, RGBA8 with a depth buffer of 24 bits (or 16) */
-static int offscreen_make(int width, int height) {
-    static const GLenum depths[2] = { GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT16 };
-    int i;
-    for (i = 0; i < 2; i++) {
-        glGenTextures(1, &fbo_tex);
-        glBindTexture(GL_TEXTURE_2D, fbo_tex);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-        glGenRenderbuffers(1, &fbo_depth);
-        glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth);
-        glRenderbufferStorage(GL_RENDERBUFFER, depths[i], width, height);
-        glGenFramebuffers(1, &fbo);
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fbo_tex, 0);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth);
-        fbo_w = width, fbo_h = height;
-        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
-            glGetIntegerv(GL_DEPTH_BITS, &depth_bits);
-            depth_bits = depth_bits < 16 ? 16 : depth_bits;
-            return 1;
-        }
-        offscreen_free();
-    }
-    fprintf(stderr, "rd_gl1: no framebuffer object of %d by %d\n", width, height);
-    return 0;
-}
-
-unsigned rd_gl1_offscreen(int width, int height) {
-    if (!fbo_calls()) {
-        return 0;
-    }
-    if (fbo == 0 || width != fbo_w || height != fbo_h) {
-        offscreen_free();
-        if (!offscreen_make(width, height)) {
-            return 0;
-        }
-    } else {
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-    }
-    glGetError();
-    glDisable(GL_TEXTURE_RECTANGLE);  /* the other user's, which outranks a 2D texture (an error where there is none) */
-    glGetError();
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);     /* SDL leaves its last texture's */
-    base_state();
-    out_w = width, out_h = height;
-    return fbo_tex;
-}
-
-void rd_gl1_release(void) {
-    int u;
-    for (u = (units < 4 ? units : 4) - 1; u >= 0; u--) {
-        glActiveTexture(GL_TEXTURE0 + (GLenum)u);
-        glDisable(GL_TEXTURE_2D);
-        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        glClientActiveTexture(GL_TEXTURE0 + (GLenum)u);
-        glDisableClientState(GL_TEXTURE_COORD_ARRAY);
-    }
-    if (lod_bias_ok) {
-        glTexEnvf(GL_TEXTURE_FILTER_CONTROL, GL_TEXTURE_LOD_BIAS, 0.0f);
-    }
-    glDisableClientState(GL_VERTEX_ARRAY);
-    glDisableClientState(GL_COLOR_ARRAY);
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_ALPHA_TEST);
-    glDisable(GL_BLEND);
-    glDepthMask(1);
-    if (fbo != 0) {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    }
-    gs.active = -1;
-}
-
 int rd_gl1_init(RD_GL_PROC proc) {
     static const uint8_t white[4] = { 255, 255, 255, 255 };
-    int missing = 0, max_tex = 0, alpha_bits = 0;
-    gl_proc = proc;
+    static const float opaque[4] = { 0, 0, 0, 1 };
+    int u, missing = 0, max_tex = 0, alpha_bits = 0;
 #define GL_GET(ret, name, args)                                                                                    \
     gl##name = (ret(GLCALL*) args)proc("gl" #name);                                                                \
     if (gl##name == NULL) {                                                                                         \
@@ -3173,6 +3372,15 @@ int rd_gl1_init(RD_GL_PROC proc) {
         const char* e = (const char*)glGetString(GL_EXTENSIONS);
         glWindowOriginPND = (void(GLCALL*)(GLenum))proc("glWindowOriginPND");
         glColorTableEXT = (void(GLCALL*)(GLenum, GLenum, GLsizei, GLenum, GLenum, const void*))proc("glColorTableEXT");
+        glGenBuffers = (void(GLCALL*)(GLsizei, GLuint*))proc("glGenBuffers");
+        glBindBuffer = (void(GLCALL*)(GLenum, GLuint))proc("glBindBuffer");
+        glBufferData = (void(GLCALL*)(GLenum, GLsizeiptr_, const void*, GLenum))proc("glBufferData");
+        vbo_on = 0;
+        if (vbo_want && glGenBuffers != NULL && glBindBuffer != NULL && glBufferData != NULL) {
+            glGenBuffers(1, &vbo);
+            vbo_on = vbo != 0;
+            fprintf(stderr, "rd_gl1: merge's groups sent in a buffer a flush (vbo %u)\n", vbo);
+        }
         ord_on = order_want && e != NULL && strstr(e, "GL_PND_ordered_translucency") != NULL &&
                  strstr(e, "GL_PND_window_vertices") != NULL && glWindowOriginPND != NULL;
         clut_on = clut_want && e != NULL && strstr(e, "GL_EXT_paletted_texture") != NULL && glColorTableEXT != NULL;
@@ -3187,8 +3395,47 @@ int rd_gl1_init(RD_GL_PROC proc) {
     }
     glTexEnvf(GL_TEXTURE_FILTER_CONTROL, GL_TEXTURE_LOD_BIAS, 0.0f);
     lod_bias_ok = glGetError() == 0;
-    base_state();
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_LIGHTING);
+    glDisable(GL_FOG);
+    glDisable(GL_DITHER);
+    glDisable(GL_SCISSOR_TEST);
+    glEnable(GL_DEPTH_TEST);
+    glShadeModel(GL_SMOOTH);
+    if (!no_hint) {
+        glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
+    }
+    glAlphaFunc(GL_GEQUAL, 128.0f / 255.0f);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glEnableClientState(GL_VERTEX_ARRAY);
+    glEnableClientState(GL_COLOR_ARRAY);
+    for (u = 0; u < units && u < 3; u++) {
+        glClientActiveTexture(GL_TEXTURE0 + (GLenum)u);
+        glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+        /* each unit's texture matrix the identity, as the coordinates are sent: a driver may not start it so */
+        glActiveTexture(GL_TEXTURE0 + (GLenum)u);
+        glMatrixMode(GL_TEXTURE);
+        glLoadIdentity();
+    }
+    glActiveTexture(GL_TEXTURE0);
+    glMatrixMode(GL_MODELVIEW);
+    memset(&gs, 0, sizeof gs);
+    gs.active = -1;
+    gs.blend = gs.alpha_test = -1;
+    gs.depth_func = gs.depth_mask = -1;
+    for (u = 0; u < 4; u++) {
+        gs.u[u].on = -1;
+        gs.u[u].tex = ~0u;
+        gs.u[u].color = 1;
+    }
+    active(0);
+    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, opaque);
+    gs.u[0].color = 0xFF000000u;
     dummy_tex = small_texture(1, white);
+    {
+        static const uint8_t clear[4] = { 0, 0, 0, 0 };
+        zero_tex = small_texture(1, clear);
+    }
     memset(ramp, 0, sizeof ramp);
     memset(ramp_sent, 0, sizeof ramp_sent);
     fog_tex = small_texture(RAMP, ramp);
@@ -3225,7 +3472,4 @@ void rd_gl1_quit(void) {
     rd_gl1_pool_forget();
     glDeleteTextures(n_names, names);
     n_names = 0;
-    offscreen_free();
-    fbo_had = 0;            /* a new context's calls may be others */
-    glUseProgram = NULL;
 }

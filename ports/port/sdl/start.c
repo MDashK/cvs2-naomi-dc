@@ -29,9 +29,13 @@
 
 #define CONFIG "cvs2.cfg"
 
+#ifdef __vita__
+#include "vita_front.h"     /* VITA_DATA_DIR */
+#endif
+
 /* the sound's limiter (aica.c) by default: on the handhelds and the MiSTer; not on the PC, whose sound stays the
    board's mix exactly, clipping and all */
-#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER)
+#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__)
 #define SOUND_LIMIT 1
 #else
 #define SOUND_LIMIT 0
@@ -81,7 +85,15 @@ static const char* beside_exe(const char* path, char* buf, size_t size) {
     if (path[0] == '/' || path[0] == '\\' || (path[0] != 0 && path[1] == ':')) {
         return path;
     }
-#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER)
+#if defined(__vita__)
+    /* a device's path (ux0:data/...) is whole; anything else is in the game's folder: app0: is read-only */
+    (void)base;
+    if (strchr(path, ':') != NULL) {
+        return path;
+    }
+    snprintf(buf, size, "%s%s", VITA_DATA_DIR, path);
+    return buf;
+#elif defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER)
     (void)base;
     /* each starts in its data folder, sdmc:/3ds/cvs2, ms0:/PSP/GAME/CVS2 or /media/fat/games/cvs2 */
     snprintf(buf, size, "%s", path);
@@ -257,7 +269,11 @@ static const char* check(int mode, const char* dir) {
 #endif
 #ifdef CVS2_DC
     if (mode == DC) {
+#ifdef __vita__
+        return dc_disc_missing(dir);    /* the files alone: an image is not read (loose files load fastest) */
+#else
         return dc_disc_check(dir);
+#endif
     }
 #endif
     return "(not built in)";
@@ -378,6 +394,25 @@ int pick_game(int argc, char** argv) {
     if (mode < 0 || missing[mode] != NULL) {
         char text[4000];
         why = mode < 0 ? PICK_NO_DATA : mode == ARCADE ? PICK_NO_ARCADE : PICK_NO_DC;
+#ifdef __vita__
+        if (built[DC]) {
+            /* the disc's files loose in the folder, as cvs2-extract (port/tools/extract) writes them from an image */
+            const char* image = dc_image_find(path[DC]);
+            snprintf(text, sizeof text,
+                     "The game's files were not found.\n\n"
+                     "Capcom vs. SNK 2 needs the files of the Japanese Dreamcast disc (T-1249M), loose, in %s "
+                     "(%s/1ST_READ.BIN and the rest).\n\n"
+                     "On a PC, run cvs2-extract.exe and give it your disc's BIN/CUE (or GDI): it writes a cvs2 folder. "
+                     "Copy that folder into ux0:data/.\n\n"
+                     "Disc images (CUE, BIN, GDI, ISO, CHD) are not read directly: loose files keep the loads fast.%s%s%s"
+                     "\n\n(%s is missing, or the wrong size.)",
+                     path[DC], path[DC], image != NULL ? "\n\nAn image is in the folder (" : "",
+                     image != NULL ? image : "", image != NULL ? "): extract its files with cvs2-extract." : "",
+                     missing[DC] != NULL ? missing[DC] : "1ST_READ.BIN");
+            front_tell("Capcom vs. SNK 2", text);
+            return 0;
+        }
+#endif
         int n = snprintf(text, sizeof text, "%s", mode < 0 ? "No game data was found.\n" : "");
         for (i = 0; i < MODES; i++) {
             if (built[i] && (mode < 0 || mode == i) && n < (int)sizeof text) {
@@ -569,6 +604,9 @@ static int no_room(const char* dir, int free_mb) {
 #endif
 
 /* the disc's files from the image in dir, once; 0 when they could not be had */
+#ifdef __vita__
+__attribute__((unused))     /* the Vita reads loose files only */
+#endif
 static int unpack_disc(const char* dir) {
     const char* image = dc_image_find(dir);
     const char* err;
@@ -661,122 +699,6 @@ static int unpack_disc(const char* dir) {
     sdl_stop(text);     /* in the window */
 #endif
     return 0;
-}
-#endif
-
-#ifdef CVS2_DC
-/* the English patch's question: 1 install, 0 no (Japanese, kept in cvs2.cfg), -1 not now */
-static int eng_ask(const char* text) {
-#if defined(__3DS__)
-    return ctr_ask_english(text);
-#elif defined(__PSP__)
-    return psp_ask_english(text);
-#elif defined(CVS2_MISTER)
-    (void)text;     /* no menu: a .dcp put there is the request */
-    host_log("english: installing it without asking (MiSTer); language = ja in " CONFIG " plays in Japanese");
-    return 1;
-#else
-    return sdl_ask_english(text);
-#endif
-}
-
-#if !defined(__3DS__) && !defined(__PSP__)
-static void eng_progress(uint32_t done, uint32_t total) {
-#ifdef CVS2_MISTER
-    mister_unpacking("the English patch", done, total);
-#else
-    SDL_Window* w = SDL_GetKeyboardFocus();
-    char title[100];
-    SDL_PumpEvents();
-    if (w != NULL) {
-        snprintf(title, sizeof title, "Capcom vs. SNK 2: installing the English patch, %u%%",
-                 (unsigned)(total > 0 ? (uint64_t)done * 100 / total : 0));
-        SDL_SetWindowTitle(w, title);
-    }
-#endif
-}
-#endif
-
-/* the patch's files made and packed, with a screen on the handhelds; NULL when done */
-static const char* eng_install(const char* dir, const char* dcp) {
-    const char* err;
-#if defined(__3DS__) || defined(__PSP__)
-    static char text[600];
-    snprintf(text, sizeof text,
-             "Capcom vs. SNK 2\n\nINSTALLING THE ENGLISH PATCH\n\nDerek Pascarella's English patch 1.2\nis applied to the "
-             "disc's files, into\n%s (5 MB).\n\nIt takes a few seconds.\n",
-             dc_eng_pack_name);
-    unpack_screen(text);
-    err = dc_eng_install(dir, dcp, unpack_progress);
-    unpack_screen(NULL);
-#else
-    err = dc_eng_install(dir, dcp, eng_progress);
-#ifndef CVS2_MISTER
-    if (SDL_GetKeyboardFocus() != NULL) {
-        SDL_SetWindowTitle(SDL_GetKeyboardFocus(), "Capcom vs. SNK 2");
-    }
-#endif
-#endif
-    return err;
-}
-
-/* English or Japanese for this start: CVS2_LANG, else cvs2.cfg's language = en or ja (a test run plays in Japanese
-   but with CVS2_LANG=en). The English patch's .dcp found and not installed, with no language set, is asked about
-   once; with language = en it is installed without asking */
-static void english(const char* dir) {
-    const char* env = getenv("CVS2_LANG");
-    int test = getenv("CVS2_FRAMES") != NULL;
-    const char* lang = env != NULL ? env : test ? "ja" : config_get("language");
-    const char* err;
-    host_english = 0;
-    dc_eng_unmount();
-#if !defined(__3DS__) && !defined(__PSP__) && !defined(CVS2_MISTER)
-    host_english_found = dc_eng_find(dir) != NULL || dc_eng_ready(dir);   /* F1's DC LANGUAGE shown */
-#endif
-    if (lang != NULL && strcmp(lang, "en") != 0) {
-        return;
-    }
-    if (!dc_eng_ready(dir)) {
-        const char* dcp = dc_eng_find(dir);
-        static char text[1500];
-        if (dcp == NULL) {
-            if (lang != NULL) {
-                host_log("english: language = en, but no English patch 1.2 (.dcp) in %s or beside the program", dir);
-            }
-            return;
-        }
-        if (lang == NULL) {
-            int yes;
-            snprintf(text, sizeof text,
-                     "English patch found\n\nDerek Pascarella's English translation (1.2) puts the Dreamcast version's "
-                     "menus, command lists, win quotes and story in English. Install it?\n\n"
-                     "It is made once from the disc's files into %s; the disc is not changed. The language can be "
-                     "changed later (" CONFIG "'s language, or F1 on a PC).",
-                     dc_eng_pack_name);
-            host_log("english: %s found", dcp);
-            yes = eng_ask(text);
-            if (yes <= 0) {
-                if (yes == 0) {
-                    config_set("language", "ja");
-                }
-                return;
-            }
-        }
-        if ((err = eng_install(dir, dcp)) != NULL) {
-            snprintf(text, sizeof text, "The English patch could not be installed: %s.\n\nThe game plays in Japanese.",
-                     err);
-            front_tell("Capcom vs. SNK 2", text);
-            return;
-        }
-        if (env == NULL && !test) {
-            config_set("language", "en");
-        }
-    }
-    if ((err = dc_eng_start(dir)) != NULL) {
-        host_log("english: %s; Japanese", err);
-        return;
-    }
-    host_log("english: Derek Pascarella's English patch 1.2, from %s", dc_eng_pack_name);
 }
 #endif
 
@@ -911,22 +833,6 @@ int start_game(void) {
             host_log("version: %s is none of auto, 0007a and 0008; auto", v);
             host_arcade.version = NAOMI_AUTO;
         }
-        /* the board's country: CVS2_COUNTRY, or cvs2.cfg's country (not in a test run): auto (the disc's: GDL-0007A
-           Japan, GDL-0008 the USA), usa or japan. The game keeps its settings for one country, so a change resets them */
-        v = getenv("CVS2_COUNTRY") != NULL ? getenv("CVS2_COUNTRY")
-            : getenv("CVS2_FRAMES") == NULL ? config_get("country")
-                                            : NULL;
-        host_arcade.country = v == NULL || strcmp(v, "auto") == 0 ? HOST_COUNTRY_AUTO
-                              : strcmp(v, "usa") == 0             ? HOST_COUNTRY_USA
-                              : strcmp(v, "japan") == 0           ? HOST_COUNTRY_JAPAN
-                                                                  : -1;
-        if (host_arcade.country < 0) {
-            host_log("country: %s is none of auto, usa and japan; auto", v);
-            host_arcade.country = HOST_COUNTRY_AUTO;
-        }
-        host_log("country: %s", host_arcade.country == HOST_COUNTRY_USA     ? "usa"
-                                : host_arcade.country == HOST_COUNTRY_JAPAN ? "japan"
-                                                                            : "auto, the disc's");
 #ifdef CVS2_MISTER
         if (!unpack_arcade()) {
             return 0;
@@ -945,16 +851,22 @@ int start_game(void) {
         /* CVS2_UNPACK_AGAIN=1 (tests): the image unpacked even over its files */
         int again = getenv("CVS2_UNPACK_AGAIN") != NULL && atoi(getenv("CVS2_UNPACK_AGAIN")) != 0 &&
                     dc_image_find(path[mode]) != NULL;
+#ifdef __vita__
+        (void)again;
+        if (dc_disc_missing(path[mode]) != NULL) {     /* loose files only (pick_game said so) */
+            return 0;
+        }
+#else
         if (!dc_gd_mount(path[mode]) && (again || dc_disc_missing(path[mode]) != NULL) && !unpack_disc(path[mode])) {
             return 0;
         }
+#endif
 #if defined(__PSP__) || defined(__3DS__)
         /* the folder's files packed, from them or from an image beside them (which the PSP reads in place) */
         if (!dc_image_mounted() && (CARD_ON_IMAGE || dc_image_find(path[mode]) == NULL) && pack_on(path[mode], 0)) {
             pack_disc(path[mode]);
         }
 #endif
-        english(path[mode]);
         HOST_CRUMB("host_keep_program");
         host_keep_program(&dc_program);
         HOST_CRUMB("dc_init");

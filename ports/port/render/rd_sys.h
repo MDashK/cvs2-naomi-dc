@@ -80,7 +80,12 @@ typedef SDL_Semaphore RD_SEM;
 typedef SDL_sem RD_SEM;
 #define rd_sem_wait SDL_SemWait
 #define rd_sem_post SDL_SemPost
+#ifdef __vita__
+/* the Vita gives a game three of its four Cortex-A9 cores (the fourth is the system's); SDL counts one */
+#define rd_cpu_count() 3
+#else
 #define rd_cpu_count SDL_GetCPUCount
+#endif
 #endif
 
 #endif

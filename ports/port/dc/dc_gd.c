@@ -19,8 +19,8 @@
 #include "dc_sdk.h"
 #include "frame_log.h"
 
-/* the 3DS, the PSP and the MiSTer read the disc on a thread of their own (host_read_start and the rest) */
-#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER)
+/* the 3DS, the PSP, the MiSTer and the Vita read the disc on a thread of their own (host_read_start and the rest) */
+#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__)
 #define GD_READER 1
 #endif
 
@@ -984,11 +984,6 @@ DC_FILE* dc_file_open(const char* path, long* size) {
     }
     d->f = NULL;
     d->later[0] = 0;
-    /* the English patch's files first, when they are read */
-    if (strncmp(path, root, n) == 0 && path[n] == '/' && dc_eng_file(path + n + 1, &d->lba, &d->size)) {
-        *size = (long)d->size;
-        return d;
-    }
     if (dc_image_mounted()) {
         if (strncmp(path, root, n) == 0 && path[n] == '/' && dc_image_file(path + n + 1, &d->lba, &d->size)) {
             *size = (long)d->size;
@@ -1119,8 +1114,8 @@ void dc_file_let_go(DC_FILE* d) {
         __atomic_sub_fetch(&files_open, 1, __ATOMIC_RELAXED);
     }
 }
-#elif defined(CVS2_MISTER)
-/* the MiSTer keeps any number of files open */
+#elif defined(CVS2_MISTER) || defined(__vita__)
+/* the MiSTer and the Vita keep any number of files open */
 int dc_file_has_handle(const DC_FILE* d) {
     (void)d;
     return 0;

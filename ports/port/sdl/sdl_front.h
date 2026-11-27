@@ -150,7 +150,6 @@ static inline int key_held(SDL_Scancode k) {
 /* main_sdl.c's own screens, drawn in the window: which version to play (0 the arcade, 1 the Dreamcast, -1 quit),
    and why the game stops, until a key or button */
 int sdl_ask(const char* text);
-int sdl_ask_english(const char* text);   /* the English patch: 1 install, 0 Japanese, -1 not now */
 void sdl_stop(const char* text);
 
 #endif

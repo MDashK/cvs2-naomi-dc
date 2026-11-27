@@ -26,6 +26,23 @@ static SDL_Gamepad* pads[2];
 #define BUTTON(b) { BIND_BUTTON, SDL_GAMEPAD_BUTTON_##b, 0 }
 #define AXIS(a, dir) { BIND_AXIS, SDL_GAMEPAD_AXIS_##a, dir }
 
+#ifdef __vita__
+/* the Vita's own pad, as the PSP's: Square Triangle L punch, Cross Circle R kick (it has no triggers) */
+static const BINDING pad_defaults[ACTIONS][4] = {
+    { BUTTON(DPAD_UP), AXIS(LEFTY, -1) },
+    { BUTTON(DPAD_DOWN), AXIS(LEFTY, 1) },
+    { BUTTON(DPAD_LEFT), AXIS(LEFTX, -1) },
+    { BUTTON(DPAD_RIGHT), AXIS(LEFTX, 1) },
+    { BUTTON(WEST) },
+    { BUTTON(NORTH) },
+    { BUTTON(LEFT_SHOULDER) },
+    { BUTTON(SOUTH) },
+    { BUTTON(EAST) },
+    { BUTTON(RIGHT_SHOULDER) },
+    { BUTTON(START) },
+    { BUTTON(BACK) },
+};
+#else
 /* shoulders and triggers last, so an arcade stick's two rows match the cabinet's */
 static const BINDING pad_defaults[ACTIONS][4] = {
     { BUTTON(DPAD_UP), AXIS(LEFTY, -1) },
@@ -41,6 +58,7 @@ static const BINDING pad_defaults[ACTIONS][4] = {
     { BUTTON(START) },
     { BUTTON(BACK) },
 };
+#endif
 
 static const BINDING key_defaults[2][ACTIONS] = {
     { KEY(UP), KEY(DOWN), KEY(LEFT), KEY(RIGHT), KEY(A), KEY(S), KEY(D), KEY(Z), KEY(X), KEY(C), KEY(1), KEY(5) },
@@ -253,10 +271,7 @@ int input_held(int pl, const BINDING* b) {
     case BIND_BUTTON:
         return pads[pl] != NULL && SDL_GetGamepadButton(pads[pl], b->code);
     case BIND_AXIS:
-        /* a trigger is a button: pressed from its first eighth, not its middle as a stick's direction is */
-        return pads[pl] != NULL &&
-               SDL_GetGamepadAxis(pads[pl], b->code) * b->dir >
-                   (b->code == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || b->code == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ? 4096 : 16384);
+        return pads[pl] != NULL && SDL_GetGamepadAxis(pads[pl], b->code) * b->dir > 16384;
     }
     return 0;
 }

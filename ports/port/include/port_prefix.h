@@ -7,7 +7,13 @@
 #define _STRICT_UNION_ 1
 #define __DEV_TYPE_DC__ 1
 
-/* where the host maps the game's main RAM (the decomp's RAM_ADRS) */
+/* where the host maps the game's main RAM (the decomp's RAM_ADRS): an address, or with CVS2_RAM_SYMBOL the host's
+   array of that name, wherever the loader puts it (the Vita, which maps nothing at an address of its own choosing) */
+#ifdef CVS2_RAM_SYMBOL
+extern char CVS2_RAM_SYMBOL[] ;
+#undef CVS2_RAM_BASE
+#define CVS2_RAM_BASE ( ( unsigned int )( CVS2_RAM_SYMBOL ) )
+#endif
 #ifndef CVS2_RAM_BASE
 #define CVS2_RAM_BASE 0x0C000000
 #endif

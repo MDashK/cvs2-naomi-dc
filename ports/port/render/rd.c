@@ -366,8 +366,6 @@ float rd_gpu_tl_trans_deep;
 uint32_t rd_gpu_tl_deep_left;
 int rd_gpu_tl_two_pass;
 uint32_t rd_gpu_tl_two_passed;
-int rd_gpu_tl_alpha_pass;
-uint32_t rd_gpu_tl_alpha_passed;
 int rd_gpu_tl_nearclip;
 uint32_t rd_gpu_tl_near_left;
 
@@ -397,15 +395,10 @@ _Static_assert(sizeof(RD_GPU_GROUP) % 4 == 0, "copied in words");
 /* drawn where its list's triangles sent so far end */
 __attribute__((section(".text.nlhot"))) int rd_gpu_group(int put, const RD_STATE* s, const RD_GPU_GROUP* g) {
     RD_GPU_DRAW* d;
-    int st, n, k, deep = s->list == RD_TRANS && rd_gpu_tl_trans_deep > 0.0f && !(g->wlo > 0.0f && g->whi <= g->wlo * rd_gpu_tl_trans_deep);
+    int st, deep = s->list == RD_TRANS && rd_gpu_tl_trans_deep > 0.0f && !(g->wlo > 0.0f && g->whi <= g->wlo * rd_gpu_tl_trans_deep);
     /* a deep translucent group is sorted whole, at one depth: the triangles it passes through would go wrong,
-       but for a two-sided shell, whose back faces are behind its front ones, and for one drawn its opaque texels
-       first, which then hide what they cover whatever the order */
-    int faces = deep && rd_gpu_tl_two_pass && g->two_sided;
-    int alpha = s->list == RD_TRANS && (deep ? rd_gpu_tl_alpha_pass > 0 : rd_gpu_tl_alpha_pass > 1) &&
-                s->src == RD_SRC_ALPHA && s->dst == RD_INV_SRC_ALPHA;
-    int opaque = alpha && !s->use_alpha && !s->tex_alpha;     /* all its texels: no second pass */
-    if (deep && !faces && !alpha) {
+       but for a two-sided shell, whose back faces are behind its front ones */
+    if (deep && !(rd_gpu_tl_two_pass && g->two_sided)) {
         rd_gpu_tl_deep_left++;
         return 0;
     }
@@ -413,50 +406,36 @@ __attribute__((section(".text.nlhot"))) int rd_gpu_group(int put, const RD_STATE
         rd_gpu_tl_near_left++;
         return 0;
     }
-    /* its draws: the opaque texels' pass, then all faces or the back's then the front's */
-    n = alpha + (opaque ? 0 : faces ? 2 : 1);
-    if (put < 0 || put >= rd_frame->nputs || rd_frame->ngroups + n > rd_gpu_tl_max || !(rd_gpu_tl_kinds >> g->kind & 1) ||
+    if (put < 0 || put >= rd_frame->nputs || rd_frame->ngroups + 1 + deep > rd_gpu_tl_max || !(rd_gpu_tl_kinds >> g->kind & 1) ||
         (rd_gpu_take != NULL && !rd_gpu_take(s, g, rd_frame->puts[put].m)) || (st = add_state(s)) < 0) {
         return 0;
     }
-    d = &rd_frame->groups[rd_frame->ngroups];
+    d = &rd_frame->groups[rd_frame->ngroups++];
     copy_words(&d->g, g, sizeof *g);
     d->g.faces = 0;
-    d->g.alpha_pass = 0;
     d->put = (uint16_t)put;
     d->state = (uint16_t)st;
 #ifdef __3DS__
     rd_frame->seen[st] = 1;
 #endif
     d->at = rd_frame->ntris[s->list];
-    for (k = 1; k < n; k++) {
-        d[k] = d[0];
-    }
-    k = 0;
-    if (alpha) {
-        d[0].g.alpha_pass = 1;
-        d[0].g.key = faces ? g->key_far : g->key;
-        rd_gpu_tl_alpha_passed++;
-        k = 1;
-    }
-    if (faces && !opaque) {
-        d[k].g.faces = 1;
-        d[k].g.key = g->key_far;
-        d[k + 1].g.faces = 2;
-        d[k + 1].g.key = g->key_near;
+    if (deep) {
+        d->g.faces = 1;
+        d->g.key = g->key_far;
+        d[1] = d[0];
+        d[1].g.faces = 2;
+        d[1].g.key = g->key_near;
+        rd_frame->ngroups++;
         rd_gpu_tl_two_passed++;
     }
-    for (; k < n; k++) {
-        d[k].g.alpha_pass = (uint8_t)(alpha ? 2 : 0);
-    }
-    rd_frame->ngroups += n;
 #ifdef __3DS__
     if (rd_group_info) {
-        for (k = 0; k < n; k++) {
+        int k;
+        for (k = 0; k <= deep; k++) {
             RD_GPU_INFO q;
             q.wlo = g->wlo;
             q.whi = g->whi;
-            q.key = d[k].g.key;
+            q.key = !deep ? g->key : k == 0 ? g->key_far : g->key_near;
             q.near_w = rd_frame->puts[put].near_w;
             q.at = rd_frame->ntris[s->list];
             q.mesh = (int16_t)(g->mesh >= 0 && g->mesh <= 32767 ? g->mesh : -1);
@@ -482,7 +461,6 @@ int rd_gpu_group_part(int put, const RD_STATE* s, const RD_GPU_GROUP* g, uint32_
     }
     copy_words(&part, g, sizeof part);
     part.faces = 0;
-    part.alpha_pass = 0;
     /* the state first: a part taken is the frame's next group */
     if ((st = add_state(s)) < 0 ||
         (k = rd_gpu_part(rd_frame->ngroups, s, &part, rd_frame->puts[put].m, rd_frame->puts[put].near_w, cpu)) == 0) {

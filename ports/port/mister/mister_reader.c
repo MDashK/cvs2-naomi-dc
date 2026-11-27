@@ -110,12 +110,24 @@ static void* job_main(void* arg) {
 
 /* the reader's thread started; 0 when it can't be */
 static int reader_start(void) {
+#ifdef __vita__
+    /* the Vita's threads start with a small stack unless asked */
+    pthread_attr_t attr;
+    int err;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 256 << 10);
+    err = pthread_create(&job_thread, &attr, job_main, NULL);
+    pthread_attr_destroy(&attr);
+#else
     int err = pthread_create(&job_thread, NULL, job_main, NULL);
+#endif
     if (err != 0) {
         host_log("gd reader: not made (error %d)", err);
         return 0;
     }
+#ifndef __vita__
     pthread_setname_np(job_thread, "gd reader");
+#endif
     job_made = 1;
     return 1;
 }

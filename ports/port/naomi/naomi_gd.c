@@ -31,7 +31,11 @@
 #define BLOCK (1u << BLOCK_SHIFT)
 #define KEPT_HUNKS 4
 
+#ifdef __vita__
+uint32_t naomi_rom_cache_bytes = 48u << 20;   /* the Vita's heap spares 48 MB of the image (port/vita/vita_sys.c) */
+#else
 uint32_t naomi_rom_cache_bytes = 192u << 20;  /* the most the kept blocks hold: the whole image, on the PC */
+#endif
 
 /* each disc's CHD, and the decrypted image made from it beside it */
 static const struct {

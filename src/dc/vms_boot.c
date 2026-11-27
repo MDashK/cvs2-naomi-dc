@@ -105,12 +105,6 @@ void port_msg_disp( int x, int y )
 	font_col_set( FONT_WHITE ) ;
 	font_print( x, y, 11.91f, "ポート　　のメモリーカードを使用します" ) ;
 	font_col_set( FONT_YELLOW ) ;
-#ifdef HOST_PORT
-	if( host_english ){	/* the port's letter, in the English patch's line */
-		font_print( x + 40, y, 11.91f, str ) ;
-		return ;
-	}
-#endif
 	font_print( x + 60, y, 11.91f, str ) ;
 }
 

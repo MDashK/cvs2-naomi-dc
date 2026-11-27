@@ -126,7 +126,6 @@ typedef struct {
     float key_far, key_near;    /* a deep one drawn in two passes: its back faces' 1/w, then its front faces' */
     uint8_t two_sided;      /* a shell, none of its triangles culled, with faces seen facing each way: two passes */
     uint8_t faces;          /* the renderer's: 0 all, 1 the back faces' pass, 2 the front faces' */
-    uint8_t alpha_pass;     /* the renderer's: 0 all its texels, 1 the opaque ones with the depth written, 2 the rest */
 } RD_GPU_GROUP;
 
 /* set by a back end that draws them; CVS2_GPU_TL=0 clears it */
@@ -137,10 +136,6 @@ extern float rd_gpu_tl_trans_deep;          /* but not one whose farthest w is m
 extern uint32_t rd_gpu_tl_deep_left;        /* those left to the caller for their depth, so far */
 extern int rd_gpu_tl_two_pass;              /* a deep two-sided one taken all the same, its back faces then its front */
 extern uint32_t rd_gpu_tl_two_passed;       /* those, so far */
-/* a translucent one blended by its alpha drawn twice: its opaque texels first, writing the depth, then the rest, so
-   that its own faces hide each other in any order; 1 the deep ones (taken then, not left to the caller), 2 all */
-extern int rd_gpu_tl_alpha_pass;
-extern uint32_t rd_gpu_tl_alpha_passed;     /* those, so far */
 extern int rd_gpu_tl_nearclip;              /* none taken that may reach the near plane, for the caller to clip */
 extern uint32_t rd_gpu_tl_near_left;        /* those left to the caller, so far */
 int rd_gpu_mesh_make(const NL_MESH* m);     /* its id, or -1 for no room */

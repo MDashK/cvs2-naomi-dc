@@ -814,8 +814,8 @@ static void half_swizzled(int psm, const uint8_t* in, int w, int y0, uint8_t* ou
 }
 
 /* The levels made here, made from the texture's first after it is first drawn, a level at a time in the frames'
-   time for them (CVS2_GE_MIP_US) and while the main CPU would otherwise wait for the GE, so that a screen's new
-   textures don't take one frame long. Until they are made it is drawn from its first alone */
+   time for them (CVS2_GE_MIP_US), so that a screen's new textures don't take one frame long. Until they are made it
+   is drawn from its first alone */
 #define MIP_QUEUE 128
 static struct {
     int16_t i;
@@ -825,8 +825,6 @@ static struct {
 } mipq[MIP_QUEUE];
 static int nmipq;
 static uint32_t mip_us = 1500;
-static uint32_t mip_wait_us = 6000;  /* CVS2_GE_MIP_WAIT: made too while the GE draws the frame before, this long at
-                                       most so the sound thread below the game's keeps some of the wait (0: not) */
 
 static uint32_t level_bytes(const GTEX* e, int j) {
     return (row_bytes(e->psm, e->tbw[j]) * (uint32_t)level_rows(e, e->h >> j) + 15) & ~15u;
@@ -2085,7 +2083,6 @@ static int init(void) {
     screen16 = psp_video_bits16();
     no_mips = getenv("CVS2_GE_MIPS") != NULL && atoi(getenv("CVS2_GE_MIPS")) == 0;
     mip_us = getenv("CVS2_GE_MIP_US") != NULL ? (uint32_t)atoi(getenv("CVS2_GE_MIP_US")) : mip_us;
-    mip_wait_us = getenv("CVS2_GE_MIP_WAIT") != NULL ? (uint32_t)atoi(getenv("CVS2_GE_MIP_WAIT")) : mip_wait_us;
     if (getenv("CVS2_FRAME_START") != NULL) {
         start_margin = (uint32_t)atoi(getenv("CVS2_FRAME_START"));
         start_here = 1;
@@ -2192,10 +2189,6 @@ static void probe_log(void) {
 }
 
 static volatile uint32_t ge_last_us;     /* the GE's time on the last frame it drew */
-
-uint32_t psp_render_ge_us(void) {
-    return ge_last_us;
-}
 
 /* the frame the GE was given last: when, what it was, and whether its times count for its probe */
 static int kicked, kick_probe, kick_counts;
@@ -2557,7 +2550,6 @@ static struct {
     uint32_t k_look, k_me, k_back, k_ge, k_after, n_after;
     uint32_t held_us;               /* CVS2_FRAME_START's waits */
     uint32_t pictures, late, over;  /* the kicker's; those shown more than a vblank after the last, or by the next */
-    uint32_t wait_steps;            /* the textures' levels' rows made while the GE drew */
 } win;
 
 /* the Media Engine's list waited for, and what the main CPU reads of it taken from RAM, not its cache */
@@ -3022,20 +3014,8 @@ int psp_render_frame(int stretch, unsigned frame) {
         with_kicker = 0;
         /* the kicker's: waited for until it has given it to the GE */
         if (sceKernelPollSema(kick_given, 1) < 0) {
-            int given = 0;
             win.busy++;
-            /* the textures' levels made while the GE draws the frame before, not waited out: a fight's new textures
-               drawn from their first alone keep the GE slow until they are made */
-            while (now_us() - t0 < mip_wait_us && !list_crc && mip_step()) {
-                win.wait_steps++;
-                if (sceKernelPollSema(kick_given, 1) >= 0) {
-                    given = 1;
-                    break;
-                }
-            }
-            if (!given) {
-                sceKernelWaitSema(kick_given, 1, NULL);
-            }
+            sceKernelWaitSema(kick_given, 1, NULL);
         }
         t1 = now_us();
         win.wait_us += t1 - t0;
@@ -3146,10 +3126,6 @@ int psp_render_window(char* out, int n) {
     if (win.pictures != 0 && k < n) {
         k += snprintf(out + k, (size_t)(n - k), "; of %u pictures %u a vblank late or more, %u shown over by the next",
                       (unsigned)win.pictures, (unsigned)win.late, (unsigned)win.over);
-    }
-    if (win.wait_steps != 0 && k < n) {
-        k += snprintf(out + k, (size_t)(n - k), "; %u bands of the textures' levels made while the GE drew",
-                      (unsigned)win.wait_steps);
     }
     if (win.moved != 0 && k < n) {
         k += snprintf(out + k, (size_t)(n - k), "; the triangle pool laid out again %u times in %u frames",

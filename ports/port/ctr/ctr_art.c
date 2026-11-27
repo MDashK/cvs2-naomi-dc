@@ -113,7 +113,6 @@ enum { CHOICE_Y = 128, CHOICE_W = 150, CHOICE_H = 62 };
 static const int choice_x[2] = { 6, 164 };
 static const char* const versions[2][2] = { { "NAOMI", "the arcade" }, { "DREAMCAST", "Japanese disc" } };
 static const char* const discs[2][2] = { { "GDL-0007A", "Japan" }, { "GDL-0008", "USA" } };
-static const char* const english[2][2] = { { "INSTALL", "patch 1.2" }, { "PLAY", "Japanese" } };
 
 static void draw_choice(int chosen, const char* title, const char* const (*names)[2]) {
     u16* fb = ctr_art_bottom();
@@ -201,19 +200,6 @@ int ctr_ask(const char* text) {
 /* the chooser alone, while the game waits: 0, 1, or -1 for neither (B) */
 int ctr_ask_bottom(int current) {
     return choose(current, "Switch to", KEY_B, versions);
-}
-
-/* the English patch found: 1 install it, 0 play in Japanese, -1 not now (START) */
-int ctr_ask_english(const char* text) {
-    int result;
-    if (getenv("CVS2_FRAMES") != NULL) {
-        return -1;
-    }
-    host_log("%s", text);
-    printf("\x1b[2J%s\n", text);
-    result = choose(0, "English patch 1.2 found", KEY_START, english);
-    consoleClear();
-    return result < 0 ? -1 : result == 0;
 }
 
 /* the arcade's disc: 0 GDL-0007A, 1 GDL-0008, or -1 for neither (B) */

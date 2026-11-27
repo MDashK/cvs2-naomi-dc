@@ -27,7 +27,10 @@ Compiled from `rd_gpu.hlsl`, `rd_gpu_resolve.hlsl` and `rd_gpu_count.hlsl` by Mi
 The PC build links [SDL](https://libsdl.org), and the Windows and Linux releases carry it (`SDL3.dll`,
 `libSDL3.so.0` in the AppImage). The 3DS build links devkitPro's [libctru](https://github.com/devkitPro/libctru) and
 [citro3d](https://github.com/devkitPro/citro3d). All three are under the zlib license. The PSP build links
-[PSPSDK](https://github.com/pspdev/pspsdk)'s libraries (BSD). The MiSTer package's `MiSTer_CVS2` is built from
+[PSPSDK](https://github.com/pspdev/pspsdk)'s libraries (BSD). The PS Vita build links
+[VitaSDK](https://vitasdk.org)'s libraries, its SDL2 (zlib), and Rinnegatamante's
+[vitaGL](https://github.com/Rinnegatamante/vitaGL), vitaShaRK and libmathneon, under the licenses in their
+repositories. The MiSTer package's `MiSTer_CVS2` is built from
 [Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer), and carries its licence and source (`MISTER.md`).
 
 The Linux AppImage starts with [AppImage's type-2 runtime](https://github.com/AppImage/type2-runtime) (release

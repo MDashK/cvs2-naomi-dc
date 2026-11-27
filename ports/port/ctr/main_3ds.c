@@ -786,12 +786,6 @@ static void stats(uint64_t t0, uint64_t t1, uint64_t t2) {
                      (double)(rd_gpu_tl_deep_left - deep_seen) / (drawn ? drawn : 1),
                      (double)c[CTR_COUNT_FLAT_HERE] / (drawn ? drawn : 1), (double)c[CTR_COUNT_FLAT_VERTS] / (drawn ? drawn : 1));
             deep_seen = rd_gpu_tl_deep_left;
-            if (rd_gpu_tl_alpha_pass) {
-                static uint32_t alpha_seen;
-                host_log("  %.1f translucent groups a frame drawn opaque texels first (CVS2_GPU_TL_ALPHA_PASS)",
-                         (double)(rd_gpu_tl_alpha_passed - alpha_seen) / (drawn ? drawn : 1));
-                alpha_seen = rd_gpu_tl_alpha_passed;
-            }
             if (rd_gpu_tl_nearclip) {
                 static uint32_t near_seen;
                 host_log("  %.2f groups a frame near-clipped here (CVS2_TL_NEARCLIP)", (double)(rd_gpu_tl_near_left - near_seen) / (drawn ? drawn : 1));
@@ -1340,7 +1334,7 @@ int main(int argc, char** argv) {
         }
     }
     ctr_options_show();
-    hunting = frames_left >= 0 && hunt_init(0);
+    hunting = frames_left >= 0 && hunt_init();
 #ifdef CVS2_PROF
     /* inside PZ_GAME, which runs from one present's end to the next's start */
     uint32_t t_loop = prof_now();

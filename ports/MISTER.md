@@ -43,45 +43,32 @@ games. The image is made beside the CHD, or on the SD card in `games/cvs2/roms/c
 read-only or full; once it is there, the CHD and the zip are no longer needed. The game itself and its saves stay
 on the SD card. `CVS2_ROM=` and `CVS2_DC_DISC=` in `games/cvs2/env.txt` name another folder.
 
-The Dreamcast version plays in English with Derek Pascarella's English translation patch, release 1.2
-(https://github.com/DerekPascarella/Capcomvs.SNK2-EnglishPatchDreamcast/releases/tag/1.2): put its `.dcp` in
-`games/cvs2/disc` beside the disc (not a patched disc). The MiSTer has no menu to ask in, so the `.dcp` there is
-taken as the request: the next Dreamcast start installs it without asking (a few seconds, with a bar on the OSD)
-into `CVS2ENG.PAK` there, says so in `games/cvs2/logs/last-run.log`, and plays in English from then on
-(`language = en` in `games/cvs2/cvs2.cfg`). `language = ja` there goes back to Japanese, the disc unchanged; the
-`.dcp` can be removed once it is installed. The disc's folder must be writable for the install.
-
 In the menu, under _Other, "CVS2 Arcade (Pinedra)" starts the arcade game, "CVS2 Arcade USA (Pinedra)" the US
 disc's (`gdl-0008.chd`, whatever `cvs2.cfg` says) and "CVS2 Dreamcast (Pinedra)" the Dreamcast version. With both
 arcade discs there, "CVS2 Arcade" plays GDL-0007A unless `version = 0008` in `games/cvs2/cvs2.cfg`. Each disc
-keeps its own saves. Each plays as its board did: GDL-0007A as Japan (the fighters' Japanese names and text),
-GDL-0008 as the USA. `country = usa` or `country = japan` in `games/cvs2/cvs2.cfg` sets the country for both
-(Fightcade's board is Japan's); a change of country resets the arcade's settings once. If what one needs is missing, it says so on the screen and goes back to the menu
+keeps its own saves. If what one needs is missing, it says so on the screen and goes back to the menu
 (`games/cvs2/logs/last-run.log` has the details).
 
 ## Controls
 
-Set the buttons once in the OSD (System, Define joystick buttons), as for any core. It asks for the game's own
-buttons, in the game's order: LP, MP, HP, LK, MK, HK (light, medium and heavy punch, then kick), Coin, Start, Test
-and Service, then HP2 and HK2, a second heavy punch and kick for an eight-button stick or pad (L2 and R2, say).
-Test opens the arcade's own test program.
+Set the buttons once in the OSD (System, Define joystick buttons), as for any core. A six-button pad or stick
+plays as the cabinet: Y X L over B A R.
 
-A pad not set up yet plays as the cabinet, Y X L over B A R:
+| Button      |                                     |
+|-------------|-------------------------------------|
+| D-pad       | move                                |
+| Y, X, L     | light, medium, heavy punch          |
+| B, A, R     | light, medium, heavy kick           |
+| L2          | heavy punch                         |
+| R2          | heavy kick                          |
+| Start       | start                               |
+| Select      | coin                                |
+| L3          | Test: the arcade's own test program |
+| R3          | service                             |
 
-| Button      |                            |
-|-------------|----------------------------|
-| D-pad       | move                       |
-| Y, X, L     | light, medium, heavy punch |
-| B, A, R     | light, medium, heavy kick  |
-| Select      | coin                       |
-| Start       | start                      |
-
-Test, Service, HP2 and HK2 are on no button until they are set. The first pad is player 1's, the second player 2's.
-
-The maps are kept in `config/inputs` as `CVS2 Buttons_input_*.map`. A map by Pinedra's names (A B X Y L R Select
-Start L2 R2 L3 R3), from an older version of this game or another Pinedra entry's `NAME_input_*.map` copied as
-`CVS2 Pinedra_input_*.map`, is copied to the game's buttons at the next start (L2 becomes HP2, R2 HK2, L3 Test and
-R3 Service); the old map is left as it is.
+The first pad is player 1's, the second player 2's. The OSD asks for the buttons by Pinedra's names, A B X Y L R
+Select Start L2 R2 L3 R3: L3 is Test and R3 is Service. A pad already set up for another Pinedra entry has the same
+names, and its map in `config/inputs` (`NAME_input_*.map`) can be copied as `CVS2 Pinedra_input_*.map`.
 The arcade's test program (the game's settings, its book-keeping and the board's tests) is played with player 1's
 controls, as on the cabinet; its EXIT goes back to the game. The Dreamcast version has its own options.
 
@@ -107,7 +94,7 @@ game hangs or the MiSTer stops answering): `PND_CPU_MHZ=800` in `games/cvs2/env.
 
 ## Quitting
 
-Hold Start and Coin for two seconds: the game ends and the MiSTer's menu comes back. Or choose Core in the
+Hold Start and Select for two seconds: the game ends and the MiSTer's menu comes back. Or choose Core in the
 OSD's System page and load another.
 
 ## Licences

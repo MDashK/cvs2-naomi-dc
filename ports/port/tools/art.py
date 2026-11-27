@@ -14,6 +14,10 @@ psp-icon0        the XMB's ICON0, 144x80 PNG
 psp-pic1         the XMB's background, PIC1, 480x272 PNG: background.png with the logo
 psp-snd0         the XMB's music, SND0.AT3: truelove.wav looped whole, as ATRAC3 132 kbps, by atracdenc (ATRACDENC);
                  the PSP's build packs port/psp/SND0.AT3, made by this
+vita-icon0       the Vita's bubble, 128x128 8-bit PNG
+vita-bg          the Vita's LiveArea ground, 840x500 8-bit PNG: background.png with the logo
+vita-startup     the LiveArea's start button, 280x158 8-bit PNG
+vita-border      the ground behind the Vita's 4:3 picture, 960x544 PNG: the game's yellow diamonds carried on
 win-ico          the Windows icon: 16, 24, 32, 48 and 64 as bitmaps, 256 as a PNG
 png256           the icon as a 256x256 PNG (the Linux AppImage's)
 c-logo           the logo, 112 high, as a C header for the handhelds' own screens (port/sdl/front_art.c)
@@ -300,6 +304,56 @@ def write_png(out, w, h, px):
     open(out, 'wb').write(png_bytes(w, h, px))
 
 
+def vita_border(out):
+    """the Vita's 960x544 ground behind the game's 4:3 picture (725x544 from x 117): the game's own transition, yellow
+    diamonds between black lines at 45 degrees, carried on into the borders. Measured from the game's frame: the lines
+    every 113.5 of its 640x480 pixels each way, crossing at its centre, 7 screen pixels across"""
+    w, h, pic_w, pic_x = 960, 544, 725, 117
+    k = pic_w / 640                 # screen pixels to a game pixel
+    period, half = 113.5, 3.5 / k   # half a line's width across, in game pixels
+    yellow = (253, 202, 11)
+    px = []
+    for y in range(h):
+        gy = (y + 0.5) * 480 / h - 240
+        for x in range(w):
+            gx = (x + 0.5 - pic_x) / k - 320
+            a, b = gx - gy, gx + gy
+            d = min(abs(a - period * round(a / period)), abs(b - period * round(b / period)))
+            ink = max(0.0, min(1.0, (half - d) * k + 0.5))     # the line's cover of the pixel
+            px.append(tuple(round(c * (1 - ink)) for c in yellow) + (255,))
+    write_png(out, w, h, px)
+
+
+def write_png8(out, w, h, px):
+    """px opaque, as an 8-bit paletted PNG (the Vita's LiveArea takes no other): the 256 most used colours at 5 bits
+    a channel, each pixel the nearest of them"""
+    counts = {}
+    for r, g, b, _ in px:
+        k = (r >> 3, g >> 3, b >> 3)
+        counts[k] = counts.get(k, 0) + 1
+    top = sorted(counts, key=lambda k: -counts[k])[:256]
+    pal = [(r << 3 | r >> 2, g << 3 | g >> 2, b << 3 | b >> 2) for r, g, b in top]
+    near = {}
+
+    def index(c):
+        k = (c[0] >> 3, c[1] >> 3, c[2] >> 3)
+        if k not in near:
+            near[k] = min(range(len(pal)), key=lambda i: (pal[i][0] - c[0]) ** 2 * 3 + (pal[i][1] - c[1]) ** 2 * 4 +
+                          (pal[i][2] - c[2]) ** 2 * 2)
+        return near[k]
+    raw = bytearray()
+    for y in range(h):
+        raw.append(0)
+        raw += bytes(index(p) for p in px[y * w:(y + 1) * w])
+
+    def chunk(t, b):
+        return struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b) & 0xFFFFFFFF)
+    data = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 3, 0, 0, 0)) +
+            chunk(b'PLTE', bytes(v for c in pal for v in c)) + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) +
+            chunk(b'IEND', b''))
+    open(out, 'wb').write(data)
+
+
 def ico(out):
     sizes, images = (16, 24, 32, 48, 64, 256), []
     for s in sizes:
@@ -424,6 +478,17 @@ def main():
         write_png(out, 480, 272, logo_on_background(480, 272, 124, 480 - 178 - 12, 272 - 124 - 10))
     elif kind == 'psp-snd0':
         snd0(out, sys.argv[3])
+    elif kind == 'vita-icon0':
+        write_png8(out, 128, 128, icon(128, True))
+    elif kind == 'vita-bg':
+        # the LiveArea's ground: background.png with the logo at the right
+        lw, lh, _ = premultiplied(os.path.join(ART, 'cvs2_logo.png'))
+        nw = min(round(lw * 200 / lh), 840 - 80)
+        write_png8(out, 840, 500, logo_on_background(840, 500, 200, 840 - nw - 40, 500 - 200 - 40))
+    elif kind == 'vita-border':
+        vita_border(out)
+    elif kind == 'vita-startup':
+        write_png8(out, 280, 158, logo_on_diamonds(280, 158, 140))
     elif kind == 'win-ico':
         ico(out)
     elif kind == 'png256':

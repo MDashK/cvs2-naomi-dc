@@ -3,8 +3,13 @@
 #   cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc && ninja -C build    (MSYS2 mingw32; -DCVS2_SDL3=OFF: SDL2)
 #   sh tools/linux/build.sh VERSION OUTDIR                              (32-bit x86 Linux, in Docker)
 #   psp-cmake -G Ninja -B build-psp && ninja -C build-psp               (pspdev: the Dreamcast's EBOOT.PBP)
+#   cmake -B build-vita -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake && make -C build-vita
+#                                                                       (VitaSDK: cvs2.vpk, arcade and Dreamcast)
 cmake_minimum_required(VERSION 3.21)
 project(cvs2_ports C)
+if(VITA)
+    include("${VITASDK}/share/vita.cmake" REQUIRED)
+endif()
 if(WIN32)
     enable_language(RC)
     set(CVS2_VERSION "dev" CACHE STRING "the version in the executables' Windows version information")
@@ -61,6 +66,8 @@ endif()
 # (the PSP: its RAM ends at 0x0C000000, and only the Dreamcast's 16 MB fit)
 if(PSP)
     set(RAM_DEFAULTS 0x0A000000 0x01000000)
+elseif(VITA)
+    set(RAM_DEFAULTS 0x0C000000 0x01000000)     # the Dreamcast's alone (the base unused: CVS2_RAM_SYMBOL)
 else()
     set(RAM_DEFAULTS 0x0C000000 0x02000000)
 endif()
@@ -72,6 +79,14 @@ set(CVS2_RAM_SIZE ${RAM_SIZE_DEFAULT} CACHE STRING "the main RAM mapped: 0x02000
 if(NOT CVS2_RAM_SIZE MATCHES "^0x0[12]000000$")
     message(FATAL_ERROR "CVS2_RAM_SIZE ${CVS2_RAM_SIZE}: 0x02000000 or 0x01000000")
 endif()
+# the Vita maps nothing at an address of a program's choosing: the RAM is an array in the eboot (port/vita/vita_sys.c),
+# and every address in it is that array's name plus an offset, which the loader's relocations place
+if(VITA)
+    set(CVS2_RAM_SYMBOL host_vita_ram)
+    add_compile_definitions(CVS2_RAM_SYMBOL=${CVS2_RAM_SYMBOL} CVS2_RAM_SIZE=${CVS2_RAM_SIZE})
+    set(RAM_GEN_OPTION --ram-symbol=${CVS2_RAM_SYMBOL})
+else()
+    set(RAM_GEN_OPTION --ram-base=${CVS2_RAM_BASE})
 math(EXPR RAM_BASE "${CVS2_RAM_BASE}")
 math(EXPR RAM_BASE_LOW "${RAM_BASE} % 65536")
 math(EXPR RAM_END "${RAM_BASE} + ${CVS2_RAM_SIZE}")
@@ -82,6 +97,7 @@ if(NOT RAM_BASE_LOW EQUAL 0 OR RAM_BASE LESS 65536 OR RAM_BASE GREATER 211392921
                         "0x0C000000 or clear of 0x0C000000 to 0x0E000000")
 endif()
 add_compile_definitions(CVS2_RAM_BASE=${CVS2_RAM_BASE} CVS2_RAM_SIZE=${CVS2_RAM_SIZE})
+endif()
 # no fused multiply-add: the same results on each CPU
 add_compile_options(-ffp-contract=off)
 # the trees' own paths out of the programs (__FILE__ in others' asserts): the decomp, this tree and the build as
@@ -117,8 +133,9 @@ if(PSP)
 endif()
 
 # the game's C as SHC took it
-# -O2 on the MiSTer, gated by the PC's and Fightcade's checks; the others' stays until gated on their hardware
-if(CVS2_MISTER)
+# -O2 on the MiSTer, gated by the PC's and Fightcade's checks, and on the Vita (the same ARM code); the others' stays
+# until gated on their hardware
+if(CVS2_MISTER OR VITA)
     set(CVS2_GAME_OPT -O2 CACHE STRING "the game's C's optimization")
 else()
     set(CVS2_GAME_OPT -O1 CACHE STRING "the game's C's optimization")
@@ -152,7 +169,7 @@ if(us_type STREQUAL BOOL)   # a folder configured when it was an option, whose d
 endif()
 set(CVS2_US AUTO CACHE STRING "the US disc's game (GDL-0008) beside GDL-0007A's: AUTO, ON or OFF")
 if(CVS2_US STREQUAL AUTO)
-    if(EXISTS ${CVS2_DECOMP}/cvs2us.sub AND NOT PSP)
+    if(EXISTS ${CVS2_DECOMP}/cvs2us.sub AND NOT PSP AND NOT VITA)
         set(US ON)
     else()
         set(US OFF)
@@ -172,6 +189,9 @@ if(NOT CVS2_FMAC)
 endif()
 option(CVS2_PSP_ORDER "PSP: the busiest routines together at the start of the program's code (port/psp/hot_text.ld, from a profile by port/tools/psp_order.py)" ON)
 set(CVS2_PSP_TITLE "Capcom vs. SNK 2" CACHE STRING "PSP: the title the XMB shows (a test build's own, to tell it apart)")
+set(CVS2_VITA_TITLE "Capcom vs. SNK 2" CACHE STRING "Vita: the title under the bubble")
+set(CVS2_VITA_TITLEID "CVSK00002" CACHE STRING "Vita: the title ID (9 characters: 4 capitals, 5 digits)")
+set(CVS2_VITA_VERSION "01.00" CACHE STRING "Vita: the version, NN.NN")
 option(CVS2_PSP_LINES "PSP: debug lines in the program, for a sampled run's source lines (the main CPU's code unchanged)" OFF)
 if(PSP AND CVS2_PSP_LINES)
     add_compile_options(-g)
@@ -313,6 +333,20 @@ elseif(PSP)
     set(FRONT_SOURCES ${PORT}/psp/main_psp.c ${PORT}/psp/psp_mem.c ${PORT}/psp/psp_video.c ${PORT}/psp/psp_render.c
         ${PORT}/psp/psp_list.c ${PORT}/psp/psp_audio.c ${PORT}/psp/psp_log.c ${PORT}/psp/psp_crash.c ${PORT}/psp/psp_prof.c ${PORT}/psp/psp_me.c ${PORT}/psp/psp_reader.c ${PORT}/sdl/start.c
         ${PORT}/tools/rd_frame_file.c ${PORT}/psp/psp_art.c ${PORT}/sdl/front_art.c ${PORT}/sdl/front_ground.c ${PORT}/sdl/hunt.c)
+elseif(VITA)
+    # port/vita's front end: the lists drawn by the GPU through vitaGL (rd_gl1, as on the MiSTer) on core 1 while the
+    # game makes the next frame on core 0, the sound made on core 2 (vita_audio.c), rd_soft for the test program's
+    # text frames; the pad by sceCtrl; SDL2 for the saves' thread
+    set(CVS2_SDL3 OFF)
+    # as on the MiSTer: -O3 for the drawing's and the models' hot loops
+    set_source_files_properties(${PORT}/render/rd_gl1.c PROPERTIES COMPILE_OPTIONS -O3)
+    set_source_files_properties(${PORT}/nl/nl_obj.c ${PORT}/render/rd.c ${PORT}/nl/nl_matha.c PROPERTIES
+                                COMPILE_OPTIONS -O3)
+    set(HOST_SOURCES ${PORT}/render/rd_soft.c)
+    set(SYS_SOURCES ${PORT}/sys/coro_vita.c ${PORT}/sys/divzero_arm.c)
+    set(FRONT_SOURCES ${PORT}/vita/main_vita.c ${PORT}/vita/vita_sys.c ${PORT}/vita/vita_audio.c ${PORT}/sdl/start.c
+        ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/front_art.c ${PORT}/sdl/front_ground.c
+        ${PORT}/render/rd_gl1.c ${PORT}/render/rd_gl1_tex.c ${PORT}/mister/mister_reader.c)
 else()
     set(HOST_SOURCES ${PORT}/render/rd_soft.c)
     if(CVS2_SDL3)
@@ -359,11 +393,7 @@ else()
         ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/front_art.c
         ${PORT}/sdl/front_ground.c)
     if(WIN32)
-        list(APPEND FRONT_SOURCES ${PORT}/sdl/console_win32.c ${PORT}/sdl/display_win32.c)
-    endif()
-    if(CVS2_SDL3)
-        # OpenGL's fixed function (the MiSTer's rd_gl1), where SDL_GPU has neither Vulkan nor Direct3D 12
-        list(APPEND FRONT_SOURCES ${PORT}/sdl/gl_sdl.c ${PORT}/render/rd_gl1.c ${PORT}/render/rd_gl1_tex.c)
+        list(APPEND FRONT_SOURCES ${PORT}/sdl/console_win32.c)
     endif()
     endif()
 endif()
@@ -406,6 +436,15 @@ elseif(CVS2_SDL3 AND NOT NINTENDO_3DS)
     target_link_libraries(cvs2_port PRIVATE SDL3::SDL3)
 elseif(CVS2_MISTER)
     target_link_libraries(cvs2_port PRIVATE pthread)
+elseif(VITA)
+    # VitaSDK's static SDL2 and the system's stubs it calls
+    set(VITA_SDL_INCLUDE ${VITASDK}/arm-vita-eabi/include/SDL2)
+    target_include_directories(cvs2_port PRIVATE ${VITA_SDL_INCLUDE})
+    # vitaGL, with vitaShaRK and Sony's shader compiler (libshacccg.suprx on the Vita) for its fixed function
+    set(SDL_LIBS vitaGL vitashark SceShaccCgExt mathneon taihen_stub SceShaccCg_stub stdc++
+        SDL2 SceDisplay_stub SceCtrl_stub SceAudio_stub SceAudioIn_stub SceSysmodule_stub SceGxm_stub
+        SceCommonDialog_stub SceAppMgr_stub SceAppUtil_stub SceTouch_stub SceHid_stub SceMotion_stub ScePower_stub
+        SceIme_stub SceKernelDmacMgr_stub png z pthread)
 elseif(NOT NINTENDO_3DS)
     find_package(SDL2 REQUIRED)
     set(SDL_LIBS SDL2::SDL2main SDL2::SDL2)
@@ -460,6 +499,8 @@ function(cvs2_program NAME)
                           "SOURCES;DEFINITIONS;OPTIONS;INCLUDES;HOST;LOCAL;BSS"
                           ${ARGN})
     set(OUT ${GEN}/${NAME})
+    # make, unlike Ninja, makes no folder for a command's output
+    file(MAKE_DIRECTORY ${OUT}/fmac ${OUT}/obj)
     # host copies of some modules (port/tools/fmac.py): the sums SHC fused into FMACs as FMAC( a, b, c ), and on
     # ARM each float made unsigned as SHC's code makes it (ARM's own conversion stops a negative at 0)
     set(SITES ${PORT}/data/fmac_${P_PROGRAM}.tsv)
@@ -511,39 +552,6 @@ function(cvs2_program NAME)
         endforeach()
         set(P_SOURCES ${SOURCES})
     endif()
-    # the modules in port/data/strings_PROGRAM.txt with their string literals writable and padded as SHC's, for the
-    # Dreamcast's English patch (port/tools/writable_strings.py, port/dc/dc_eng.c): compiled to assembly (-S, which
-    # gcc takes over CMake's -c), rewritten, and assembled in place of their C; their code is gcc's own
-    if(EXISTS ${PORT}/data/strings_${P_PROGRAM}.txt)
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT}/data/strings_${P_PROGRAM}.txt)
-        file(STRINGS ${PORT}/data/strings_${P_PROGRAM}.txt STR_MODULES REGEX "^[a-z]")
-        set(SOURCES)
-        set(STR_SOURCES)
-        set(STR_ASM)
-        foreach(s ${P_SOURCES})
-            get_filename_component(module ${s} NAME_WE)
-            if(module IN_LIST STR_MODULES)
-                list(APPEND STR_SOURCES ${s})
-                list(APPEND STR_ASM ${OUT}/strs/${module}.s)
-            else()
-                list(APPEND SOURCES ${s})
-            endif()
-        endforeach()
-        add_library(${NAME}_strs OBJECT ${STR_SOURCES})
-        target_include_directories(${NAME}_strs PRIVATE ${P_INCLUDES} ${GAME}/include ${PORT}/include)
-        # strcpy and strcat called, not made immediate stores, so that short literals stay literals
-        target_compile_options(${NAME}_strs PRIVATE ${GAME_OPTIONS} ${P_OPTIONS} -S -fno-builtin-strcpy -fno-builtin-strcat)
-        target_compile_definitions(${NAME}_strs PRIVATE ${P_DEFINITIONS})
-        file(GENERATE OUTPUT ${OUT}/strs_list.txt CONTENT "$<JOIN:$<TARGET_OBJECTS:${NAME}_strs>,\n>\n")
-        add_custom_command(OUTPUT ${STR_ASM}
-            COMMAND Python3::Interpreter ${PORT}/tools/writable_strings.py ${OUT}/strs_list.txt ${OUT}/strs
-                    ${UNDERSCORE}
-            DEPENDS ${NAME}_strs $<TARGET_OBJECTS:${NAME}_strs> ${PORT}/tools/writable_strings.py ${OUT}/strs_list.txt
-            COMMENT "Making the ${P_PROGRAM} program's strings writable")
-        # gcc's -x c, which CMake gives a source taken as C, undone
-        set_source_files_properties(${STR_ASM} PROPERTIES LANGUAGE C COMPILE_OPTIONS "-x;assembler" GENERATED ON)
-        set(P_SOURCES ${SOURCES} ${STR_ASM})
-    endif()
     add_library(${NAME}_game OBJECT ${P_SOURCES})
     target_include_directories(${NAME}_game PRIVATE ${P_INCLUDES} ${GAME}/include ${PORT}/include)
     target_compile_options(${NAME}_game PRIVATE ${GAME_OPTIONS} ${P_OPTIONS})
@@ -566,23 +574,19 @@ function(cvs2_program NAME)
     endforeach()
     file(GENERATE OUTPUT ${OUT}/game_list.txt CONTENT "$<JOIN:$<TARGET_OBJECTS:${NAME}_game>,\n>\n")
     file(GENERATE OUTPUT ${OUT}/host_list.txt CONTENT "${HOST_CONTENT}")
-    # the data the host finds by its address in the program (port/data/places_PROGRAM.txt), where there is a list
-    set(PLACES)
-    set(PLACES_FILE)
-    if(EXISTS ${PORT}/data/places_${P_PROGRAM}.txt)
-        set(PLACES_FILE ${PORT}/data/places_${P_PROGRAM}.txt)
-        set(PLACES --places=${PLACES_FILE})
+    set(RAM_LD)
+    if(VITA)
+        set(RAM_LD ${OUT}/host_ram.ld)  # the kept names in the RAM's section (port/vita/ram.ld.in)
     endif()
     add_custom_command(OUTPUT ${OUT}/host_data.c ${OUT}/host_stubs.c ${OUT}/host_defsyms.rsp ${OUT}/host_rename.txt
-                              ${OUT}/host_alias.rsp ${OUT}/game_objects.rsp
+                              ${OUT}/host_alias.rsp ${OUT}/game_objects.rsp ${RAM_LD}
         COMMAND Python3::Interpreter ${PORT}/tools/gen_host.py ${GAME} ${CMAKE_NM} ${CMAKE_OBJCOPY} ${OUT}
                 @${OUT}/game_list.txt @${OUT}/host_list.txt --program=${P_PROGRAM} --prefix=${NAME}
-                --ram-base=${CVS2_RAM_BASE} --pointers=${POINTERS}/${P_POINTERS} --sources=${OUT}/sources.txt
-                ${PLACES}
+                ${RAM_GEN_OPTION} --pointers=${POINTERS}/${P_POINTERS} --sources=${OUT}/sources.txt
                 ${UNDERSCORE}
         DEPENDS ${NAME}_game ${P_HOST} $<TARGET_OBJECTS:${NAME}_game> ${HOST_OBJECTS} ${PORT}/tools/gen_host.py
                 ${PORT}/data/stub_values.tsv ${GAME}/${P_SYMBOLS} ${GAME}/${P_SUB} ${POINTERS}/${P_POINTERS}
-                ${OUT}/game_list.txt ${OUT}/host_list.txt ${PLACES_FILE}
+                ${OUT}/game_list.txt ${OUT}/host_list.txt
         COMMENT "Finding what the ${P_PROGRAM} program uses that nothing defines")
     # the game's scene unpack goes to the host's faster one (port/nl/nl_lz.c); the test program has none
     set(WRAP_SOURCES ${PROGRAM_WRAP_SOURCES})
@@ -647,7 +651,7 @@ endfunction()
 # cache_inv; the Dreamcast controllers and memory cards the game's VMS setting asks for are none (maple.c). With
 # CVS2_US the US disc's game too, the same modules with TARGET_US (and so CVS2_REV2, not TARGET_DC): both discs' test
 # program is the same, and goes back to the game that started it (naomi_game). The PSP has the Dreamcast's alone.
-if(NOT PSP)
+if(NOT PSP AND NOT VITA)
     cvs2_program(arc PROGRAM arcade SUB cvs2.sub SYMBOLS symbols.txt POINTERS pointers.tsv TABLE 0x360
                  BSS 0x0C1AC5AC 0x0C2B49C8 OTHER test SOURCES ${ARC_SOURCES} HOST cvs2_port cvs2_lib LOCAL ${PORT}/naomi/maple.c)
     cvs2_program(test PROGRAM test SUB cvs2test.sub SYMBOLS symbols_test.txt POINTERS pointers_test.tsv TABLE 0x3C0
@@ -684,7 +688,6 @@ if(CVS2_DC OR PSP)
                                 INCLUDE_DIRECTORIES "${GAME}/include;${GAME}/src/dc")
     # what the Dreamcast adds to the board and the libraries: the disc, Shinobi and the music's player
     add_library(cvs2_dc OBJECT ${PORT}/dc/dc_board.c ${PORT}/dc/dc_gd.c ${PORT}/dc/dc_shinobi.c ${PORT}/dc/dc_adx.c
-                ${PORT}/dc/dc_eng.c ${PORT}/dc/dc_vcdiff.c
                 ${PORT}/dc/dc_vmu.c)
     target_include_directories(cvs2_dc PRIVATE ${PORT}/include ${GAME}/include ${PORT}/snd)
     target_compile_options(cvs2_dc PRIVATE -O2 -std=gnu17 -fwrapv -fno-strict-aliasing -fsigned-char -Wall ${HOST_ABI} ${HOST_FLOAT})
@@ -888,6 +891,38 @@ function(cvs2_executable TARGET)
             cvs2_art(${CMAKE_BINARY_DIR}/gen front_logo.h:c-logo front_ground.h:c-ground-640x480)
             target_include_directories(${TARGET} PRIVATE ${CMAKE_BINARY_DIR}/gen)
         endif()
+        if(VITA)
+            target_include_directories(${TARGET} PRIVATE ${PORT}/vita ${PORT}/sdl ${VITA_SDL_INCLUDE})
+            target_link_options(${TARGET} PRIVATE -Wl,-Map=${CMAKE_BINARY_DIR}/${TARGET}.map
+                                -Wl,--wrap=shark_compile_shader_extended)  # a shader that fails, logged (main_vita.c)
+            # the game's RAM as a section of the data segment, with each program's kept names relative to it
+            set(RAM_INCLUDES "")
+            foreach(p ${ARGN})
+                string(APPEND RAM_INCLUDES "    INCLUDE ${GEN}/${p}/host_ram.ld\n")
+                set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${GEN}/${p}/host_ram.ld)
+            endforeach()
+            configure_file(${PORT}/vita/ram.ld.in ${GEN}/${TARGET}_ram.ld @ONLY)
+            target_link_options(${TARGET} PRIVATE -Wl,-T,${GEN}/${TARGET}_ram.ld)
+            set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${GEN}/${TARGET}_ram.ld)
+            # the bubble and the LiveArea, made here from port/data/art (port/tools/art.py)
+            set(VITA_ART ${CMAKE_BINARY_DIR}/sce_sys)
+            cvs2_art(${VITA_ART} icon0.png:vita-icon0 bg.png:vita-bg startup.png:vita-startup border.png:vita-border)
+            file(MAKE_DIRECTORY ${VITA_ART}/livearea/contents)
+            configure_file(${PORT}/vita/template.xml ${VITA_ART}/livearea/contents/template.xml COPYONLY)
+            # the bubble options menu update history: the port credits (app_ver as the VPK version)
+            file(MAKE_DIRECTORY ${VITA_ART}/changeinfo)
+            configure_file(${PORT}/vita/changeinfo.xml.in ${VITA_ART}/changeinfo/changeinfo.xml @ONLY)
+            vita_create_self(${TARGET}.self ${TARGET})
+            vita_create_vpk(${TARGET}.vpk ${CVS2_VITA_TITLEID} ${TARGET}.self VERSION ${CVS2_VITA_VERSION}
+                            NAME "${CVS2_VITA_TITLE}"
+                            FILE ${VITA_ART}/icon0.png sce_sys/icon0.png
+                                 ${VITA_ART}/bg.png sce_sys/livearea/contents/bg.png
+                                 ${VITA_ART}/startup.png sce_sys/livearea/contents/startup.png
+                                 ${VITA_ART}/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
+                                 ${VITA_ART}/changeinfo/changeinfo.xml sce_sys/changeinfo/changeinfo.xml
+                                 ${VITA_ART}/border.png border.png
+                                 ${PORT}/dist/cvs2.cfg cvs2.cfg.sample)
+        endif()
         if(WIN32)
             # no console of its own (console_win32.c)
             set_target_properties(${TARGET} PROPERTIES WIN32_EXECUTABLE ON)
@@ -943,13 +978,15 @@ if(US)
 endif()
 if(PSP)
     cvs2_executable(cvs2dc dc)
+elseif(VITA)
+    cvs2_executable(cvs2 dc)        # the Dreamcast version alone, in the VPK's eboot
 elseif(CVS2_DC)
     cvs2_executable(cvs2 ${ARCADE_PROGRAMS} dc)
 else()
     cvs2_executable(cvs2 ${ARCADE_PROGRAMS})
 endif()
 # the Dreamcast alone, while its host layer is young
-if(CVS2_DC AND NOT NINTENDO_3DS AND NOT PSP)
+if(CVS2_DC AND NOT NINTENDO_3DS AND NOT PSP AND NOT VITA)
     cvs2_executable(cvs2dc dc)
 endif()
 
@@ -973,7 +1010,7 @@ if(WIN32)
                 PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
                 POST_EXCLUDE_REGEXES "[Ss][Yy][Ss][Tt][Ee][Mm]32" "[Ss][Yy][Ss][Ww][Oo][Ww]64"
             RUNTIME DESTINATION .)
-elseif(NOT NINTENDO_3DS AND NOT PSP)
+elseif(NOT NINTENDO_3DS AND NOT PSP AND NOT VITA)
     install(TARGETS ${INSTALL_TARGETS} RUNTIME DESTINATION .)
     if(LINUX_X86 AND TARGET SDL3::SDL3-shared)
         get_target_property(SDL_CONFIGS SDL3::SDL3-shared IMPORTED_CONFIGURATIONS)
@@ -983,7 +1020,7 @@ elseif(NOT NINTENDO_3DS AND NOT PSP)
         install(FILES ${SDL_SO} DESTINATION . RENAME ${SDL_SONAME})
     endif()
 endif()
-if(NOT NINTENDO_3DS AND NOT PSP)
+if(NOT NINTENDO_3DS AND NOT PSP AND NOT VITA)
     install(FILES ${PORT}/dist/PLAYING.md DESTINATION .)
     install(CODE "if(NOT EXISTS \"\${CMAKE_INSTALL_PREFIX}/cvs2.cfg\")
         file(INSTALL \"${PORT}/dist/cvs2.cfg\" DESTINATION \"\${CMAKE_INSTALL_PREFIX}\")

@@ -12,7 +12,6 @@ void ctr_hung(const char* text, int cpu_too);           /* the same with the GPU
 extern volatile int ctr_ending;                         /* the program is ending: no stop reported after */
 extern const char* ctr_alloc_error;                     /* another thread's failed allocation, or NULL */
 int ctr_ask(const char* text);                          /* 0 arcade, 1 Dreamcast, -1 quit (START) */
-int ctr_ask_english(const char* text);                  /* 1 install the English patch, 0 no, -1 not now */
 uint32_t* ctr_art_pillars(int target_w, int bar);       /* the bars beside the game: CvS2's diamonds, or NULL */
 int ctr_ask_bottom(int current);                        /* the version chooser alone: 0, 1, or -1 for neither */
 int ctr_ask_disc(int current);                          /* the arcade's disc: 0 GDL-0007A, 1 GDL-0008, -1 neither */

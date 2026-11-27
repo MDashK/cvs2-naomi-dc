@@ -39,8 +39,7 @@ settings, its book-keeping and the board's tests), with player 1's controls; its
 
 - F1: the controls screen (or Back with the right shoulder held). Enter sets a control from the next key
   or button, Delete puts it back, Escape closes. It also sets the renderer, the picture, the sprites, the HUD,
-  the scaling, full screen, the arcade disc, the sound limit, the arcade's free play or the Dreamcast's unlock, and the
-  Dreamcast's language.
+  the scaling, the arcade disc, the sound limit, and the arcade's free play or the Dreamcast's unlock.
 - F3: frame times.
 - F9: switch between the arcade and the Dreamcast.
 - F10: scaling (integer, fit, stretch). F11 or Alt+Enter: full screen.
@@ -67,16 +66,11 @@ F1 sets the picture while you play. `cvs2.cfg` beside the executable keeps every
 ### Renderer (`renderer`)
 
 - **GPU** (`gpu`, the default): the graphics card draws the game larger than the arcade's 640 by 480, so 3D
-  stages, polygons and effects come out sharp at your screen's resolution. It needs Vulkan or Direct3D 12.
-- **GL** (`gl`): for an older card with neither, OpenGL draws the game (OpenGL 2.1 is enough), larger too, but
-  without the GPU's aa, sprites and HUD settings. The game uses it by itself when the GPU can't start.
+  stages, polygons and effects come out sharp at your screen's resolution.
 - **Soft** (`soft`): the CPU draws the arcade's own 640 by 480, as the board did. For a PC whose graphics card
-  can't run the game; the game uses it by itself when neither of the others can start. It needs a fast CPU: four
-  cores or more for a steady 60 frames a second.
+  can't run the game; the game uses it by itself when the card can't start.
 
-F1's RENDERER row shows the one drawing. From SOFT it tries the GPU, then GL.
-
-### Picture, on the GPU or GL (`resolution`, `aa`)
+### Picture, on the GPU (`resolution`, `aa`)
 
 The game is drawn at a whole multiple of 640 by 480, the size it is shown at (with `scale = fit`, the next
 multiple up, filtered down to the window). F1's PICTURE row shows the size it draws at in your window. Each step up
@@ -91,8 +85,7 @@ draws more pixels, so a slower card should stay at **auto**.
 | 1x, the arcade's | `resolution = 1`    | 640 by 480                     | 640 by 480     | 640 by 480     |
 
 That is with `scale = integer`, the default. aa smooths the edges by drawing larger still and filtering down;
-7680 by 5760 (12 times) is the most. `resolution` takes any multiple from 1 to 12. GL draws at the same sizes
-without the aa; on a slow card, `resolution = 1` asks the least of it.
+7680 by 5760 (12 times) is the most. `resolution` takes any multiple from 1 to 12.
 
 ### Picture, in software (`render`)
 
@@ -132,18 +125,7 @@ The timer, gauges, words and menus:
   - **stretch**: the whole window.
 - Round a picture smaller than the window: CvS2's diamonds (`pillars = on`, the default) or black (`pillars = off`);
   F1's SCALE sets them too.
-- Full screen: F1's FULL SCREEN, or `fullscreen`:
-  - **off** (default): a window.
-  - **desktop**: the whole screen, at the desktop's resolution and refresh rate.
-  - **exclusive**: the whole screen in a display mode of the game's own: the desktop's resolution, at the highest
-    refresh rate that is a whole number of times the game's 60 frames a second (240 or 120 Hz, else 60), for the
-    least delay; `refresh = 60` asks for 60 Hz. Alt+Tab gives the desktop back its own. Not on Wayland, where it is
-    desktop. With variable refresh (G-Sync, FreeSync) on, the display follows the game's own 59.94 frames a second;
-    without, each frame is shown for the same number of refreshes, the game a hair faster (60.02 at 240 Hz) so none
-    is shown longer. `vrr = auto` asks NVIDIA's driver; with another card, set `vrr = off` for a display without
-    variable refresh (or with it turned off), `on` for one with.
-- F11 or Alt+Enter: full screen on and off, as the kind chosen last (kept as `fullscreen_kind`, so the next start
-  too).
+- F11 or Alt+Enter, or `fullscreen = yes`: full screen.
 
 Why integer: the arcade shows 640 by 480 on a 4:3 monitor, and draws every pixel of its art as a whole number
 of those pixels, from a corner on a whole pixel: a fighter's pixel is 2 by 2 (1 by 2 for Guile, Dhalsim, Sakura,
@@ -160,35 +142,12 @@ playing now. `cvs2 --version 0008` picks one for a single run.
 
 F1's FREE PLAY, or `freeplay = on`: games start with START, no coins. It takes effect at once.
 
-### Country (`country`, the arcade)
-
-The country the board is set to, which the game's text and a few of its rules follow (the fighters' Japanese
-names and texts, or the US warning): `country = auto` (the default) follows the disc, GDL-0007A (MAME's `cvs2mf`)
-playing as Japan and GDL-0008 (`cvs2`) as the USA; `country = usa` or `japan` sets it for both, from the next
-start. Fightcade's board is a Japanese one, whichever disc. The game keeps its settings for one country, so a
-change of country resets the arcade's settings (the test program's) to that country's defaults, once.
-
 ### Unlock (`unlock`, the Dreamcast)
 
 F1's UNLOCK, or `unlock = all`: Shin Akuma and God Rugal on the select screen and the two hidden stages, from the next
 game on. Your memory card keeps only what you really won, and the options' own secrets (the groove edit mode and the
 rest) still have to be won. The arcade has nothing to unlock by playing: its secrets are the operator's passwords in
 the test program (F2).
-
-### Language (`language`, the Dreamcast)
-
-The Dreamcast version can play in English with Derek Pascarella's English translation patch, release 1.2
-(https://github.com/DerekPascarella/Capcomvs.SNK2-EnglishPatchDreamcast/releases/tag/1.2). Download its `.dcp`
-(the Universal Dreamcast Patcher file) and put it in `disc`, or beside the executable; don't patch the disc. At the
-next start the game asks once whether to install it: it applies the patch to the disc's files, checks each against
-the patch's own result, and keeps them in `CVS2ENG.PAK` in `disc` (about 5 MB). The disc stays as it is, and the
-`.dcp` can be removed after.
-
-`language = en` plays in English (installing the patch first, without asking, if its `.dcp` is there) and
-`language = ja` in Japanese; F1's DC LANGUAGE sets it, from the next start. The menus, the command lists, the win
-quotes, the story's lines and the endings are the patch's. The mode select keeps the network mode as the disc has it
-(the patch's Bonus Mode and its PAL setting are not taken). The patch is for the Japanese disc, 1.001, as
-Redump has it; any other disc, or an image already patched, plays as it is.
 
 ### Console (Windows)
 
@@ -211,9 +170,9 @@ arcade keeps its settings and book-keeping in `eeprom.bin` and `backup.bin` ther
 ## Linux and a Steam Machine
 
 The Linux build is one file, `CvS2-VERSION-i686.AppImage`, a 32-bit x86 program. It needs only the system's 32-bit
-C library, FUSE (to open the AppImage) and, for the GPU renderer, its 32-bit Vulkan driver (for GL, its 32-bit
-OpenGL one): SteamOS and Steam install them. Unpack the archive in a folder you can write to (your home folder):
-the game's data, `cvs2.cfg` and the saves stay beside the AppImage.
+C library, FUSE (to open the AppImage) and, for the GPU renderer, its 32-bit Vulkan driver: SteamOS and Steam
+install them. Unpack the archive in a folder you can write to (your home folder): the game's data, `cvs2.cfg` and
+the saves stay beside the AppImage.
 
 On a Steam Machine or Steam Deck, in Desktop Mode: unpack it (say into `~/Games/cvs2`), put the game's data in
 `roms/cvs2` and `disc` there, then in Steam choose Games, "Add a Non-Steam Game to My Library", Browse, and pick

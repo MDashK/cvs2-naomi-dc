@@ -24,13 +24,18 @@
 
 /* a byte's two samples a pass, and a block's run at a time at the output's rate: the same samples, for the slower
    CPUs */
-#if defined(__3DS__) || defined(PSP)
+#if defined(__3DS__) || defined(PSP) || defined(__vita__)
 #define ADX_RUNS
 #endif
 
 /* the next piece read ahead on the disc's reader */
-#if defined(__PSP__) || defined(CVS2_MISTER)
+#if defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__)
 #define ADX_READ_AHEAD
+#endif
+/* the music mixed into the sound thread's frames between the game's too, from what is read ahead (psp_audio.c,
+   vita_audio.c) */
+#if defined(__PSP__) || defined(__vita__)
+#define ADX_EXTRA
 #endif
 
 #define ADX_SECTORS 16
@@ -119,9 +124,9 @@ static struct {
             LightLock_Unlock(&fill.lock);                                                                              \
         }                                                                                                              \
     } while (0)
-#elif defined(__PSP__)
-/* the player is the sound out thread's too, for frames between the game's (psp_audio.c): none is made while the
-   game's ADXT calls change it */
+#elif defined(ADX_EXTRA)
+/* the player is the sound out thread's too, for frames between the game's (psp_audio.c, vita_audio.c): none is made
+   while the game's ADXT calls change it */
 #define FILL_LOCK() host_snd_hold(1)
 #define FILL_UNLOCK() host_snd_hold(0)
 static int extra_on;            /* a frame between the game's being mixed: nothing read, nothing closed */
@@ -384,7 +389,7 @@ static const uint8_t* bytes_at(ADXT p, uint32_t off, uint32_t n) {
         ah.here += (uint32_t)ah.on;
 #endif
 #ifdef ADX_READ_AHEAD
-#ifdef __PSP__
+#ifdef ADX_EXTRA
         if (extra_on) {
             /* between the game's frames: the piece read ahead if it is read, as adx_extra found */
             static const uint8_t silence[ADX_BLOCK * 2] = {0};
@@ -759,15 +764,17 @@ static int adx_extra(int16_t* buf, int n) {
 }
 #endif
 
-#ifdef __PSP__
+#ifdef ADX_EXTRA
 /* 1 when the blocks of the n samples from the next are all read: in buf, or after it in the piece read ahead once
    that is read, and the file doesn't end among them */
 static int music_ready(const struct _adx_talk* p, uint32_t n) {
     uint32_t s = p->sample, end = n, b, last = 0xFFFFFFFFu;
     int took = 0;
+#ifdef __PSP__
     if (p->first) {
         return 0;       /* the header still on the reader */
     }
+#endif
     while (end > 0) {
         uint32_t off, len = ADX_BLOCK * (uint32_t)p->ch;
         if (p->loop && s >= p->loop_end) {
@@ -799,7 +806,11 @@ static int adx_extra(int16_t* buf, int n) {
     static Sint32 x_vol = 0;
     static int32_t x_g = 32768;
     ADXT p = &player;
+#ifdef __PSP__
     if (p->stat != ADXT_STAT_PLAYING || p->pause || p->first) {
+#else
+    if (p->stat != ADXT_STAT_PLAYING || p->pause) {
+#endif
         tail_mix(p, buf, n);
         return 1;       /* no music in it; a song whose first piece is still on the reader starts at the game's frame */
     }
@@ -957,7 +968,7 @@ void ADXT_Init(void) {
     }
 #else
     snd_set_mixer(adx_mix);
-#ifdef __PSP__
+#ifdef ADX_EXTRA
     snd_set_extra_mixer(adx_extra);
 #endif
 #endif

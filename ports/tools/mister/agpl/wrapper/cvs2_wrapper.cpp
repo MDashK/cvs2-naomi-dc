@@ -4,8 +4,6 @@
 // the game through shared memory), turns the CVS2 core's frame reader on, and
 // goes back to the menu core when the game ends.
 
-#include <ctype.h>
-#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/kd.h>
@@ -60,7 +58,6 @@ constexpr int kBitExit    = 22;
 FILE *g_log;
 const char *g_mode;     // --arcade or --dc, from the .mgl's <file path="arcade"> or "dc"; else cvs2.cfg's mode
 const char *g_version;  // the arcade disc, from path="arcade-0008" (the US disc's entry); else cvs2.cfg's version
-char g_replay[128];     // replays/NAME.txt, a Fightcade replay's script played on the US disc, from path="replay/NAME"
 volatile uint32_t *g_ctrl;
 MisterJoyShm *g_joy;
 volatile sig_atomic_t g_signal;
@@ -127,47 +124,20 @@ void joy_open()
 	g_joy->version = CVS2_JOY_SHM_VERSION;
 }
 
-// Under Pinedra's core the OSD asks for the game's own buttons, in the game's order (bits 4-13), then a second
-// heavy punch and kick (14, 15), in place of the core's names (A B X Y L R Select Start L2 R2 L3 R3):
-// Main_MiSTer's override, as an MRA's <buttons names>. A pad not defined yet takes them from its menu map, Y X L
-// over B A R as the punches over the kicks, Select the coin (the menu map has no L2, R2, L3 or R3). Their maps have
-// their own name, as a map by Pinedra's names gives its bits other buttons.
-char g_buttons[]  = "LP,MP,HP,LK,MK,HK,Coin,Start,Test,Service,HP2,HK2";
-char g_defaults[] = "Y,X,L,B,A,R,Select,Start,,,,";
-constexpr const char *kMapName = "CVS2 Buttons";
-constexpr const char *kOldMap  = "CVS2 Pinedra_input_";
-
-// the game's order but Start before Coin, and HP2 and HK2 as HP and HK
+// Pinedra's core names its buttons A B X Y L R Select Start L2 R2 L3 R3 (bits 4-15).
+// Arcade layout on a six-button pad: Y X L over B A R, as light, medium and heavy
+// punch over light, medium and heavy kick; L2 and R2 are the heavies too, Select
+// is the coin.
 uint32_t pinedra_to_cvs2(uint32_t m)
 {
-	return (m & 0x33FFu) | (m >> 1 & 0x400) | (m << 1 & 0x800) | (m >> 8 & 0x40) | (m >> 6 & 0x200);
-}
-
-// a pad's map by Pinedra's names (CVS2 Pinedra's before, or another Pinedra entry's copied as it, MISTER.md)
-// moved once to the game's buttons, the old map only read: Y X L B A R Select Start L3 R3 L2 R2 as LP MP HP LK MK HK
-// Coin Start Test Service HP2 HK2
-void maps_move()
-{
-	static const uint8_t from[] = { 7, 6, 8, 5, 4, 9, 10, 11, 14, 15, 12, 13 };
-	DIR *d = opendir(getFullPath(CONFIG_DIR "/inputs"));
-	if (!d) return;
-	size_t n = strlen(kOldMap);
-	while (struct dirent *e = readdir(d))
-	{
-		size_t l = strlen(e->d_name);
-		if (strncmp(e->d_name, kOldMap, n) || l < n + 7 || strcmp(e->d_name + l - 7, "_v3.map")) continue;
-		char was[300], now[300];
-		uint32_t map[NUMBUTTONS], out[NUMBUTTONS];
-		snprintf(was, sizeof(was), "inputs/%s", e->d_name);
-		snprintf(now, sizeof(now), "inputs/%s_input_%s", kMapName, e->d_name + n);
-		if (FileLoadConfig(now, nullptr, 0) > 0 || FileLoadConfig(was, nullptr, 0) != (int)sizeof(map) ||
-		    FileLoadConfig(was, map, sizeof(map)) != (int)sizeof(map))
-			continue;
-		memcpy(out, map, sizeof(out));
-		for (int i = 0; i < 12; i++) out[4 + i] = map[from[i]];
-		if (FileSaveConfig(now, out, sizeof(out))) logf("buttons: %s moved to the game's buttons as %s", was, now);
-	}
-	closedir(d);
+	static const struct { uint8_t from, to; } map[] = {
+		{4, 8}, {5, 7}, {6, 5}, {7, 4}, {8, 6}, {9, 9}, {10, 11}, {11, 10},
+		{12, 6}, {13, 9}, {14, 12}, {15, 13},
+	};
+	uint32_t out = m & 0xF;
+	for (const auto &e : map)
+		if (m & (1u << e.from)) out |= 1u << e.to;
+	return out;
 }
 
 // The user's Pinedra Config settings (pinedra/settings/all.cfg) that Pinedra's
@@ -314,16 +284,6 @@ void video_poll()
 		cfg.vga_mode[0] ? cfg.vga_mode : "rgb");
 }
 
-// a replay's name: letters, digits, spaces, '_', '-' and '.', not starting with '.'
-bool replay_name(const char *s)
-{
-	size_t n = strlen(s);
-	if (n == 0 || n > 100 || s[0] == '.') return false;
-	for (; *s; s++)
-		if (!isalnum((unsigned char)*s) && !strchr(" _-.", *s)) return false;
-	return true;
-}
-
 pid_t game_start()
 {
 	if (g_joy) g_joy->unpack_kb_total = 0;
@@ -354,11 +314,6 @@ pid_t game_start()
 		setenv("CVS2_MISTER", "1", 1);
 		if (g_gl) setenv("CVS2_VIDEO", "pinedra", 1);
 		if (g_version) setenv("CVS2_ARC_VERSION", g_version, 1);
-		if (g_replay[0])
-		{
-			setenv("CVS2_HUNT", g_replay, 1);
-			setenv("CVS2_FREEPLAY", "1", 1);   // a side may join mid-fight, with coins the replay does not show
-		}
 		// a test binary can stand in for the game until the next boot
 		char alt[256] = {};
 		FILE *f = fopen(kTestRun, "r");
@@ -454,11 +409,6 @@ int main(int argc, char *argv[])
 		if (!strcasecmp(p, "arcade")) g_mode = "--arcade";
 		else if (!strcasecmp(p, "arcade-0008")) g_mode = "--arcade", g_version = "0008";
 		else if (!strcasecmp(p, "dc")) g_mode = "--dc";
-		else if (!strncasecmp(p, "replay/", 7) && replay_name(p + 7))
-		{
-			snprintf(g_replay, sizeof(g_replay), "replays/%s.txt", p + 7);
-			g_mode = "--arcade", g_version = "0008";    // Fightcade's disc, which the script was made on
-		}
 	}
 	mgl_get()->done = 1;
 
@@ -484,10 +434,6 @@ int main(int argc, char *argv[])
 	joy_open();
 	if (g_gl)
 	{
-		set_ovr_buttons(g_buttons, 0);
-		set_ovr_buttons(g_defaults, 1);
-		input_set_map_name(kMapName);
-		maps_move();
 		pinedra_settings();
 		menu_core_entry = 1;  // the OSD's way out: Pinedra's core has no Exit
 	}

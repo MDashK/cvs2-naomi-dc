@@ -35,11 +35,11 @@ void nlaInitSystem(void) {
 }
 
 NLA_SYSTEM_FLAG* nlaGetSystemFlag(void) {
-    int c = host_arcade.country;
-    int japan = c == HOST_COUNTRY_AUTO ? naomi_rom_version() != NAOMI_0008 : c == HOST_COUNTRY_JAPAN;
-    system_flag.Country = japan ? NLA_COUNTRY_JAPAN : NLA_COUNTRY_USA;
     return &system_flag;
 }
+
+int host_freeplay;
+int host_unlock;    /* the Dreamcast's bosses and hidden stages open for each game (o_sub1.c), never saved */
 
 NLA_CREDIT_CONF* nlaGetCreditConf(void) {
     credit_conf_data.CoinFlag = host_freeplay ? NLA_FREEPLAY : NLA_COINOPE;

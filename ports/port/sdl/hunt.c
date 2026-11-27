@@ -1,19 +1,15 @@
 /*
- * hunt.c  A scripted run for comparing moves with an emulator, or with another host's build, or a replay to watch:
- * both players' input from a script that waits on the game's memory, and the game's work dumped each game frame
- * (tools/hunt, tools/fcreplay)
+ * hunt.c  A scripted run for comparing moves with an emulator, or with another host's build: both players' input
+ * from a script that waits on the game's memory, and the game's work dumped each game frame (tools/hunt)
  *
  *   CVS2_HUNT=script  CVS2_HUNT_SYMS=name=addr,...  CVS2_HUNT_DUMP=name:len,...  CVS2_HUNT_TRACE=file
  *   CVS2_HUNT_LOG=0: no line for each step of the script
- *
- * The script's "sym NAME ADDR" lines name addresses as CVS2_HUNT_SYMS does, before the lines that use them.
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "naomi_host.h"
 #include "naomi_input.h"
 #include "hunt.h"
 
@@ -76,8 +72,7 @@ static uint32_t keys_of(const char* s) {
         const char* name;
         uint32_t bit;
     } keys[] = {
-        { "start", JVS_START }, { "service", JVS_SERVICE }, { "up", JVS_UP }, { "down", JVS_DOWN }, { "left", JVS_LEFT },
-        { "right", JVS_RIGHT },
+        { "start", JVS_START }, { "up", JVS_UP }, { "down", JVS_DOWN }, { "left", JVS_LEFT }, { "right", JVS_RIGHT },
         { "b1", JVS_B1 }, { "b2", JVS_B2 }, { "b3", JVS_B3 }, { "b4", JVS_B4 }, { "b5", JVS_B5 }, { "b6", JVS_B6 },
         { "lp", JVS_B1 }, { "mp", JVS_B2 }, { "hp", JVS_B3 }, { "lk", JVS_B4 }, { "mk", JVS_B5 }, { "hk", JVS_B6 },
     };
@@ -119,13 +114,6 @@ static void load(const char* path) {
         memset(o, 0, sizeof *o);
         o->line = ++no;
         if (n < 1 || w[0][0] == '#') {
-            continue;
-        }
-        if (strcmp(w[0], "sym") == 0 && n == 3) {
-            if (nsyms < MAX_SYMS) {
-                snprintf(syms[nsyms].name, sizeof syms[nsyms].name, "%.31s", w[1]);
-                syms[nsyms++].addr = (uint32_t)strtoul(w[2], NULL, 0);
-            }
             continue;
         }
         if ((strcmp(w[0], "wait") == 0 || strcmp(w[0], "waitne") == 0 || strcmp(w[0], "poke") == 0 ||
@@ -196,7 +184,7 @@ static uint32_t peek(uint32_t a, int size) {
                                                                      : *(volatile uint32_t*)(uintptr_t)a;
 }
 
-int hunt_init(int no_log) {
+int hunt_init(void) {
     const char* script = getenv("CVS2_HUNT");
     const char* s;
     if (script == NULL) {
@@ -210,7 +198,6 @@ int hunt_init(int no_log) {
         s = strchr(s, ',');
         s = s ? s + 1 : NULL;
     }
-    load(script);   /* its sym lines too */
     for (s = getenv("CVS2_HUNT_DUMP"); s != NULL && *s != 0 && ndumps < MAX_SYMS;) {
         char name[64];
         unsigned len;
@@ -221,8 +208,9 @@ int hunt_init(int no_log) {
         s = strchr(s, ',');
         s = s ? s + 1 : NULL;
     }
-    quiet = no_log || (getenv("CVS2_HUNT_LOG") != NULL && strcmp(getenv("CVS2_HUNT_LOG"), "0") == 0);
+    quiet = getenv("CVS2_HUNT_LOG") != NULL && strcmp(getenv("CVS2_HUNT_LOG"), "0") == 0;
     timer_addr = sym("sys_work") + 0x18;    /* vblank_cnt, till a timer op names another */
+    load(script);
     if (getenv("CVS2_HUNT_TRACE") != NULL) {
         trace = fopen(getenv("CVS2_HUNT_TRACE"), "wb");
     }
@@ -313,7 +301,7 @@ int hunt_frame(HOST_INPUT* in, unsigned frame) {
     }
     if (pc != logged && !quiet) {
         logged = pc;
-        host_log("hunt: frame %u timer %u line %d", frame, (unsigned)timer, pc < nops ? ops[pc].line : -1);
+        fprintf(stderr, "hunt: frame %u timer %u line %d\n", frame, (unsigned)timer, pc < nops ? ops[pc].line : -1);
     }
     in->player[0] = late[0], in->player[1] = late[1];
     in->coin = late_coin;

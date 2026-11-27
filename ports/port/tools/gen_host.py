@@ -1,7 +1,7 @@
 """Write the C a host build needs for what the game's objects (the first OBJDIR) use and no object defines.
 
 usage: gen_host.py DECOMP NM OBJCOPY OUTDIR OBJDIR... [--program=arcade|test|dc] [--prefix=NAME] [--underscore]
-                   [--ram-base=ADDRESS] [--pointers=FILE] [--sources=FILE] [--places=FILE]
+                   [--ram-base=ADDRESS | --ram-symbol=NAME] [--pointers=FILE] [--sources=FILE]
 
 An OBJDIR may be @FILE, a list of objects one to a line: the build's own list, which leaves out the objects
 of modules the decomp no longer has.
@@ -21,8 +21,6 @@ is found by its row in symbols.txt, or, for a routine with none, by its place am
 between two that have one (the C's routines are in the ROM's order), and is made global under a name of its
 own in a copy of its object (OUTDIR/obj), so that the word can be moved to it. game_objects.rsp lists the
 game's objects, copies or not. With --prefix the program's kept names take the prefix (host_rename.txt).
-The C's data named in --places (a name, and its address where no row gives one) is listed by its address in the
-program (host_place), a static made global as above.
 No game data is written.
 """
 import bisect
@@ -260,11 +258,29 @@ def main():
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     prog = PROGRAMS[opts.get("program", "arcade")]
     CODE, DATA, START, END = prog.code, prog.data, prog.start, prog.end
-    shift = int(opts.get("ram-base", hex(SH4_RAM)), 0) - SH4_RAM
+    # --ram-symbol=NAME: the RAM is the host's array NAME, wherever its loader puts it (the Vita), so every address
+    # in it is written as NAME plus its offset, never as a number
+    ram_symbol = opts.get("ram-symbol")
+    if ram_symbol:
+        shift = -SH4_RAM    # ram() gives the offset into the RAM, and every RAM word is moved
+    else:
+        shift = int(opts.get("ram-base", hex(SH4_RAM)), 0) - SH4_RAM
 
     def ram(a):
-        """where the host has the RAM address a"""
+        """where the host has the RAM address a (with --ram-symbol, its offset in the RAM)"""
         return (a & RAM_MASK) + shift
+
+    def ram_c(x):
+        """ram()'s value as a C pointer expression"""
+        if ram_symbol:
+            return f"( {ram_symbol} + {x:#x} )" if x >= 0 else f"( {ram_symbol} - {-x:#x} )"
+        return f"(char *){x:#010x}"
+
+    def ram_ld(x):
+        """ram()'s value as the linker's expression"""
+        if ram_symbol:
+            return f"{pre}{ram_symbol}+{x:#x}" if x >= 0 else f"{pre}{ram_symbol}-{-x:#x}"
+        return f"{x:#x}"
     underscore = "--underscore" in sys.argv
     pre = "_" if underscore else ""
     out.mkdir(parents=True, exist_ok=True)
@@ -363,29 +379,6 @@ def main():
         relocs.append((ram(at), t[0], t[1]))
         extern.add(t[0])
 
-    # --places: the C's data the host finds by its address in the program (port/dc/dc_eng.c's), by the name its
-    # row gives or the address the list gives, global or static (made global as above)
-    places = []
-    if "places" in opts:
-        local = read_locals(game_lines, underscore)
-        for line in open(opts["places"]):
-            p = line.split("#")[0].split()
-            if not p:
-                continue
-            n = p[0]
-            a = int(p[1], 16) if len(p) > 1 else syms.get(n, next((a for (_, s), a in static_rows.items() if s == n), None))
-            if a is None:
-                sys.exit(f"gen_host: {n} in {opts['places']} has no address")
-            if n in defined:
-                g = n
-            else:
-                objs = [o for o, ls in local.items() if any(k in "dbr" and s == n for k, s in ls)]
-                if len(objs) != 1:
-                    sys.exit(f"gen_host: {n} in {opts['places']} is in {len(objs)} objects")
-                g = made.setdefault((objs[0], n), f"port_static_{module_of(objs[0])}_{n}".replace(".", "_"))
-            places.append((a, g))
-            extern.add(g)
-
     # the statics the data points at, made global in copies of their objects
     (out / "obj").mkdir(exist_ok=True)
     by_obj = {}
@@ -409,15 +402,14 @@ def main():
          "   what the host defines itself */", '#include "naomi_host.h"', ""]
     for n in sorted(extern):
         c.append(f"extern char {n}[];")
+    if ram_symbol and ram_symbol not in extern:
+        c.append(f"extern char {ram_symbol}[];")
     c += ["", "const HOST_RELOC host_reloc[] = {"]
     for at, t, toff in sorted(relocs, key=lambda r: r[0]):
         if t is None:
-            c.append(f"    {{ (char *){at:#010x}, (char *){toff:#010x} }},")
+            c.append(f"    {{ {ram_c(at)}, {ram_c(toff)} }},")
         else:
-            c.append(f"    {{ (char *){at:#010x}, {t} + {toff:#x} }},")
-    c += ["    { 0, 0 }", "};", "", "const HOST_PLACE host_place[] = {"]
-    for a, g in sorted(places):
-        c.append(f"    {{ {a:#010x}u, {g} }},")
+            c.append(f"    {{ {ram_c(at)}, {t} + {toff:#x} }},")
     c += ["    { 0, 0 }", "};", ""]
     (out / "host_data.c").write_text("\n".join(c), newline="\n")
 
@@ -441,7 +433,14 @@ def main():
 
     prefix = opts["prefix"] + "." if "prefix" in opts else ""
     places = sorted({**data, **fixed}.items())
-    d = [f"-Wl,--defsym,{pre}{prefix}{n}={ram(a):#x}" for n, a in places]
+    if ram_symbol:
+        # a --defsym is an absolute symbol, whose relocations vita-elf-create drops: the names are put in the RAM's own
+        # output section instead (port/vita/ram.ld INCLUDEs host_ram.ld), so they are relative to it
+        d = []
+        (out / "host_ram.ld").write_text("".join(f'    "{pre}{prefix}{n}" = {ram_ld(ram(a))} ;\n' for n, a in places),
+                                         newline="\n")
+    else:
+        d = [f"-Wl,--defsym,{pre}{prefix}{n}={ram_ld(ram(a))}" for n, a in places]
     (out / "host_defsyms.rsp").write_text("\n".join(d) + "\n", newline="\n")
     (out / "host_rename.txt").write_text("".join(f"{pre}{n} {pre}{prefix}{n}\n" for n, _ in places), newline="\n")
     (out / "host_stubs.txt").write_text("".join(f"{n}\n" for n in funcs), newline="\n")

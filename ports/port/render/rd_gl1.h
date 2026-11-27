@@ -19,22 +19,19 @@ void rd_gl1_end_frame(void);
 /* f with this palette and fog: a frame the game has handed on, drawn on another thread while it fills the next */
 void rd_gl1_draw_frame(RD_FRAME* f, const uint32_t* palette, const RD_FOG* fog);
 void rd_gl1_size(int width, int height);
-/* the PC's: the frames drawn into a framebuffer object of the GL's of width by height (made again at a new size), in
-   a context another user shares (SDL's renderer). Bound, with the GL's state set as the drawing takes it, and the
-   size set: its texture's name, 0 when the GL has no framebuffer objects. rd_gl1_release then leaves the state at the
-   GL's defaults, framebuffer 0 bound, for the other user */
-unsigned rd_gl1_offscreen(int width, int height);
-void rd_gl1_release(void);
-/* what it drew, as ARGB rows from the top (drawn larger, averaged; nothing when smaller) */
+void rd_gl1_origin(int x, int y);   /* the picture's corner in the framebuffer, cut to it (0, 0 unless set) */
+/* what it drew, as ARGB rows from the top (at RD_WIDTH by RD_HEIGHT only) */
 void rd_gl1_read(uint32_t* argb);
 /* a picture made on the CPU, RD_WIDTH by RD_HEIGHT ARGB rows from the top, drawn over the whole frame */
 void rd_gl1_show(const uint32_t* argb);
+/* a picture over the whole framebuffer, w by h (to 1024) ARGB rows from the top, drawn before the frame (sent again
+   only when fresh): a front end's borders round the picture */
+void rd_gl1_screen(const uint32_t* argb, int w, int h, int fresh);
 void rd_gl1_quit(void);
 
 /* CVS2_GL1 words, also set by a front end: tex16 (16-bit textures as the GPU takes them, not RGBA8), up (drawn
    bottom row first), less (depth tests the other way, the opaque list nearest first), snap=N (the GPU's grid,
-   N a pixel), deep=K, shallow=K (the translucent list's cuts), tl=N, cut=A (its triangles blended by their alpha
-   drawn twice, solid texels first), pool (small textures drawn again and again kept), atlas, order, clut */
+   N a pixel), deep=K, shallow=K (the translucent list's cuts) */
 void rd_gl1_options(const char* words);
 int rd_gl1_ordered(void);           /* the driver orders the translucent list */
 
@@ -43,10 +40,20 @@ typedef struct {
     uint32_t upload_bytes;
     uint32_t us_build, us_draw;     /* the lists put in order, drawing as it goes, and the last draws: a clock read
                                        a frame, not a draw or an upload (on the MiSTer each is a system call) */
+    uint32_t us_scan, us_lists, us_trans, us_flush;     /* of us_build: the scan, the opaque and punch lists (drawn
+                                                           as they go), the translucent list's sort, cuts and puts,
+                                                           and its kept groups drawn (merge) */
+    int trans_tris, parts;          /* the translucent list's triangles, and the parts its deep ones were cut into */
+    int list_batches[3];            /* the draws of each list (opaque, punch, translucent), groups too */
+    int binds;                      /* the textures bound on unit 0 */
+    int split_met, split_param, split_fog;  /* merge: new groups for a triangle that met one it may not pass, and new groups
+                                       where one alike but for its offset (or its fog) was in reach */
 } RD_GL1_STATS;
 
 extern RD_GL1_STATS rd_gl1_stats;   /* the last frame's */
-extern int rd_gl1_timed;            /* us_build and us_draw kept (1); 0: no clock read */
+extern int rd_gl1_trace;            /* 1: the next frame drawn logs each batch's state (a front end sets it) */
+extern int rd_gl1_fog_debug;        /* to find a driver's fault: 0 as it should be, 1 no fog unit, 2 its constant 0 in
+                                       place of the ramp, 3 the ramp a texture of 0s, 4 the ramp (not cfog) */
 
 typedef struct {
     int textures;                   /* the GL textures held for the lists' (not the pool's) */

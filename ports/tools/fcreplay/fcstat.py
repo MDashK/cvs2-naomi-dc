@@ -5,8 +5,6 @@ lists, the random numbers), with both players' switches each game frame as Flyca
 round stops at its first game frame where a fighter, the clock or the random numbers differ, and prints what.
 
   python -I tools/fcreplay/fcstat.py SCRDDIR OUTDIR [--match=N] [--exe=cvs2.exe] [--lag=2] [--j=4]
-      [--write=FILE]   the (first) match's script written to FILE, the executable's addresses in it, and not run:
-                       a replay to watch (FCR_NM: the executable's nm; FCR_BUILD: its build, with us.o)
 CVS2_DECOMP: the decomp (build/cvs2us.map, symbols_us.txt, include/, roms/ with gdl-0008.chd); FCR_BUILD: the
 port's build (the fcr one, -DCVS2_FMAC=OFF, as Flycast Dojo rounds). Fightcade plays the US disc, GDL-0008, and
 so does the port here (its us.o); FCR_VERSION=0007a plays the first disc instead (made-up replays).
@@ -27,7 +25,7 @@ PLW, SIDES = 0x5CC, 2           # a side's team plays in its one PLAYER_WORK
 TEAM = (0x520, 0x534)           # team_pl_type .. stage_cnt: the select's choices
 DUMP = [("pl_work", PLW * SIDES), ("sys_work", 0x200), ("sw_work", 0x28), ("rnd_hi", 4)]
 KEYS = [("start", 0x8000), ("up", 0x0001), ("down", 0x0002), ("left", 0x0004), ("right", 0x0008), ("lk", 0x0010),
-        ("mk", 0x0020), ("hk", 0x0040), ("lp", 0x0100), ("mp", 0x0200), ("hp", 0x0400), ("service", 0x4000)]
+        ("mk", 0x0020), ("hk", 0x0040), ("lp", 0x0100), ("mp", 0x0200), ("hp", 0x0400)]
 # not the fight: the select's and the arcade's records, and the matrices (drawn only, made with the
 # host's float)
 IGNORE = {"score", "gp_point", "cont_gp_point", "rank", "best_rank", "score_rank", "win_rank", "name_flag",
@@ -220,15 +218,13 @@ def script(match, lag):
     return "\n".join(s) + "\n"
 
 
-NAMES = ["pl_work", "sys_work", "sw_work", "rnd_hi", "stage_no"]     # the names a script uses
-
-
 def run_port(text, out, exe):
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "script.txt")
     open(path, "w").write(text)
+    names = ["pl_work", "sys_work", "sw_work", "rnd_hi", "stage_no"]
     e = dict(os.environ)
-    e.update(CVS2_HUNT=path, CVS2_HUNT_SYMS=",".join("%s=0x%X" % (n, SYMS.port[n]) for n in NAMES),
+    e.update(CVS2_HUNT=path, CVS2_HUNT_SYMS=",".join("%s=0x%X" % (n, SYMS.port[n]) for n in names),
              CVS2_HUNT_DUMP=",".join("%s:0x%X" % d for d in DUMP), CVS2_HUNT_TRACE=os.path.join(out, "trace.bin"),
              CVS2_FRAMES="400000", CVS2_CLOCK="946684800", SDL_VIDEODRIVER="offscreen",
              # free play: a replay's side may join mid-fight, with coins the replay doesn't show
@@ -306,10 +302,6 @@ def main():
     global SYMS
     SYMS = syms.Symbols(DECOMP, exe, os.path.join(os.path.dirname(exe), "us.o" if US else "arc.o"), US)
     matches = read_matches(scrd_dir, int(opts["match"]) if "match" in opts else None)
-    if "write" in opts:
-        head = ["sym %s 0x%X" % (n, SYMS.port[n]) for n in NAMES]
-        open(opts["write"], "w", newline="\n").write("\n".join(head) + "\n" + script(matches[0], lag))
-        return
 
     def one(match):
         mo = os.path.join(out, "match_%d" % match.n)

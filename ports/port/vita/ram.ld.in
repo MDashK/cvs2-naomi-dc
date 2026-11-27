@@ -1,0 +1,14 @@
+/* The game's main RAM on the Vita: an output section of its own after .bss, in the eboot's data segment, with the
+   names the programs keep in it (each program's host_ram.ld, from port/tools/gen_host.py --ram-symbol). Names given
+   here are relative to the section, so the loader moves them with it; a --defsym's absolute symbol it would not
+   (vita-elf-create drops relocations to absolute symbols). Made into the build folder by CMakeLists.txt. */
+SECTIONS
+{
+  .cvs2ram (NOLOAD) : ALIGN(4096)
+  {
+    host_vita_ram = . ;
+    . = . + @CVS2_RAM_SIZE@ ;
+@RAM_INCLUDES@
+  }
+}
+INSERT AFTER .bss;
