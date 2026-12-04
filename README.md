@@ -1,7 +1,7 @@
-Capcom vs. SNK 2 - Millionaire Fighting 2001 for PS Vita - v1.00
+Capcom vs. SNK 2 - Millionaire Fighting 2001 for PS Vita & Xbox 360 - v1.10
 ================================================================
 
-A native PS Vita port of the Japanese Dreamcast version, compiled from the game's
+A native PS Vita & Xbox 360 port of the Japanese Dreamcast version, compiled from the game's
 decompiled source (not an emulator).
 
 Based on the code here: https://github.com/gibletto/cvs2-naomi-dc
@@ -15,22 +15,24 @@ What is here
 ------------
 
   cvs2.vpk           the game, for the Vita (install with VitaShell)
+  default.xex        the game, for the Xbox 360 (for a console that runs unsigned code (RGH, JTAG or ABadAvatar), from Aurora, FSD or XeXMenu.)
   cvs2-extract.exe   a Windows tool that takes the game's files from your disc image
 
 
 What you need
 -------------
 
-- A PS Vita or PS TV with HENkaku/Enso (any firmware that runs homebrew VPKs).
+- For the PSVita version: A PS Vita or PS TV with HENkaku/Enso (any firmware that runs homebrew VPKs).
 - ur0:data/libshacccg.suprx, Sony's shader compiler (most vitaGL ports ask for it;
   the vitaGL README says how to extract it).
+- For the Xbox 360 version: a Xbox 360 console that runs unsigned code (RGH, JTAG or ABadAvatar)
 - An image of the Japanese Dreamcast disc: a Redump BIN/CUE, a GDI, or track 3's BIN or ISO.
 
 
-Installing
-----------
+Installing in PS Vita / PSTV
+----------------------------
 
-1. Install cvs2.vpk with VitaShell.
+1. Install cvs2.vpk with VitaShell. / Xbox 360: 
 
 2. On a PC, run cvs2-extract.exe and give it your disc's .cue (or .gdi):
    drop the .cue on the .exe, or run it and answer its two questions, or
@@ -47,8 +49,8 @@ The game reads the files loose only: disc images (CUE, BIN, GDI, ISO, CHD) are n
 on the Vita, as loose files load fastest. Without the files, the game says what is missing.
 
 
-Controls
---------
+Controls in PS Vita / PSTV
+--------------------------
 
   D-pad, left stick        move
   Square, Triangle, L      light, medium, heavy punch
@@ -59,8 +61,8 @@ Controls
 A PS TV's second pad is player 2 (untested).
 
 
-Files on the Vita
------------------
+Files on the Vita / PSTV
+------------------------
 
   ux0:data/cvs2/disc/      the disc's files
   ux0:data/cvs2/cvs2.cfg   settings (optional; scale = fit / integer / stretch, pillars = off)
@@ -69,6 +71,54 @@ Files on the Vita
   ux0:data/cvs2/vmu_save_A1.bin   the memory card
 
 More (settings, switches, how it is built): ports/VITA.md in the source.
+
+
+Installing on the Xbox 360
+--------------------------
+
+1. Copy the CVS2 folder to the console's hard drive (for example Hdd1:\Games\CVS2) or a USB drive.
+
+2. On a PC, run cvs2-extract.exe and give it your disc's .cue (or .gdi):
+   drop the .cue on the .exe, or run it and answer its two questions, or
+
+       cvs2-extract.exe "Capcom vs. SNK 2 - Millionaire Fighting 2001 (Japan).cue"
+
+   It checks the disc and writes the files (about 790 files, 210 MB) to cvs2\disc beside the image.
+
+3. Copy that "disc" folder into the CVS2 folder, so that you have
+
+       CVS2\default.xex
+       CVS2\disc\1ST_READ.BIN   (and the rest)
+
+4. Start default.xex from Aurora, FSD or XeXMenu.
+
+The game reads the files loose only: disc images (CUE, BIN, GDI, ISO, CHD) are not read
+on the console, as loose files load fastest. Without the files, the game says what is missing.
+
+
+Controls on the Xbox 360
+------------------------
+
+  Left stick / D-pad       move
+  X, Y, LB (or LT)         light, medium, heavy punch
+  A, B, RB (or RT)         light, medium, heavy kick
+  START                    start
+  BACK + START (2 s)       back to the dashboard
+
+The six buttons are the Dreamcast pad's X Y L A B R. Controller 2 is player 2.
+The controller vibrates where the game uses the Dreamcast's vibration pack.
+
+
+Files in the Xbox 360's CVS2 folder
+------------------------
+
+  disc\              the disc's files
+  cvs2.cfg           settings (optional; scale = fit / integer / stretch)
+  env.txt            switches, one NAME=value a line (optional)
+  cvs2.log           the last run's log (send it with a bug report)
+  vmu_save_A1.bin    the memory card
+
+More (settings, switches, how it is built): ports/X360.md in the source.
 
 
 Notice
