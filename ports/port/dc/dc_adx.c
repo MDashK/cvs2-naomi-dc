@@ -24,17 +24,17 @@
 
 /* a byte's two samples a pass, and a block's run at a time at the output's rate: the same samples, for the slower
    CPUs */
-#if defined(__3DS__) || defined(PSP) || defined(__vita__)
+#if defined(__3DS__) || defined(PSP) || defined(__vita__) || defined(__XBOX360__)
 #define ADX_RUNS
 #endif
 
 /* the next piece read ahead on the disc's reader */
-#if defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__)
+#if defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__) || defined(__XBOX360__)
 #define ADX_READ_AHEAD
 #endif
 /* the music mixed into the sound thread's frames between the game's too, from what is read ahead (psp_audio.c,
    vita_audio.c) */
-#if defined(__PSP__) || defined(__vita__)
+#if defined(__PSP__) || defined(__vita__) || defined(__XBOX360__)
 #define ADX_EXTRA
 #endif
 

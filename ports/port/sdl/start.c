@@ -20,6 +20,8 @@
 #include "psp_front.h"
 #elif defined(CVS2_MISTER)
 #include "mister_front.h"
+#elif defined(__XBOX360__)
+#include "x360_front.h"
 #else
 #include "sdl_front.h"
 #endif
@@ -32,10 +34,21 @@
 #ifdef __vita__
 #include "vita_front.h"     /* VITA_DATA_DIR */
 #endif
+/* the consoles that read the disc's files loose from a data folder of their own, never an image (cvs2-extract,
+   tools/extract, takes them from one on a PC) */
+#if defined(__vita__)
+#define DATA_DIR VITA_DATA_DIR
+#define LOOSE_ONLY 1
+#define LOOSE_COPY "Copy that folder into ux0:data/."
+#elif defined(__XBOX360__)
+#define DATA_DIR X360_DATA_DIR
+#define LOOSE_ONLY 1
+#define LOOSE_COPY "Copy the disc folder inside it beside default.xex."
+#endif
 
 /* the sound's limiter (aica.c) by default: on the handhelds and the MiSTer; not on the PC, whose sound stays the
    board's mix exactly, clipping and all */
-#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__)
+#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__) || defined(__XBOX360__)
 #define SOUND_LIMIT 1
 #else
 #define SOUND_LIMIT 0
@@ -85,13 +98,14 @@ static const char* beside_exe(const char* path, char* buf, size_t size) {
     if (path[0] == '/' || path[0] == '\\' || (path[0] != 0 && path[1] == ':')) {
         return path;
     }
-#if defined(__vita__)
-    /* a device's path (ux0:data/...) is whole; anything else is in the game's folder: app0: is read-only */
+#if defined(LOOSE_ONLY)
+    /* a device's path (ux0:data/..., game:\...) is whole; anything else is in the data folder (the Vita's app0: is
+       read-only) */
     (void)base;
     if (strchr(path, ':') != NULL) {
         return path;
     }
-    snprintf(buf, size, "%s%s", VITA_DATA_DIR, path);
+    snprintf(buf, size, "%s%s", DATA_DIR, path);
     return buf;
 #elif defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER)
     (void)base;
@@ -269,7 +283,7 @@ static const char* check(int mode, const char* dir) {
 #endif
 #ifdef CVS2_DC
     if (mode == DC) {
-#ifdef __vita__
+#ifdef LOOSE_ONLY
         return dc_disc_missing(dir);    /* the files alone: an image is not read (loose files load fastest) */
 #else
         return dc_disc_check(dir);
@@ -394,7 +408,7 @@ int pick_game(int argc, char** argv) {
     if (mode < 0 || missing[mode] != NULL) {
         char text[4000];
         why = mode < 0 ? PICK_NO_DATA : mode == ARCADE ? PICK_NO_ARCADE : PICK_NO_DC;
-#ifdef __vita__
+#ifdef LOOSE_ONLY
         if (built[DC]) {
             /* the disc's files loose in the folder, as cvs2-extract (port/tools/extract) writes them from an image */
             const char* image = dc_image_find(path[DC]);
@@ -403,7 +417,7 @@ int pick_game(int argc, char** argv) {
                      "Capcom vs. SNK 2 needs the files of the Japanese Dreamcast disc (T-1249M), loose, in %s "
                      "(%s/1ST_READ.BIN and the rest).\n\n"
                      "On a PC, run cvs2-extract.exe and give it your disc's BIN/CUE (or GDI): it writes a cvs2 folder. "
-                     "Copy that folder into ux0:data/.\n\n"
+                     LOOSE_COPY "\n\n"
                      "Disc images (CUE, BIN, GDI, ISO, CHD) are not read directly: loose files keep the loads fast.%s%s%s"
                      "\n\n(%s is missing, or the wrong size.)",
                      path[DC], path[DC], image != NULL ? "\n\nAn image is in the folder (" : "",
@@ -443,7 +457,7 @@ static void unpack_progress(uint32_t done, uint32_t total) {
     }
     mister_unpacking(unpacking, done, total);
 }
-#elif !defined(__3DS__) && !defined(__PSP__)
+#elif !defined(__3DS__) && !defined(__PSP__) && !defined(__XBOX360__)
 /* the window's title says how far it is, and the window keeps answering */
 static void unpack_progress(uint32_t done, uint32_t total) {
     static uint32_t shown = ~0u;
@@ -604,8 +618,8 @@ static int no_room(const char* dir, int free_mb) {
 #endif
 
 /* the disc's files from the image in dir, once; 0 when they could not be had */
-#ifdef __vita__
-__attribute__((unused))     /* the Vita reads loose files only */
+#ifdef LOOSE_ONLY
+__attribute__((unused))     /* the files are read loose only */
 #endif
 static int unpack_disc(const char* dir) {
     const char* image = dc_image_find(dir);
@@ -671,6 +685,9 @@ static int unpack_disc(const char* dir) {
 #elif defined(CVS2_MISTER)
     unpacking = image != NULL ? image : "";
     err = dc_image_unpack(dir, unpack_progress);
+#elif defined(__XBOX360__)
+    (void)image;
+    err = "an image is not read on the Xbox 360";
 #else
     (void)image;
     err = dc_image_unpack(dir, unpack_progress);
@@ -851,7 +868,7 @@ int start_game(void) {
         /* CVS2_UNPACK_AGAIN=1 (tests): the image unpacked even over its files */
         int again = getenv("CVS2_UNPACK_AGAIN") != NULL && atoi(getenv("CVS2_UNPACK_AGAIN")) != 0 &&
                     dc_image_find(path[mode]) != NULL;
-#ifdef __vita__
+#ifdef LOOSE_ONLY
         (void)again;
         if (dc_disc_missing(path[mode]) != NULL) {     /* loose files only (pick_game said so) */
             return 0;

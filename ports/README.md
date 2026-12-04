@@ -1,6 +1,6 @@
 # Ports
 
-Capcom vs. SNK 2 on PC (Windows and Linux), Nintendo 3DS, PSP, PS Vita and MiSTer: the NAOMI arcade game from either of its
+Capcom vs. SNK 2 on PC (Windows and Linux), Nintendo 3DS, PSP, PS Vita, Xbox 360 and MiSTer: the NAOMI arcade game from either of its
 GD-ROMs (the Japanese GDL-0007A, *Millionaire Fighting 2001*, and the American GDL-0008, *Mark of the Millennium
 2001*) and the Japanese Dreamcast version (*Millionaire Fighting 2001*). It is not an emulator. The
 decompiled game, the rest of this repository, is compiled for each machine, and the port does what the NAOMI board
@@ -10,7 +10,8 @@ ports' layers (the NAOMI and Dreamcast hosts, the renderers and the front ends).
 To play on Windows, unzip a release, put the game's data in `roms/cvs2` and `disc` beside `cvs2.exe`, and run it;
 `PLAYING.md` has the keys and settings. On Linux the same, with the `.AppImage`. For the 3DS, see [3DS.md](3DS.md);
 for the PSP, which plays the Dreamcast version only, [PSP.md](PSP.md); for the PS Vita, the Dreamcast version
-too, [VITA.md](VITA.md); for the MiSTer, with the Pinedra GPU core, [MISTER.md](MISTER.md).
+too, [VITA.md](VITA.md); for the Xbox 360 (RGH, JTAG or ABadAvatar), the Dreamcast version as well,
+[X360.md](X360.md); for the MiSTer, with the Pinedra GPU core, [MISTER.md](MISTER.md).
 
 **No game data is included.**
 
@@ -28,8 +29,8 @@ too, [VITA.md](VITA.md); for the MiSTer, with the Pinedra GPU core, [MISTER.md](
 | the files already extracted            | `1ST_READ.BIN` and the rest                             |
 
 The PC, the MiSTer and the PSP read an image where it is (the PSP unpacks a CHD once); the 3DS unpacks it into
-`disc` at the first start. The Vita reads the files alone, loose in `ux0:data/cvs2/disc`: `tools/extract`
-(cvs2-extract, C#) takes them from the image on a PC.
+`disc` at the first start. The Vita and the Xbox 360 read the files alone, loose (`ux0:data/cvs2/disc`, and
+`disc` beside `default.xex`): `tools/extract` (cvs2-extract, C#) takes them from the image on a PC.
 
 Sound: the AICA's own driver runs on an emulated ARM7 with its DSP, and the port decodes the Dreamcast's ADX music.
 
@@ -60,7 +61,7 @@ Library routines the port lacks are stubs that say so in the log (`port/tools/ge
   libraries' calls over them. `snd_drv.c` is that driver as C (`CVS2_SNDNATIVE`): the PC and Linux interpret it
   (exact); the 3DS, MiSTer and PSP run it as C (mode 3), its state the same but its sounds up to about 1 ms early.
 - `port/sdl/` is the PC front end (`start.c` picks the version from the data it finds), `port/ctr/` the 3DS's,
-  `port/psp/` the PSP's, `port/vita/` the Vita's and `port/mister/` the MiSTer's. `port/sys/` runs the game as a coroutine and makes a
+  `port/psp/` the PSP's, `port/vita/` the Vita's, `port/x360/` the Xbox 360's and `port/mister/` the MiSTer's. `port/sys/` runs the game as a coroutine and makes a
   division by zero give 0, as SHC's code did.
 
 ## PC (Windows, MSYS2 mingw32)
@@ -209,6 +210,16 @@ player's guide and has the details.
 
 That makes `build-vita/cvs2.vpk`. The disc's files go loose in `ux0:data/cvs2/disc`; `tools/extract` builds
 `cvs2-extract.exe` (.NET 8), which takes them from a BIN/CUE or GDI.
+
+## Xbox 360 (RXDK-360)
+
+The Dreamcast version alone, as the Vita's: rd_gl1 over D3D9 on a core of its own; [X360.md](X360.md) has the
+details. The game and the port's layers are built as a little-endian world (each C file's memory accesses
+byte-reversed by `tools/x360/leswap.py`), the platform layer as ordinary native code.
+
+    py -3 tools/x360/build.py       (on Windows, with RXDK-360, the Xbox 360 SDK and Visual Studio 2022)
+
+That makes `build-x360/xex/default.xex`. The disc's files go loose in a `disc` folder beside it.
 
 ## MiSTer
 

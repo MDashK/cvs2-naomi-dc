@@ -41,7 +41,7 @@ void s3l_stage(void);                       /* s3l.c, for snd_prepare: the strea
 /* what is mixed after the AICA (the Dreamcast's ADX music): made by snd_prepare, on the game's thread */
 typedef void (*SND_MIXER)(int16_t* buf, int n);
 void snd_set_mixer(SND_MIXER fn);
-#if defined(__3DS__) || defined(__PSP__) || defined(__vita__)
+#if defined(__3DS__) || defined(__PSP__) || defined(__vita__) || defined(__XBOX360__)
 /* its part of a frame between the game's, on the sound thread; 0 when it can't be made, and then the frame isn't */
 typedef int (*SND_EXTRA_MIXER)(int16_t* buf, int n);
 void snd_set_extra_mixer(SND_EXTRA_MIXER fn);

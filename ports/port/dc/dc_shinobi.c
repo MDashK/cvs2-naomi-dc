@@ -113,6 +113,21 @@ Sint32 syRtcGetDate(SYS_RTC_DATE* date) {
 
 /* ---- the controllers ---- */
 
+/* a vibration pack in each pad's second socket (A2, B2), where the host's pads have a motor: vib.c starts it with a
+   power of 1 to 7 and stops it when its time is up (host_vibrate: the Xbox 360's, main_x360.c; the PS TV's pads',
+   main_vita.c) */
+#if defined(__XBOX360__) || defined(__vita__)
+#define HOST_VIBRATES 1
+#endif
+#ifdef HOST_VIBRATES
+void host_vibrate(int pad, int power);      /* 0 stops it */
+static PDS_PERIPHERALINFO vib_info = { PDD_DEVTYPE_VIBRATION };
+
+static int vib_socket(Uint32 port) {
+    return port == 2 || port == 8;          /* A2, B2 */
+}
+#endif
+
 static PDS_PERIPHERALINFO pad_info = { PDD_DEVTYPE_CONTROLLER };
 static PDS_PERIPHERALINFO none_info;
 static PDS_PERIPHERAL pads[4];
@@ -170,6 +185,14 @@ void pdExecPeripheralServer(void) {
 /* a port's first socket (A0, B0, C0, D0) is its controller; the sockets after it hold nothing */
 PDS_PERIPHERAL* pdGetPeripheral(Uint32 port) {
     static PDS_PERIPHERAL none = { 0, 0, 0, 0xFFFFFFFF, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, &none_info };
+#ifdef HOST_VIBRATES
+    static PDS_PERIPHERAL vib[2];
+    if (vib_socket(port)) {
+        vib[port / 6] = none;
+        vib[port / 6].info = &vib_info;
+        return &vib[port / 6];
+    }
+#endif
     return port % 6 == 0 && port < 24 ? &pads[port / 6] : &none;
 }
 
@@ -178,18 +201,35 @@ PDS_PERIPHERALINFO* pdGetPeripheralInfo(Uint32 port) {
 }
 
 Sint32 pdVibMxIsReady(Uint32 port) {
+#ifdef HOST_VIBRATES
+    return vib_socket(port);
+#else
     (void)port;
     return 0;
+#endif
 }
 
 Sint32 pdVibMxStart(Uint32 port, const PDS_VIBPARAM* param) {
+#ifdef HOST_VIBRATES
+    if (vib_socket(port) && param != NULL) {
+        int power = param->power < 0 ? -param->power : param->power;
+        host_vibrate((int)(port / 6), power > 7 ? 7 : power < 1 ? 1 : power);
+    }
+#else
     (void)port;
     (void)param;
+#endif
     return 0;
 }
 
 Sint32 pdVibMxStop(Uint32 port) {
+#ifdef HOST_VIBRATES
+    if (vib_socket(port)) {
+        host_vibrate((int)(port / 6), 0);
+    }
+#else
     (void)port;
+#endif
     return 0;
 }
 

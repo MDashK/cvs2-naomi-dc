@@ -13,3 +13,5 @@ eeprom.bin
 backup.bin
 vmu_save_*
 *.bmp
+# MSBuild's empty output folder (tools/x360/build.py puts everything in build-x360)
+port/x360/msbuild/Release/

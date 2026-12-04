@@ -10,6 +10,10 @@ project(cvs2_ports C)
 if(VITA)
     include("${VITASDK}/share/vita.cmake" REQUIRED)
 endif()
+# the relocatable links (a program's objects, the host's layers); the Xbox 360's toolchain file names its own
+if(NOT CVS2_RELOC_LINKER)
+    set(CVS2_RELOC_LINKER ${CMAKE_C_COMPILER})
+endif()
 if(WIN32)
     enable_language(RC)
     set(CVS2_VERSION "dev" CACHE STRING "the version in the executables' Windows version information")
@@ -68,6 +72,9 @@ if(PSP)
     set(RAM_DEFAULTS 0x0A000000 0x01000000)
 elseif(VITA)
     set(RAM_DEFAULTS 0x0C000000 0x01000000)     # the Dreamcast's alone (the base unused: CVS2_RAM_SYMBOL)
+elseif(XBOX360)
+    # the Dreamcast's alone, in the 360's 64 KB-page virtual space (port/x360/x360_plat.cpp reserves it first)
+    set(RAM_DEFAULTS 0x50000000 0x01000000)
 else()
     set(RAM_DEFAULTS 0x0C000000 0x02000000)
 endif()
@@ -135,7 +142,7 @@ endif()
 # the game's C as SHC took it
 # -O2 on the MiSTer, gated by the PC's and Fightcade's checks, and on the Vita (the same ARM code); the others' stays
 # until gated on their hardware
-if(CVS2_MISTER OR VITA)
+if(CVS2_MISTER OR VITA OR XBOX360)
     set(CVS2_GAME_OPT -O2 CACHE STRING "the game's C's optimization")
 else()
     set(CVS2_GAME_OPT -O1 CACHE STRING "the game's C's optimization")
@@ -146,6 +153,15 @@ set(GAME_OPTIONS
     -fno-toplevel-reorder -fno-zero-initialized-in-bss
     # every routine kept, in its place: the image's tables point at statics (port/tools/gen_host.py)
     -fkeep-static-functions -fno-inline-functions-called-once)
+if(XBOX360)
+    # clang has no -fno-toplevel-reorder or -fkeep-static-functions: tools/x360/cc_le.py keeps the statics instead
+    # (-femit-all-decls and leswap.py --keep-statics); what clang makes errors of in the decomp's old C stays a
+    # warning, which -w hides
+    list(REMOVE_ITEM GAME_OPTIONS -fno-toplevel-reorder -fkeep-static-functions -fno-inline-functions-called-once)
+    list(APPEND GAME_OPTIONS -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
+         -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=return-type
+         -Wno-error=incompatible-function-pointer-types)
+endif()
 # floats in single precision, as the SH-4's: x87's wider ones round differently
 set(HOST_FLOAT)
 if(WIN32 OR CMAKE_SYSTEM_PROCESSOR MATCHES "x86|i686|AMD64|i386")
@@ -169,7 +185,7 @@ if(us_type STREQUAL BOOL)   # a folder configured when it was an option, whose d
 endif()
 set(CVS2_US AUTO CACHE STRING "the US disc's game (GDL-0008) beside GDL-0007A's: AUTO, ON or OFF")
 if(CVS2_US STREQUAL AUTO)
-    if(EXISTS ${CVS2_DECOMP}/cvs2us.sub AND NOT PSP AND NOT VITA)
+    if(EXISTS ${CVS2_DECOMP}/cvs2us.sub AND NOT PSP AND NOT VITA AND NOT XBOX360)
         set(US ON)
     else()
         set(US OFF)
@@ -191,7 +207,7 @@ option(CVS2_PSP_ORDER "PSP: the busiest routines together at the start of the pr
 set(CVS2_PSP_TITLE "Capcom vs. SNK 2" CACHE STRING "PSP: the title the XMB shows (a test build's own, to tell it apart)")
 set(CVS2_VITA_TITLE "Capcom vs. SNK 2" CACHE STRING "Vita: the title under the bubble")
 set(CVS2_VITA_TITLEID "CVSK00002" CACHE STRING "Vita: the title ID (9 characters: 4 capitals, 5 digits)")
-set(CVS2_VITA_VERSION "01.00" CACHE STRING "Vita: the version, NN.NN")
+set(CVS2_VITA_VERSION "01.10" CACHE STRING "Vita: the version, NN.NN")
 option(CVS2_PSP_LINES "PSP: debug lines in the program, for a sampled run's source lines (the main CPU's code unchanged)" OFF)
 if(PSP AND CVS2_PSP_LINES)
     add_compile_options(-g)
@@ -347,9 +363,23 @@ elseif(VITA)
     set_source_files_properties(${PORT}/vita/vita_sys.c PROPERTIES
                                 COMPILE_DEFINITIONS "CVS2_VITA_TITLEID=\"${CVS2_VITA_TITLEID}\"")
     set(SYS_SOURCES ${PORT}/sys/coro_vita.c ${PORT}/sys/divzero_arm.c)
-    set(FRONT_SOURCES ${PORT}/vita/main_vita.c ${PORT}/vita/vita_sys.c ${PORT}/vita/vita_audio.c ${PORT}/sdl/start.c
+    set(FRONT_SOURCES ${PORT}/vita/main_vita.c ${PORT}/vita/vita_sys.c ${PORT}/vita/vita_audio.c ${PORT}/vita/vita_io.c
+        ${PORT}/sdl/start.c
         ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/front_art.c ${PORT}/sdl/front_ground.c
         ${PORT}/render/rd_gl1.c ${PORT}/render/rd_gl1_tex.c ${PORT}/mister/mister_reader.c)
+elseif(XBOX360)
+    # port/x360's front end: as the Vita's, the lists drawn by the GPU through rd_gl1, here over D3D9
+    # (port/x360/msbuild/gl_d3d9.cpp, native code); everything here is the little-endian world (tools/x360/cc_le.py)
+    set(CVS2_SDL3 OFF)
+    set_source_files_properties(${PORT}/render/rd_gl1.c ${PORT}/nl/nl_obj.c ${PORT}/render/rd.c ${PORT}/nl/nl_matha.c
+                                PROPERTIES COMPILE_OPTIONS -O3)
+    set(HOST_SOURCES ${PORT}/render/rd_soft.c)
+    set(SYS_SOURCES ${PORT}/x360/coro_x360.c)
+    set(FRONT_SOURCES ${PORT}/x360/main_x360.c ${PORT}/x360/x360_sys.c ${PORT}/x360/x360_audio.c ${PORT}/sdl/start.c
+        ${PORT}/x360/x360_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/front_art.c ${PORT}/sdl/front_ground.c
+        ${PORT}/render/rd_gl1.c ${PORT}/render/rd_gl1_tex.c ${PORT}/x360/x360_libc.c ${PORT}/mister/mister_reader.c)
+    # the C library's calls the world makes, little-endian: native code, compiled as it is (cc_le.py)
+    set_source_files_properties(${PORT}/x360/x360_libc.c PROPERTIES COMPILE_DEFINITIONS X360_NATIVE)
 else()
     set(HOST_SOURCES ${PORT}/render/rd_soft.c)
     if(CVS2_SDL3)
@@ -448,6 +478,8 @@ elseif(VITA)
         SDL2 SceDisplay_stub SceCtrl_stub SceAudio_stub SceAudioIn_stub SceSysmodule_stub SceGxm_stub
         SceCommonDialog_stub SceAppMgr_stub SceAppUtil_stub SceTouch_stub SceHid_stub SceMotion_stub ScePower_stub
         SceIme_stub SceKernelDmacMgr_stub png z pthread)
+elseif(XBOX360)
+    # no SDL: port/x360 makes its own threads (x360_save.c), through the native layer
 elseif(NOT NINTENDO_3DS)
     find_package(SDL2 REQUIRED)
     set(SDL_LIBS SDL2::SDL2main SDL2::SDL2)
@@ -637,7 +669,7 @@ function(cvs2_program NAME)
         set(BSS_RENAME --rename-section .bss=.pbss.${NAME})
     endif()
     add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${NAME}.o
-        COMMAND ${CMAKE_C_COMPILER} -r -nostdlib -Wl,-d ${RELOC_FLAGS} ${PROGRAM_WRAPS} @${OUT}/host_alias.rsp
+        COMMAND ${CVS2_RELOC_LINKER} -r -nostdlib -Wl,-d ${RELOC_FLAGS} ${PROGRAM_WRAPS} @${OUT}/host_alias.rsp
                 @${OUT}/span_begin.rsp @${OUT}/game_objects.rsp @${OUT}/gen_objects.rsp @${OUT}/span_end.rsp
                 -o ${OUT}/all.o
         COMMAND ${CMAKE_OBJCOPY} --redefine-syms=${OUT}/host_rename.txt -G ${SYM_PREFIX}${NAME}_program ${BSS_RENAME}
@@ -654,7 +686,7 @@ endfunction()
 # cache_inv; the Dreamcast controllers and memory cards the game's VMS setting asks for are none (maple.c). With
 # CVS2_US the US disc's game too, the same modules with TARGET_US (and so CVS2_REV2, not TARGET_DC): both discs' test
 # program is the same, and goes back to the game that started it (naomi_game). The PSP has the Dreamcast's alone.
-if(NOT PSP AND NOT VITA)
+if(NOT PSP AND NOT VITA AND NOT XBOX360)
     cvs2_program(arc PROGRAM arcade SUB cvs2.sub SYMBOLS symbols.txt POINTERS pointers.tsv TABLE 0x360
                  BSS 0x0C1AC5AC 0x0C2B49C8 OTHER test SOURCES ${ARC_SOURCES} HOST cvs2_port cvs2_lib LOCAL ${PORT}/naomi/maple.c)
     cvs2_program(test PROGRAM test SUB cvs2test.sub SYMBOLS symbols_test.txt POINTERS pointers_test.tsv TABLE 0x3C0
@@ -733,6 +765,34 @@ function(cvs2_art DIR)
 endfunction()
 
 # an executable of the host and one or more programs (arc and test, dc), with the front end told which
+# the Xbox 360: no executable here. The little-endian world's objects (the host's layers, the programs, the front end)
+# go into one archive, with the programs' fixed addresses as an object of absolute names and the C library's calls
+# that write through a pointer renamed to the native layer's (tools/x360/archive.py, le_names.txt); build.py then
+# links it with the native layer (port/x360/msbuild) into default.xex
+function(cvs2_x360_archive TARGET OBJECTS DEFS)
+    add_library(${TARGET}_front OBJECT ${FRONT_SOURCES} ${PORT}/sys/restart.c)
+    target_include_directories(${TARGET}_front PRIVATE ${PORT}/include ${PORT}/render ${PORT}/snd ${PORT}/nl
+                               ${PORT}/x360 ${PORT}/sdl ${PORT}/sys ${CMAKE_BINARY_DIR}/gen)
+    target_compile_definitions(${TARGET}_front PRIVATE ${DEFS})
+    target_compile_options(${TARGET}_front PRIVATE -O2 -std=gnu17 -fwrapv -fno-strict-aliasing -fsigned-char -Wall)
+    # the logo and the ground for the screens before the game (port/sdl/front_art.c, front_ground.c)
+    cvs2_art(${CMAKE_BINARY_DIR}/gen front_logo.h:c-logo front_ground.h:c-ground-640x480)
+    set(DEFSYMS)
+    foreach(p ${ARGN})
+        list(APPEND DEFSYMS ${GEN}/${p}/host_defsyms.rsp)
+    endforeach()
+    set(XOUT ${CMAKE_BINARY_DIR}/x360)
+    file(GENERATE OUTPUT ${XOUT}/${TARGET}_objects.txt
+         CONTENT "$<JOIN:${OBJECTS};$<TARGET_OBJECTS:${TARGET}_front>,\n>\n")
+    add_custom_command(OUTPUT ${XOUT}/${TARGET}.lib
+        COMMAND ${Python3_EXECUTABLE} ${X360_TOOLS}/archive.py ${CMAKE_C_COMPILER} ${CMAKE_AR} ${XOUT}/${TARGET}.lib
+                ${XOUT}/${TARGET}_objects.txt ${DEFSYMS}
+        DEPENDS ${OBJECTS} ${TARGET}_front $<TARGET_OBJECTS:${TARGET}_front> ${DEFSYMS} ${XOUT}/${TARGET}_objects.txt
+                ${X360_TOOLS}/archive.py ${X360_TOOLS}/le_names.txt ${X360_TOOLS}/elftool.py
+        COMMENT "The little-endian world in one archive for default.xex")
+    add_custom_target(${TARGET} ALL DEPENDS ${XOUT}/${TARGET}.lib)
+endfunction()
+
 function(cvs2_executable TARGET)
     set(HOST_LIBS cvs2_port cvs2_lib)
     set(OBJECTS ${CMAKE_BINARY_DIR}/${TARGET}_host.o $<TARGET_OBJECTS:cvs2_sys>)
@@ -764,11 +824,15 @@ function(cvs2_executable TARGET)
         list(APPEND RENAME --redefine-sym ${SYM_PREFIX}span_${s}=${SYM_PREFIX}host_span_${s})
     endforeach()
     add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${TARGET}_host.o
-        COMMAND ${CMAKE_C_COMPILER} -r -nostdlib ${RELOC_FLAGS} ${TRIG_WRAPS} @${HOST_RSP} -o ${GEN}/${TARGET}_host_all.o
+        COMMAND ${CVS2_RELOC_LINKER} -r -nostdlib ${RELOC_FLAGS} ${TRIG_WRAPS} @${HOST_RSP} -o ${GEN}/${TARGET}_host_all.o
         COMMAND ${CMAKE_OBJCOPY} ${RENAME} ${GEN}/${TARGET}_host_all.o ${CMAKE_BINARY_DIR}/${TARGET}_host.o
         DEPENDS ${HOST_DEPENDS} ${HOST_RSP}
         COMMENT "Making the host's layers one relocatable for ${TARGET}")
     set_source_files_properties(${CMAKE_BINARY_DIR}/${TARGET}_host.o PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    if(XBOX360)
+        cvs2_x360_archive(${TARGET} "${OBJECTS}" "${DEFS}" ${ARGN})
+        return()
+    endif()
     add_executable(${TARGET} ${OBJECTS} ${FRONT_SOURCES} ${PORT}/sys/restart.c)
     if(CVS2_PGO_LINK)
         target_link_options(${TARGET} PRIVATE ${CVS2_PGO_LINK})
@@ -898,6 +962,10 @@ function(cvs2_executable TARGET)
             target_include_directories(${TARGET} PRIVATE ${PORT}/vita ${PORT}/sdl ${VITA_SDL_INCLUDE})
             target_link_options(${TARGET} PRIVATE -Wl,-Map=${CMAKE_BINARY_DIR}/${TARGET}.map
                                 -Wl,--wrap=shark_compile_shader_extended)  # a shader that fails, logged (main_vita.c)
+            # the disc's files read with sceIo, one request a read (port/vita/vita_io.c)
+            target_link_options(${TARGET} PRIVATE
+                -Wl,--wrap=fopen,--wrap=fread,--wrap=fwrite,--wrap=fseek,--wrap=ftell,--wrap=fclose,--wrap=ferror
+                -Wl,--wrap=feof,--wrap=setvbuf)
             # the game's RAM as a section of the data segment, with each program's kept names relative to it
             set(RAM_INCLUDES "")
             foreach(p ${ARGN})
@@ -984,13 +1052,15 @@ if(PSP)
     cvs2_executable(cvs2dc dc)
 elseif(VITA)
     cvs2_executable(cvs2 dc)        # the Dreamcast version alone, in the VPK's eboot
+elseif(XBOX360)
+    cvs2_executable(cvs2 dc)        # the Dreamcast version alone, in default.xex
 elseif(CVS2_DC)
     cvs2_executable(cvs2 ${ARCADE_PROGRAMS} dc)
 else()
     cvs2_executable(cvs2 ${ARCADE_PROGRAMS})
 endif()
 # the Dreamcast alone, while its host layer is young
-if(CVS2_DC AND NOT NINTENDO_3DS AND NOT PSP AND NOT VITA)
+if(CVS2_DC AND NOT NINTENDO_3DS AND NOT PSP AND NOT VITA AND NOT XBOX360)
     cvs2_executable(cvs2dc dc)
 endif()
 
@@ -1014,7 +1084,7 @@ if(WIN32)
                 PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
                 POST_EXCLUDE_REGEXES "[Ss][Yy][Ss][Tt][Ee][Mm]32" "[Ss][Yy][Ss][Ww][Oo][Ww]64"
             RUNTIME DESTINATION .)
-elseif(NOT NINTENDO_3DS AND NOT PSP AND NOT VITA)
+elseif(NOT NINTENDO_3DS AND NOT PSP AND NOT VITA AND NOT XBOX360)
     install(TARGETS ${INSTALL_TARGETS} RUNTIME DESTINATION .)
     if(LINUX_X86 AND TARGET SDL3::SDL3-shared)
         get_target_property(SDL_CONFIGS SDL3::SDL3-shared IMPORTED_CONFIGURATIONS)
@@ -1024,7 +1094,7 @@ elseif(NOT NINTENDO_3DS AND NOT PSP AND NOT VITA)
         install(FILES ${SDL_SO} DESTINATION . RENAME ${SDL_SONAME})
     endif()
 endif()
-if(NOT NINTENDO_3DS AND NOT PSP AND NOT VITA)
+if(NOT NINTENDO_3DS AND NOT PSP AND NOT VITA AND NOT XBOX360)
     install(FILES ${PORT}/dist/PLAYING.md DESTINATION .)
     install(CODE "if(NOT EXISTS \"\${CMAKE_INSTALL_PREFIX}/cvs2.cfg\")
         file(INSTALL \"${PORT}/dist/cvs2.cfg\" DESTINATION \"\${CMAKE_INSTALL_PREFIX}\")

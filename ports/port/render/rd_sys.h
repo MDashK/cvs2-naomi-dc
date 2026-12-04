@@ -18,6 +18,19 @@ typedef int RD_SEM;
 #define SDL_CreateThread(f, name, data) ((void)(f), (void*)NULL)
 #define SDL_GetPerformanceCounter() ((uint64_t)clock())
 #define SDL_GetPerformanceFrequency() ((uint64_t)CLOCKS_PER_SEC)
+#elif defined(__XBOX360__)
+/* the 360 draws with its GPU (rd_gl1 over D3D9, port/x360); rd_soft draws only the screens before the game and the
+   test program's text, on the one thread. The clock is the native layer's */
+#include <stdint.h>
+uint64_t plat_time_us(void);
+typedef int RD_SEM;
+#define rd_sem_wait(s) ((void)(s))
+#define rd_sem_post(s) ((void)(s))
+#define rd_cpu_count() 1
+#define SDL_CreateSemaphore(n) ((RD_SEM*)NULL)
+#define SDL_CreateThread(f, name, data) ((void)(f), (void*)NULL)
+#define SDL_GetPerformanceCounter() plat_time_us()
+#define SDL_GetPerformanceFrequency() ((uint64_t)1000000u)
 #elif defined(CVS2_MISTER) || defined(RD_PTHREADS)
 /* POSIX threads: the MiSTer's two A9 cores, or a bench without SDL */
 #include <pthread.h>

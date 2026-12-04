@@ -30,7 +30,9 @@ The PC build links [SDL](https://libsdl.org), and the Windows and Linux releases
 [PSPSDK](https://github.com/pspdev/pspsdk)'s libraries (BSD). The PS Vita build links
 [VitaSDK](https://vitasdk.org)'s libraries, its SDL2 (zlib), and Rinnegatamante's
 [vitaGL](https://github.com/Rinnegatamante/vitaGL), vitaShaRK and libmathneon, under the licenses in their
-repositories. The MiSTer package's `MiSTer_CVS2` is built from
+repositories. The Xbox 360 build is made with RXDK-360's clang toolset and links its C and C++ libraries
+(picolibc, libc++) and the Xbox 360 SDK's; `tools/x360/leswap.py` comes from the same author's Daytona USA DX and
+Sega Rally Xbox 360 ports. The MiSTer package's `MiSTer_CVS2` is built from
 [Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer), and carries its licence and source (`MISTER.md`).
 
 The Linux AppImage starts with [AppImage's type-2 runtime](https://github.com/AppImage/type2-runtime) (release

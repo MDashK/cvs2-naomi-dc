@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <changeinfo>
-  <changes app_ver="@CVS2_VITA_VERSION@">
+  <changes app_ver="01.00">
     <![CDATA[
 Capcom vs. SNK 2 - native PS Vita port<br>
 Port by MDashK / AI assisted by Claude<br>
@@ -12,6 +12,18 @@ Port by MDashK / AI assisted by Claude<br>
 <br>
 Data: the Japanese Dreamcast disc's files, loose, in ux0:data/cvs2/disc/<br>
 (cvs2-extract.exe takes them from your BIN/CUE or GDI on a PC)<br>
+    ]]>
+  </changes>
+  <changes app_ver="@CVS2_VITA_VERSION@">
+    <![CDATA[
+Version @CVS2_VITA_VERSION@<br>
+Port by MDashK / AI assisted by Claude<br>
+<br>
+- The 3D stages' triangles grouped faster (Nairobi and the others): fewer drops<br>
+- The disc's files read in one request a read: shorter loads (the groove select)<br>
+- PS TV: player 1's L2 and R2 work, player 2's left stick works<br>
+- PS TV: the pads vibrate where the game uses the Dreamcast's vibration pack<br>
+- cvs2-extract.exe also tells how to set up the Xbox 360 version's files<br>
     ]]>
   </changes>
 </changeinfo>

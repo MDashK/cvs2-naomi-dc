@@ -204,6 +204,7 @@ void vita_start(void) {
     /* the arcade's image (159 MB) through a cache of what the heap spares: 64 MB (naomi_gd.c's default here, which a
        restart puts back) */
     sceCtrlSetSamplingMode(SCE_CTRL_MODE_ANALOG);
+    sceCtrlSetSamplingModeExt(SCE_CTRL_MODE_ANALOG);   /* the extended calls' (a PS TV's pads): their sticks too */
 }
 
 int vita_quit_held(void) {

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Capcom vs. SNK 2 for the Xbox 360: default.xex. Run tools\x360\build.py: it builds the little-endian world with
+  CMake (build-x360\x360\cvs2.lib: the game, the port's layers and the front end, through tools\x360\cc_le.py), then
+  this project compiles the native layer (x360_plat.cpp, gl_d3d9.cpp) and links them with RXDK-360's clang toolset.
+  CvS2Lib and CvS2Out are given by build.py.
+-->
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Xbox 360">
+      <Configuration>Release</Configuration>
+      <Platform>Xbox 360</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{7C2A9E14-3B5D-4F60-9A21-C5E8D04B1F37}</ProjectGuid>
+    <Keyword>Xbox360Proj</Keyword>
+    <RootNamespace>cvs2</RootNamespace>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>clang</PlatformToolset>
+    <RxdkClangXdkHeaders>true</RxdkClangXdkHeaders>
+    <RxdkClangCppStd>c++14</RxdkClangCppStd>
+    <RxdkClangDebug>true</RxdkClangDebug>
+    <RxdkClangOpt>-O2</RxdkClangOpt>
+    <CharacterSet>MultiByte</CharacterSet>
+    <!-- no copy to a console's drive after the build (build.py makes the test folder) -->
+    <DeploymentType>Xenia</DeploymentType>
+    <RxdkXeniaPath>E:\_S3AIR_X360\xenia_canary_windows\xenia_canary.exe</RxdkXeniaPath>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <CvS2Out Condition="'$(CvS2Out)' == ''">$(MSBuildProjectDirectory)\..\..\..\build-x360\xex\</CvS2Out>
+    <CvS2Lib Condition="'$(CvS2Lib)' == ''">$(MSBuildProjectDirectory)\..\..\..\build-x360\x360\cvs2.lib</CvS2Lib>
+    <OutDir>$(CvS2Out)</OutDir>
+    <IntDir>$(CvS2Out)obj\</IntDir>
+    <ImageXexOutput>$(OutDir)default.xex</ImageXexOutput>
+    <RxdkClangLibs>$(CvS2Lib)</RxdkClangLibs>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>_XBOX;NDEBUG;__XBOX360__;CVS2_RAM_BASE=0x50000000;CVS2_RAM_SIZE=0x01000000;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(MSBuildProjectDirectory);$(MSBuildProjectDirectory)\..;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>xapilib.lib;d3d9.lib;xgraphics.lib;xaudio2.lib;xmcore.lib;xboxkrnl.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <ImageXex>
+      <ImageXexOutput>$(OutDir)default.xex</ImageXexOutput>
+    </ImageXex>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="x360_plat.cpp" />
+    <ClCompile Include="gl_d3d9.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

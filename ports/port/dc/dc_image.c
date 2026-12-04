@@ -1107,7 +1107,7 @@ static void disc_give(void) {
 }
 #define DISC_LOCK() disc_take()
 #define DISC_UNLOCK() disc_give()
-#elif defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__)
+#elif defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__) || defined(__XBOX360__)
 void host_disc_lock(int on);    /* psp_reader.c, mister_reader.c (the MiSTer's and the Vita's) */
 static void disc_lock_init(void) {
 }

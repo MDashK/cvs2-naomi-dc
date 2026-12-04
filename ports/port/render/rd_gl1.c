@@ -1526,7 +1526,9 @@ typedef struct {
     int canon;                      /* its state's st_canon */
     int zfree;                      /* its triangles all zmerge's */
     uint32_t offset;
-    float x0, y0, x1, y1;           /* its triangles' box on the screen */
+    int x0, y0, x1, y1;             /* its triangles' box on the screen, in whole pixels and a margin (box_lo, box_hi):
+                                       integers, as each triangle reads up to MERGE_BACK boxes, and on the Xbox 360 a
+                                       float read from memory costs a little-endian one many times an integer's */
 } TGROUP;
 
 #define MERGE_BACK 48               /* the groups a triangle may go back over */
@@ -1542,8 +1544,19 @@ static int merged;                  /* the groups drawn this frame */
 static int grow(void** p, int* room, int want, size_t size);
 
 /* a translucent triangle kept in the last group alike it can go back to over groups it doesn't meet, else a new one */
+/* a box's edge in whole pixels, two beyond the corner's (snapping moves a corner less than a pixel, and the cast
+   cuts towards zero) */
+static int box_lo(float v) {
+    return v > -65536.0f ? (v < 65536.0f ? (int)v - 2 : 65534) : -65538;
+}
+
+static int box_hi(float v) {
+    return v < 65536.0f ? (v > -65536.0f ? (int)v + 2 : -65534) : 65538;
+}
+
 static void merge_put(int list, const RD_TRI* t, const RD_STATE* s, const GV* tri, uint32_t off, int fog, int fogq) {
-    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    float fx0 = 1e9f, fy0 = 1e9f, fx1 = -1e9f, fy1 = -1e9f;
+    int x0, y0, x1, y1;
     int k, g, found = -1, met = 0, alike = 0;
     int zf = merge_z && list != RD_TRANS && s->zwrite && s->depth != RD_NEVER && s->depth != RD_EQUAL &&
              s->depth != RD_NOTEQUAL && s->depth != RD_ALWAYS &&
@@ -1552,11 +1565,11 @@ static void merge_put(int list, const RD_TRI* t, const RD_STATE* s, const GV* tr
     TGROUP* p;
     (void)tri;
     for (k = 0; k < 3; k++) {
-        float x = t->v[k].x, y = t->v[k].y;     /* the screen's: snapping moves a corner less than a pixel */
-        x0 = x < x0 ? x : x0, x1 = x > x1 ? x : x1;
-        y0 = y < y0 ? y : y0, y1 = y > y1 ? y : y1;
+        float x = t->v[k].x, y = t->v[k].y;     /* the screen's */
+        fx0 = x < fx0 ? x : fx0, fx1 = x > fx1 ? x : fx1;
+        fy0 = y < fy0 ? y : fy0, fy1 = y > fy1 ? y : fy1;
     }
-    x0 -= 1.0f, y0 -= 1.0f, x1 += 1.0f, y1 += 1.0f;
+    x0 = box_lo(fx0), y0 = box_lo(fy0), x1 = box_hi(fx1), y1 = box_hi(fy1);
     for (g = ntg - 1; g >= 0 && g >= ntg - MERGE_BACK; g--) {
         p = &tg[g];
         if (p->canon == canon && p->list == list) {
@@ -1583,7 +1596,7 @@ static void merge_put(int list, const RD_TRI* t, const RD_STATE* s, const GV* tr
         p->state = t->state, p->fog = fog, p->fogq = fogq, p->offset = off, p->ntris = 0, p->list = list;
         p->zfree = zf;
         p->canon = canon;
-        p->x0 = p->y0 = 1e9f, p->x1 = p->y1 = -1e9f;
+        p->x0 = p->y0 = 1 << 30, p->x1 = p->y1 = -(1 << 30);
     }
     if (!grow((void**)&tgv, &maxtt, 3 * (ntt + 1), sizeof *tgv)) {
         return;

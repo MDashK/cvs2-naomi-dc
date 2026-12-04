@@ -546,19 +546,51 @@ static uint32_t pad_bits(const SceCtrlData* p, int* coin, int* test, int first) 
     return bits;
 }
 
+/* a PS TV's paired pad in port 1 (player 1's) or 2 (player 2's): a DualShock 3 or 4 there. The ports' types read
+   again each second, as a pad is paired or let go */
+static int paired(int port) {
+    static SceCtrlPortInfo info;
+    static unsigned asked = ~0u;
+    if (asked == ~0u || presented - asked >= 60) {
+        memset(&info, 0, sizeof info);
+        sceCtrlGetControllerPortInfo(&info);
+        asked = presented;
+    }
+    return port > 0 && port < 5 && (info.port[port] == SCE_CTRL_TYPE_DS3 || info.port[port] == SCE_CTRL_TYPE_DS4);
+}
+
+/* the Dreamcast's vibration pack (dc_shinobi.c), as a PS TV pad's motors: power 1 to 7, 0 stops them (the Vita itself
+   has none) */
+void host_vibrate(int pad, int power) {
+    SceCtrlActuator a;
+    if (!paired(pad + 1)) {
+        return;
+    }
+    memset(&a, 0, sizeof a);
+    a.large = (unsigned char)(power * 255 / 7);
+    a.small = (unsigned char)(power * 255 / 14);
+    sceCtrlSetActuator(pad + 1, &a);
+}
+
 static void read_input(void) {
-    SceCtrlData p;
+    SceCtrlData p, e;
     int coin = 0, test = 0;
     memset(&input, 0, sizeof input);
     memset(&p, 0, sizeof p);
     p.lx = p.ly = 128;
     if (sceCtrlPeekBufferPositive(0, &p, 1) >= 0) {
+        /* a PS TV's first pad as the extended call reads it too: the plain one gives its L1 and R1 as the Vita's L
+           and R, but not its L2 and R2 */
+        memset(&e, 0, sizeof e);
+        if (paired(1) && sceCtrlPeekBufferPositiveExt2(1, &e, 1) >= 0) {
+            p.buttons |= e.buttons;
+        }
         input.player[0] = pad_bits(&p, &coin, &test, 1);
     }
-    /* a PS TV's second pad, player 2 */
+    /* a PS TV's second pad, player 2: its sticks too, as the extended calls' analog sampling is on (vita_sys.c) */
     memset(&p, 0, sizeof p);
     p.lx = p.ly = 128;
-    if (sceCtrlPeekBufferPositiveExt2(2, &p, 1) >= 0) {
+    if (paired(2) && sceCtrlPeekBufferPositiveExt2(2, &p, 1) >= 0) {
         input.player[1] = pad_bits(&p, &coin, &test, 0);
     }
     input.coin = coin;
@@ -894,6 +926,8 @@ int main(int argc, char** argv) {
             quit = 1;
         }
     }
+    host_vibrate(0, 0);
+    host_vibrate(1, 0);
     pipe_stop();
     sdl_save_flush();
     vita_audio_close();

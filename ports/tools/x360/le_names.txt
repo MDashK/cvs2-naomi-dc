@@ -1,0 +1,34 @@
+# C library calls the little-endian world makes that write a multi-byte value through a pointer, or take a path:
+# renamed in its objects (archive.py, elftool.py objcopy) to the native layer's versions (port/x360/msbuild/
+# x360_libc.cpp), which store little-endian and turn the port's / into the 360's \
+fopen le_fopen
+freopen le_freopen
+open le_open
+stat le_stat
+fstat le_fstat
+opendir le_opendir
+mkdir le_mkdir
+remove le_remove
+rename le_rename
+unlink le_unlink
+access le_access
+time le_time
+localtime le_localtime
+gmtime le_gmtime
+clock_gettime le_clock_gettime
+gettimeofday le_gettimeofday
+strtol le_strtol
+strtoul le_strtoul
+strtoll le_strtoll
+strtoull le_strtoull
+strtod le_strtod
+strtof le_strtof
+sscanf le_sscanf
+fread le_fread
+fwrite le_fwrite
+fseek le_fseek
+ftell le_ftell
+fclose le_fclose
+fflush le_fflush
+ferror le_ferror
+feof le_feof

@@ -1,0 +1,12 @@
+# texture environments rd_gl1 sets, one a line (gl_d3d9.cpp logs the ones met with no shader of their own):
+# tools/x360/gen_combos.py makes a pixel shader for each
+MOD:Tc,Pc/REP:Ta - -
+MOD:Tc,Pc/MOD:Ta,Pa - -
+- - -
+MOD:Tc,Pc/REP:Ka - -
+MOD:Tc,Pc/MOD:Ka,Pa - -
+MOD:Tc,Pc/REP:Ka - INT:Kc,Vc,Pa/REP:Ka
+MOD:Tc,Pc/REP:Ta - INT:Kc,Vc,Ka/REP:Va
+MOD:Tc,Pc/MOD:Ka,Pa - INT:Kc,Vc,Ka/REP:Va
+MOD:Tc,Pc/MOD:Ta,Pa - INT:Kc,Vc,Ka/REP:Va
+MOD:Tc,Pc/REP:Ka - INT:Kc,Vc,Ka/REP:Va

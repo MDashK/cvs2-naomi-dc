@@ -15,3 +15,5 @@ __pycache__/
 /_dist/
 bin/
 obj/
+# arcade data placed for testing (never published)
+/roms/

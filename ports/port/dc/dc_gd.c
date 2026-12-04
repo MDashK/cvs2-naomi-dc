@@ -20,7 +20,7 @@
 #include "frame_log.h"
 
 /* the 3DS, the PSP, the MiSTer and the Vita read the disc on a thread of their own (host_read_start and the rest) */
-#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__)
+#if defined(__3DS__) || defined(__PSP__) || defined(CVS2_MISTER) || defined(__vita__) || defined(__XBOX360__)
 #define GD_READER 1
 #endif
 
@@ -1114,7 +1114,7 @@ void dc_file_let_go(DC_FILE* d) {
         __atomic_sub_fetch(&files_open, 1, __ATOMIC_RELAXED);
     }
 }
-#elif defined(CVS2_MISTER) || defined(__vita__)
+#elif defined(CVS2_MISTER) || defined(__vita__) || defined(__XBOX360__)
 /* the MiSTer and the Vita keep any number of files open */
 int dc_file_has_handle(const DC_FILE* d) {
     (void)d;

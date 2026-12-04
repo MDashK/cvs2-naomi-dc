@@ -1,11 +1,12 @@
 // cvs2-extract: the Japanese Dreamcast disc's files (Capcom vs. SNK 2: Millionaire Fighting 2001, T-1249M), taken
-// from an image of the disc and written loose into a folder, as the PS Vita port reads them (ux0:data/cvs2/disc/).
+// from an image of the disc and written loose into a folder, as the PS Vita and Xbox 360 ports read them.
 //
 //   cvs2-extract [image] [output folder] [--no-pause]
 //
 // The image: a Redump BIN/CUE (the .cue), a GDI (the .gdi), or track 3 alone (its .bin, or an .iso of it). With no
 // arguments it asks for them; an image dropped on the program works too. The output folder is by default "cvs2\disc"
-// beside the image: copy that "cvs2" folder into ux0:data/ on the Vita.
+// beside the image: copy that "cvs2" folder into ux0:data/ on the Vita, or its "disc" folder beside default.xex on the
+// Xbox 360.
 //
 // The files are those of track 3, the GD-ROM's high-density area, which starts at sector 45000 and holds an
 // ISO 9660 file system whose sectors count from the disc's start (as port/dc/dc_image.c reads it).
@@ -129,7 +130,7 @@ static class Program
     static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
-        Console.WriteLine("Capcom vs. SNK 2 - disc extractor for the PS Vita port");
+        Console.WriteLine("Capcom vs. SNK 2 - disc extractor for the PS Vita and Xbox 360 ports");
         Console.WriteLine("Port by MDashK / AI assisted by Claude");
         Console.WriteLine();
         var rest = new List<string>();
@@ -180,7 +181,8 @@ static class Program
         Console.WriteLine("  image          the disc's .cue (Redump BIN/CUE), its .gdi, or track 3's .bin or .iso");
         Console.WriteLine("  output folder  where the files go; by default cvs2\\disc beside the image");
         Console.WriteLine();
-        Console.WriteLine("Then copy the cvs2 folder into ux0:data/ on the Vita: ux0:data/cvs2/disc/1ST_READ.BIN ...");
+        Console.WriteLine("Then, on the Vita: the cvs2 folder into ux0:data/ (ux0:data/cvs2/disc/1ST_READ.BIN ...);");
+        Console.WriteLine("on the Xbox 360: the disc folder beside default.xex (CVS2\\disc\\1ST_READ.BIN ...).");
     }
 
     static string Unquote(string s) => s.Trim().Trim('"').Trim();
@@ -270,12 +272,13 @@ static class Program
         Console.WriteLine("Done. The disc's files are in:");
         Console.WriteLine("  " + output);
         Console.WriteLine();
-        Console.WriteLine("Copy them to the Vita so that the game finds ux0:data/cvs2/disc/1ST_READ.BIN");
+        Console.WriteLine("PS Vita: copy them so that the game finds ux0:data/cvs2/disc/1ST_READ.BIN");
         if (Path.GetFileName(output).Equals("disc", StringComparison.OrdinalIgnoreCase) &&
             Path.GetFileName(Path.GetDirectoryName(output) ?? "").Equals("cvs2", StringComparison.OrdinalIgnoreCase))
         {
-            Console.WriteLine("(copy the whole \"cvs2\" folder into ux0:data/, e.g. with VitaShell's USB or FTP).");
+            Console.WriteLine("  (copy the whole \"cvs2\" folder into ux0:data/, e.g. with VitaShell's USB or FTP).");
         }
+        Console.WriteLine("Xbox 360: copy the \"disc\" folder into the game's folder, beside default.xex.");
         return 0;
     }
 
